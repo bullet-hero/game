@@ -3,6 +3,7 @@ using BH.SDK.Models.Enums;
 using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
+using BH.SDK.Utils;
 
 namespace BH.Services.GameEditor.Utils
 {
@@ -23,6 +24,8 @@ namespace BH.Services.GameEditor.Utils
         /// Resolves ids against <paramref name="scope"/> and splits them per <see cref="ObjectType"/>.
         /// An id that no longer resolves is skipped, not reported - a raw canvas click resolves
         /// against what is RENDERED, which can legitimately not exist in the active scope.
+        /// <see cref="ObjectId.PrefabRoot"/> resolves like any other id, through
+        /// <see cref="ObjectScopeExtensions.TryGetObject"/>.
         /// </summary>
         public static void Split(IObjectScope scope, IReadOnlyList<ObjectId> ids,
             List<RectObject> all, Dictionary<ObjectType, List<RectObject>> byType)
@@ -34,7 +37,7 @@ namespace BH.Services.GameEditor.Utils
 
             for (var i = 0; i < ids.Count; i++)
             {
-                if (!scope.Objects.TryGetValue(ids[i], out var obj)) continue;
+                if (!scope.TryGetObject(ids[i], out var obj)) continue;
 
                 all.Add(obj);
 

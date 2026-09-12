@@ -64,6 +64,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly SelectionSummaryService _selectionSummary;
         private readonly PrefabFlattenService _prefabFlatten;
         private readonly PrefabPackService _prefabPack;
+        private readonly PrefabModeService _prefabModeService;
         private readonly SelectionRevealService _selectionReveal;
         private readonly EditorCommandRegistry _commands;
         private readonly ILocalizedText _text;
@@ -146,9 +147,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             MultiSelectModeService multiSelectMode, ContextMenuView contextMenu,
             SelectionSummaryService selectionSummary, SelectionRevealService selectionReveal,
             PrefabFlattenService prefabFlatten, PrefabPackService prefabPack,
+            PrefabModeService prefabModeService,
             EditorCommandRegistry commands, KeybindingsService keybindings, ILocalizedText text,
             VisualElement root) : base(root)
         {
+            _prefabModeService = prefabModeService;
             _text = text;
             _keybindings = keybindings;
             _contextMenu = contextMenu;
@@ -312,25 +315,38 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             // The eye follows the STATE it will produce, not the one the row is in: pressing a row
             // that reads "Deactivate" hides the object, and the crossed-out eye is what hiding looks
             // like everywhere else in this editor.
-            _rowMenuItems.Add(ContextMenuItem.Of(obj.Active ? "Deactivate" : "Activate",
+            _rowMenuItems.Add(ContextMenuItem.Of(
+                _text.Get(obj.Active
+                    ? "editor_context-menu_deactivate"
+                    : "editor_context-menu_activate"),
                 () => SetRowActive(objectId, !obj.Active),
                 iconClass: obj.Active ? "ctx-icon--hidden" : "ctx-icon--visible"));
             // Offered on the row rather than on the selection, unlike the command palette entry: the
             // author right-clicked one placement. PrefabFlattenService decides whether it is one at
             // all - a materialized copy of another placement is not the author's to unlink.
             if (_prefabFlatten.CanFlatten(objectId))
-                _rowMenuItems.Add(ContextMenuItem.Of("Flatten Prefab",
+                _rowMenuItems.Add(ContextMenuItem.Of(_text.Get("editor_context-menu_flatten-prefab"),
                     () => _prefabFlatten.RequestFlatten(objectId),
                     iconClass: "ctx-icon--prefab"));
             // Its pair, and on the row for the same reason: the author right-clicked one object, so
             // that object and its subtree are what becomes the template - not whatever else happens
             // to be selected.
             if (_prefabPack.CanPack(objectId))
-                _rowMenuItems.Add(ContextMenuItem.Of("Create Prefab From This",
+                _rowMenuItems.Add(ContextMenuItem.Of(_text.Get("editor_context-menu_pack-prefab"),
                     () => _prefabPack.Pack(objectId),
                     iconClass: "ctx-icon--prefab"));
+            // Where that row used to be for a placement and its materialized children: those
+            // cannot be packed (PrefabPackService.CanPack) and are exactly the objects that already
+            // belong to a template, so what the row offers them is the way in. The two conditions
+            // are complementary - no row ever shows both.
+            else if (_prefabModeService.TryResolveOpenTarget(objectId, out var openTarget, out _)
+                     && _prefabModeService.CanEnter(openTarget))
+                _rowMenuItems.Add(ContextMenuItem.Of(_text.Get("editor_context-menu_open-prefab"),
+                    () => _prefabModeService.OpenAndHighlight(objectId),
+                    iconClass: "ctx-icon--prefab"));
 
-            _rowMenuItems.Add(ContextMenuItem.Of("Delete", () => DeleteRow(objectId),
+            _rowMenuItems.Add(ContextMenuItem.Of(_text.Get("editor_context-menu_delete"),
+                () => DeleteRow(objectId),
                 shortcut: _keybindings.GetDisplay(ShortcutId.EditorDelete),
                 iconClass: "ctx-icon--delete"));
 

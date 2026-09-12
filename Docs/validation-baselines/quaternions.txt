@@ -1,7 +1,7 @@
 # validation baseline: quaternions
 # delete this file and re-run BH.Core.Tests.ValidationParityTests to regenerate
-count 44373
-digest 008696cc949398cd
+count 45026
+digest 27cd2d16255bfb88
 --- first 200 lines ---
 rule_string_max	Warning	Game.Objects[ObjectId=1].Name
 rule_in_range	Error	Game.Objects[ObjectId=1].Layer
@@ -95,6 +95,7 @@ rule_in_range	Error	Game.Objects[ObjectId=18].Layer
 rule_level_frame	Warning	Game.Objects[ObjectId=18].Positions[0].Frame
 rule_level_frame	Warning	Game.Objects[ObjectId=18].Rotations[0].Frame
 rule_level_frame	Warning	Game.Objects[ObjectId=18].Scales[0].Frame
+rule_level_frame	Warning	Game.Objects[ObjectId=18].Sizes[0].Frame
 rule_string_max	Warning	Game.Objects[ObjectId=19].Name
 rule_in_range	Error	Game.Objects[ObjectId=19].Layer
 rule_level_frame	Warning	Game.Objects[ObjectId=19].Positions[0].Frame
@@ -171,6 +172,7 @@ rule_in_range	Error	Game.Objects[ObjectId=32].Layer
 rule_level_frame	Warning	Game.Objects[ObjectId=32].Positions[0].Frame
 rule_level_frame	Warning	Game.Objects[ObjectId=32].Rotations[0].Frame
 rule_level_frame	Warning	Game.Objects[ObjectId=32].Scales[0].Frame
+rule_level_frame	Warning	Game.Objects[ObjectId=32].Sizes[0].Frame
 rule_string_max	Warning	Game.Objects[ObjectId=33].Name
 rule_in_range	Error	Game.Objects[ObjectId=33].Layer
 rule_level_frame	Warning	Game.Objects[ObjectId=33].Positions[0].Frame
@@ -201,5 +203,3 @@ rule_level_frame	Warning	Game.Objects[ObjectId=37].Sizes[0].Frame
 rule_level_frame	Warning	Game.Objects[ObjectId=37].Pivots[0].Frame
 rule_string_max	Warning	Game.Objects[ObjectId=38].Name
 rule_in_range	Error	Game.Objects[ObjectId=38].Layer
-rule_level_frame	Warning	Game.Objects[ObjectId=38].Positions[0].Frame
-rule_level_frame	Warning	Game.Objects[ObjectId=38].Rotations[0].Frame

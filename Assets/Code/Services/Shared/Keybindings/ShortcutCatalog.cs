@@ -140,6 +140,15 @@ namespace BH.Services.Shared.Keybindings
             // focus scope of its own (see ShortcutId's note on the arrow family).
             Hold(ShortcutId.EditorPreview, Category.View, "Preview (hold)", "backquote"),
 
+            // V / N / C, the set every non-linear editor already uses for pointer, trim and razor -
+            // and three letters nothing else here wants (Ctrl+C and Ctrl+V are taken, the bare keys
+            // are not; T is Tap Tempo, which is why Trim is not on it). They act on the timeline in
+            // the tab that is up and do NOTHING where that timeline has no such tool, rather than
+            // falling back onto Selection - see TimelineToolShortcuts.
+            Press(ShortcutId.EditorToolSelection, Category.Timeline, "Tool: Selection", "v"),
+            Press(ShortcutId.EditorToolTrim, Category.Timeline, "Tool: Trim", "n"),
+            Press(ShortcutId.EditorToolBlade, Category.Timeline, "Tool: Blade", "c"),
+
             // A bare key rather than a combination: it is pressed dozens of times in a row, in time
             // with the music, and a modifier would be held down through the whole run.
             Press(ShortcutId.EditorBeatTap, Category.Timeline, "Tap Tempo", "t"),

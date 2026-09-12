@@ -106,12 +106,12 @@ row-sizing rules to `ViewsUnmanaged/`. What is left here applies everywhere in t
   level looks and plays identically afterwards. `PrefabPackService` is the only thing that answers
   what may be packed, on all four surfaces, and unlike its flatten counterpart it asks for no
   confirmation: a pack says what it did, a flatten does not.
-  **The placement is always a FRESH one**, whatever the selection - so packing a group node the
-  author had already animated leaves those values one level inside the template while the thing that
-  ends up selected is an empty placement. That is the known rough edge, and it is not fixed here: a
-  template has no root OBJECT to put them on. `Docs/Issues/PREFAB_ROOT_PLAN.md` is the plan that
-  gives it one, and "a single selected Rect becomes that root" is the behaviour agreed for once it
-  exists. Why it is one operation
+  **The placement carries no name and no transform of its own**: a template owns its root
+  (`Prefab.Root`), the placement IS that root's materialization, and `PrefabRootUtils.ApplyRoot`
+  writes the template-owned half onto it at materialize time. **Packing a single plain `RectObject`
+  makes that node the template's ROOT** - under its own name and with its own keys, rather than one
+  level inside an empty placement, which was the known rough edge. Two roots or any other object
+  type gets a fresh root beside it instead. `Docs/Issues/PREFAB_ROOT_HISTORY.md` is the record. Why it is one operation
   (`OpLevelObjectPrefabPack`) rather than a `GroupBuilder` over the three that already exist is in
   `Assets/Code/GameEditor/Operations/CLAUDE.md`.
 

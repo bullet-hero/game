@@ -20,6 +20,60 @@ namespace BH.Services.GameEditor.Tests
     {
         private const string Id = "cmd_test_thing";
 
+        // A COMMAND'S ID IS ITS LOCALIZATION KEY, and the label passed at registration is only the
+        // English fallback - so the text is resolved where it is DRAWN rather than frozen when the
+        // screen came up. Registering the translated string instead would have frozen it at the
+        // language the editor happened to open in; leaving it unresolved is what had every add menu
+        // and the whole command palette reading in English beside a table that already carried the
+        // Russian.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void GetLabel_TakesTheEntryForItsOwnId()
+        {
+            var text = new FakeLocalizedText();
+            text.Set(Id, "Штука");
+            var registry = new EditorCommandRegistry(null, text);
+            registry.Register(Id, "Thing", () => { });
+
+            Assert.IsTrue(registry.TryGet(Id, out var command));
+            Assert.AreEqual("Штука", registry.GetLabel(command));
+            Assert.AreEqual("Штука", registry.GetLabel(Id));
+        }
+
+        // The English the caller passed, never the key itself: this text is a button on three
+        // surfaces, and "cmd_editor_add-rect" on one of them is worse than an untranslated word.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void GetLabel_WithNoEntry_FallsBackToTheRegisteredText()
+        {
+            var registry = new EditorCommandRegistry(null, new FakeLocalizedText());
+            registry.Register(Id, "Thing", () => { });
+
+            Assert.IsTrue(registry.TryGet(Id, out var command));
+            Assert.AreEqual("Thing", registry.GetLabel(command));
+        }
+
+        // A command with a label PROVIDER formats its own text out of live state (Select (3)) and
+        // owns the wording completely - a table entry for it would be a second, staler answer.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void GetLabel_ACommandThatNamesItself_IsNotTranslated()
+        {
+            var text = new FakeLocalizedText();
+            text.Set(Id, "Штука");
+            var registry = new EditorCommandRegistry(null, text);
+            registry.Register(new EditorCommand(Id, null, () => { }, labelProvider: () => "Select (3)"));
+
+            Assert.IsTrue(registry.TryGet(Id, out var command));
+            Assert.AreEqual("Select (3)", registry.GetLabel(command));
+        }
+
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

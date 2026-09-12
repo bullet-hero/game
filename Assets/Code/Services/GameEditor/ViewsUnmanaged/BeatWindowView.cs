@@ -216,7 +216,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _bpm.SubscribeCallbackValue(_ => CommitBpm()).AddTo(_disposables);
             _offset.SubscribeCallbackValue(_ => CommitOffset()).AddTo(_disposables);
             _perBar.SubscribeCallbackValue(_ => CommitPerBar()).AddTo(_disposables);
-            _color.ColorChanged.Subscribe(OnColorChanged).AddTo(_disposables);
+            // Committed rather than live: this writes an operation (see ColorWheelView).
+            _color.ColorCommitted.Subscribe(OnColorChanged).AddTo(_disposables);
 
             _tap.OnChanged.Subscribe(_ => OnTapsChanged()).AddTo(_disposables);
             _beatSelection.OnChanged.Subscribe(_ => Rebind()).AddTo(_disposables);

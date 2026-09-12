@@ -101,7 +101,8 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _textRunner = new AsyncRunner<ChangeEvent<string>>(OnTextChanged, gameData.Settings.GameEditor.Interface.DirtyFieldDelay);
             _name.SubscribeCallbackValue(_textRunner.CallAsync).AddTo(_disposables);
             _description.SubscribeCallbackValue(_textRunner.CallAsync).AddTo(_disposables);
-            _color.ColorChanged.Subscribe(OnColorChanged).AddTo(_disposables);
+            // Committed rather than live: this writes an operation (see ColorWheelView).
+            _color.ColorCommitted.Subscribe(OnColorChanged).AddTo(_disposables);
         }
 
         public void Bind(IReadOnlyList<int> frames)

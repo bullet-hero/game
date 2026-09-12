@@ -118,6 +118,20 @@ namespace BH.Services.GameEditor.Views.Values
             _endAnchor.style.display = DisplayStyle.None;
         }
 
+        // DISABLED, NOT HIDDEN, and per-bind rather than per-instance (unlike showAnchors above): a
+        // prefab placement's length is its template's and its start is still its own, so both
+        // numbers stay worth reading and only one of them stays worth typing. End goes with
+        // Duration because the two are one number seen from either side - End is Start + Duration,
+        // and leaving it editable would be the same edit under another name.
+
+        /// <summary> Whether the length half of this span (Duration, and End with it) is the
+        /// author's to type. Start stays editable either way. </summary>
+        public void SetLengthEditable(bool editable)
+        {
+            _end.SetEnabled(editable);
+            _duration.SetEnabled(editable);
+        }
+
         /// <param name="ownerKey"> Identifies whose span this is (an ObjectId/AudioId value). Rebinding
         /// the same owner keeps what an anchor captured; a different one drops it. </param>
         public void Bind(FrameSpan value, FrameSpan parentSpan, int ownerKey = 0)

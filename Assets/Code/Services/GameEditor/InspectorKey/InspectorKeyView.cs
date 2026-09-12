@@ -14,6 +14,7 @@ using BH.SDK.Models.Keyframes;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
+using BH.SDK.Utils;
 using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.InspectorKey.Tracks;
 using BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing;
@@ -390,7 +391,7 @@ namespace BH.Services.GameEditor.InspectorKey
                 {
                     // A raw id can outlive what it named (Prefab Mode swap, an Undo that removed the
                     // object) - skip it rather than blanking the whole track.
-                    if (!_gameData.ActiveObjectScope.Objects.TryGetValue(keys[i].AsObjectId, out var obj)) continue;
+                    if (!_gameData.ActiveObjectScope.TryGetObject(keys[i].AsObjectId, out var obj)) continue;
                     _objectTargets.Add(new ObjectKeyTarget(obj, keys[i].Frame));
                 }
 
@@ -491,7 +492,7 @@ namespace BH.Services.GameEditor.InspectorKey
                 return track == null ? key.Frame : track.Span.ToGlobalFrame(key.Frame);
             }
 
-            return _gameData.ActiveObjectScope.Objects.TryGetValue(key.AsObjectId, out var obj)
+            return _gameData.ActiveObjectScope.TryGetObject(key.AsObjectId, out var obj)
                 ? obj.Span.ToGlobalFrame(key.Frame)
                 : key.Frame;
         }
@@ -720,7 +721,7 @@ namespace BH.Services.GameEditor.InspectorKey
                 return UniTask.CompletedTask;
             }
 
-            if (!_gameData.ActiveObjectScope.Objects.TryGetValue(key.AsObjectId, out var boundObject))
+            if (!_gameData.ActiveObjectScope.TryGetObject(key.AsObjectId, out var boundObject))
                 return UniTask.CompletedTask;
             // A FRAME IS A CELL AND A DURATION IS A BOUNDARY, so the last LOCAL frame a keyframe can
             // sit on is `FrameRules.LastFrameOf(FrameDuration)` - an object 600 frames long holds
@@ -788,7 +789,7 @@ namespace BH.Services.GameEditor.InspectorKey
                         continue;
                     }
 
-                    if (!_gameData.ActiveObjectScope.Objects.TryGetValue(key.AsObjectId, out var obj)) continue;
+                    if (!_gameData.ActiveObjectScope.TryGetObject(key.AsObjectId, out var obj)) continue;
 
                     var operation =
                         (IKeyframeOperation)group.Add(KeyOperationTypes.GetStructural((KeyTrack)key.Track, obj));

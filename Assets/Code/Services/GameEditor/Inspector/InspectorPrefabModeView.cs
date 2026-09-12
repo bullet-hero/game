@@ -21,7 +21,8 @@ namespace BH.Services.GameEditor.Inspector
 {
     /// <summary>
     /// Right-panel "Prefab" tab - the active Prefab template's own resource-level settings
-    /// (PrefabId/Name/FrameDuration, see Prefab.cs) plus a collapsed-by-default list of every object
+    /// (PrefabId, the root's Name and the root's own span length, see Prefab.cs) plus a
+    /// collapsed-by-default list of every object
     /// living in it, each clickable to highlight it (delegates to PrefabTimelineView.HighlightObject,
     /// the single owner of Prefab Mode's local highlight state - see that type's own header comment
     /// on why Prefab Mode never shares selection with the rest of the editor). Shown only while
@@ -114,12 +115,16 @@ namespace BH.Services.GameEditor.Inspector
 
             var prefab = _prefabModeService.ActivePrefab;
 
-            _brief.Set(BriefInfoFormatter.ForPrefabMode(prefab.Name, prefab.Objects.Count));
+            _brief.Set(BriefInfoFormatter.ForPrefabMode(prefab.Root.Name, prefab.Objects.Count));
             _prefabId.SetValueWithoutNotify(prefab.PrefabId.ToString());
-            _name.SetValueWithoutNotify(prefab.Name);
-            _frameDuration.SetValueWithoutNotify(prefab.FrameDuration);
+            _name.SetValueWithoutNotify(prefab.Root.Name);
+            _frameDuration.SetValueWithoutNotify(prefab.Root.Span.FrameDuration);
 
+            // THE ROOT FIRST, and it is not one of Objects' entries - it is what they hang off
+            // (see Prefab.Root). Listing it here as well as in the timeline is what makes it
+            // reachable from the tab that describes the template.
             _objectsList.Clear();
+            _objectsList.Add(CreateRow(prefab.Root));
             foreach (var obj in prefab.Objects.Values)
                 _objectsList.Add(CreateRow(obj));
         }
@@ -144,7 +149,7 @@ namespace BH.Services.GameEditor.Inspector
         {
             if (_prefabModeService.ActivePrefab is not { } prefab) return UniTask.CompletedTask;
             _levelPrefabs.SetFrameDuration(prefab.PrefabId,
-                ValueFieldClamp.Apply(_frameDuration, FrameDurationRange, "Prefab.FrameDuration"));
+                ValueFieldClamp.Apply(_frameDuration, FrameDurationRange, "Prefab.Root.Span"));
             return UniTask.CompletedTask;
         }
     }

@@ -1,11 +1,14 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Linq;
+using BH.Core.Utils;
 using BH.GameEditor;
 using BH.GameEditor.Base;
 using BH.GameEditor.Operations;
 using BH.GameEditor.Operations.Audio;
 using BH.GameEditor.Operations.Beat;
 using BH.GameEditor.Services;
+using BH.SDK.Models.Primitives;
 using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Timelines;
 using BH.Services.GameEditor.Utils;
@@ -56,6 +59,7 @@ namespace BH.Services.GameEditor.Services
         private readonly AppAudioService _audio;
 
         private readonly CompositeDisposable _disposables = new(1);
+        private readonly List<ObjectId> _deleteTargets = new();
 
         public DeleteSelectionService(KeybindingsService keybindings, KeySelectionService keySelection,
             SelectionService objectSelection, AudioSelectionService audioSelection,
@@ -142,11 +146,14 @@ namespace BH.Services.GameEditor.Services
             if (!_prefabModeService.IsActive) return false;
             if (_prefabTimeline.HighlightedObjectId is not { } objectId) return false;
 
+            // The root is selectable and is not content: a template without one materializes onto
+            // nothing (see Prefab.Root). Answered as "nothing to delete" rather than as a refusal,
+            // so the key keeps falling through to whatever else the gesture could have meant.
+            if (objectId == ObjectId.PrefabRoot) return false;
+
             _prefabTimeline.ClearHighlight();
 
-            var operation = _operationPool.Get<OpLevelDeleteObject>();
-            operation.Init(objectId);
-            _editor.Execute(operation, _gameData);
+            DeleteSubtrees(new[] { objectId });
             return true;
         }
 
@@ -202,16 +209,32 @@ namespace BH.Services.GameEditor.Services
             using var objectIds = _objectSelection.SelectedIds.ToNativeArray(Allocator.Temp);
             _objectSelection.DeselectAll();
 
-            // Grouped, so deleting a parent together with its child is ONE undo press - and, more
-            // importantly, so the restore runs in reverse (OpGroup.Undo), which is what puts the
-            // parent back before its child looks for it.
+            DeleteSubtrees(objectIds);
+            return true;
+        }
+
+        // A DELETE TAKES THE SUBTREE, and it is not a convenience - leaving a child behind writes an
+        // object whose parent no longer exists. The runtime will not draw it, the hierarchy has no
+        // row to put it under, and the only thing that still knows it is there is the rules analyzer,
+        // reporting an object the author cannot find. ObjectSubtreeUtils owns which ids that comes
+        // to (a placement's materialized children are not among them - destroying the placement is
+        // what removes those).
+        //
+        // Grouped, so it is ONE undo press - and so the restore runs in reverse (OpGroup.Undo),
+        // which is why the targets go in deepest-last and come out of the group deepest-first: a
+        // parent is put back before the child that looks for it.
+        private void DeleteSubtrees(IEnumerable<ObjectId> objectIds)
+        {
+            _deleteTargets.Clear();
+            ObjectSubtreeUtils.CollectIds(_gameData.ActiveObjectScope, objectIds, _deleteTargets);
+            if (_deleteTargets.Count == 0) return;
+
             using var group = _editor.BeginGroup(_operationPool, _gameData, "op_level_delete_object");
 
-            foreach (var objectId in objectIds)
-                group.Add<OpLevelDeleteObject>().Init(objectId);
+            for (var i = _deleteTargets.Count - 1; i >= 0; i--)
+                group.Add<OpLevelDeleteObject>().Init(_deleteTargets[i]);
 
             group.Commit();
-            return true;
         }
 
         // Same deselect-before-execute ordering as the two above. A segment is addressed by its start

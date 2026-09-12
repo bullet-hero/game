@@ -43,6 +43,20 @@ materialize/resync. See the SDK's CLAUDE.md ("Prefab system") for the data shape
 property would need) has three entry points: `TryFind` (read-only status query),
 `Record` (write the override, hand back the previous value), `Revert` (restore it on Undo).
 
+**There are TWO ways an edit becomes an override now, and the order between them is not
+interchangeable.** (1) The edited object is a materialized CHILD of some placement - its owner is the
+placement that minted it, keyed by its template-inner id. Checked FIRST, because a materialized copy
+of a NESTED placement satisfies both cases at once and the outer one is right. (2) The edited object
+IS a placement and the field is one the TEMPLATE owns - keyed `(ObjectId.PrefabRoot, field)` on that
+placement itself. **Case 2 is what keeps a placement movable at all**: since a template owns its root
+(`Prefab.Root`), `PrefabRootUtils.ApplyRoot` rewrites a placement's `Name` and positional tracks from
+the template on every resync, and `LevelEditor` resyncs a placement whose own fields an operation
+touched - so without the override a drag is undone before the author lets go. It is narrowed to those
+fields (`ModificationFields.IsPrefabRootField`, enforced a second time by
+`RuleModificationKeyValid`): `Span`, `Active`, `Layer` and `ParentObjectId` stay the placement's own
+authored fields, so `OpLevelObjectMove` records nothing. An EMPTY placement has no template and
+therefore no root to diverge from. `Docs/Issues/PREFAB_ROOT_HISTORY.md` is the record.
+
 **Opting an operation in = override `ModificationField` to a `ModificationFields.Xxx` constant.**
 `ModificationFields.None` (the default) means that field never participates. It was a `Names.Xxx`
 JSON key until three operations were found opted in under a spelling their own model never declared
@@ -132,6 +146,15 @@ none of these match (see "Direct `LevelEditorOperation`" below).
   whatever the block measures. Auto rather than plain so the text keeps fitting when the rect is
   resized; `OpKeyTextFontSize` still adds a PLAIN key on an empty track, which is a different
   question (see its own comment).
+  **A NEW OBJECT WITH A PARENT SPANS IT, ANCHORED AT BOTH ENDS**, and the playhead does not come
+  into it: "create this under what I have selected" is one decision, and an object starting wherever
+  the clock was parked lands in the middle of its parent and has to be dragged out to both edges
+  every time. Inside a TEMPLATE that is always the case, even with the reference left unset — the
+  root is what everything hangs off, so `ResolveNewSpan` resolves an unset parent to
+  `ObjectId.PrefabRoot` before asking. Without a parent OBJECT nothing changed: a root object in a
+  level is bounded by nothing, so it keeps `SecondsExists` from the frame handed in — which is also
+  what keeps the layer search honest, since `LayerMath` answers "what is occupied over THESE frames"
+  and a whole-level window would make every new object climb one layer higher than the last.
   `FindFirstFreeLayer(scope, startLayer, parentId)` picks the new object's `Layer`: it searches
   upward for the smallest **local** layer whose **effective** (parent-chain-summed, via `Core`'s
   `LayerMath`) layer isn't already taken anywhere in the scope. Two objects under different parents

@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using BH.Services.GameEditor.Models.Search;
+using BH.Shared.Localization;
 using BH.Shared.Logging;
 using BH.Services.Shared;
 
@@ -25,13 +26,33 @@ namespace BH.Services.GameEditor.Services
         private readonly List<EditorCommand> _ordered = new();
 
         private readonly KeybindingsService _keybindings;
+        private readonly ILocalizedText _text;
 
-        // Optional so an EditMode test can build a registry with no input stack behind it - every
-        // command still registers, it simply has no key to print.
-        public EditorCommandRegistry(KeybindingsService keybindings = null)
+        // Optional so an EditMode test can build a registry with no input stack and no string table
+        // behind it - every command still registers, it simply has no key to print and answers in
+        // the English its caller passed.
+        public EditorCommandRegistry(KeybindingsService keybindings = null, ILocalizedText text = null)
         {
             _keybindings = keybindings;
+            _text = text;
         }
+
+        // RESOLVED HERE RATHER THAN AT REGISTRATION, for the reason the shortcut display is: a
+        // command is registered once when the screen comes up, and language - like a rebind -
+        // changes afterwards. Registration passes plain English and the ID, which is written in the
+        // localization key grammar (EditorCommandIds), is what the table is asked for; a missing
+        // entry falls back to that English rather than to the key, since this text is a BUTTON on
+        // three surfaces and "cmd_editor_add-rect" on one of them is worse than an untranslated
+        // word.
+
+        /// <summary> What to draw for this command, in the language currently up. </summary>
+        public string GetLabel(in EditorCommand command)
+            => command.NamesItself || _text == null
+                ? command.Label
+                : _text.GetOr(command.Id, command.Label);
+
+        /// <summary> <see cref="GetLabel(in EditorCommand)"/> by id, for a caller holding only that. </summary>
+        public string GetLabel(string id) => TryGet(id, out var command) ? GetLabel(command) : id;
 
         /// <summary> How a command's shortcut is currently printed, or empty when it has none. The
         /// registry resolves it rather than storing it, so a rebind reaches every surface at once. </summary>

@@ -101,7 +101,8 @@ namespace BH.Core.Tests
         {
             var level = new Level();
 
-            var template = new Prefab { PrefabId = PrefabId.NewId(), Name = "Template" };
+            var template = new Prefab { PrefabId = PrefabId.NewId() };
+            template.Root.Name = "Template";
             var inner = new ShapeObject
             {
                 ObjectId = template.GetNextObjectId(),

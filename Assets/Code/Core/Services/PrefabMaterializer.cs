@@ -44,6 +44,11 @@ namespace BH.Core.Services
             if (!level.Resources.Prefabs.TryGetValue(placement.PrefabId, out var template)) return;
             if (RefuseTooDeep(placement, template, hostScope)) return;
 
+            // OUTSIDE THE LOOP, ONCE, ONTO THE PLACEMENT ITSELF - the root is a FIELD of the
+            // template and not an entry in Objects, which is the whole of what keeps the depth math
+            // unchanged (see Prefab.Root). PrefabRootUtils owns which half of it travels.
+            PrefabRootUtils.ApplyRoot(placement, template);
+
             foreach (var innerObj in template.Objects.Values)
             {
                 var outerObj = innerObj.Copy();
@@ -58,6 +63,16 @@ namespace BH.Core.Services
 
             if (!syncLevelState) return;
             var framerate = level.Settings.Fps;
+
+            // THE PLACEMENT'S OWN ENTRY WENT STALE TOO, since ApplyRoot rewrote its tracks. Whoever
+            // created the placement is what added it (OpLevelCreatePrefabObject), and a paste adds
+            // it after this runs - hence a guard rather than an unconditional add.
+            if (levelState.Instances.Instances.ContainsKey(placement.ObjectId))
+            {
+                _levelStateBuilder.RemoveObject(placement.ObjectId, ref levelState);
+                _levelStateBuilder.AddObject(placement, hostScope, ref levelState, framerate);
+            }
+
             foreach (var outerId in placement.ObjectIds.Values)
                 _levelStateBuilder.AddObject(hostScope.Objects[outerId], hostScope, ref levelState, framerate);
         }
@@ -193,6 +208,12 @@ namespace BH.Core.Services
 
             var changedOuterIds = new List<ObjectId>();
 
+            // The placement IS the root's copy, so a resync refreshes it like any other copy - and
+            // it goes through changedOuterIds for exactly that reason, rather than through a second
+            // LevelState path of its own.
+            PrefabRootUtils.ApplyRoot(placement, template);
+            changedOuterIds.Add(placement.ObjectId);
+
             foreach (var innerObj in template.Objects.Values)
             {
                 if (placement.ObjectIds.TryGetValue(innerObj.ObjectId, out var outerId))
@@ -302,10 +323,12 @@ namespace BH.Core.Services
         }
 
         // An inner object whose ParentObjectId is unset (Null) OR explicitly ObjectId.PrefabRoot both
-        // auto-parent to the placement itself - PrefabRoot exists purely so the author can express
-        // "attach to this prefab's root" explicitly in the picker (see ParentSelectorView) instead of
-        // relying on the "null just happens to mean that here" fallback; the two are equivalent by
-        // design (see ObjectId.PrefabRoot's own doc comment), not just coincidentally the same today.
+        // auto-parent to the placement itself, and the two arrive there from opposite directions now.
+        // PrefabRoot is a REFERENCE: it names Prefab.Root, a real object whose own ObjectId is that
+        // same value, and the placement is what that object materializes AS - so resolving it to
+        // placement.ObjectId is translating an address, not substituting for a missing one. Null is
+        // the fallback it used to be, kept because "no parent inside this template" means the same
+        // thing (see ObjectId.PrefabRoot's own doc comment).
         // An inner object with an explicit inner-object ParentObjectId keeps pointing at whichever
         // OTHER inner object it named, remapped through this placement's own ObjectIds - if that
         // inner id no longer exists (a dangling reference), it's left unremapped (now invalid in
@@ -335,8 +358,8 @@ namespace BH.Core.Services
         {
             foreach (var pair in placement.Modifications)
             {
-                if (!placement.ObjectIds.TryGetValue(pair.Key.ObjectId, out var outerId)) continue;
-                if (!hostScope.Objects.TryGetValue(outerId, out var outerObj)) continue;
+                if (!PrefabRootUtils.TryGetModificationTarget(placement, hostScope, pair.Key.ObjectId,
+                        out var outerObj)) continue;
                 outerObj.Apply(pair.Value);
             }
         }

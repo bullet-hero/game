@@ -130,7 +130,7 @@ namespace BH.GameEditor.Base
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
         {
             var scope = TargetScope ?? level.Game;
-            var obj = (TObject)scope.Objects[ObjectId];
+            var obj = (TObject)scope.GetObject(ObjectId);
             var framerate = level.Settings.Fps;
             // A keyframe edit inside a Prefab template has no LevelState entry of its own to touch
             // (only a placement's MATERIALIZED copy is ever added to LevelState) - the change reaches
@@ -168,7 +168,7 @@ namespace BH.GameEditor.Base
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
             var scope = TargetScope ?? level.Game;
-            var obj = (TObject)scope.Objects[ObjectId];
+            var obj = (TObject)scope.GetObject(ObjectId);
             var framerate = level.Settings.Fps;
             var syncLevelState = scope == level.Game;
 

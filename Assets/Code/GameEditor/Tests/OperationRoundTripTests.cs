@@ -182,7 +182,8 @@ namespace BH.GameEditor.Tests
         {
             var level = new Level();
             var prefabId = new PrefabId(Guid.NewGuid());
-            var prefab = new Prefab { PrefabId = prefabId, Name = "round-trip" };
+            var prefab = new Prefab { PrefabId = prefabId };
+            prefab.Root.Name = "round-trip";
             level.Resources.Prefabs.Add(prefabId, prefab);
 
             RectObject seeded = null;

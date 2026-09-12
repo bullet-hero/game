@@ -46,6 +46,26 @@ namespace BH.GameEditor.Tests
             return obj;
         }
 
+        // A SHAPE WHERE THE TEST IS NOT ABOUT PROMOTION. A selection whose one root is a plain
+        // RectObject makes that node the template's root (PrefabPackUtils' own header), so it stops
+        // being an entry in Objects and its layer moves to the placement - which is right, and
+        // would quietly turn every test below into a test of that one path. A shape cannot be
+        // promoted, so it is what an ordinary pack is exercised through.
+        private static ShapeObject AddShape(Prefab scope, string name, int startFrame = 0,
+            int frameDuration = 10, int layer = 0, ObjectId parentId = default)
+        {
+            var obj = new ShapeObject
+            {
+                ObjectId = scope.GetNextObjectId(),
+                ParentObjectId = parentId,
+                Name = name,
+                Span = new FrameSpan(startFrame, frameDuration),
+                Layer = layer,
+            };
+            scope.Objects.Add(obj.ObjectId, obj);
+            return obj;
+        }
+
         private static OpLevelObjectPrefabPack Rent(OperationPool pool, Prefab scope,
             IReadOnlyList<ObjectId> roots, string name = "Packed")
         {
@@ -75,7 +95,7 @@ namespace BH.GameEditor.Tests
             var scope = new Prefab { ObjectIdCounter = 1 };
             var levelState = default(LevelState);
 
-            var first = AddObject(scope, "first");
+            var first = AddShape(scope, "first");
             var second = AddObject(scope, "second", parentId: first.ObjectId);
 
             var operation = Rent(pool, scope, new[] { first.ObjectId });
@@ -162,26 +182,66 @@ namespace BH.GameEditor.Tests
             return null;
         }
 
-        // An effective layer is the sum of the whole parent chain, so a placement anywhere but zero
-        // would shift everything it now owns in draw order.
+        // An effective layer is the sum of the whole parent chain, so what has to hold is the SUM:
+        // the packed object's layer is rebased onto the template's own root (layer zero) and the
+        // offset it had goes to the placement. Asserting a zero placement instead was asserting
+        // half of that - true only while the template described its content in the level's own
+        // layers rather than in its root's. See PrefabPackUtils' own note.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Normal)]
-        public void Redo_PlacementSitsOnLayerZero()
+        public void Redo_PlacementTakesTheLayerAndTheContentIsRebasedOntoTheRoot()
         {
             using var pool = MakePool();
             var level = new Level();
             var scope = new Prefab { ObjectIdCounter = 1 };
             var levelState = default(LevelState);
 
-            var packed = AddObject(scope, "packed", layer: 4);
+            var packed = AddShape(scope, "packed", layer: 4);
             AddObject(scope, "bystander", layer: 0);
 
             Rent(pool, scope, new[] { packed.ObjectId }).Redo(level, null, ref levelState);
 
-            Assert.AreEqual(0, FindPlacement(scope).Layer);
-            Assert.AreEqual(4, FindByName(scope, "packed").Layer);
+            var placement = FindPlacement(scope);
+            Assert.AreEqual(4, placement.Layer, "what the packed object's layer was");
+            Assert.AreEqual(0, FindByName(scope, "packed").Layer, "relative to the template's root");
+            Assert.AreEqual(4, placement.Layer + FindByName(scope, "packed").Layer,
+                "and the draw order is the sum, unchanged");
+        }
+
+        // THE DEGENERATE CASE THE ROOT EXISTS FOR: one plain group node packs into a template whose
+        // ROOT it becomes, rather than into placement -> node -> children. Nothing disappears - the
+        // node is the root row in Prefab Mode, under its own name - and nothing moves, because the
+        // two halves the template does not own (its layer and its span) go to the placement.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Redo_Promotion_TheGroupNodeBecomesTheTemplatesRoot()
+        {
+            using var pool = MakePool();
+            var level = new Level();
+            var scope = new Prefab { ObjectIdCounter = 1 };
+            var levelState = default(LevelState);
+
+            var group = AddObject(scope, "group", layer: 4);
+            AddObject(scope, "child", parentId: group.ObjectId);
+
+            var operation = Rent(pool, scope, new[] { group.ObjectId });
+            operation.Redo(level, null, ref levelState);
+
+            var template = level.Resources.Prefabs[operation.CreatedPrefabId];
+            Assert.AreEqual("group", template.Root.Name, "the node keeps its own name, as the root");
+            Assert.AreEqual(1, template.Objects.Count, "and is not an entry beside its child");
+
+            var placement = FindPlacement(scope);
+            Assert.AreEqual(4, placement.Layer, "its layer is the placement's, so draw order survives");
+            Assert.AreEqual("group", placement.Name, "and its name arrives with the materialized root");
+
+            // The placement plus the one copy - where an ordinary pack of the same shape would leave
+            // the placement plus two.
+            Assert.AreEqual(2, scope.Objects.Count);
         }
 
         [Test]

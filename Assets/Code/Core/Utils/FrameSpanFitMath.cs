@@ -3,6 +3,7 @@ using BH.SDK.Models.Enums;
 using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
+using BH.SDK.Utils;
 using BH.SDK.Rules;
 
 namespace BH.Core.Utils
@@ -125,10 +126,16 @@ namespace BH.Core.Utils
             resolved = default;
             if (depth >= LevelRules.MaxObjectDepth) return false;
             if (cache != null && cache.TryGetValue(objectId, out resolved)) return true;
-            if (!scope.Objects.TryGetValue(objectId, out var obj) || obj == null) return false;
+            if (!scope.TryGetObject(objectId, out var obj) || obj == null) return false;
 
+            // RESOLVED THROUGH TryGetObject, NOT THROUGH Objects, and that one word is what makes a
+            // template's root bound its children. Prefab.Root is a real object with a real span -
+            // the template's whole timeline - and it is a FIELD rather than an entry in Objects, so
+            // the plain dictionary probe read "parent not found" and fell into the unbounded branch
+            // below: a top-level template object was fitted against nothing and an ANCHORED one
+            // followed nothing, which drew a child longer than the template it lives in.
             var parentId = obj.ParentObjectId;
-            if (parentId.IsNotNull() && scope.Objects.ContainsKey(parentId))
+            if (parentId.IsNotNull() && scope.TryGetObject(parentId, out _))
             {
                 if (!TryResolveImpl(scope, parentId, cache, depth + 1, out var parentSpan))
                     return false; // a child of an object that never plays never plays either
@@ -141,7 +148,9 @@ namespace BH.Core.Utils
             else
             {
                 // A root object is not bounded by the scope's own timeline - running past the end of
-                // the level is legal, it simply never gets played.
+                // the level is legal, it simply never gets played. Inside a TEMPLATE this is the
+                // root itself and nothing else: every other object there hangs off it, whether it
+                // says so or leaves the reference unset.
                 resolved = obj.Span;
             }
 
@@ -155,8 +164,12 @@ namespace BH.Core.Utils
         /// </summary>
         public static FrameSpan GetParentSpan(IObjectScope scope, ObjectId parentObjectId, int frameDuration)
         {
+            // TryGetObject, not Objects, for TryResolveImpl's reason: inside a template the root
+            // answers to an id and is not in the dictionary. The two agree there anyway - the root's
+            // span IS the template's timeline - but disagreeing silently is exactly how the fallback
+            // below stopped being a fallback.
             if (scope != null && parentObjectId.IsNotNull() &&
-                scope.Objects.TryGetValue(parentObjectId, out var parent))
+                scope.TryGetObject(parentObjectId, out var parent))
                 return parent.Span;
 
             return new FrameSpan(FrameRules.MinFrame, frameDuration);

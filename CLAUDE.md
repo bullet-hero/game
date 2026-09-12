@@ -241,7 +241,12 @@ back both rendered on the frame they shared.
   `IdsGroup`, which feeds the vendored interval tree — that tree matches on `[From, To]` with both
   ends included and has no half-open query. Nothing else may convert.
 - **A child's span must lie inside its parent OBJECT's**; a root object is *not* bounded by the
-  level's own length — running past the end of the level is legal, it simply never plays. The
+  level's own length — running past the end of the level is legal, it simply never plays. **Inside a
+  PREFAB TEMPLATE there is exactly one root object and it is `Prefab.Root`**: everything else hangs
+  off it, whether it says so or leaves the reference unset, so it has a parent object like any other
+  and is clipped and anchor-resolved against `Root.Span` (which is the template's whole timeline).
+  `FrameSpanFitMath` resolves that parent through `ObjectScopeExtensions.TryGetObject`, never
+  through `Objects` — the root is a FIELD. The
   runtime's failure mode for a violated child is that it is NOT DRAWN: `BuildInstancesJob` now tells
   an orphan (a child whose parent is absent from this frame) from a real root and clears its Active
   for that frame - it used to compose it against the scope root instead, which drew it at its own

@@ -41,7 +41,8 @@ namespace BH.Core.Tests
         // one left unset, so both halves of RemapParents are exercised.
         private static Prefab CreateTemplate(Level level, string name)
         {
-            var template = new Prefab { PrefabId = PrefabId.NewGuid(), Name = name, ObjectIdCounter = 1 };
+            var template = new Prefab { PrefabId = PrefabId.NewGuid(), ObjectIdCounter = 1 };
+            template.Root.Name = name;
 
             var root = new ShapeObject
             {
@@ -161,7 +162,8 @@ namespace BH.Core.Tests
             var level = CreateLevel();
             var inner = CreateTemplate(level, "inner");
 
-            var outer = new Prefab { PrefabId = PrefabId.NewGuid(), Name = "outer", ObjectIdCounter = 1 };
+            var outer = new Prefab { PrefabId = PrefabId.NewGuid(), ObjectIdCounter = 1 };
+            outer.Root.Name = "outer";
             level.Resources.Prefabs.Add(outer.PrefabId, outer);
 
             var levelState = default(LevelState);

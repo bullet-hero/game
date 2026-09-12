@@ -40,8 +40,10 @@ namespace BH.Services.GameEditor.Services
             // LevelFrameState being simulated yet here.
             _bottom = _pool.Create(ObjectId.Camera, float2.zero, float2.zero, thickness, step, colorA, colorB, ref levelState);
             _right = _pool.Create(ObjectId.Camera, float2.zero, float2.zero, thickness, step, colorA, colorB, ref levelState);
-            _top = _pool.Create(ObjectId.Camera, float2.zero, float2.zero, thickness, step, colorA, colorB, ref levelState);
-            _left = _pool.Create(ObjectId.Camera, float2.zero, float2.zero, thickness, step, colorA, colorB, ref levelState);
+            // The colours arrive swapped on one of each opposite pair, the same rule the selection
+            // border follows - see SelectionBorderMath.Strip.Inverted.
+            _top = _pool.Create(ObjectId.Camera, float2.zero, float2.zero, thickness, step, colorB, colorA, ref levelState);
+            _left = _pool.Create(ObjectId.Camera, float2.zero, float2.zero, thickness, step, colorB, colorA, ref levelState);
         }
         protected override void Destroy(ref LevelState levelState)
         {
@@ -61,8 +63,8 @@ namespace BH.Services.GameEditor.Services
 
             _pool.UpdateTransform(ref _bottom, ObjectId.Camera, edges.bottomA, edges.bottomB, thickness, step, colorA, colorB, ref levelState);
             _pool.UpdateTransform(ref _right, ObjectId.Camera, edges.rightA, edges.rightB, thickness, step, colorA, colorB, ref levelState);
-            _pool.UpdateTransform(ref _top, ObjectId.Camera, edges.topA, edges.topB, thickness, step, colorA, colorB, ref levelState);
-            _pool.UpdateTransform(ref _left, ObjectId.Camera, edges.leftA, edges.leftB, thickness, step, colorA, colorB, ref levelState);
+            _pool.UpdateTransform(ref _top, ObjectId.Camera, edges.topA, edges.topB, thickness, step, colorB, colorA, ref levelState);
+            _pool.UpdateTransform(ref _left, ObjectId.Camera, edges.leftA, edges.leftB, thickness, step, colorB, colorA, ref levelState);
         }
 
         private static (float2 bottomA, float2 bottomB, float2 rightA, float2 rightB,

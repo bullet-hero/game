@@ -4,6 +4,7 @@ using BH.GameEditor.Base;
 using BH.GameEditor.Services;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
+using BH.SDK.Utils;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
@@ -156,7 +157,7 @@ namespace BH.Services.GameEditor.Inspector
 
             for (var i = 0; i < _objectIds.Count; i++)
             {
-                if (!scope.Objects.TryGetValue(_objectIds[i], out var obj)) continue;
+                if (!scope.TryGetObject(_objectIds[i], out var obj)) continue;
                 if (obj is not TObject typed) continue;
                 _resolved.Add(typed);
                 _resolvedIds.Add(_objectIds[i]);

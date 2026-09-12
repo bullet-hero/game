@@ -24,7 +24,13 @@ layer-wide conventions. This file is folder-local.
   `Vector2Fields` is a smaller reusable "X/Y pair" building block used both inside `Vector2ValueView`
   and directly by UV editing (concrete `Vector2Value`, no dropdown needed); `ColorWheelView` (HSV
   wheel + RGB/alpha sliders) is composed inside `Color3ValueView`/`Color4ValueView` but isn't itself
-  an `IValueView<T>`. Deliberately **Operation-agnostic** — they only ever emit a brand-new `TValue`
+  an `IValueView<T>`. **It emits TWO streams and picking the wrong one fills the undo history**:
+  `ColorChanged` fires on every pointer move and every slider tick (a live preview), `ColorCommitted`
+  once the author has stopped — on the wheel's own pointer-up, and after a short settle for the
+  sliders, which have no release that reaches it. Anything turning a colour into an OPERATION takes
+  the second, which is why both value views above do; one pass around the hue ring used to leave an
+  undo step per frame it was dragged through. A draft editor that writes no operation
+  (`ThemeEditorView`) keeps the live one. Deliberately **Operation-agnostic** — they only ever emit a brand-new `TValue`
   on change; the owning `Services.GameEditor` view decides how to turn that into an `Execute(...)`
   call. This is what lets one view be reused unmodified across every track sharing that value shape
   (e.g. Rotation and FontSize both `IFloat`).

@@ -1,12 +1,15 @@
 using BH.Core.Services;
+using BH.SDK.Models;
 using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
+using BH.SDK.Utils;
 
 namespace BH.GameEditor.Base
 {
-    // Shared record/revert/query logic for turning a direct edit on a materialized Prefab child
-    // into a per-instance override (Modification) on the owning placement - used by
+    // Shared record/revert/query logic for turning a direct edit on a materialized Prefab child -
+    // OR on a placement's own template-owned half - into a per-instance override (Modification) on
+    // the placement that owns it. Used by
     // EditObjectOperation<,>, KeyframeOperation<,,>/KeyframeValueOperation<,,>'s opted-in leaves,
     // a handful of direct LevelEditorOperations (OpLevelObjectMove/ShapeId/EffectId/Alignment/
     // Parent), and Services.GameEditor's OverrideToggle/LocalTimelineView (read-only status
@@ -34,15 +37,10 @@ namespace BH.GameEditor.Base
         public static bool TryFind(IObjectScope scope, ObjectId objectId, int field,
             out PrefabObject placement, out ModificationKey key, out Modification modification)
         {
-            placement = null;
             key = default;
             modification = null;
-            if (!PrefabMaterializer.TryFindOwningPlacement(scope, objectId, out placement))
-            {
-                placement = null;
-                return false;
-            }
-            if (!TryGetInnerId(placement, objectId, out var innerId))
+
+            if (!TryResolveTarget(scope, objectId, field, out placement, out var innerId))
             {
                 placement = null;
                 return false;
@@ -69,16 +67,47 @@ namespace BH.GameEditor.Base
             else placement.Modifications.Remove(key);
         }
 
-        private static bool TryGetInnerId(PrefabObject placement, ObjectId outerId, out ObjectId innerId)
+        // TWO WAYS AN EDIT BECOMES AN OVERRIDE, and the order between them is not interchangeable.
+        //
+        // 1. The edited object is a materialized CHILD of some placement in this scope. Its owner is
+        //    the placement that minted it, and the key names it by its template-inner id. This is
+        //    checked FIRST because a materialized copy of a NESTED placement satisfies both cases at
+        //    once - it is a PrefabObject of its own AND something an outer placement owns - and the
+        //    outer one is right: an override applies only within the prefab scope it lives in, and
+        //    the next outer resync is what would otherwise throw the edit away.
+        //
+        // 2. The edited object IS a placement, and the field is one the TEMPLATE owns. Since
+        //    Prefab.Root exists, a placement's Name and positional tracks are written from the
+        //    template on every materialize and every resync (PrefabRootUtils.ApplyRoot) - so
+        //    dragging a placement, scaling it or keyframing it has to record an override or the very
+        //    next resync puts it back. That is not an added feature, it is what keeps a placement
+        //    movable at all. The key names the root by its own id, ObjectId.PrefabRoot.
+        //
+        //    NARROWED TO THE TEMPLATE-OWNED FIELDS on purpose (ModificationFields.IsPrefabRootField).
+        //    Span, Active and Layer stay the placement's own authored fields, nothing copies them off
+        //    the root, and an override on one of them would be a second way to say what the author
+        //    already said directly - one that additionally won, ApplyModifications running last. So
+        //    OpLevelObjectMove, which moves span and layer together, records nothing here.
+        //
+        //    An EMPTY placement (PrefabId Null) has no template and therefore no root to diverge
+        //    from; its own fields are simply its own.
+        private static bool TryResolveTarget(IObjectScope scope, ObjectId objectId, int field,
+            out PrefabObject placement, out ObjectId innerId)
         {
-            foreach (var pair in placement.ObjectIds)
-            {
-                if (pair.Value != outerId) continue;
-                innerId = pair.Key;
-                return true;
-            }
             innerId = ObjectId.Null;
-            return false;
+
+            if (PrefabMaterializer.TryFindOwningPlacement(scope, objectId, out placement))
+                return PrefabRootUtils.TryGetInnerId(placement, objectId, out innerId);
+
+            placement = null;
+            if (!ModificationFields.IsPrefabRootField(field)) return false;
+            if (scope == null || !scope.TryGetObject(objectId, out var obj)) return false;
+            if (obj is not PrefabObject own || !own.PrefabId.IsEnabled()) return false;
+
+            placement = own;
+            innerId = ObjectId.PrefabRoot;
+            return true;
         }
+
     }
 }

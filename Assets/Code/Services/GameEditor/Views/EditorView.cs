@@ -165,6 +165,7 @@ namespace BH.Services.GameEditor.Views
         private readonly EditorInputCameraView _editorInputCameraView;
 
         private readonly SelectionService _selection;
+        private readonly PrefabTimelineView _prefabTimeline;
         private readonly KeySelectionService _keySelection;
         private readonly AudioSelectionService _audioSelection;
         private readonly MultiSelectModeService _multiSelectMode;
@@ -345,6 +346,7 @@ namespace BH.Services.GameEditor.Views
             AddChild(localTimelineView);
             AddChild(audioTimelineView);
             AddChild(eventsTimelineView);
+            _prefabTimeline = prefabTimelineView;
             AddChild(prefabTimelineView);
 
             AddChild(inspectorView);
@@ -877,6 +879,13 @@ namespace BH.Services.GameEditor.Views
             _commands.Register(EditorCommandIds.PackPrefab, "Create Prefab From Selection",
                 () => _prefabPack.PackSelection(), EditorCommandIds.Category.Edit,
                 ShortcutId.EditorPackPrefab, () => _prefabPack.HasPackableSelection);
+            // Pack's exact complement: it is offered on the objects Pack refuses, the ones that
+            // already belong to a template. Category.Edit like both of its neighbours - what the
+            // author is doing is editing content, in a different scope.
+            _commands.Register(EditorCommandIds.OpenPrefab, "Open in Prefab",
+                OpenSelectedPrefab, EditorCommandIds.Category.Edit,
+                canExecute: () => _prefabModeService.TryResolveSelectedOpenTarget(out _, out var target)
+                                  && _prefabModeService.CanEnter(target));
             _commands.Register(EditorCommandIds.AddAudio, "Add Audio Track", () => OnAddAudio(null),
                 EditorCommandIds.Category.Create);
 
@@ -1134,7 +1143,7 @@ namespace BH.Services.GameEditor.Views
 
             var prefab = _prefabModeService.ActivePrefab;
             _prefabModeStatus.text = _loc.Get("editor_prefab-mode_active",
-                string.IsNullOrEmpty(prefab.Name) ? prefab.PrefabId.ToString() : prefab.Name);
+                string.IsNullOrEmpty(prefab.Root.Name) ? prefab.PrefabId.ToString() : prefab.Root.Name);
         }
 
         // What the button currently SHOWS - the guard that keeps Tick from rewriting its text every
@@ -1383,15 +1392,18 @@ namespace BH.Services.GameEditor.Views
             var world = anchor.SurfacePosition;
 
             _viewportMenuItems.Clear();
-            _viewportMenuItems.Add(ContextMenuItem.Of("Create Rect Here",
+            // Localized like every other label the author reads. A row built out of a COMMAND
+            // (EditorContextMenuItems.OfCommand, below) takes its text from the command registry
+            // and needs none of this; these five are the surface's own, so they carry their own keys.
+            _viewportMenuItems.Add(ContextMenuItem.Of(_loc.Get("editor_context-menu_create-rect"),
                 () => CreateHere<OpLevelCreateRectObject>(world), iconClass: "ctx-icon--rect"));
-            _viewportMenuItems.Add(ContextMenuItem.Of("Create Texture Here",
+            _viewportMenuItems.Add(ContextMenuItem.Of(_loc.Get("editor_context-menu_create-texture"),
                 () => CreateHere<OpLevelCreateShapeObject>(world), iconClass: "ctx-icon--shape"));
-            _viewportMenuItems.Add(ContextMenuItem.Of("Create Effect Here",
+            _viewportMenuItems.Add(ContextMenuItem.Of(_loc.Get("editor_context-menu_create-effect"),
                 () => CreateHere<OpLevelCreateEffectObject>(world), iconClass: "ctx-icon--effect"));
-            _viewportMenuItems.Add(ContextMenuItem.Of("Create Text Here",
+            _viewportMenuItems.Add(ContextMenuItem.Of(_loc.Get("editor_context-menu_create-text"),
                 () => CreateHere<OpLevelCreateTextObject>(world), iconClass: "ctx-icon--text"));
-            _viewportMenuItems.Add(ContextMenuItem.Of("Place Prefab Here…",
+            _viewportMenuItems.Add(ContextMenuItem.Of(_loc.Get("editor_context-menu_place-prefab"),
                 () => PlacePrefab(world), iconClass: "ctx-icon--prefab"));
 
             // The same one control the toolbar carries, and it appears only when it would do
@@ -1408,9 +1420,21 @@ namespace BH.Services.GameEditor.Views
                 if (_prefabPack.HasPackableSelection)
                     _viewportMenuItems.Add(EditorContextMenuItems.OfCommand(_commands,
                         EditorCommandIds.PackPrefab, "ctx-icon--prefab"));
+                // Never both: Pack answers for content belonging to no template and this for
+                // content belonging to one.
+                if (_prefabModeService.TryResolveSelectedOpenTarget(out _, out var openTarget)
+                    && _prefabModeService.CanEnter(openTarget))
+                    _viewportMenuItems.Add(EditorContextMenuItems.OfCommand(_commands,
+                        EditorCommandIds.OpenPrefab, "ctx-icon--prefab"));
             }
 
             _contextMenuView.Open(anchor, _viewportMenuItems);
+        }
+
+        private void OpenSelectedPrefab()
+        {
+            if (!_prefabModeService.TryResolveSelectedOpenTarget(out var objectId, out _)) return;
+            _prefabModeService.OpenAndHighlight(objectId);
         }
 
         // Created WITHOUT a parent, unlike the toolbar's own add buttons: a new object parented to
@@ -1437,11 +1461,22 @@ namespace BH.Services.GameEditor.Views
         private void OnOpenGenerators(ClickEvent evt) => _generatorsView.Open();
         private void OnOpenBeat(ClickEvent evt) => _beatWindowView.Open();
 
+        // PREFAB MODE KEEPS ITS SELECTION SOMEWHERE ELSE, and asking the wrong service for it is
+        // silent: SelectionService is a no-op inside a template (see PrefabTimelineView's header),
+        // so it answers "nothing is selected" and every object added from the toolbar landed at the
+        // top of the template rather than under the row the author had highlighted. The Prefab
+        // timeline's own highlight is what "selected" means there - the same source Delete already
+        // uses (DeleteSelectionService). The root answers too, which is right: it is an object, and
+        // parenting to it is what an unset reference already meant.
+        //
         // Only unambiguous with exactly one object selected - with 0 or 2+ selected there's no
         // single "current" object to parent the new one under, so it's created top-level
         // (ObjectId.Null), same as before this existed.
         private ObjectId GetSelectedParentId()
         {
+            if (_prefabModeService.IsActive)
+                return _prefabTimeline.HighlightedObjectId ?? ObjectId.Null;
+
             if (_selection.SelectedCount != 1) return ObjectId.Null;
 
             using var ids = _selection.SelectedIds.ToNativeArray(Allocator.Temp);

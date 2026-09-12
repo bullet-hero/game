@@ -21,7 +21,8 @@ namespace BH.Services.GameEditor.Tests
 
         private static Prefab Make(PrefabId prefabId, string name, int objects = 0)
         {
-            var prefab = new Prefab { PrefabId = prefabId, Name = name };
+            var prefab = new Prefab { PrefabId = prefabId };
+            prefab.Root.Name = name;
             for (var i = 0; i < objects; i++)
             {
                 var id = new ObjectId(i + 1);

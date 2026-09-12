@@ -78,6 +78,13 @@ namespace BH.Services.GameEditor.Views.Brief
         {
             if (scope?.Objects == null) return BriefStatus.None;
 
+            // A TEMPLATE ROOT PASSES BOTH TESTS VACUOUSLY, and running them on it reported the
+            // first one as a failure: Prefab.Root is not an entry in Objects, so TryResolve falls
+            // into its "no such object" branch and answers false - which read as "does not play"
+            // on every root the author selected. The root has no span of its own (the template's
+            // FrameDuration is its length) and no parent to be clipped by or hidden behind.
+            if (obj.ObjectId == ObjectId.PrefabRoot) return BriefStatus.None;
+
             if (!FrameSpanFitMath.TryResolve(scope, obj.ObjectId, out _))
                 return BriefStatus.Warning(KeyNotPlaying);
 

@@ -281,6 +281,55 @@ namespace BH.Core.Utils
             return layers;
         }
 
+        // A DELETE IS THE ONE CALLER THAT WANTS IDS AND NOT COPIES, and the walk is the same one
+        // Collect does - which is why it lives here rather than beside the operation. Deleting a
+        // parent and leaving its children behind writes an ORPHAN into the file: an object whose
+        // ParentObjectId names nothing. Validation reports it, the runtime declines to draw it
+        // (BuildInstancesJob clears an orphan's Active), and the hierarchy has no row to show it
+        // under - so the author cannot even reach what they are being told about.
+        //
+        // A placement's MATERIALIZED children are walked THROUGH but not returned: destroying the
+        // placement is what removes them (PrefabMaterializer.DestroyPlacement), and deleting one
+        // twice would throw. Anything the author parented under one of them is ordinary content and
+        // does come back, for the same reason the whole method exists.
+
+        /// <summary> Every id under <paramref name="roots"/>, the roots included, parents before
+        /// children - so a caller undoing in reverse restores a parent before its child. </summary>
+        public static void CollectIds(IObjectScope scope, IEnumerable<ObjectId> roots, List<ObjectId> into)
+        {
+            if (scope?.Objects == null || into == null) return;
+
+            var childrenByParent = BuildChildrenIndex(scope);
+            var materialized = BuildMaterializedIndex(scope);
+            var seen = new HashSet<ObjectId>();
+            var pending = new Queue<(ObjectId id, int depth)>();
+
+            foreach (var rootId in roots)
+            {
+                if (!scope.Objects.ContainsKey(rootId) || !seen.Add(rootId)) continue;
+
+                into.Add(rootId);
+                pending.Enqueue((rootId, 0));
+            }
+
+            while (pending.Count > 0)
+            {
+                var (id, depth) = pending.Dequeue();
+
+                // Bounded like every other walk over author data here - it can be cyclic.
+                if (depth >= LevelRules.MaxObjectDepth) continue;
+                if (!childrenByParent.TryGetValue(id, out var children)) continue;
+
+                foreach (var childId in children)
+                {
+                    if (!seen.Add(childId)) continue;
+
+                    if (!materialized.Contains(childId)) into.Add(childId);
+                    pending.Enqueue((childId, depth + 1));
+                }
+            }
+        }
+
         private static Dictionary<ObjectId, List<ObjectId>> BuildChildrenIndex(IObjectScope scope)
         {
             // The format stores parenthood on the child alone (there is no child list anywhere), so

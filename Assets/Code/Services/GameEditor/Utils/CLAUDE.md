@@ -11,8 +11,12 @@ EditMode. `Resolve` answers `Reparent` / `Unparent` / `Refused`, and the refusal
 onto itself, into its own subtree (a cycle, which the runtime answers with silence rather than an
 error), onto the parent it already has, and past `LevelRules.MaxObjectDepth`. The camera (-1) and the
 local player (-2) ARE valid targets at level scope and are refused inside Prefab Mode, where
-`RuleParentObjectIdValid` rejects them; `PrefabRoot` (-3) is never offered, since an empty-space drop
-already means what it means. `IsCarriedBy` is the multi-selection half: a child dragged alongside its
+`RuleParentObjectIdValid` rejects them; `PrefabRoot` (-3) is the exact mirror - accepted INSIDE a
+template and refused at level scope, since it names `Prefab.Root`, a real object with a row of its
+own. It used to be refused everywhere on the grounds that an empty-space drop produced the same
+reference, which was true while the root was a sentinel and stopped being the point once it had a
+row (`Docs/Issues/PREFAB_ROOT_HISTORY.md`). A root as the DRAGGED id is still refused, by the
+`IsValid` test at the top. `IsCarriedBy` is the multi-selection half: a child dragged alongside its
 own parent travels with it and is dropped from the payload rather than moved twice.
 
 The gesture itself - threshold, pointer capture, the highlight classes - is
@@ -111,6 +115,18 @@ static helpers: `AngleUnits` (radians↔display-unit conversion, only at the UI
   itself is `Services.Shared`'s now, and `EditorCommandRegistry` could not follow it down there),
   `GridMath` (the viewport grid's virtualization, its decade resolution and its half-cell snap step,
   pure, `Tests/GridMathTests`),
+  **`TimelineToolShortcuts`** (which timeline a tool shortcut reaches and whether it can answer -
+  the tool is global, the set of tools is per timeline, and a press the active tab cannot honour does
+  NOTHING rather than falling back onto Selection, which would overwrite the tool chosen for another
+  tab. `Tests/TimelineToolShortcutsTests`),
+  **`PrefabTintRules`** (the one answer three timelines draw in the prefab tint: which ids in a scope
+  came from a template — `CollectPrefabSourced`, each placement plus everything it materialized — and
+  whether one track of one object still reads exactly what its template says — `IsTrackInherited`.
+  **The tint means INHERITED, not overridden**, and it drops the moment an override lands. A
+  placement's OWN seven tracks are in scope for that now: since `Prefab.Root` exists they are written
+  from the template on every resync, so "it is a placement, therefore inherited" went on tinting a
+  placement the author had already dragged. Nested placements need nothing extra — one inside a
+  template is an ordinary entry in that template's `Objects`. `Tests/PrefabTintRulesTests`),
   `KeyTrackModificationFields` (`(KeyTrack, RectObject)` → the `ModificationFields` id the matching
   `OpKeyXxx` declares as its `ModificationField`; lets `LocalTimelineView` ask "does this track carry
   a per-instance override?" via `ModificationRecorder.TryFind` without renting a pooled operation

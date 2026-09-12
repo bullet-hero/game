@@ -34,6 +34,13 @@ Read `Assets/Code/Services/GameEditor/CLAUDE.md` first — it carries the compos
   `RawTouchedPathsTests` (the override dot's whole state - the ancestor half is the part worth pinning,
   since a change down a collapsed branch is otherwise invisible; `RawEditService` itself stays out of
   reach, being `GameData`/`LevelEditor`-bound exactly like `LevelRulesService`),
+  `TimelineToolShortcutsTests` (the tool shortcuts' one rule: every tool on a timeline that has
+  spans, Selection only on the points timeline, nothing at all with the panel closed - and that the
+  mask it answers in is the one TimelineToolModeService.Resolve reads),
+  `PrefabTintRulesTests` (the prefab tint, driven against a template holding a NESTED placement -
+  the case where "the scope" is not the level: what `CollectPrefabSourced` tags, and that
+  `IsTrackInherited` says yes while a track is still the template's and no the moment an override
+  lands, for a materialized child AND for the placement itself),
   `HistoryGraphLayoutTests` (the History tab's git-graph layout: newest-first order, which lanes
   cross a row, and the row that emits the bend where a branch rejoins its parent - the layout is a
   plain static class precisely so it is reachable at all, the rule `ShapeMeshGraph`'s header

@@ -195,7 +195,7 @@ namespace BH.Core.Tests
             foreach (var prefab in level.Resources.Prefabs.Values)
             {
                 if (prefab == null) continue;
-                MutateScope(prefab.Objects, overLong, prefab.FrameDuration + 1);
+                MutateScope(prefab.Objects, overLong, prefab.Root.Span.FrameDuration + 1);
             }
         }
 

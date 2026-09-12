@@ -55,6 +55,19 @@ namespace BH.GameEditor.Operations.Objects
         {
             var scope = TargetScope ?? level.Game;
             var syncLevelState = scope == level.Game;
+
+            // A TEMPLATE'S ROOT HAS NO PARENT INSIDE ITS TEMPLATE and is not an entry in Objects at
+            // all (see Prefab.Root), so the lookup below would throw and the move would mean
+            // nothing: the root is what the template's top level hangs off. Refused here as well as
+            // greyed in the inspector, for the depth refusal's reason - a disabled button says
+            // nothing to a shortcut or to a drag.
+            if (ObjectId == ObjectId.PrefabRoot)
+            {
+                BHLogger.LogError<OpLevelObjectParent>("A prefab template's root cannot be reparented - refused");
+                _newParentId = ObjectId.Null;
+                return;
+            }
+
             var child = scope.Objects[ObjectId];
             _cachedOldParentId = child.ParentObjectId;
             _cachedOldLayer = child.Layer;

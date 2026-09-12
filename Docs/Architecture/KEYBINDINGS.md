@@ -77,6 +77,28 @@ second press.
 menu at once. The literals that used to sit there advertised `Ctrl+Z` / `Ctrl+Y` against bindings
 that did not exist at all.
 
+**The command's own TEXT is resolved the same way and for the same reason** —
+`EditorCommandRegistry.GetLabel` asks the string table for the command's `Id`, which is written in
+the localization key grammar, and falls back to the English passed at registration. Registration
+happens once when the screen comes up, so a label translated there would be frozen at whatever
+language the editor opened in; leaving it unresolved is what had every add menu and the whole command
+palette reading in English beside a table that already carried the Russian. A command with a label
+PROVIDER (`SelectionSummaryService`'s "Select (3)") names itself and is never translated.
+
+## A shortcut may decline instead of acting
+
+The three timeline tools (`v` / `n` / `c` — Selection, Trim, Blade) are the case that makes the rule
+worth stating: the tool is ONE session-long choice shared by every timeline, and which tools exist is
+per timeline (the Local tab draws keyframe points, which have no span to trim or cut). A press the
+active tab cannot honour therefore does **nothing** — `TimelineToolShortcuts.CanApply` — rather than
+falling back onto Selection, which would let one press on that tab throw away the tool chosen for
+another. The drawing-time fallback (`TimelineToolModeService.Resolve`) is a different question and
+writes nothing back.
+
+They are polled without focus like every other shortcut here, and they are bare letters, so
+`TimelineToolShortcutService` refuses them while a text field has focus
+(`EditorInputRoles.ResolveShortcut`) and while the bottom panel is closed.
+
 ## Player-facing surface
 
 The Settings screen's Keybindings tab (`Services.Root`'s `KeybindingsView`), whose rows are built

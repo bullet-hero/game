@@ -2,12 +2,14 @@
 using BH.Core.Utils;
 using BH.GameEditor.Values;
 using BH.SDK.Models;
+using BH.SDK.Models.Enums;
 using BH.SDK.Models.Interfaces;
+using BH.SDK.Models.Keyframes;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
-using BH.SDK.Models.Keyframes;
 using BH.SDK.Models.Values;
 using BH.SDK.Rules;
+using BH.SDK.Utils;
 using BH.Shared.Utils;
 using Unity.Mathematics;
 
@@ -103,24 +105,12 @@ namespace BH.GameEditor.Base
             }
             else
             {
-                // SecondsExists converts straight into a DURATION now - a new object simply lives
-                // for that many frames from where it was created. It used to be turned into an end
-                // frame clamped against the level's own length, which both shortened an object
-                // created near the end and pinned it to a bound that no longer applies: a root
-                // object is allowed to run past the end of the level. What it IS bounded by is its
-                // parent, which is what Fit below enforces.
-                var frameDuration = FrameUtils.ToFrameCount(SecondsExists, framerate);
                 var objectId = (TargetCounter ?? level.Settings).GetNextObjectId();
-
-                var scopeDuration = scope is IFrameDuration ownTimeline
-                    ? ownTimeline.FrameDuration
-                    : level.Settings.FrameDuration;
-                var parentSpan = FrameSpanFitMath.GetParentSpan(scope, _parentId, scopeDuration);
 
                 // The span is resolved BEFORE the layer, because the layer search is a question
                 // about the frames this object will actually occupy - see LayerMath. Asked the
                 // other way round it would have to be answered against the whole level again.
-                var span = FrameSpanFitMath.Fit(new FrameSpan(_startFrame, frameDuration), parentSpan);
+                var span = ResolveNewSpan(scope, level, framerate);
                 var layer = FindFirstFreeLayer(scope, _requestedLayer, _parentId, span);
 
                 obj = new TObject
@@ -154,6 +144,47 @@ namespace BH.GameEditor.Base
             var scope = TargetScope ?? level.Game;
             scope.Objects.Remove(obj.ObjectId);
             if (scope == level.Game) StateBuilder.RemoveObject(obj.ObjectId, ref levelState);
+        }
+
+        // A NEW OBJECT WITH A PARENT SPANS IT, ANCHORED AT BOTH ENDS, and the playhead does not come
+        // into it at all: "create this under what I have selected" is one decision, and an object
+        // that starts wherever the clock happened to be parked lands in the middle of its parent and
+        // has to be dragged out to both edges by hand every time. Anchored rather than merely copied,
+        // so it keeps following the parent when that is later lengthened or shortened.
+        //
+        // WITHOUT A PARENT OBJECT NOTHING CHANGES: a root object in a level is bounded by nothing
+        // (running past the end of the level is legal), so there is no edge to follow and no
+        // sensible default length other than SecondsExists from where the author is looking. That
+        // is also what keeps the layer search honest - LayerMath answers "what is occupied over
+        // THESE frames", and asking it about the whole level again would make every new object climb
+        // one layer higher than the last, which is the regression CollectUsedGlobalLayers' own note
+        // describes.
+        //
+        // Inside a TEMPLATE there is always a parent object, even with the reference left unset: the
+        // root is what everything hangs off (see Prefab.Root), which is why the id is resolved here
+        // rather than taken as given.
+        private FrameSpan ResolveNewSpan(IObjectScope scope, Level level, int framerate)
+        {
+            var parentId = _parentId.IsNotNull() || scope is not Prefab ? _parentId : ObjectId.PrefabRoot;
+            if (scope.TryGetObject(parentId, out var parent) && parent != null)
+                return parent.Span.WithAnchors(FrameAnchor.Start | FrameAnchor.End);
+
+            // SecondsExists converts straight into a DURATION - a new object simply lives for that
+            // many frames from where it was created. It used to be turned into an end frame clamped
+            // against the level's own length, which both shortened an object created near the end and
+            // pinned it to a bound that no longer applies.
+            var frameDuration = FrameUtils.ToFrameCount(SecondsExists, framerate);
+
+            // A template's own timeline, when that is the scope being edited: it is the root's span
+            // (Prefab.Root), not a field on the scope - "an object scope carrying a timeline" is not
+            // a thing a type declares any more. Unreachable while a template always answers above,
+            // and kept because the fallback must not depend on that.
+            var scopeDuration = scope is Prefab template
+                ? template.Root.Span.FrameDuration
+                : level.Settings.FrameDuration;
+
+            return FrameSpanFitMath.Fit(new FrameSpan(_startFrame, frameDuration),
+                FrameSpanFitMath.GetScopeSpan(scopeDuration));
         }
 
         // Toolbar/hierarchy-created objects search from DefaultLayer; timeline right-click-to-create

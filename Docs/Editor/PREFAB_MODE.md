@@ -16,8 +16,8 @@ enters/exits **Prefab Mode**: editing a `Prefab` template's content. Doesn't
   supported — `CanEnter` refuses to re-enter while already active rather than silently losing the
   outer context.
   **A `PrefabId` is the whole entry condition; a placement is not part of it.** There are two ways
-  in — through a placed `PrefabObject` (`InspectorPrefabView`'s "Edit Prefab", `InspectorRectView`'s
-  "Open Parent Prefab"), which remembers it as `ActivePlacement` **for labelling only**, and
+  in — through a placed `PrefabObject` (`InspectorPrefabView`'s "Edit Prefab"), which remembers it
+  as `ActivePlacement` **for labelling only**, and
   `EnterPrefabMode(PrefabId)` straight off the resource list (`LevelPrefabsView`'s per-row "Edit"),
   which leaves `ActivePlacement` null. The second exists because a template referenced by ZERO
   placements is ordinary editable content — Prefab Mode derives its range from
@@ -30,6 +30,113 @@ enters/exits **Prefab Mode**: editing a `Prefab` template's content. Doesn't
   playhead when there is no placement to convert through — the level's clock means nothing in a
   template's own time, and handing it over dropped created/pasted objects past the template's own
   `FrameDuration`.
+
+## The template's root
+
+`Prefab.Root` is a real object and Prefab Mode is where it is edited. **The template's timeline IS
+`Root.Span`** — `Prefab` has no `FrameDuration` of its own, and no `IFrameScope` to declare one; the
+span's duration is the authored half, its start is `FrameRules.MinFrame` and its anchors are none,
+both pinned by `RulePrefabRootFixed`. The row for it in `PrefabTimelineView` is `PlacementRowId`, on
+lane 0 at that span, labelled with the root's own `Name` (falling back to `[root]`). It starts on
+frame one like every authored span — the timeline counts from one, and the literal `0` this row was
+synthesized from hung its left edge one frame outside the ruler and stopped its right edge one frame
+short.
+
+- **It is selectable but not editable AS A CLIP, and that is the whole reason its span is not
+  dragged.** It is mapped in `_objectIdToTimelineId`, which is what the highlight and arrow
+  navigation read, and deliberately absent from `_bindings`, which is what every mutating gesture
+  reads - so drag, edge-resize, slip and blade skip it by construction rather than by four guards.
+  Keep that split if either map changes: the start is pinned and the length is typed as a number, so
+  there is nothing on this row for a gesture to move.
+- **The inspector SWAPS the span block for a Frame Length row.** The start is not the author's and an
+  anchor means "this edge follows the parent's", which the root has none of — but "how long is this"
+  is exactly what the root answers, so the block is replaced rather than hidden. The row writes the
+  same `OpLevelUpdatePrefabResource` the Prefab tab's own Frame Length field does. `Active` and
+  `Layer` are read-only at their pinned values instead.
+- **A PLACEMENT HAS NO LENGTH OF ITS OWN.** `PrefabRootUtils.ApplyRoot` copies `Root.Span`'s duration
+  onto every placement on every materialize and every load, keeping the placement's own start — so
+  re-lengthening a template re-lengthens every placement of it, with no per-placement edit. There is
+  no override for it either (`ModificationFields.Span` is not in `IsPrefabRootField`), and
+  `OpLevelObjectSpan` refuses that half of the edit outright: the level timeline's resize gesture
+  declines to build the operation at all, the inspector greys Duration and End
+  (`FrameSpanView.SetLengthEditable`), and a shortcut or the command palette hits the operation's own
+  refusal. Moving a placement still works — only the length is refused.
+- **No brief-line status is computed for the root.** `Prefab.Root` is not an entry in
+  `Objects`, so `FrameSpanFitMath.TryResolve` answers false for it and
+  `BriefInfoFormatter.ForObjects` reported "does not play: outside the parent's span" on every root
+  the author selected. It has no span to fall outside of and no parent to be hidden behind.
+- **Delete and reparent are refused in the operations as well as greyed in the inspector**
+  (`OpLevelDeleteObject`, `OpLevelObjectParent`, `EditorInputRoles`/`DeleteSelectionService`),
+  because a disabled button says nothing to a shortcut or the command palette.
+- **The root IS a legal drop target** inside a template (`HierarchyDropRules`), the mirror of
+  `Camera`/`LocalPlayer` being legal only outside one.
+- **The Blade does not cut prefab content, from either end** (`OpLevelObjectSplit.CanCut`). A
+  materialized child is rebuilt from its template on the next resync and an override is keyed by the
+  template-inner id, which a brand-new second half can never have; a PLACEMENT is the template's root
+  standing in the level, so cutting it would have to mean cutting the template - an edit to every
+  other placement of it at once. The rule is asked by the timelines BEFORE the gesture is offered, so
+  a refusal never becomes an undo step that does nothing.
+- **A create inside Prefab Mode parents to the HIGHLIGHTED row**, the root included. The toolbar's
+  own add button asked `SelectionService`, which is a no-op inside a template, so it always read
+  "nothing selected" and dropped every new object at the top level; the Prefab timeline's own
+  highlight is what "selected" means there, and it is the same source Delete already used.
+- **Content created inside a template spans the root, anchored at both ends**, and lands on the
+  first lane ABOVE it. Neither was true before: the span came from the playhead, so a create dropped
+  the object in the middle of the template and both edges had to be dragged out by hand; and the
+  layer search swept `Objects`, where the root is not, so the first object went onto lane zero — the
+  root's own row. `CreateObjectOperation.ResolveNewSpan` resolves an unset parent to
+  `ObjectId.PrefabRoot` before asking for a span, and `LayerMath` counts the root's lane like any
+  other. Outside a template nothing changed: a root object in a level has no parent edge to follow
+  and keeps `SecondsExists` from the playhead.
+- **The prefab tint means INHERITED, and a nested placement loses it once overridden.** All three
+  timelines ask `PrefabTintRules` now — `CollectPrefabSourced` for the clip tint (every placement
+  plus everything it materialized, which inside a template is an ordinary entry in that template's
+  `Objects`, so prefab-in-prefab needs no special case) and `IsTrackInherited` for the Local
+  timeline's per-track one. That second rule is what changed: a placement's own seven tracks are
+  written from `Prefab.Root` on every resync, so they are the template's until the author drags or
+  keyframes it — and the view used to answer "it is a placement, therefore inherited" and go on
+  tinting one the author had already taken over.
+- **The root BOUNDS its children**, which is the one place "a root object is not bounded by its
+  scope's timeline" does not apply: inside a template every other object hangs off the root, so it
+  has a parent OBJECT like any other and `FrameSpanFitMath` clips and anchor-resolves against
+  `Root.Span`. That resolution goes through `ObjectScopeExtensions.TryGetObject` rather than through
+  `Objects` — the root is a field, so a plain dictionary probe read "no parent" and left a top-level
+  object fitted against nothing, which drew an anchored child longer than the template it lives in.
+  `PrefabTimelineView` draws what PLAYS for the same reason `LevelTimelineView` does.
+- **The parent picker offers ONE row for two ids.** An unset `ParentObjectId` and `PrefabRoot`
+  describe one arrangement inside a template, so the picker offers only "Prefab Root" there (writing
+  `PrefabRoot`, reading as current for either) and the button says the same thing for both. No
+  Parent and Camera are the pair OUTSIDE a template, where they are genuinely different.
+- **The "Resolved" foldout is not shown at all** inside a template (`InspectorResolvedView`): a
+  template plays no frames of its own, so every row read "unavailable" under a note explaining
+  itself. The foldout is hidden and the note is gone.
+- **The Local timeline takes its length from the scope**, through
+  `FrameSpanContextService.GetShownSpan` - the one place "what span is this drawn at" is answered.
+  For a root that is `ScopeSpan` rather than `obj.Span`, which keeps the pinned start out of the
+  picture and skips an anchor resolve against a parent it does not have. Its marker/beat rebase
+  reads the same answer. `LocalTimelineView.IsBound` has to admit `ObjectId.PrefabRoot` explicitly:
+  `IsValid()` means "an id the level can mint", the root's is a reserved address, and the plain test
+  left the whole timeline swapped out for its placeholder while the root was bound.
+- **A placement and its materialized children cannot be packed** (`PrefabPackService.CanPack`) —
+  wrapping a template in another template is never what "make a prefab of this" meant. Every surface
+  that offers packing offers **Open in Prefab** in its place for exactly those objects, through
+  `PrefabModeService.TryResolveOpenTarget` / `TryResolveSelectedOpenTarget`: the hierarchy row menu,
+  the viewport menu and the command palette (`EditorCommandIds.OpenPrefab`). The two conditions are
+  complementary, so no surface ever shows both. **It opens AND highlights** — `OpenAndHighlight`
+  resolves the template-inner object the pointed-at one stands for (the root for a placement, the
+  `ObjectIds` key for a materialized child) and requests it through the `RequestHighlight` bridge,
+  because a session that opened on whatever was highlighted last would make the author find their
+  object again in a scope they have never seen.
+- **A pack rebases layers onto the root the way it rebases spans onto its timeline.** The lowest
+  packed root lands on the root's own layer (zero) and the offset goes to the placement, so the
+  template describes its content relative to itself and the effective draw order is preserved as the
+  sum. A child is not rebased — its `Layer` is already a distance from its own parent.
+- "Select Parent" on a top-level template object highlights the root, through
+  `PrefabModeService.RequestHighlight` (the DI-cycle bridge beside `RequestClearHighlight`).
+
+`Docs/Issues/PREFAB_ROOT_HISTORY.md` is the record, and the thing to read before touching a
+placement's transform: every template-owned field of a placement is rewritten from the root on every
+resync, so an edit to one must record a `Modification` or be undone by the next resync.
 
 ## `PrefabFlattenService`
 
@@ -47,6 +154,11 @@ enters/exits **Prefab Mode**: editing a `Prefab` template's content. Doesn't
   never be `AddChild`ed (see `EditorView`'s own header). A multi-selection is ONE confirmation and
   one `ExecuteForEach` group, which is why the inspector button does not use `ExecuteForAll` like
   every other button on that view.
+  **The question itself is localized** (`editor_prefab-flatten_confirm-one` / `-many` / `-body`) —
+  three keys rather than one format string, because the two halves answer different questions (how
+  many placements the author pointed at, and how many objects that costs) and only the first has a
+  singular form worth writing out. `DangerousActionView` takes a finished sentence, so the caller is
+  what has to resolve them.
 
 ## `PrefabPackService`
 
@@ -66,6 +178,8 @@ enters/exits **Prefab Mode**: editing a `Prefab` template's content. Doesn't
   timeline, and is one undo step either way.
   The template is named after the packed object when there is exactly one, and `Prefab` otherwise —
   never through a modal, since renaming already lives in Level Settings' Prefabs tab, which also
-  carries a "From Selection" button beside its own Create. The new placement is selected as part of
+  carries a "From Selection" button beside its own Create. **A selection of exactly one plain
+  `RectObject` is the shaped case**: that node becomes the template's ROOT, keeping its own name and
+  its own keys, so the name above is the fallback rather than the rule. The new placement is selected as part of
   the same undo step (`ExecuteAndSelect`), because the objects the author had selected no longer
   exist.

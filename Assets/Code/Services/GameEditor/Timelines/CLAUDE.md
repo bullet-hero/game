@@ -292,8 +292,11 @@ additive with a zero default, so no model generation moved and no migrator exist
   plus the one lane whose items are clips rather than points, **Beat**: the level's tempo map,
   selected through `BeatSelectionService` and edited through `Operations/Beat/*`),
   `PrefabTimelineView` (Prefab Mode's own timeline - a self-contained data editor over the active
-  template's own `Objects`, bounded by the template's own authored `Prefab.FrameDuration` rather than
-  any specific placement's own `Span`, with no shared selection or live-preview tie to
+  template's own `Objects`, bounded by the template's own timeline — its root's span
+  (`Prefab.Root`) — rather than any specific placement's own `Span`. Clips are drawn at what each
+  object PLAYS as (`FrameSpanFitMath.TryResolve`, exactly as `LevelTimelineView` does), which is
+  what makes a child anchored to the root follow the template's length instead of its own authored
+  one. No shared selection or live-preview tie to
   the rest of the editor - see that type's own header comment).
   **`BeatTimelineView` is the sixth, and the only one outside the bottom panel's `TabView`** - it is
   the Beat window's own strip (two lanes: the level's audio as read-only waveform clips, its beat

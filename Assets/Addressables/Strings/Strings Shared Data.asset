@@ -10127,6 +10127,70 @@ MonoBehaviour:
     m_Key: settings_game-editor_creation_title
     m_Metadata:
       m_Items: []
+  - m_Id: 31546286703898624
+    m_Key: rule_prefab_root_fixed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31580166827798528
+    m_Key: cmd_editor_open-prefab
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31601082139930624
+    m_Key: editor_context-menu_create-rect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31601082274148352
+    m_Key: editor_context-menu_create-texture
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31601082274148353
+    m_Key: editor_context-menu_create-effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31601082274148354
+    m_Key: editor_context-menu_create-text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31601082274148355
+    m_Key: editor_context-menu_place-prefab
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31601082274148356
+    m_Key: editor_context-menu_activate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31601082274148357
+    m_Key: editor_context-menu_deactivate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31601082274148358
+    m_Key: editor_context-menu_flatten-prefab
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31601082274148359
+    m_Key: editor_context-menu_pack-prefab
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31601082274148360
+    m_Key: editor_context-menu_open-prefab
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31601082274148361
+    m_Key: editor_context-menu_delete
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31610335504363520
+    m_Key: editor_prefab-flatten_confirm-one
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31610335625998336
+    m_Key: editor_prefab-flatten_confirm-many
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31610335630192640
+    m_Key: editor_prefab-flatten_confirm-body
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

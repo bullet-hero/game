@@ -182,10 +182,16 @@ namespace BH.Services.GameEditor.Services
             var colorA = _settings.World.MarchingLineColorA;
             var colorB = _settings.World.MarchingLineColorB;
 
+            // SWAPPING THE TWO COLOURS IS THE WHOLE OF Strip.Inverted, and it is expressed here
+            // rather than as a phase field on the line because the pool already alternates from
+            // ColorA - handing it the pair the other way round inverts the pattern exactly, with no
+            // extra state to keep in step through MarchingLine and its job.
             foreach (var strip in _endpointBuffer)
             {
                 var handle = _pool.Create(frameId, strip.PointA, strip.PointB,
-                    strip.Thickness, strip.StepLength, colorA, colorB, ref levelState);
+                    strip.Thickness, strip.StepLength,
+                    strip.Inverted ? colorB : colorA, strip.Inverted ? colorA : colorB,
+                    ref levelState);
                 lines.Add(handle);
             }
         }
@@ -211,7 +217,9 @@ namespace BH.Services.GameEditor.Services
                 foreach (var strip in _endpointBuffer)
                 {
                     var handle = _pool.Create(objectId, strip.PointA, strip.PointB,
-                        strip.Thickness, strip.StepLength, colorA, colorB, ref levelState);
+                        strip.Thickness, strip.StepLength,
+                        strip.Inverted ? colorB : colorA, strip.Inverted ? colorA : colorB,
+                        ref levelState);
                     lines.Add(handle);
                 }
                 return;
@@ -222,7 +230,9 @@ namespace BH.Services.GameEditor.Services
                 var strip = _endpointBuffer[i];
                 var handle = lines[i];
                 _pool.UpdateTransform(ref handle, objectId, strip.PointA, strip.PointB,
-                    strip.Thickness, strip.StepLength, colorA, colorB, ref levelState);
+                    strip.Thickness, strip.StepLength,
+                    strip.Inverted ? colorB : colorA, strip.Inverted ? colorA : colorB,
+                    ref levelState);
                 lines[i] = handle;
             }
         }

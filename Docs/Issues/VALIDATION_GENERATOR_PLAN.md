@@ -149,10 +149,11 @@ Four properties this must keep, each of which the current walk has and is easy t
 2. **Issue order.** `RuleFixer` depends on the reverse order of issues ("what makes the reverse-order
    fix pass repair the pair first"). Object rules run **before** the property walk today; the
    generated method must emit them in that order.
-3. **Scope rebasing.** `if (target is IFrameScope frameScope) context = context.WithScope(frameScope)`
-   — a prefab template rebases frames and parent ids for its whole subtree. The generator knows
-   statically which types implement `IFrameScope`, so this becomes a compile-time branch instead of a
-   runtime type test.
+3. **Scope rebasing.** `if (target is Prefab prefab) context = context.WithScope(prefab)` — a prefab
+   template rebases frames and parent ids for its whole subtree. The generator knows statically which
+   type that is, so this becomes a compile-time branch instead of a runtime type test. It used to be
+   spelled against an `IFrameScope` marker interface, deleted when a template's timeline became its
+   root's span; `ValidationSpecFactory` names the concrete type instead.
 4. **Runtime subtype dispatch.** A declared property type can hold a subclass carrying its own rules
    — `IsWalkable` is deliberately permissive about this. So `Descend` must dispatch on the **runtime**
    type through an interface call, not bind statically to the declared one.

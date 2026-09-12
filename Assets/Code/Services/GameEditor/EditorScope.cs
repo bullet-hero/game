@@ -87,6 +87,9 @@ namespace BH.Services.GameEditor
             // The viewport's tool mode has a timeline counterpart, one shared by all five of them -
             // see TimelineToolModeService's own header on why it is global rather than per-tab.
             builder.Register<TimelineToolModeService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            // The keyboard half of the tool above - a service of its own because the press belongs
+            // to no single timeline (see its own header).
+            builder.Register<TimelineToolShortcutService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<GizmosOverlayService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<GizmosInputService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             // The viewport grid's own pair, deliberately not folded into GizmosModeService: the grid

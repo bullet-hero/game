@@ -172,10 +172,26 @@ DI singletons with editor-domain logic (selection, camera input, resource
 - `DeleteSelectionService` — carries out the global Delete keybinding. WHICH domains one press
   reaches is `EditorInputRoles.ResolveDeleteTargets`' answer (keyframes outrank the objects owning
   them); this service only executes it, one `TryDeleteXxx` per returned flag.
+  **A delete takes the SUBTREE**, in both object paths (`ObjectSubtreeUtils.CollectIds`, deepest
+  first inside one group so the reverse-order Undo puts a parent back before its child). Deleting
+  only what was selected left an ORPHAN behind - an object whose `ParentObjectId` names nothing,
+  which the runtime declines to draw and the frame hierarchy has no row to put under, so the only
+  thing still reporting it was the rules analyzer, naming an object the author could not find. One
+  was found in a real level exactly that way.
+- `TimelineToolShortcutService` — the keyboard half of `TimelineToolModeService`: `v` / `n` / `c` for
+  Selection / Trim / Blade. A service rather than three lines in a timeline view because the press
+  belongs to no single one of them - which timeline it reaches is whichever tab is up, and whether
+  that timeline HAS the tool is `Utils/TimelineToolShortcuts`' answer. A press it cannot honour does
+  nothing rather than falling back, or the Local tab (points, so Selection only) would overwrite the
+  tool chosen for the Level tab. Polled without focus like Delete, and refused while a text field has
+  focus for the same reason - they are bare letters.
 - `ClipboardService` — Ctrl+C/Ctrl+V/Ctrl+D plus the toolbar's own Copy/Paste buttons. See `Docs/Editor/CLIPBOARD_AND_MULTISELECT.md`.
 - `PrefabModeService` — enters/exits **Prefab Mode**: editing a `Prefab` template's content. Doesn't. See `Docs/Editor/PREFAB_MODE.md`.
 - `PrefabFlattenService` — **the only place a placement is flattened from**, and the reason is that. See `Docs/Editor/PREFAB_MODE.md`.
-- `PrefabPackService` — **the only place a selection becomes a template**, its inverse, on four surfaces. See `Docs/Editor/PREFAB_MODE.md`.
+- `PrefabPackService` — **the only place a selection becomes a template**, its inverse, on four
+  surfaces. `CanPack` refuses a placement and every materialized child of one; what those objects are
+  offered instead is `PrefabModeService.TryResolveOpenTarget`, the exact complement. See
+  `Docs/Editor/PREFAB_MODE.md`.
 - `RawEditService` — the **Raw** tab's session, and deliberately `LevelRulesService`'s shape exactly
   (read that one first; every trap it documents applies here). Three states: `ReadOnly` (the tree reads
   the live model, nothing here has touched it), `Preparing` (a draft copy is being taken off the main
@@ -274,7 +290,12 @@ DI singletons with editor-domain logic (selection, camera input, resource
 - `FrameSpanContextService` — resolves the PARENT span an object's or audio track's own span is
   displayed and fitted against. One service rather than each view walking the scope itself, because
   "what is this span inside of" has one answer and three consumers (`FrameSpanView`, the inspector's
-  span row, the timeline's clamping).
+  span row, the timeline's clamping). `GetShownSpan` is the whole of "what span is this DRAWN at",
+  moved out of `LocalTimelineView` so the two surfaces cannot drift: an anchored far edge is
+  substituted from the parent's while the start stays authored, and a **template root** answers with
+  the scope's own timeline outright - it has no parent to resolve against and `Prefab.Root.Span` is
+  read by nothing. `IsTemplateRoot` is the same question asked as a bool, which is what the
+  inspector omits its span block on.
 - `AudioDurationReader` — static, reads a song's length out of its container header instead of
   decoding it. **Never throws**: an unreadable song is a level that falls back, not an import that
   fails.

@@ -35,6 +35,7 @@ namespace BH.Services.GameEditor.Models.Search
         public const string PlacePrefab = "cmd_editor_place-prefab";
         public const string FlattenPrefab = "cmd_editor_flatten-prefab";
         public const string PackPrefab = "cmd_editor_pack-prefab";
+        public const string OpenPrefab = "cmd_editor_open-prefab";
         public const string AddAudio = "cmd_editor_add-audio";
 
         public const string OpenGenerators = "cmd_editor_open-generators";

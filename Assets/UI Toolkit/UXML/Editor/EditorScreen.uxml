@@ -549,14 +549,17 @@
                                 </ui:TextField>
                                 <ui:Toggle name="inspector-name-override" class="override-toggle"/>
                             </ui:VisualElement>
-                            <ui:Button text="Open Parent Prefab" name="inspector-open-parent-prefab" class="btn1 inspector-fields editor-tool-row--min" style="font-size: 26px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 26px;">
-                                <Bindings>
-                                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263534460930)"/>
-                                </Bindings>
-                            </ui:Button>
-                                            <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
+                            <ui:VisualElement name="inspector-span-row" class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                                 <ui:VisualElement name="inspector-span" style="flex-grow: 1;"/>
                                 <ui:Toggle name="inspector-span-override" class="override-toggle"/>
+                                <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_inspector_span" class="hint-btn--field"/>
+                            </ui:VisualElement>
+                            <ui:VisualElement name="inspector-root-length-row" class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
+                                <ui:IntegerField label="Frame Length" value="90" name="inspector-root-length" class="field1" style="flex-grow: 1;">
+                                    <Bindings>
+                                        <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263958085634)"/>
+                                    </Bindings>
+                                </ui:IntegerField>
                                 <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_inspector_span" class="hint-btn--field"/>
                             </ui:VisualElement>
                             <ui:VisualElement name="" class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
@@ -776,7 +779,6 @@
                         </ui:Foldout>
                         <ui:Foldout text="Resolved" name="inspector-resolved-foldout" value="false" class="foldout1 runtime-text">
                             <ui:VisualElement name="inspector-resolved-rows" style="flex-direction: column;"/>
-                            <ui:Label name="inspector-resolved-note" text="note" class="text2 inspector-fields runtime-text resolved-note" style="display: none; white-space: normal;"/>
                             <ui:VisualElement name="inspector-resolved-actions" class="foldout-actions">
                                 <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_inspector-resolved" class="hint-btn--field"/>
                             </ui:VisualElement>

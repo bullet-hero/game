@@ -5,6 +5,7 @@ using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
+using BH.SDK.Utils;
 
 namespace BH.Core.Utils
 {
@@ -18,9 +19,17 @@ namespace BH.Core.Utils
     //   reports it to the caller - see the loop for what moving the roots alone did;
     // - a root's parent becomes PrefabRoot, which RemapParents resolves back to the placement;
     // - a LAYER is parent-relative, so only a root's is ever the pack's business - and a pack moves
-    //   no layer at all, since the placement lands on zero;
-    // - the placement is created with an identity transform on layer 0, so authored layers stay as
-    //   they are and LayerMath.GetGlobalLayer sums to what it summed to before.
+    //   no layer at all, since the placement lands on the layer this reports back;
+    // - the placement is created with an identity transform, so authored layers stay as they are and
+    //   LayerMath.GetGlobalLayer sums to what it summed to before.
+    //
+    // A TEMPLATE OWNS ITS ROOT NOW, and that is what the promotion below spends: packing a single
+    // plain group node used to yield placement -> that node -> its children, two grouping nodes in a
+    // row with no operation anywhere that merges one into the other. The node BECOMES the root
+    // instead, under its own name and with its own keys, which is why nothing disappears and why the
+    // rule is one sentence: select one group node and it is the prefab's root, select anything else
+    // and a new root is made. For a leaf - a shape, a text - the extra node is not redundant at all,
+    // so this is an optimization of a degenerate case and not a mode.
     //
     // Deliberately free of Level, LevelState and every Unity type, exactly like ObjectSubtreeUtils
     // next to it: writing the template into Level.Resources and creating the placement are the
@@ -47,15 +56,17 @@ namespace BH.Core.Utils
         /// <summary>
         /// Builds the template a packed selection becomes: ids minted from the template's own
         /// counter, parents remapped, every span normalized onto its local timeline.
-        /// <paramref name="startFrame"/> is the frame the placement must be created at for the
-        /// level to look unchanged.
+        /// <paramref name="startFrame"/> and <paramref name="layer"/> are what the placement must be
+        /// created at for the level to look unchanged.
         /// </summary>
         public static Prefab Pack(PrefabId prefabId, string name,
-            IReadOnlyDictionary<ObjectId, RectObject> source, out int startFrame)
+            IReadOnlyDictionary<ObjectId, RectObject> source, out int startFrame, out int layer)
         {
-            var prefab = new Prefab { PrefabId = prefabId, Name = name };
+            var prefab = new Prefab { PrefabId = prefabId };
+            prefab.Root.Name = name;
 
             startFrame = FrameRules.MinFrame;
+            layer = ValueRules.DefaultLayer;
 
             // NOTHING PACKED LEAVES THE MODEL'S OWN DEFAULT ALONE rather than clamping to one frame.
             // An empty template is not a template of length 1 - it is a template nothing has been
@@ -65,11 +76,35 @@ namespace BH.Core.Utils
 
             startFrame = ObjectSubtreeUtils.GetMinStartFrame(source);
 
+            // LAYERS ARE REBASED ONTO THE ROOT EXACTLY AS SPANS ARE REBASED ONTO ITS TIMELINE, and
+            // they were not: every span moves onto the template's own timeline with startFrame
+            // handed back for the placement to carry, while the packed roots kept the layers they
+            // had in the level and the placement was left on ValueRules.DefaultLayer. The template
+            // then described its content relative to nothing - Prefab.Root sits at layer zero, so a
+            // node packed at layer 7 read as "seven above the root" when what the author meant was
+            // "where it was". The draw order came out right either way, since an effective layer is
+            // the sum of the chain and the placement contributed nothing to it, but every number
+            // inside the template was the level's rather than the template's.
+            //
+            // The offset is the MINIMUM over the packed ROOTS, mirroring GetMinStartFrame: the
+            // lowest of them lands on the root's own layer and the rest keep their distances. It
+            // goes to the placement, which is parented to whatever the roots already agreed on
+            // (OpLevelObjectPrefabPack.ResolveCommonParent), so placement.Layer plus the copy's is
+            // the layer the object had - the draw order is preserved by construction, not by luck.
+            var layerBase = GetMinRootLayer(source);
+
+            // The promoted node is deliberately left OUT of idRemap as well as out of Objects, which
+            // is what makes the loop below see its children as roots and parent them to PrefabRoot -
+            // the same branch an ordinary pack takes, reached for the opposite reason.
+            var promotedId = FindPromotableRoot(source);
+
             var idRemap = new Dictionary<ObjectId, ObjectId>(source.Count);
             var copies = new List<RectObject>(source.Count);
 
             foreach (var pair in source)
             {
+                if (pair.Key == promotedId) continue;
+
                 var copy = pair.Value.Copy();
                 copy.ObjectId = prefab.GetNextObjectId();
                 idRemap[pair.Key] = copy.ObjectId;
@@ -77,6 +112,23 @@ namespace BH.Core.Utils
             }
 
             var lastFrame = FrameRules.NoFrame;
+
+            if (promotedId.IsValid())
+            {
+                // ITS SPAN AND ITS LAYER GO TO THE PLACEMENT, its name and its tracks to the root -
+                // the ownership table (PrefabRootUtils), applied at the one moment an instance is
+                // pushed into a template. The span becomes the template's whole timeline, which is
+                // what makes the promotion reversible: the node's own lifetime is not recomputed
+                // from its children, so a group outliving what it holds keeps outliving it.
+                // A PROMOTION NEEDS NO REBASE: the promoted node IS the root, so its own layer is
+                // the offset (the root's is pinned at zero) and its children are already relative
+                // to it. layerBase would be that same number - it is the only root there is.
+                var promoted = source[promotedId];
+                lastFrame = promoted.Span.Shifted(FrameRules.MinFrame - startFrame).LastFrame;
+                layer = promoted.Layer;
+                PromoteToRoot(prefab.Root, promoted);
+            }
+
             for (var i = 0; i < copies.Count; i++)
             {
                 var copy = copies[i];
@@ -103,11 +155,23 @@ namespace BH.Core.Utils
                 // other one - not at zero, which is no longer a frame.
                 copy.Span = copy.Span.Shifted(FrameRules.MinFrame - startFrame);
 
-                if (isRoot)
+                // ONLY A ROOT MOVES, for the reason a layer is parent-relative at all: a child's
+                // Layer is already a distance from its own parent, and shifting it would move the
+                // child away from a parent that moved with it.
+                if (isRoot && !promotedId.IsValid())
                 {
-                    // An anchor means "this edge follows the parent's", and a root's parent is now
-                    // the placement rather than whatever it was authored against - keeping the flag
-                    // would state an intent about a parent the author never chose.
+                    copy.Layer -= layerBase;
+                    layer = layerBase;
+                }
+
+                // AN ANCHOR SURVIVES A PROMOTION AND NOT AN ORDINARY PACK, and the asymmetry is
+                // the whole of what an anchor means: "this edge follows the parent's". An ordinary
+                // pack gives a root a parent the author never chose - the placement, in place of
+                // whatever it hung off - so the flag would state an intent about something else. A
+                // promotion changes nothing about which object a child hangs off: the node it was
+                // parented to IS the root now, and the placement is that node.
+                if (isRoot && !promotedId.IsValid())
+                {
                     copy.Span = copy.Span.WithAnchors(FrameAnchor.None);
                     if (copy.Span.LastFrame > lastFrame) lastFrame = copy.Span.LastFrame;
                 }
@@ -117,9 +181,63 @@ namespace BH.Core.Utils
                 prefab.Objects.Add(copy.ObjectId, copy);
             }
 
-            prefab.FrameDuration = Math.Clamp(FrameRules.CountOf(lastFrame),
-                FrameRules.MinFrameDuration, PrefabRules.MaxFrameDuration);
+            PrefabRootUtils.SetTemplateLength(prefab, Math.Clamp(FrameRules.CountOf(lastFrame),
+                FrameRules.MinFrameDuration, PrefabRules.MaxFrameDuration));
             return prefab;
+        }
+
+        // The packed ROOTS only - a child's Layer is a distance from its own parent and says nothing
+        // about where the selection sits. ValueRules.DefaultLayer when the selection has no root at
+        // all, which cannot happen for a non-empty one but costs nothing to answer.
+        private static int GetMinRootLayer(IReadOnlyDictionary<ObjectId, RectObject> source)
+        {
+            var min = int.MaxValue;
+
+            foreach (var pair in source)
+            {
+                if (source.ContainsKey(pair.Value.ParentObjectId)) continue;
+                if (pair.Value.Layer < min) min = pair.Value.Layer;
+            }
+
+            return min == int.MaxValue ? ValueRules.DefaultLayer : min;
+        }
+
+        // ONE PLAIN RectObject AND NOTHING ELSE. Exactly one root, because two nodes cannot both be
+        // the root; and exactly the base type, because Prefab.Root IS a RectObject and a Shape, a
+        // Text or an Effect carries fields it would have nowhere to put (a ShapeObject adds six, a
+        // TextObject ten, an EffectObject one). Anything else gets a fresh root beside it, which
+        // costs a node and loses nothing.
+        private static ObjectId FindPromotableRoot(IReadOnlyDictionary<ObjectId, RectObject> source)
+        {
+            var rootId = ObjectId.Null;
+
+            foreach (var pair in source)
+            {
+                if (source.ContainsKey(pair.Value.ParentObjectId)) continue;
+                if (rootId.IsValid()) return ObjectId.Null;
+                rootId = pair.Key;
+            }
+
+            if (!rootId.IsValid()) return ObjectId.Null;
+
+            return source[rootId].GetModelType() == ObjectType.RectObject ? rootId : ObjectId.Null;
+        }
+
+        // The template-owned half, copied rather than moved: the source dictionary belongs to the
+        // caller and an undo has to find it as it was. Span, Active and Layer are absent for the
+        // reason PrefabRootUtils gives - they are the placement's, and two of them are pinned here
+        // by RulePrefabRootFixed precisely because nothing ever copies them.
+        private static void PromoteToRoot(RectObject root, RectObject promoted)
+        {
+            root.Name = promoted.Name;
+
+            root.Positions = promoted.Positions.CopyList();
+            root.Rotations = promoted.Rotations.CopyList();
+            root.Scales = promoted.Scales.CopyList();
+            root.Sizes = promoted.Sizes.CopyList();
+            root.AnchorsMin = promoted.AnchorsMin.CopyList();
+            root.AnchorsMax = promoted.AnchorsMax.CopyList();
+            root.Pivots = promoted.Pivots.CopyList();
         }
 
         // Only the VALUES are ours to rename: a key is an id in the nested template's own scope and

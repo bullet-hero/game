@@ -1,11 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
-using BH.Core.Services;
 using BH.Core.Utils;
 using BH.GameEditor;
 using BH.GameEditor.Base;
 using BH.GameEditor.Services;
-using BH.SDK.Models;
 using BH.SDK.Models.Audio;
 using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
@@ -127,23 +125,27 @@ namespace BH.Services.GameEditor.Timelines
 
         // Per-LANE (not per-object) "prefab-related" flag, recomputed every RebuildTracks - drives
         // GetItemTint. Tint means "this track is still exactly what the template says" (inherited),
-        // NOT "this track has been overridden" - the same sense as point 1's clip-level tint (a
-        // placement/its descendants read as "prefab" while untouched). Two cases:
-        //  - the bound object IS a placement itself (obj is PrefabObject) - every lane tinted, it's
-        //    inherently prefab content (a placement's own fields aren't overridable the same way);
-        //  - otherwise, tint a lane only if the bound object is SOME placement's materialized child
-        //    (PrefabMaterializer.TryFindOwningPlacement, searched against ActiveObjectScope - either
-        //    level.Game outside Prefab Mode, or the active template while inside it, editing one of
-        //    ITS OWN nested placements' flattened children) AND that specific track has NO active
-        //    override yet (ModificationRecorder.TryFind returns false). The moment a keyframe is
-        //    added/edited/moved on the track (or the whole list gets rewritten), RecordModification
-        //    stores a whole-track override and the tint drops - the track is now instance-specific,
-        //    no longer "from the prefab". Same rule inside Prefab Mode and outside it (identical).
-        // Never true for audio (Prefab scope only ever holds RectObject-derived objects).
+        // NOT "this track has been overridden" - the same sense as the clip-level tint in the two
+        // object timelines. The rule itself lives in PrefabTintRules.IsTrackInherited, which all
+        // three surfaces share; what it comes to here is that a lane is tinted while some placement
+        // owns the track and has no override stored for it - the outer placement for a materialized
+        // child, the placement ITSELF for its own template-owned half. The moment a keyframe is
+        // added/edited/moved on the track (or the whole list gets rewritten), the operation stores a
+        // whole-track override and the tint drops. Identical inside Prefab Mode and outside it: the
+        // scope asked is ActiveObjectScope, which is the active template while inside one, so a
+        // nested placement's flattened children answer there exactly as they do in the level.
+        // Never true for audio (a Prefab scope only ever holds RectObject-derived objects).
         private bool[] _laneIsPrefabRelated = Array.Empty<bool>();
 
         private bool IsAudioBound => _boundAudioId.IsValid();
-        private bool IsBound => _boundObjectId.IsValid() || IsAudioBound;
+
+        // ObjectId.PrefabRoot IS NOT A VALID LEVEL ID AND IS STILL A BOUND OBJECT - the one place
+        // that distinction is load-bearing in this view. IsValid() means "an id the level can mint"
+        // and the template's root is a reserved address instead (see ObjectId.PrefabRoot), so the
+        // plain IsValid() test here answered false for it: the whole timeline stayed swapped out
+        // for its placeholder while the root was perfectly well bound, with tracks and all.
+        private bool IsObjectBound => _boundObjectId.IsValid() || _boundObjectId == ObjectId.PrefabRoot;
+        private bool IsBound => IsObjectBound || IsAudioBound;
 
         // "local-timeline-content" wraps the whole toolbar+scrollviews block (see EditorScreen.uxml's
         // "Local" tab) - swapped out for _placeholder whenever nothing is bound, see UpdateBoundVisibility.
@@ -329,14 +331,9 @@ namespace BH.Services.GameEditor.Timelines
         private bool ComputeLaneIsPrefabRelated(KeyTrack track)
         {
             if (IsAudioBound) return false;
-            if (_boundObject is PrefabObject) return true;
 
-            var scope = _gameData.ActiveObjectScope;
-            if (!PrefabMaterializer.TryFindOwningPlacement(scope, _boundObjectId, out _)) return false;
-
-            var field = KeyTrackModificationFields.Get(track, _boundObject);
-            return field != ModificationFields.None
-                   && !ModificationRecorder.TryFind(scope, _boundObjectId, field, out _, out _, out _);
+            return PrefabTintRules.IsTrackInherited(_gameData.ActiveObjectScope, _boundObjectId,
+                _boundObject, track);
         }
 
         private void RecomputeLaneTints()
@@ -414,26 +411,17 @@ namespace BH.Services.GameEditor.Timelines
             return _gameData.Level.Audio.Tracks.GetValueOrDefault(audioId);
         }
 
-        // AN ANCHORED EDGE MOVES WITH THE PARENT AND THE AUTHORED NUMBER DOES NOT, which is the one
-        // thing the ruler here used to miss: the inspector already substitutes the parent's edge for
-        // an anchored one (FrameSpanFitMath.ResolveAnchors, shared with FrameSpanView), so shrinking
-        // a parent from 120 to 90 moved the inspector's Duration while this timeline went on drawing
-        // 120 frames of lane for an object that stops at 90 - and every keyframe past 90 sat in space
-        // the object no longer occupies.
-        //
-        // THE START STAYS AUTHORED even when it is the anchored edge, and that is not an oversight:
-        // a keyframe's Frame is local to the AUTHORED span (root CLAUDE.md - LevelState keeps
-        // RectInstance.startFrame authored for exactly this reason), so frame zero of this ruler is
-        // the authored start or the points on it would all shift by the parent's own movement. Only
-        // the far edge is resolved, which is what the length is.
+        // AN ANCHORED EDGE MOVES WITH THE PARENT AND THE AUTHORED NUMBER DOES NOT, and a TEMPLATE
+        // ROOT has neither - FrameSpanContextService.GetShownSpan is where both answers live now,
+        // beside the scope timeline it needs for the second one. It used to be inlined here and the
+        // ruler missed the first: shrinking a parent from 120 to 90 moved the inspector's Duration
+        // while this timeline went on drawing 120 frames of lane for an object that stops at 90.
         private FrameSpan ShownSpan()
         {
-            var authored = _boundBounds.Span;
-            if (_boundObject == null) return authored; // an audio track has no parent to follow
+            // An audio track has no parent to follow and is not an object at all.
+            if (_boundObject == null) return _boundBounds.Span;
 
-            var shown = FrameSpanFitMath.ResolveAnchors(authored, _spanContext.GetParentSpan(_boundObject));
-            var end = math.max(shown.EndFrame, authored.StartFrame + FrameRules.MinFrameDuration);
-            return FrameSpan.FromBounds(authored.StartFrame, end, authored.Anchors);
+            return _spanContext.GetShownSpan(_boundObject);
         }
 
         /// <summary> The bound thing's own duration as the editor shows it, never below one frame. </summary>
@@ -468,7 +456,7 @@ namespace BH.Services.GameEditor.Timelines
 
             TimelineSnapMath.AddCandidate(buffer, GetBoundDurationFrames() - 1);
 
-            var span = _boundBounds.Span;
+            var span = ShownSpan(); // the same frame space RebuildMarkers rebases into
             var markers = _gameData.Level.Game.Events.Markers;
             for (var i = 0; i < markers.Count; i++)
             {
@@ -499,10 +487,14 @@ namespace BH.Services.GameEditor.Timelines
                 return;
             }
 
-            // The grid takes the very same rebase, and for the very same reason.
-            _beats.RebuildLocal(_boundBounds.Span);
-            TimelineMarkerMath.CollectLocal(_gameData.Level.Game.Events.Markers,
-                _boundBounds.Span, _markers);
+            // ShownSpan(), not the authored one, so the grid and the markers land in the same
+            // frame space the ruler above them is sized in (GetBoundDurationFrames reads the same
+            // answer). For a template root the authored span is the empty default and rebasing into
+            // it left the whole grid collapsed into one frame; for an object with an anchored end
+            // it is the parent's edge, which is what the ruler already drew.
+            var bound = ShownSpan();
+            _beats.RebuildLocal(bound);
+            TimelineMarkerMath.CollectLocal(_gameData.Level.Game.Events.Markers, bound, _markers);
         }
 
         // ==================== Rebuild (one TimelineItem per existing keyframe) ====================

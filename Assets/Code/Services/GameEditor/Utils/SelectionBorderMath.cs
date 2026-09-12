@@ -56,12 +56,30 @@ namespace BH.Services.GameEditor.Utils
             public readonly float Thickness;
             public readonly float StepLength;
 
-            public Strip(float2 pointA, float2 pointB, float thickness, float stepLength)
+            // WHICH OF THE TWO COLOURS THIS EDGE STARTS ON, and it exists for the degenerate rect.
+            // Opposite edges run from the same end and therefore carry identical patterns (see
+            // CollectStrips), which is exactly right while the two are far apart and exactly wrong
+            // when they are not: a rect of zero height puts its top and bottom strips one thickness
+            // apart, the two patterns land on top of each other, and the border reads as a row of
+            // solid blocks instead of as marching ants - each colour drawn twice over itself.
+            // Starting one of each pair on the other colour makes those overlaps alternate again.
+            //
+            // It does NOT reintroduce what CollectStrips' own note is about: that shape came from
+            // walking the outline in a circle, which turns each edge's pattern 90 degrees and leaves
+            // a rotational symmetry with no mirror. Inverting a colour pair leaves the mirror a
+            // mirror - the start points are untouched.
+
+            /// <summary> Whether this edge's dashes start on ColorB rather than ColorA. </summary>
+            public readonly bool Inverted;
+
+            public Strip(float2 pointA, float2 pointB, float thickness, float stepLength,
+                bool inverted = false)
             {
                 PointA = pointA;
                 PointB = pointB;
                 Thickness = thickness;
                 StepLength = stepLength;
+                Inverted = inverted;
             }
         }
 
@@ -114,10 +132,11 @@ namespace BH.Services.GameEditor.Utils
             // an edge holds one or two dashes reads as a swastika rather than as a border. Opposite
             // edges starting from the same end makes their patterns identical instead, which is a
             // mirror and cannot produce that shape at any dash count.
+            // One of each OPPOSITE PAIR is inverted - bottom/top and right/left - see Strip.Inverted.
             buffer.Add(new Strip(center + new float2(-outer.x, -mid.y), center + new float2(outer.x, -mid.y), thickness.y, stepX)); // bottom
             buffer.Add(new Strip(center + new float2(mid.x, -half.y), center + new float2(mid.x, half.y), thickness.x, stepY)); // right
-            buffer.Add(new Strip(center + new float2(-outer.x, mid.y), center + new float2(outer.x, mid.y), thickness.y, stepX)); // top
-            buffer.Add(new Strip(center + new float2(-mid.x, -half.y), center + new float2(-mid.x, half.y), thickness.x, stepY)); // left
+            buffer.Add(new Strip(center + new float2(-outer.x, mid.y), center + new float2(outer.x, mid.y), thickness.y, stepX, inverted: true)); // top
+            buffer.Add(new Strip(center + new float2(-mid.x, -half.y), center + new float2(-mid.x, half.y), thickness.x, stepY, inverted: true)); // left
         }
     }
 }

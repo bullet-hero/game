@@ -4,6 +4,7 @@ using BH.GameEditor.Values;
 using BH.SDK.Models;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
+using BH.SDK.Utils;
 
 namespace BH.GameEditor.Base
 {
@@ -88,7 +89,7 @@ namespace BH.GameEditor.Base
 
         public void Redo(Level level)
         {
-            var obj = (TObject)(TargetScope ?? level.Game).Objects[ObjectId];
+            var obj = (TObject)(TargetScope ?? level.Game).GetObject(ObjectId);
             var value = GetValue(obj);
             _cachedValueLevel.Set(value); // save
             SetValue(obj, Value);
@@ -97,7 +98,7 @@ namespace BH.GameEditor.Base
         }
         public void Undo(Level level)
         {
-            var obj = (TObject)(TargetScope ?? level.Game).Objects[ObjectId];
+            var obj = (TObject)(TargetScope ?? level.Game).GetObject(ObjectId);
             SetValue(obj, _cachedValueLevel.Get()); // return
 
             RevertModification();

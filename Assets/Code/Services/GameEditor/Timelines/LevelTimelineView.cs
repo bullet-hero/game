@@ -20,15 +20,16 @@ using BH.Services.GameEditor.ViewsUnmanaged;
 using BH.Services.Root.Models;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
+using BH.Services.Shared.UI;
+using BH.Services.Shared.ViewsUnmanaged;
 using BH.Shared.Collections;
+using BH.Shared.Logging;
 using BH.Shared.Utils;
 using UniRx;
 using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.UIElements;
-using BH.Services.Shared.UI;
-using BH.Services.Shared.ViewsUnmanaged;
 
 namespace BH.Services.GameEditor.Timelines
 {
@@ -202,16 +203,9 @@ namespace BH.Services.GameEditor.Timelines
             var minLane = _editorSettings.Timeline.DefaultMinLayer;
             var maxLane = _editorSettings.Timeline.DefaultMaxLayer;
 
-            // Prefab-sourced tagging (see GetItemTint): a placement's own id, plus every id it
-            // materialized (its ObjectIds.Values) - collected in its own pass since a placement can
-            // be discovered before or after the children it tags, in dictionary iteration order.
-            foreach (var obj in _gameData.Level.Game.Objects.Values)
-            {
-                if (obj is not PrefabObject placement) continue;
-                _prefabTaggedIds.Add(placement.ObjectId);
-                foreach (var outerId in placement.ObjectIds.Values)
-                    _prefabTaggedIds.Add(outerId);
-            }
+            // Prefab-sourced tagging (see GetItemTint), answered by PrefabTintRules so this view
+            // and the Prefab timeline cannot drift apart on what the tint means.
+            PrefabTintRules.CollectPrefabSourced(_gameData.Level.Game, _prefabTaggedIds);
 
             // Clips are drawn over the RESOLVED span, not the authored one, so a clip always shows
             // what the object actually plays as. The authored numbers stay in the inspector's own
@@ -346,6 +340,15 @@ namespace BH.Services.GameEditor.Timelines
             if (!_bindings.TryGet(drag.id, out var objectId)) return;
             if (!_gameData.Level.Game.Objects.TryGetValue(objectId, out var obj)) return;
 
+            // A placement has no length of its own to resize (see OpLevelObjectSpan). Declined here
+            // as well as there so the gesture costs no undo step at all - the operation's own
+            // refusal is what covers the shortcut and the command palette.
+            if (obj is PrefabObject)
+            {
+                BHLogger.LogError(OpLevelObjectSpan.PlacementLengthRefusal);
+                return;
+            }
+
             var span = TimelineDragMath.ResizeSpan(obj.Span, drag.edge, drag.deltaFrame);
             if (span.Equals(obj.Span)) return;
 
@@ -373,6 +376,14 @@ namespace BH.Services.GameEditor.Timelines
         {
             if (_gameData.Level == null) return;
             if (!_bindings.TryGet(cut.id, out var objectId)) return;
+
+            // Declined here rather than only inside the operation, for the reason OpLevelObjectSplit
+            // .CanCut states: a refusal that has already been executed is an empty undo step.
+            if (!OpLevelObjectSplit.CanCut(_gameData.Level.Game, objectId))
+            {
+                BHLogger.LogError(OpLevelObjectSplit.PrefabRefusal);
+                return;
+            }
 
             var operation = _operationPool.Get<OpLevelObjectSplit>();
             operation.Init(objectId, cut.frame);
@@ -528,11 +539,20 @@ namespace BH.Services.GameEditor.Timelines
         // input-panel's own buttons are intentionally left in place, not removed.
         protected override void BuildContextMenu(List<ContextMenuItem> items)
         {
-            items.Add(ContextMenuItem.Of("Add Rect", OnAddRectFromContext, iconClass: "ctx-icon--rect"));
-            items.Add(ContextMenuItem.Of("Add Texture", OnAddShapeFromContext, iconClass: "ctx-icon--shape"));
-            items.Add(ContextMenuItem.Of("Add Effect", OnAddEffectFromContext, iconClass: "ctx-icon--effect"));
-            items.Add(ContextMenuItem.Of("Add Text", OnAddTextFromContext, iconClass: "ctx-icon--text"));
-            items.Add(ContextMenuItem.Of("Add Prefab", OnAddPrefabFromContext, iconClass: "ctx-icon--prefab"));
+            // The five rows the "+" offers, under the same names - these cannot BE the commands
+            // (each one needs the point the menu was opened on, which a command has nowhere to put -
+            // see EditorCommand's own header), so they borrow the commands' keys instead. Two
+            // surfaces naming one action differently is exactly what those ids exist to stop.
+            items.Add(ContextMenuItem.Of(_commands.GetLabel(EditorCommandIds.AddRect),
+                OnAddRectFromContext, iconClass: "ctx-icon--rect"));
+            items.Add(ContextMenuItem.Of(_commands.GetLabel(EditorCommandIds.AddShape),
+                OnAddShapeFromContext, iconClass: "ctx-icon--shape"));
+            items.Add(ContextMenuItem.Of(_commands.GetLabel(EditorCommandIds.AddEffect),
+                OnAddEffectFromContext, iconClass: "ctx-icon--effect"));
+            items.Add(ContextMenuItem.Of(_commands.GetLabel(EditorCommandIds.AddText),
+                OnAddTextFromContext, iconClass: "ctx-icon--text"));
+            items.Add(ContextMenuItem.Of(_commands.GetLabel(EditorCommandIds.AddPrefab),
+                OnAddPrefabFromContext, iconClass: "ctx-icon--prefab"));
 
             // The same one selection control the toolbar and the viewport's menu carry, shown only
             // when it would do something - see EditorView.OpenViewportContextMenu.

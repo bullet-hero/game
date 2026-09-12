@@ -135,6 +135,28 @@ namespace BH.Services.GameEditor.Tests
             Assert.AreEqual(BriefInfoFormatter.KeyNotPlaying, line.Status.Key);
         }
 
+        // The same status computed against a TEMPLATE ROOT, which is where it went wrong: the root
+        // is a field of the Prefab and never an entry in its Objects, so the span resolve answers
+        // "no such object" - which is not the same statement as "plays on no frame". Every root the
+        // author selected in Prefab Mode was reported as not playing.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void ForObjects_TemplateRoot_HasNoStatus()
+        {
+            var prefab = new Prefab();
+            prefab.Root.Name = "Trail";
+
+            var line = BriefInfoFormatter.ForObjects(new List<RectObject> { prefab.Root }, prefab);
+
+            Assert.AreEqual(BriefSeverity.None, line.Status.Severity);
+            Assert.AreEqual(
+                new[] { BriefInfoFormatter.KeyId, "!Rect", BriefInfoFormatter.KeyNamed },
+                Keys(line).ToArray());
+            Assert.AreEqual(ObjectId.PrefabRoot.value, line.Parts[0].Args[0]);
+        }
+
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

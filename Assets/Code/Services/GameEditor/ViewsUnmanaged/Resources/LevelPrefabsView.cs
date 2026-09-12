@@ -176,7 +176,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private void BindItem(VisualElement element, int index)
         {
             var prefab = _prefabs[index];
-            var name = string.IsNullOrEmpty(prefab.Name) ? "(unnamed)" : prefab.Name;
+            var name = string.IsNullOrEmpty(prefab.Root.Name) ? "(unnamed)" : prefab.Root.Name;
             element.Q<Label>("name").text = $"{name} ({prefab.Objects.Count} objects)";
 
             var state = (ItemState)element.userData;
@@ -259,7 +259,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
                 return;
             }
 
-            _logger.InfoKey("editor_prefabs_imported", prefab.Name, prefab.Objects.Count);
+            _logger.InfoKey("editor_prefabs_imported", prefab.Root.Name, prefab.Objects.Count);
             foreach (var issue in report.Issues) _logger.Warn(issue.ToString());
             Refresh();
         }
@@ -286,7 +286,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             foreach (var pair in _gameData.Level.Resources.Prefabs)
             {
                 var json = ABInterop.ExportPrefab(pair.Value, options, report, referenceTheme);
-                var name = SafeFileName(pair.Value.Name, pair.Key.value.ToString("N"));
+                var name = SafeFileName(pair.Value.Root.Name, pair.Key.value.ToString("N"));
                 if (_afterBeatFolders.WriteDocument(folder, name + ".vgp", json)) written++;
             }
 

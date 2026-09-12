@@ -4,6 +4,7 @@ using BH.SDK.Models;
 using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
+using BH.Shared.Logging;
 
 namespace BH.GameEditor.Operations.Objects
 {
@@ -18,11 +19,24 @@ namespace BH.GameEditor.Operations.Objects
     // (see Core's FrameSpanFitMath header). What the edit does have to do is re-resolve the whole
     // subtree into LevelState, inside this same operation, so one edit stays one undo step.
 
+    // A PREFAB PLACEMENT'S LENGTH IS NOT WRITTEN HERE, and the refusal lives in the operation
+    // rather than only in the views because a shortcut and the command palette reach this without
+    // one. A placement is its template's root materialized, length included:
+    // PrefabRootUtils.ApplyRoot copies Prefab.Root.Span's duration onto it on every materialize and
+    // every load, so a duration written here would be undone by the very next resync - in the undo
+    // stack, on screen for a moment, then gone. The START is still the placement's own, which is
+    // why this pins one half instead of refusing the whole edit: moving a placement is ordinary.
+
     /// <summary> Sets an object's whole authored lifetime at once, re-resolving what it and its
     /// descendants play as. </summary>
     public class OpLevelObjectSpan : EditObjectOperation<FrameSpan, RectObject>
     {
         public override string OperationNameKey => "op_level_object_span";
+
+        /// <summary> Why a placement's length will not be written - said here so the gesture that
+        /// declines to build this operation at all says the same thing. </summary>
+        public const string PlacementLengthRefusal =
+            "A prefab placement takes its length from its template - edit the template's own length instead.";
 
         // EditObjectOperation.SetValue(ref LevelState, value) has no access to Level, so the
         // framerate (for the cached RectInstance times) and the scope itself are captured on the way
@@ -65,7 +79,19 @@ namespace BH.GameEditor.Operations.Objects
             _previous = obj.Span;
             return _previous;
         }
-        protected override void SetValue(RectObject obj, FrameSpan value) => obj.Span = value;
+        protected override void SetValue(RectObject obj, FrameSpan value)
+        {
+            // Compared against the length the object HAS rather than one cached on the way in, so
+            // Undo judges by the same number Redo did. A MOVE still goes through - only the length
+            // half is refused, and the inspector's Start field writes a whole span to move by.
+            if (obj is PrefabObject && value.FrameDuration != obj.Span.FrameDuration)
+            {
+                BHLogger.LogError($"{PlacementLengthRefusal} (id={obj.ObjectId.value})");
+                return;
+            }
+
+            obj.Span = value;
+        }
         protected override int ModificationField => ModificationFields.Span;
 
         public override bool ActiveState => true;

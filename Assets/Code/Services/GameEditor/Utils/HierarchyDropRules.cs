@@ -34,12 +34,15 @@ namespace BH.Services.GameEditor.Utils
     //     one itself and says so in the log, but a gesture that looks accepted and then does nothing
     //     is worse than one that never highlighted the row - so it is answered here as well.
     //
-    // THE RESERVED PARENTS ARE REAL TARGETS. The camera (-1) and the local player (-2) are rows in
-    // this tree and legal parents at level scope, which is why the test is `IsValidParent` rather
-    // than `IsValid` - but only OUTSIDE Prefab Mode: both are level-runtime objects a template's
-    // inner object cannot reach, and `RuleParentObjectIdValid` rejects them there. `PrefabRoot` (-3)
-    // is the mirror case and is NOT offered as a drop target at all: inside a template it means the
-    // same thing an absent parent does, which is what an empty-space drop already produces.
+    // THE RESERVED PARENTS ARE REAL TARGETS, and each is legal in exactly one scope. The camera (-1)
+    // and the local player (-2) are rows in this tree and legal parents at level scope, which is why
+    // the test is `IsValidParent` rather than `IsValid` - but only OUTSIDE Prefab Mode: both are
+    // level-runtime objects a template's inner object cannot reach, and `RuleParentObjectIdValid`
+    // rejects them there. `PrefabRoot` (-3) is the exact mirror: it names `Prefab.Root`, a real
+    // object, and is accepted INSIDE a template and refused at level scope. It used to be refused
+    // everywhere, on the grounds that an empty-space drop already produced the same reference -
+    // which was true while the root was a sentinel and is no longer the point: the root has a row of
+    // its own now, and dropping onto a row has to mean what the row is.
 
     /// <summary> Which reparent a hierarchy drag-and-drop would perform, if any. </summary>
     public static class HierarchyDropRules
@@ -67,7 +70,9 @@ namespace BH.Services.GameEditor.Utils
                 // A reserved parent. It is not in scope.Objects, so neither the cycle test nor the
                 // depth test has anything to walk - and neither can fail: nothing is parented to an
                 // object that sits above every object.
-                if (targetId == ObjectId.PrefabRoot) return HierarchyDrop.Refused;
+                if (targetId == ObjectId.PrefabRoot)
+                    return prefabMode ? HierarchyDrop.Reparent : HierarchyDrop.Refused;
+
                 return prefabMode ? HierarchyDrop.Refused : HierarchyDrop.Reparent;
             }
 

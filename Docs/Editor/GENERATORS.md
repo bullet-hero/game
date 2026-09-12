@@ -71,7 +71,7 @@ adding a generator means adding a class in the SDK and nothing at all here.
   author sees the numbers the run will actually get. It is what makes `mod_content_remover`'s
   "clean the whole level" case one click instead of two typed numbers. All four numeric fields are
   clamped on edit, not on run: frames into `[0, FrameDuration - 1]` of whichever timeline is active
-  (the *template's* `FrameDuration` inside Prefab Mode) and never crossing each other, layer into
+  (inside Prefab Mode, the *template's* own length — its root's span) and never crossing each other, layer into
   `ValueRules.[Min|Max]Layer` — an out-of-range window makes objects the format then rejects
   (`RuleLevelFrame`), which would only surface later as a level that won't validate. Parameters and
   the selected generator survive a close/reopen (`_parametersByKey`/`_currentKey`).

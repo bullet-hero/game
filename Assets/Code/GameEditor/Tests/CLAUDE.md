@@ -36,6 +36,14 @@ layer-wide conventions. This file is folder-local.
   minimal `TestOp`/`TestScope` pair: an occupied layer under the same parent pushes the new object
   apart, two different parents can reuse the same *local* layer without colliding, and two different
   parents **can still** collide despite different local layers when their effective layers coincide.
+- `Tests/OpLevelObjectSplitTests.cs` — the Blade's refusal, both ends of it: a placement and a
+  materialized child are equally uncuttable, and an id the scope does not hold answers no rather than
+  yes, since the caller is about to run an operation against it.
+- `Tests/CreationSpanTests.cs` — where a new object lands on the TIME axis, which is the half
+  `CreateObjectOperationTests` does not cover: with a parent object it spans that parent with both
+  anchors ticked and the playhead is ignored (inside a template that is the root, even with the
+  reference unset), without one it still starts at the frame handed in. Also pins the lane, since
+  the root is not in `Objects` and used to read as free.
 - `Tests/RawPathUtilsTests.cs` / `RawTreeBuilderTests.cs` / `RawCollectionOpsTests.cs` — the Raw tree
   driven against the real `Level`/`RectObject`/`ThemeData` rather than a stand-in, on purpose: the
   builder's whole claim is "what Raw shows is what the file holds", and a hand-written fixture would let

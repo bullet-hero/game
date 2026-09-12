@@ -427,5 +427,89 @@ namespace BH.Core.Tests
 
             Assert.AreEqual(50, ObjectSubtreeUtils.GetMinStartFrame(collected));
         }
+        // ==================== CollectIds: what a delete has to take ====================
+
+        // THE ORPHAN IS THE FAILURE THIS PREVENTS. Deleting a parent and leaving its child behind
+        // writes an object whose ParentObjectId names nothing: the runtime declines to draw it, the
+        // hierarchy has no row to put it under, and the rules analyzer reports an object the author
+        // cannot reach. One was found in a real level exactly that way.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void CollectIds_TakesTheWholeSubtree_ParentsFirst()
+        {
+            var scope = new TestScope();
+            AddObject(scope, 1);
+            AddObject(scope, 2, parentId: 1);
+            AddObject(scope, 3, parentId: 2);
+            AddObject(scope, 4); // unrelated, must not come along
+
+            var ids = new List<ObjectId>();
+            ObjectSubtreeUtils.CollectIds(scope, new[] { new ObjectId(1) }, ids);
+
+            CollectionAssert.AreEqual(
+                new[] { new ObjectId(1), new ObjectId(2), new ObjectId(3) }, ids,
+                "parents before children, so a caller undoing in reverse restores a parent first");
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void CollectIds_OverlappingRoots_NameEachIdOnce()
+        {
+            var scope = new TestScope();
+            AddObject(scope, 1);
+            AddObject(scope, 2, parentId: 1);
+
+            var ids = new List<ObjectId>();
+            ObjectSubtreeUtils.CollectIds(scope, new[] { new ObjectId(1), new ObjectId(2) }, ids);
+
+            CollectionAssert.AreEqual(new[] { new ObjectId(1), new ObjectId(2) }, ids);
+        }
+
+        // A placement's materialized children are removed by destroying the placement, so naming
+        // them here would delete each of them twice.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void CollectIds_LeavesAPlacementsMaterializedChildrenToThePlacement()
+        {
+            var scope = new TestScope();
+            var placement = new PrefabObject
+            {
+                ObjectId = new ObjectId(1),
+                ParentObjectId = ObjectId.Null,
+                Span = new FrameSpan(0, 10),
+            };
+            scope.Objects.Add(placement.ObjectId, placement);
+
+            AddObject(scope, 2, parentId: 1); // materialized
+            placement.ObjectIds[new ObjectId(7)] = new ObjectId(2);
+            AddObject(scope, 3, parentId: 2); // hand-authored, under a materialized child
+
+            var ids = new List<ObjectId>();
+            ObjectSubtreeUtils.CollectIds(scope, new[] { new ObjectId(1) }, ids);
+
+            CollectionAssert.AreEqual(new[] { new ObjectId(1), new ObjectId(3) }, ids,
+                "walked THROUGH the materialized child, which would otherwise orphan what hangs off it");
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void CollectIds_AnIdTheScopeDoesNotHold_IsSkipped()
+        {
+            var scope = new TestScope();
+            AddObject(scope, 1);
+
+            var ids = new List<ObjectId>();
+            ObjectSubtreeUtils.CollectIds(scope, new[] { new ObjectId(99) }, ids);
+
+            Assert.AreEqual(0, ids.Count);
+        }
     }
 }

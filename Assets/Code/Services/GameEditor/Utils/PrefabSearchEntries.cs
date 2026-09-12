@@ -49,7 +49,7 @@ namespace BH.Services.GameEditor.Utils
 
         private static SearchEntry Entry(Prefab prefab, SearchOrigin origin, int order)
             => SearchEntry.Of(SearchDomain.Prefab, SearchPayload.Of(prefab.PrefabId),
-                string.IsNullOrEmpty(prefab.Name) ? Unnamed : prefab.Name,
+                string.IsNullOrEmpty(prefab.Root.Name) ? Unnamed : prefab.Root.Name,
                 $"{prefab.Objects.Count} objects", order: order, origin: origin);
     }
 }

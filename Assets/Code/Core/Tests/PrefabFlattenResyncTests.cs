@@ -37,7 +37,8 @@ namespace BH.Core.Tests
             level.Settings.Fps = 60;
             level.Settings.FrameDuration = 600;
 
-            var inner = new Prefab { PrefabId = PrefabId.NewGuid(), Name = "inner", ObjectIdCounter = 1 };
+            var inner = new Prefab { PrefabId = PrefabId.NewGuid(), ObjectIdCounter = 1 };
+            inner.Root.Name = "inner";
             inner.Objects.Add(new ObjectId(1), new RectObject
             {
                 ObjectId = new ObjectId(1),
@@ -48,7 +49,8 @@ namespace BH.Core.Tests
             level.Resources.Prefabs.Add(inner.PrefabId, inner);
             innerId = inner.PrefabId;
 
-            var outer = new Prefab { PrefabId = PrefabId.NewGuid(), Name = "outer", ObjectIdCounter = 1 };
+            var outer = new Prefab { PrefabId = PrefabId.NewGuid(), ObjectIdCounter = 1 };
+            outer.Root.Name = "outer";
             level.Resources.Prefabs.Add(outer.PrefabId, outer);
 
             var levelState = default(LevelState);

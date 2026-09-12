@@ -17,12 +17,19 @@ namespace BH.GameEditor.Operations.Objects
     // their stead. The level looks and plays identically afterwards - that is the whole contract,
     // and PrefabPackUtils' own header lists the rules that keep it true.
     //
-    // THE PLACEMENT IS ALWAYS A FRESH ONE, and packing a single plain Rect is not a special case
-    // today. Making that Rect BE the placement was tried and pulled back out: it is the right
-    // behaviour but the wrong foundation for it - a template has no root OBJECT, so everything the
-    // Rect carried had to be moved onto an anonymous placement, and the node itself stopped existing
-    // in the hierarchy. Docs/Issues/PREFAB_ROOT_PLAN.md is where it comes back, on a template that
-    // owns its root.
+    // THE PLACEMENT CARRIES NO NAME AND NO TRANSFORM OF ITS OWN. A template owns its root now
+    // (Prefab.Root), the placement IS that root's materialization, and PrefabRootUtils.ApplyRoot
+    // writes the template-owned half onto it the moment MaterializePlacement runs - so writing
+    // either here would be writing a value the next line overwrites. What this DOES set is the half
+    // the placement owns: its parent, its span, and the layer the pack reports back.
+    //
+    // Packing a single plain Rect is the one shaped case: that node BECOMES the template's root,
+    // under its own name and with its own keys, rather than sitting one level inside an empty
+    // placement. The decision is PrefabPackUtils' (its header carries the two refusals); this only
+    // spends the layer and the span it hands back. The same behaviour was tried once against a
+    // model with no root and pulled back out - everything the Rect carried had to move onto an
+    // anonymous placement and the node stopped existing in the hierarchy.
+    // Docs/Issues/PREFAB_ROOT_HISTORY.md is the record.
     //
     // ONE OPERATION RATHER THAN A GROUP OF THREE, and not for convenience. The obvious composition -
     // OpLevelAddPrefabResource, N x OpLevelDeleteObject, OpLevelCreatePrefabObject - fails on the
@@ -136,7 +143,8 @@ namespace BH.GameEditor.Operations.Objects
             DropForeignMaterializedCopies(scope, source);
             if (source.Count == 0) return false;
 
-            var prefab = PrefabPackUtils.Pack(PrefabId.NewGuid(), _name, source, out var startFrame);
+            var prefab = PrefabPackUtils.Pack(PrefabId.NewGuid(), _name, source, out var startFrame,
+                out var layer);
 
             _packed.Clear();
             foreach (var id in source.Keys)
@@ -147,12 +155,17 @@ namespace BH.GameEditor.Operations.Objects
             {
                 ObjectId = (TargetCounter ?? level.Settings).GetNextObjectId(),
                 ParentObjectId = ResolveCommonParent(scope, source),
-                Name = _name,
-                // Layer zero and the selection's own bounds: an effective layer is the sum of the
-                // whole chain and a template's frames are local to its placement, so any other value
-                // here moves what the placement now owns.
-                Layer = ValueRules.DefaultLayer,
-                Span = new FrameSpan(startFrame, prefab.FrameDuration),
+                // NO NAME AND NO TRANSFORM WRITTEN HERE. Both are the template's now - the placement
+                // gets them from Prefab.Root the moment MaterializePlacement below runs, which is
+                // also what makes a promoted group node keep its own name (PrefabPackUtils).
+                //
+                // The layer and the span are the placement's own, and both come from the pack rather
+                // than from a constant: an effective layer is the sum of the whole chain and a
+                // template's frames are local to its placement, so any other value here moves what
+                // the placement now owns. A promotion hands back the node's layer, an ordinary pack
+                // ValueRules.DefaultLayer.
+                Layer = layer,
+                Span = new FrameSpan(startFrame, prefab.Root.Span.FrameDuration),
                 PrefabId = prefab.PrefabId,
             });
             return true;

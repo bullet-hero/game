@@ -35,7 +35,8 @@ right-panel "Object" tab: `InspectorView` routes to one/more
   `PrefabModeService.EnterPrefabMode`/`ExitPrefabMode`). `InspectorPrefabModeView` also lives in this
   folder but is a **tab root of its own** (`inspector-prefab-mode-tab`, a fifth alongside
   `Inspector`/`InspectorKey`/`InspectorEffect`/`InspectorAudio`): the *active template's* own
-  resource-level settings (`PrefabId`/`Name`/`FrameDuration`) plus a collapsed-by-default list of every
+  resource-level settings (`PrefabId`, the root's `Name`, the root's own span length) plus a
+  collapsed-by-default list of every
   object in it, each clickable to highlight via `PrefabTimelineView.HighlightObject` — the single
   owner of Prefab Mode's local highlight state, since Prefab Mode never shares `SelectionService`
   with the rest of the editor. Shown only while `PrefabModeService.IsActive`; a placeholder covers it

@@ -52,9 +52,29 @@ namespace BH.GameEditor.Composites.Values
         private Slider _gSlider;
         private Slider _bSlider;
         private Slider _alphaSlider;
+        // A DRAG IS ONE EDIT, NOT SIXTY. ColorChanged fires on every pointer move and every slider
+        // tick, which is what a live preview wants and exactly what an UNDO STEP must not be: one
+        // pass around the hue ring used to leave a step in the history per frame it was dragged
+        // through, burying whatever the author did before it. ColorCommitted carries the same value
+        // once the author has stopped - so a consumer that PREVIEWS subscribes to the first and a
+        // consumer that turns a change into an operation subscribes to the second.
+        //
+        // "Stopped" is a release where there is one and a settle everywhere else: the wheel has a
+        // pointer-up to hang it on, the R/G/B/Alpha sliders have no release of their own that
+        // reaches here, so a change reschedules a short timer and the last one through fires it.
+        // The timer lives on the ROOT element rather than on this instance, because in the
+        // bind-to-existing-markup mode this instance is never in the visual tree at all and its own
+        // scheduler would never tick.
+        private const long CommitSettleMs = 250;
+
         private readonly CompositeDisposable _disposables = new(4);
         private readonly Subject<Color> _colorChanged = new();
         public IObservable<Color> ColorChanged => _colorChanged;
+
+        private readonly Subject<Color> _colorCommitted = new();
+        public IObservable<Color> ColorCommitted => _colorCommitted;
+
+        private IVisualElementScheduledItem _commitSchedule;
 
         private DragMode _dragMode = DragMode.None;
         private float _hue;
@@ -159,14 +179,43 @@ namespace BH.GameEditor.Composites.Values
             var color = new Color(_rSlider.value, _gSlider.value, _bSlider.value);
             Color.RGBToHSV(color, out _hue, out _saturation, out _value);
             _canvas.MarkDirtyRepaint();
-            _colorChanged.OnNext(CurrentColor);
+            Emit();
         }
         private void OnAlphaChanged(ChangeEvent<float> evt)
         {
             if (_updatingSliders) return;
 
             _alpha = Mathf.Clamp01(_alphaSlider.value);
+            Emit();
+        }
+
+        // The live value always; the committed one once the author stops. See CommitSettleMs.
+        //
+        // A DRAG SCHEDULES NOTHING - its release is what commits, so one pass around the ring is
+        // exactly one step however long the author lingers mid-way. The settle is for the sliders,
+        // which never reach OnPointerUp here.
+        private void Emit()
+        {
             _colorChanged.OnNext(CurrentColor);
+            if (_dragMode != DragMode.None) return;
+
+            if (_commitSchedule == null && _root != null)
+            {
+                // Created paused: schedule.Execute(Action) arms the item immediately, which
+                // would commit on the next frame instead of after the settle.
+                _commitSchedule = _root.schedule.Execute(Commit);
+                _commitSchedule.Pause();
+            }
+
+            _commitSchedule?.ExecuteLater(CommitSettleMs);
+        }
+
+        // Paused first: a scheduled item is re-armed by ExecuteLater, and committing twice for one
+        // gesture is the whole thing this exists to avoid.
+        private void Commit()
+        {
+            _commitSchedule?.Pause();
+            _colorCommitted.OnNext(CurrentColor);
         }
 
         // ==================== Input ====================
@@ -202,7 +251,7 @@ namespace BH.GameEditor.Composites.Values
             evt.StopPropagation();
             UpdateSlidersFromHsv();
             _canvas.MarkDirtyRepaint();
-            _colorChanged.OnNext(CurrentColor);
+            Emit();
         }
         private void OnPointerMove(PointerMoveEvent evt)
         {
@@ -227,15 +276,19 @@ namespace BH.GameEditor.Composites.Values
 
             UpdateSlidersFromHsv();
             _canvas.MarkDirtyRepaint();
-            _colorChanged.OnNext(CurrentColor);
+            Emit();
             evt.StopPropagation();
         }
+
+        // THE RELEASE IS THE COMMIT, without waiting out the settle: the author has finished, and a
+        // quarter of a second of nothing happening afterwards reads as the edit not having landed.
         private void OnPointerUp(PointerUpEvent evt)
         {
             if (_dragMode == DragMode.None) return;
             _dragMode = DragMode.None;
             _canvas.ReleasePointer(evt.pointerId);
             evt.StopPropagation();
+            Commit();
         }
 
         private void UpdateHueFromPoint(Vector2 d)
@@ -406,8 +459,11 @@ namespace BH.GameEditor.Composites.Values
 
         public void Dispose()
         {
+            _commitSchedule?.Pause();
+            _commitSchedule = null;
             _disposables.Dispose();
             _colorChanged.Dispose();
+            _colorCommitted.Dispose();
         }
     }
 }

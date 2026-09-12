@@ -46,7 +46,6 @@ namespace BH.Services.GameEditor.Inspector
 
     public class InspectorResolvedView : BaseInspectorObjectView<RectObject>
     {
-        private const string NoteKey = "editor_inspector-resolved_no-simulation";
         private const string TitleKey = "editor_inspector-resolved_title";
         private const string KeyTooltipKey = "editor_inspector-resolved_indicator";
         private const string PrevTooltipKey = "editor_inspector-resolved_prev";
@@ -63,7 +62,6 @@ namespace BH.Services.GameEditor.Inspector
 
         private readonly Foldout _foldout;
         private readonly VisualElement _rowsRoot;
-        private readonly Label _note;
 
         private readonly List<ResolvedRowElement> _elements = new();
         private readonly List<ResolvedField> _fields = new();
@@ -99,7 +97,6 @@ namespace BH.Services.GameEditor.Inspector
 
             _foldout = root.Q<Foldout>("inspector-resolved-foldout");
             _rowsRoot = root.Q<VisualElement>("inspector-resolved-rows");
-            _note = root.Q<Label>("inspector-resolved-note");
             _foldout.style.display = DisplayStyle.None;
         }
 
@@ -113,13 +110,18 @@ namespace BH.Services.GameEditor.Inspector
             InspectorRowActions.MoveActionsIntoHeader(_foldout, "inspector-resolved-actions");
 
             _foldout.text = _text.Get(TitleKey);
-            _note.text = _text.Get(NoteKey);
             _text.LanguageChanged.Subscribe(_ => OnLanguageChanged()).AddTo(_disposables);
 
             _foldout.RegisterValueChangedCallback(OnFoldoutToggled);
         }
 
-        protected override void ShowImpl() => _foldout.style.display = DisplayStyle.Flex;
+        // NOT SHOWN AT ALL INSIDE A TEMPLATE. A template plays no frames of its own, so there is
+        // nothing here to resolve AT a frame: every row read "unavailable" and a note under them
+        // said so in words. A whole foldout of dashes explaining itself is worse than no foldout -
+        // the note is gone with it, and so is the only thing that ever displayed it.
+        protected override void ShowImpl() =>
+            _foldout.style.display = _prefabMode.IsActive ? DisplayStyle.None : DisplayStyle.Flex;
+
         protected override void HideImpl() => _foldout.style.display = DisplayStyle.None;
 
         protected override void BindImpl()
@@ -207,7 +209,6 @@ namespace BH.Services.GameEditor.Inspector
         private void OnLanguageChanged()
         {
             _foldout.text = _text.Get(TitleKey);
-            _note.text = _text.Get(NoteKey);
 
             for (var i = 0; i < _elements.Count; i++)
             {
@@ -299,8 +300,6 @@ namespace BH.Services.GameEditor.Inspector
             // A template's own frames are not the level's, and GoToFrame moves the level clock - so
             // inside Prefab Mode the arrows have nowhere honest to jump to and stay disabled.
             var navigable = !_prefabMode.IsActive;
-
-            _note.style.display = simulated ? DisplayStyle.None : DisplayStyle.Flex;
 
             if (_keysDirty) GatherKeys(objects, globalFrame);
 

@@ -57,13 +57,22 @@ namespace BH.Services.GameEditor.Services
         // writes it straight back. Same refusal PrefabFlattenService.CanFlatten makes, for the same
         // reason - and the operation drops such an object again when it is reached as a CHILD of a
         // packable root, which no surface can see.
+        //
+        // A PLACEMENT ITSELF IS REFUSED TOO, which its materialized children already were. Wrapping
+        // one template in another is legal in the format and is never what the gesture meant: the
+        // author pointed at something that IS a prefab, and "make a prefab of it" adds a level of
+        // nesting around content that already has an editable template one click away. What the
+        // surfaces offer on such an object instead is the way IN - see
+        // PrefabModeService.TryResolveOpenTarget, which answers for the placement and for its
+        // children with the one placement either of them belongs to.
 
         /// <summary> Whether this object is one the author may pack. </summary>
         public bool CanPack(ObjectId id)
         {
             var scope = ActiveScope;
             if (scope == null) return false;
-            if (!scope.Objects.ContainsKey(id)) return false;
+            if (!scope.Objects.TryGetValue(id, out var obj)) return false;
+            if (obj is PrefabObject) return false;
             return !PrefabMaterializer.TryFindOwningPlacement(scope, id, out _);
         }
 

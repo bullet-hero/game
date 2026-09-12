@@ -10,6 +10,7 @@ using BH.SDK.Utils;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
 using BH.Services.Shared.ViewsUnmanaged;
+using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.Services
 {
@@ -31,23 +32,29 @@ namespace BH.Services.GameEditor.Services
     /// </summary>
     public class PrefabFlattenService
     {
+        private const string SubjectOneKey = "editor_prefab-flatten_confirm-one";
+        private const string SubjectManyKey = "editor_prefab-flatten_confirm-many";
+        private const string BodyKey = "editor_prefab-flatten_confirm-body";
+
         private readonly GameData _gameData;
         private readonly LevelEditor _editor;
         private readonly OperationPool _operationPool;
         private readonly SelectionService _selection;
         private readonly DangerousActionView _dangerousAction;
+        private readonly ILocalizedText _text;
 
         private readonly List<ObjectId> _buffer = new();
         private readonly List<ObjectId> _chain = new();
 
         public PrefabFlattenService(GameData gameData, LevelEditor editor, OperationPool operationPool,
-            SelectionService selection, DangerousActionView dangerousAction)
+            SelectionService selection, DangerousActionView dangerousAction, ILocalizedText text)
         {
             _gameData = gameData;
             _editor = editor;
             _operationPool = operationPool;
             _selection = selection;
             _dangerousAction = dangerousAction;
+            _text = text;
         }
 
         // A placement that is itself another placement's materialized copy is excluded rather than
@@ -131,11 +138,16 @@ namespace BH.Services.GameEditor.Services
                         objects += nested.ObjectIds.Count;
             }
 
-            var subject = ids.Count == 1 ? "This placement" : $"These {ids.Count} placements";
-            return $"{subject} will stop following its template.\n\n"
-                   + $"{objects} object(s) stay exactly where they are and become ordinary level "
-                   + "objects; editing the template will no longer reach them. The template itself is "
-                   + "kept in the level.\n\nIt is one undo step. Continue?";
+            // THREE KEYS RATHER THAN ONE FORMAT STRING, because the two halves answer different
+            // questions: how many placements the author pointed at, and how many objects that
+            // costs. Only the first has a singular form worth writing out, and a language whose
+            // plural agreement differs from English needs the count in a sentence of its own
+            // anyway.
+            var subject = ids.Count == 1
+                ? _text.Get(SubjectOneKey)
+                : _text.Get(SubjectManyKey, ids.Count);
+
+            return $"{subject}\n\n{_text.Get(BodyKey, objects)}";
         }
 
         private IObjectScope ActiveScope => _gameData.ValidLevel

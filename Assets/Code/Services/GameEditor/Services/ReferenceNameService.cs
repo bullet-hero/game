@@ -127,8 +127,8 @@ namespace BH.Services.GameEditor.Services
 
             return _gameData != null && _gameData.ValidLevel
                    && _gameData.Level.Resources.Prefabs.TryGetValue(id, out var prefab)
-                   && !string.IsNullOrEmpty(prefab.Name)
-                ? prefab.Name
+                   && !string.IsNullOrEmpty(prefab.Root.Name)
+                ? prefab.Root.Name
                 : IdText(id.value);
         }
 

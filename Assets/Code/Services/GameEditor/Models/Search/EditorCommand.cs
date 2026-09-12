@@ -40,6 +40,13 @@ namespace BH.Services.GameEditor.Models.Search
         private readonly Func<string> _labelProvider;
         private readonly Func<bool> _canExecute;
 
+        // A COMMAND THAT NAMES ITSELF CANNOT BE TRANSLATED, which is what this flag exists to say.
+        // Every other command's Id IS its localization key (EditorCommandIds is written in the key
+        // grammar), so the registry resolves the text where it is drawn and the string passed at
+        // registration is only the English fallback. The one with a provider formats its own label
+        // out of live state and owns the wording completely - see SelectionSummaryService.
+        public bool NamesItself => _labelProvider != null;
+
         public readonly Action Execute;
 
         public EditorCommand(string id, string label, Action execute, string category = null,

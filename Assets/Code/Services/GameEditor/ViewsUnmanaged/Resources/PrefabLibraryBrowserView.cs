@@ -112,7 +112,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private void BindItem(VisualElement element, int index)
         {
             var prefab = _library.List[index];
-            var name = string.IsNullOrEmpty(prefab.Name) ? "(unnamed)" : prefab.Name;
+            var name = string.IsNullOrEmpty(prefab.Root.Name) ? "(unnamed)" : prefab.Root.Name;
             element.Q<Label>("name").text = $"{name} ({prefab.PrefabId.value})";
 
             var inLevel = _gameData.ValidLevel && _gameData.Level.Resources.Prefabs.ContainsKey(prefab.PrefabId);

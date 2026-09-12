@@ -30,7 +30,7 @@ handled by hand.
   there). Each timeline routes the last one into its own domain — objects, keyframes, audio tracks,
   beat segments, Prefab Mode's highlight — and **replaces** rather than toggles: an arrow can never
   mean "and this one too", and landing on something already selected must not clear it.
-  `PrefabTimelineView` skips its virtual root row, where a click means "clear the highlight".
+  `PrefabTimelineView` includes its root row, which selects `Prefab.Root` like any other object.
 - **Focus is what routes the arrows, and nothing here is focusable by default — that has to be made
   so explicitly.** This is the bug the feature shipped with and the one thing to remember from this
   section: a UI Toolkit collection view does **not** take keyboard focus from a click, so a

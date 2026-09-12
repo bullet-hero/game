@@ -29,7 +29,7 @@ namespace BH.Services.GameEditor.Utils
             if (registry == null || !registry.TryGet(id, out var command))
                 return ContextMenuItem.Of($"{id}?", null, enabled: false, iconClass: iconClass);
 
-            return ContextMenuItem.Of(command.Label, () => registry.Execute(id), command.CanExecute,
+            return ContextMenuItem.Of(registry.GetLabel(command), () => registry.Execute(id), command.CanExecute,
                 registry.GetShortcutDisplay(command.ShortcutId), iconClass: iconClass);
         }
 

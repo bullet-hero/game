@@ -42,7 +42,8 @@ namespace BH.Services.GameEditor.Services
         public PrefabId AddPrefab(string name)
         {
             var prefabId = PrefabId.NewGuid();
-            var prefab = new Prefab { PrefabId = prefabId, Name = name };
+            var prefab = new Prefab { PrefabId = prefabId };
+            prefab.Root.Name = name;
 
             var operation = _operationPool.Get<OpLevelAddPrefabResource>();
             operation.Init(prefab);
@@ -66,14 +67,14 @@ namespace BH.Services.GameEditor.Services
 
         public void RenamePrefab(PrefabId prefabId, string newName)
         {
-            var currentFrameDuration = _gameData.Level.Resources.Prefabs[prefabId].FrameDuration;
+            var currentFrameDuration = _gameData.Level.Resources.Prefabs[prefabId].Root.Span.FrameDuration;
             var operation = _operationPool.Get<OpLevelUpdatePrefabResource>();
             operation.Init(prefabId, newName, currentFrameDuration);
             _levelEditor.Execute(operation, _gameData);
         }
         public void SetFrameDuration(PrefabId prefabId, int newFrameDuration)
         {
-            var currentName = _gameData.Level.Resources.Prefabs[prefabId].Name;
+            var currentName = _gameData.Level.Resources.Prefabs[prefabId].Root.Name;
             var operation = _operationPool.Get<OpLevelUpdatePrefabResource>();
             operation.Init(prefabId, currentName, newFrameDuration);
             _levelEditor.Execute(operation, _gameData);

@@ -43,7 +43,7 @@ namespace BH.Services.GameEditor.Services.Search.Sources
             {
                 var command = all[i];
                 output.Add(SearchEntry.Of(Domain, SearchPayload.FromInt(i),
-                    command.Label, command.Category, order: i));
+                    _commands.GetLabel(command), command.Category, order: i));
             }
 
             return Completed;
@@ -65,7 +65,7 @@ namespace BH.Services.GameEditor.Services.Search.Sources
                 return;
             }
 
-            cell.SetTitle(command.Label, ranges);
+            cell.SetTitle(_commands.GetLabel(command), ranges);
             cell.SetType(Text.Get(TypeLabelKey));
             cell.SetSubtitle(command.Category);
             cell.SetBadge(_commands.GetShortcutDisplay(command.ShortcutId));

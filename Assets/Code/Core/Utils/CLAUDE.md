@@ -89,6 +89,12 @@ static math/helper classes: `EffectGameStatic`/`AudioGameStatic` (shader-propert
     is the per-frame twin used by `BuildInstancesJob` to key randomness (see "Determinism") — same
     result, bounded by `LevelRules.MaxObjectDepth` instead of by the object count, and silent rather
     than logging, since it runs inside a job.
+  - **`ObjectSubtreeUtils.CollectIds`** is the same walk as `Collect` answering in ids instead of
+    copies, and its caller is a DELETE. Deleting a parent and leaving its children behind writes an
+    ORPHAN into the file: the runtime declines to draw it (`BuildInstancesJob` clears an orphan's
+    Active), the hierarchy has no row to put it under, and the only thing that still reports it is
+    the rules analyzer — naming an object the author cannot find. A placement's materialized children
+    are walked THROUGH but not returned, since destroying the placement is what removes those.
   - **`LayerMath.FindFirstFreeLayer` / `FindFreeLayerOffset`** answer "where does a new object go in
     draw order". The first moved here from `CreateObjectOperation` (still its thinnest caller) once a
     paste needed the same answer without being an operation; the second is its multi-object form and
@@ -100,7 +106,12 @@ static math/helper classes: `EffectGameStatic`/`AudioGameStatic` (shader-propert
     object on 12 even with the playhead parked where nothing plays — the number grew forever as the
     level was authored and an empty stretch of timeline could not be started from zero. The span
     compared is the RESOLVED one, matching what the timeline draws, so an object clipped away by its
-    parent occupies no frame and therefore no layer. `FindFreeLayerOffset` also has
+    parent occupies no frame and therefore no layer.
+    **A TEMPLATE'S ROOT OCCUPIES A LANE AND IS NOT IN `Objects`** — it is a field (`Prefab.Root`), so
+    the sweep, which walks the dictionary by design, counted its lane free; the Prefab timeline draws
+    the root on exactly that lane, so every object created inside a template was stacked onto the
+    root's own row. It is added by hand, with the same overlap test as everything else.
+    `FindFreeLayerOffset` also has
     **two forms, and the parentless one is the general case**: `(scope, localLayers, parentId)`
     assumes one parent for the whole set, which a DUPLICATE does not have — it keeps each root under
     the parent it was copied from, and two roots under different parents reach different effective
@@ -142,10 +153,13 @@ static math/helper classes: `EffectGameStatic`/`AudioGameStatic` (shader-propert
     timeline and the offset is reported back (the materializer adds it again), roots parent to
     `ObjectId.PrefabRoot` (`RemapParents` resolves that to the placement), EVERY span moves (a span
     is absolute - only a keyframe's `Frame` is local), and authored layers stay as they are because
-    the placement is created on layer 0. A template has no ROOT OBJECT, which is why the placement is
-    always a fresh one and why the values an author had put on a packed group node end up one level
-    inside rather than on the thing the pack leaves selected - `Docs/Issues/PREFAB_ROOT_PLAN.md` is
-    where that is fixed, and it is fixed in the format rather than here. **It keeps a placement's materialized copies where a copy drops
+    the placement is created on the layer `Pack` reports back. **A template owns its ROOT**
+    (`Prefab.Root`), so `Pack` fills that too: a selection whose single root is a plain `RectObject`
+    makes that node the root - its name and its seven positional tracks move onto `Prefab.Root`, its
+    layer and its span onto the placement, and its children parent to `ObjectId.PrefabRoot`. Anything
+    else gets a fresh root beside it, and an ordinary root's ANCHORS are cleared while a promoted
+    node's children keep theirs (the promotion changes which object a child hangs off from the node
+    to itself, i.e. not at all). `Docs/Issues/PREFAB_ROOT_HISTORY.md` is the record. **It keeps a placement's materialized copies where a copy drops
     them** — a template stores its nested placements already materialized — and remaps their
     `ObjectIds` values while leaving the keys, which name the nested template's own inner ids, alone.
     Free of `Level`/`LevelState`/Unity like its neighbour (`Tests/PrefabPackUtilsTests`); writing the

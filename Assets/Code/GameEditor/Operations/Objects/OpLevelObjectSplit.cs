@@ -32,6 +32,9 @@ namespace BH.GameEditor.Operations.Objects
     /// <summary> Cuts an object and everything under it in two at one global frame. </summary>
     public class OpLevelObjectSplit : LevelEditorOperation, IObjectTargetedOperation
     {
+        public const string PrefabRefusal =
+            "Prefab content cannot be cut - edit the template instead.";
+
         public ObjectId ObjectId;
         public int CutFrame;
 
@@ -72,12 +75,9 @@ namespace BH.GameEditor.Operations.Objects
 
             if (!scope.Objects.TryGetValue(ObjectId, out var root)) return;
 
-            // A materialized prefab child is rebuilt from its template on the next Resync, and an
-            // override is keyed by the TEMPLATE-inner id - a brand-new second half has no such id
-            // and could never survive one. Cutting prefab content is a template edit (Prefab Mode).
-            if (BH.Core.Services.PrefabMaterializer.TryFindOwningPlacement(scope, ObjectId, out _))
+            if (!CanCut(scope, ObjectId))
             {
-                BHLogger.LogWarning("Cannot cut a materialized prefab child - edit its template instead.");
+                BHLogger.LogWarning(PrefabRefusal);
                 return;
             }
 
@@ -130,6 +130,26 @@ namespace BH.GameEditor.Operations.Objects
             }
 
             if (syncLevelState) SpanStateResync.Resync(scope, ObjectId, ref levelState);
+        }
+
+        // NEITHER HALF OF A PREFAB IS CUTTABLE, and the two halves refuse for the same reason from
+        // opposite ends. A materialized child is rebuilt from its template on the next Resync and an
+        // override is keyed by the TEMPLATE-inner id, which a brand-new second half can never have;
+        // a PLACEMENT is that template's root standing in the level, so cutting it would have to
+        // mean cutting the template - which is an edit to every other placement of it too. Cutting
+        // prefab content is a template edit, made in Prefab Mode on the template's own objects.
+        //
+        // Public and static because the timelines ask it BEFORE offering the gesture: a refusal
+        // inside Redo still leaves an operation on the undo stack that does nothing, which is a step
+        // the author has to press past for no reason.
+
+        /// <summary> Whether the Blade may cut this object at all. </summary>
+        public static bool CanCut(IObjectScope scope, ObjectId objectId)
+        {
+            if (scope == null || !scope.Objects.TryGetValue(objectId, out var obj)) return false;
+            if (obj is PrefabObject) return false;
+
+            return !BH.Core.Services.PrefabMaterializer.TryFindOwningPlacement(scope, objectId, out _);
         }
 
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)

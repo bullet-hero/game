@@ -3,6 +3,8 @@ using BH.Core.Utils;
 using BH.SDK.Models;
 using BH.SDK.Models.Enums;
 using BH.SDK.Models.Interfaces;
+using BH.SDK.Models.Keyframes;
+using BH.SDK.Models.Values;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
@@ -26,6 +28,27 @@ namespace BH.Core.Tests
             FrameAnchor anchors = FrameAnchor.None)
         {
             var obj = new RectObject
+            {
+                ObjectId = new ObjectId(id),
+                ParentObjectId = new ObjectId(parentId),
+                Span = new FrameSpan(startFrame, frameDuration, anchors),
+                Layer = layer,
+            };
+            scope.Objects.Add(obj.ObjectId, obj);
+            return obj;
+        }
+
+        // A SHAPE WHERE THE TEST IS NOT ABOUT PROMOTION. A selection whose single root is a plain
+        // RectObject makes that node the template's ROOT (Pack's own header), so it stops being an
+        // entry in Objects - which is right, and would quietly make every test below about that one
+        // path instead of the one it names. A ShapeObject cannot be promoted (Prefab.Root is a
+        // RectObject and a shape carries six fields more), so it is what an ordinary pack is
+        // exercised through.
+        private static ShapeObject AddShape(TestScope scope, int id, int parentId = 0,
+            int startFrame = 0, int frameDuration = 10, int layer = 0,
+            FrameAnchor anchors = FrameAnchor.None)
+        {
+            var obj = new ShapeObject
             {
                 ObjectId = new ObjectId(id),
                 ParentObjectId = new ObjectId(parentId),
@@ -120,11 +143,11 @@ namespace BH.Core.Tests
         public void Pack_MintsIdsFromTheTemplatesOwnCounter()
         {
             var scope = new TestScope();
-            AddObject(scope, 7);
+            AddShape(scope, 7);
             AddObject(scope, 9, parentId: 7);
             var source = PrefabPackUtils.Collect(scope, new[] { new ObjectId(7) });
 
-            var prefab = PrefabPackUtils.Pack(PrefabId.NewGuid(), "Packed", source, out _);
+            var prefab = PrefabPackUtils.Pack(PrefabId.NewGuid(), "Packed", source, out _, out _);
 
             Assert.AreEqual(2, prefab.Objects.Count);
             foreach (var pair in prefab.Objects)
@@ -145,11 +168,11 @@ namespace BH.Core.Tests
         public void Pack_RootsParentToThePrefabRoot()
         {
             var scope = new TestScope();
-            AddObject(scope, 1).Name = "root";
+            AddShape(scope, 1).Name = "root";
             AddObject(scope, 2, parentId: 1).Name = "child";
             var source = PrefabPackUtils.Collect(scope, new[] { new ObjectId(1) });
 
-            var prefab = PrefabPackUtils.Pack(PrefabId.NewGuid(), "Packed", source, out _);
+            var prefab = PrefabPackUtils.Pack(PrefabId.NewGuid(), "Packed", source, out _, out _);
 
             Assert.AreEqual(ObjectId.PrefabRoot, FindByName(prefab, "root").ParentObjectId);
         }
@@ -161,11 +184,11 @@ namespace BH.Core.Tests
         public void Pack_RemapsInnerParents()
         {
             var scope = new TestScope();
-            AddObject(scope, 1).Name = "root";
+            AddShape(scope, 1).Name = "root";
             AddObject(scope, 2, parentId: 1).Name = "child";
             var source = PrefabPackUtils.Collect(scope, new[] { new ObjectId(1) });
 
-            var prefab = PrefabPackUtils.Pack(PrefabId.NewGuid(), "Packed", source, out _);
+            var prefab = PrefabPackUtils.Pack(PrefabId.NewGuid(), "Packed", source, out _, out _);
 
             var root = FindByName(prefab, "root");
             var child = FindByName(prefab, "child");
@@ -186,7 +209,7 @@ namespace BH.Core.Tests
             AddObject(scope, 2, startFrame: 380, frameDuration: 20).Name = "late";
             var source = PrefabPackUtils.Collect(scope, new[] { new ObjectId(1), new ObjectId(2) });
 
-            var prefab = PrefabPackUtils.Pack(PrefabId.NewGuid(), "Packed", source, out var startFrame);
+            var prefab = PrefabPackUtils.Pack(PrefabId.NewGuid(), "Packed", source, out var startFrame, out _);
 
             Assert.AreEqual(300, startFrame);
 
@@ -208,11 +231,11 @@ namespace BH.Core.Tests
         public void Pack_MovesChildSpansWithTheirRoot()
         {
             var scope = new TestScope();
-            AddObject(scope, 1, startFrame: 300, frameDuration: 60).Name = "root";
+            AddShape(scope, 1, startFrame: 300, frameDuration: 60).Name = "root";
             AddObject(scope, 2, parentId: 1, startFrame: 310, frameDuration: 10).Name = "child";
             var source = PrefabPackUtils.Collect(scope, new[] { new ObjectId(1) });
 
-            var prefab = PrefabPackUtils.Pack(PrefabId.NewGuid(), "Packed", source, out var startFrame);
+            var prefab = PrefabPackUtils.Pack(PrefabId.NewGuid(), "Packed", source, out var startFrame, out _);
 
             Assert.AreEqual(300, startFrame);
             Assert.AreEqual(FrameRules.MinFrame, FindByName(prefab, "root").Span.StartFrame);
@@ -229,13 +252,13 @@ namespace BH.Core.Tests
         public void Pack_RoundTripsEverySpanThroughThePlacementOffset()
         {
             var scope = new TestScope();
-            AddObject(scope, 1, startFrame: 300, frameDuration: 60).Name = "root";
+            AddShape(scope, 1, startFrame: 300, frameDuration: 60).Name = "root";
             AddObject(scope, 2, parentId: 1, startFrame: 310, frameDuration: 10).Name = "child";
             AddObject(scope, 3, parentId: 2, startFrame: 312, frameDuration: 4).Name = "grandchild";
             var source = PrefabPackUtils.Collect(scope, new[] { new ObjectId(1) });
 
-            var prefab = PrefabPackUtils.Pack(PrefabId.NewGuid(), "Packed", source, out var startFrame);
-            var placementSpan = new FrameSpan(startFrame, prefab.FrameDuration);
+            var prefab = PrefabPackUtils.Pack(PrefabId.NewGuid(), "Packed", source, out var startFrame, out _);
+            var placementSpan = new FrameSpan(startFrame, prefab.Root.Span.FrameDuration);
 
             foreach (var name in new[] { "root", "child", "grandchild" })
             {
@@ -265,10 +288,10 @@ namespace BH.Core.Tests
             AddObject(scope, 2, startFrame: 120, frameDuration: 200);
             var source = PrefabPackUtils.Collect(scope, new[] { new ObjectId(1), new ObjectId(2) });
 
-            var prefab = PrefabPackUtils.Pack(PrefabId.NewGuid(), "Packed", source, out _);
+            var prefab = PrefabPackUtils.Pack(PrefabId.NewGuid(), "Packed", source, out _, out _);
 
             // [100, 320) normalized to [0, 220).
-            Assert.AreEqual(220, prefab.FrameDuration);
+            Assert.AreEqual(220, prefab.Root.Span.FrameDuration);
         }
 
         // An anchor means "this edge follows the parent's", and a packed root's parent is now the
@@ -281,11 +304,11 @@ namespace BH.Core.Tests
         public void Pack_ClearsAnchorsOnRootsOnly()
         {
             var scope = new TestScope();
-            AddObject(scope, 1, anchors: FrameAnchor.Start | FrameAnchor.End).Name = "root";
+            AddShape(scope, 1, anchors: FrameAnchor.Start | FrameAnchor.End).Name = "root";
             AddObject(scope, 2, parentId: 1, anchors: FrameAnchor.Start).Name = "child";
             var source = PrefabPackUtils.Collect(scope, new[] { new ObjectId(1) });
 
-            var prefab = PrefabPackUtils.Pack(PrefabId.NewGuid(), "Packed", source, out _);
+            var prefab = PrefabPackUtils.Pack(PrefabId.NewGuid(), "Packed", source, out _, out _);
 
             Assert.AreEqual(FrameAnchor.None, FindByName(prefab, "root").Span.Anchors);
             Assert.AreEqual(FrameAnchor.Start, FindByName(prefab, "child").Span.Anchors);
@@ -307,7 +330,7 @@ namespace BH.Core.Tests
             placement.ObjectIds[new ObjectId(50)] = new ObjectId(2);
             var source = PrefabPackUtils.Collect(scope, new[] { new ObjectId(1) });
 
-            var prefab = PrefabPackUtils.Pack(PrefabId.NewGuid(), "Packed", source, out _);
+            var prefab = PrefabPackUtils.Pack(PrefabId.NewGuid(), "Packed", source, out _, out _);
 
             var packedPlacement = (PrefabObject)FindByName(prefab, "placement");
             var packedCopy = FindByName(prefab, "copy");
@@ -330,7 +353,7 @@ namespace BH.Core.Tests
             placement.Modifications[key] = new Modification(key, 7L);
             var source = PrefabPackUtils.Collect(scope, new[] { new ObjectId(1) });
 
-            var prefab = PrefabPackUtils.Pack(PrefabId.NewGuid(), "Packed", source, out _);
+            var prefab = PrefabPackUtils.Pack(PrefabId.NewGuid(), "Packed", source, out _, out _);
 
             var packedPlacement = (PrefabObject)FindByName(prefab, "placement");
             Assert.AreEqual(1, packedPlacement.Modifications.Count);
@@ -341,18 +364,164 @@ namespace BH.Core.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Normal)]
-        public void Pack_KeepsRootLayersSoTheDrawOrderSurvives()
+        public void Pack_RebasesRootLayersOntoTheTemplateRoot()
         {
             var scope = new TestScope();
-            AddObject(scope, 1, layer: 5).Name = "root";
+            AddShape(scope, 1, layer: 5).Name = "root";
             var source = PrefabPackUtils.Collect(scope, new[] { new ObjectId(1) });
 
-            var prefab = PrefabPackUtils.Pack(PrefabId.NewGuid(), "Packed", source, out _);
+            var prefab = PrefabPackUtils.Pack(PrefabId.NewGuid(), "Packed", source, out _, out var layer);
 
-            // The placement itself is created on layer 0, and an effective layer is the sum of the
-            // chain - so keeping the authored layer is what leaves the level looking identical.
-            Assert.AreEqual(5, FindByName(prefab, "root").Layer);
+            // LAYERS ARE REBASED LIKE SPANS ARE, onto the template's own root - which sits on layer
+            // zero, so the lowest packed root lands there and the offset goes to the placement. The
+            // draw order is preserved by the sum, exactly as before: the placement is created on the
+            // layer reported back, and an effective layer is the sum of the chain.
+            Assert.AreEqual(0, FindByName(prefab, "root").Layer, "relative to the root, not to the level");
+            Assert.AreEqual(5, layer, "and what it used to be goes to the placement");
         }
+
+        // The invariant the rebase has to keep, stated on a selection where it can actually break:
+        // two roots on different layers keep the distance between them, and each one's own draw
+        // order comes back as placement + copy.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Pack_KeepsEveryRootsEffectiveLayer()
+        {
+            var scope = new TestScope();
+            AddShape(scope, 1, layer: 5).Name = "low";
+            AddShape(scope, 2, layer: 9).Name = "high";
+            var source = PrefabPackUtils.Collect(scope, new[] { new ObjectId(1), new ObjectId(2) });
+
+            var prefab = PrefabPackUtils.Pack(PrefabId.NewGuid(), "Packed", source, out _, out var layer);
+
+            Assert.AreEqual(5, layer);
+            Assert.AreEqual(5, layer + FindByName(prefab, "low").Layer, "low draws where it did");
+            Assert.AreEqual(9, layer + FindByName(prefab, "high").Layer, "and so does high");
+        }
+
+        // A CHILD IS NOT REBASED, for the reason a layer is parent-relative at all: its Layer is
+        // already a distance from its own parent, and that parent came along.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Pack_LeavesAChildsLayerAlone()
+        {
+            var scope = new TestScope();
+            AddShape(scope, 1, layer: 5).Name = "root";
+            AddObject(scope, 2, parentId: 1, layer: 3).Name = "child";
+            var source = PrefabPackUtils.Collect(scope, new[] { new ObjectId(1) });
+
+            var prefab = PrefabPackUtils.Pack(PrefabId.NewGuid(), "Packed", source, out _, out var layer);
+
+            Assert.AreEqual(5, layer);
+            Assert.AreEqual(0, FindByName(prefab, "root").Layer);
+            Assert.AreEqual(3, FindByName(prefab, "child").Layer, "still three above its own parent");
+        }
+
+        #region Promotion
+
+        // ONE PLAIN GROUP NODE BECOMES THE ROOT, with no second command and nothing said in the UI:
+        // packing it otherwise yields placement -> node -> children, two grouping nodes in a row,
+        // and there is no operation anywhere that merges one into the other. The node keeps its own
+        // name and its own keys, so the row an author then sees in Prefab Mode is the node they
+        // selected.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Pack_Promotion_OneRectBecomesTheRoot()
+        {
+            var scope = new TestScope();
+            var node = AddObject(scope, 1);
+            node.Name = "group";
+            node.Positions.Add(new PosKey(new Vector2Value(3f, 4f), FrameRules.MinFrame));
+            AddObject(scope, 2, parentId: 1).Name = "child";
+            var source = PrefabPackUtils.Collect(scope, new[] { new ObjectId(1) });
+
+            var prefab = PrefabPackUtils.Pack(PrefabId.NewGuid(), "Packed", source, out _, out _);
+
+            Assert.AreEqual("group", prefab.Root.Name, "the template owns the node's name");
+            Assert.AreEqual(1, prefab.Root.Positions.Count, "and its positional tracks");
+            Assert.IsNull(FindByName(prefab, "group"), "the node is the root, not an entry");
+            Assert.AreEqual(1, prefab.Objects.Count);
+            Assert.AreEqual(ObjectId.PrefabRoot, FindByName(prefab, "child").ParentObjectId,
+                "its children hang off the root it became");
+        }
+
+        // The two halves the placement owns. The span becoming the template's whole timeline is what
+        // makes the promotion reversible: the node's lifetime is not recomputed from its children,
+        // so a group outliving what it holds keeps outliving it.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Pack_Promotion_HandsTheNodesLayerAndSpanToThePlacement()
+        {
+            var scope = new TestScope();
+            AddObject(scope, 1, startFrame: 300, frameDuration: 200, layer: 5).Name = "group";
+            AddObject(scope, 2, parentId: 1, startFrame: 300, frameDuration: 10).Name = "child";
+            var source = PrefabPackUtils.Collect(scope, new[] { new ObjectId(1) });
+
+            var prefab = PrefabPackUtils.Pack(PrefabId.NewGuid(), "Packed", source,
+                out var startFrame, out var layer);
+
+            Assert.AreEqual(300, startFrame);
+            Assert.AreEqual(200, prefab.Root.Span.FrameDuration,
+                "the node's own lifetime, not its children's");
+            Assert.AreEqual(5, layer);
+        }
+
+        // An anchor means "this edge follows the parent's". An ordinary pack clears a root's because
+        // its parent genuinely changed; a promotion changes nothing about which object a child hangs
+        // off, so the flag still states what the author said.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Pack_Promotion_KeepsAnchorsOnTheNodesChildren()
+        {
+            var scope = new TestScope();
+            AddObject(scope, 1).Name = "group";
+            AddObject(scope, 2, parentId: 1, anchors: FrameAnchor.Start | FrameAnchor.End).Name = "child";
+            var source = PrefabPackUtils.Collect(scope, new[] { new ObjectId(1) });
+
+            var prefab = PrefabPackUtils.Pack(PrefabId.NewGuid(), "Packed", source, out _, out _);
+
+            Assert.AreEqual(FrameAnchor.Start | FrameAnchor.End,
+                FindByName(prefab, "child").Span.Anchors);
+        }
+
+        // The two refusals, and both are the type restriction or the count. A leaf of another type
+        // carries fields Prefab.Root has nowhere to put; two roots cannot both be the root.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Pack_NoPromotion_ForAnotherTypeOrForTwoRoots()
+        {
+            var shapeScope = new TestScope();
+            AddShape(shapeScope, 1).Name = "shape";
+            var shapeSource = PrefabPackUtils.Collect(shapeScope, new[] { new ObjectId(1) });
+            var shapePrefab = PrefabPackUtils.Pack(PrefabId.NewGuid(), "Packed", shapeSource, out _, out _);
+
+            Assert.AreEqual(1, shapePrefab.Objects.Count, "a shape cannot be a root");
+            Assert.AreEqual("Packed", shapePrefab.Root.Name, "so the root is a fresh one");
+
+            var pairScope = new TestScope();
+            AddObject(pairScope, 1).Name = "first";
+            AddObject(pairScope, 2).Name = "second";
+            var pairSource = PrefabPackUtils.Collect(pairScope,
+                new[] { new ObjectId(1), new ObjectId(2) });
+            var pairPrefab = PrefabPackUtils.Pack(PrefabId.NewGuid(), "Packed", pairSource, out _, out _);
+
+            Assert.AreEqual(2, pairPrefab.Objects.Count, "two roots cannot both be the root");
+            Assert.AreEqual("Packed", pairPrefab.Root.Name);
+        }
+
+        #endregion
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
@@ -361,11 +530,11 @@ namespace BH.Core.Tests
         public void Pack_EmptySelection_YieldsAnEmptyTemplateAtTheFirstFrame()
         {
             var prefab = PrefabPackUtils.Pack(PrefabId.NewGuid(), "Packed",
-                new Dictionary<ObjectId, RectObject>(), out var startFrame);
+                new Dictionary<ObjectId, RectObject>(), out var startFrame, out _);
 
             Assert.AreEqual(FrameRules.MinFrame, startFrame);
             Assert.AreEqual(0, prefab.Objects.Count);
-            Assert.AreEqual(PrefabRules.DefaultFrameDuration, prefab.FrameDuration);
+            Assert.AreEqual(PrefabRules.DefaultFrameDuration, prefab.Root.Span.FrameDuration);
         }
     }
 }

@@ -4,6 +4,7 @@ using BH.GameEditor.Base;
 using BH.SDK.Models;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
+using BH.Shared.Logging;
 using BH.SDK.Rules;
 
 namespace BH.GameEditor.Operations
@@ -49,6 +50,18 @@ namespace BH.GameEditor.Operations
         {
             var scope = TargetScope ?? level.Game;
             var syncLevelState = scope == level.Game;
+
+            // A TEMPLATE'S ROOT CANNOT BE DELETED, and refusing it here rather than only greying the
+            // button is the same split every other refusal in this layer keeps: a disabled button
+            // says nothing to a shortcut or to the command palette. It is not an entry in Objects at
+            // all (see Prefab.Root), so the line below would throw - and a template without a root
+            // is a template that materializes onto nothing. Refusing = a no-op Redo, which stays
+            // consistent under Undo.
+            if (ObjectId == ObjectId.PrefabRoot)
+            {
+                BHLogger.LogError<OpLevelDeleteObject>("A prefab template's root cannot be deleted - refused");
+                return;
+            }
 
             _cachedObject = scope.Objects[ObjectId];
             scope.Objects.Remove(ObjectId);

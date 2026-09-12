@@ -150,6 +150,15 @@ namespace BH.GameEditor
             if (operation.TargetScope is Prefab editedTemplate)
                 ResyncOnce(operation.PrefabMaterializer, editedTemplate.PrefabId, level, ref levelState);
 
+            // 3. The edit changed a template as a RESOURCE, from outside Prefab Mode - today that is
+            //    OpLevelUpdatePrefabResource writing Prefab.Root.Name, which every placement of that
+            //    template carries a copy of (see Prefab.Root). It has no TargetScope to key off, so
+            //    it names its template through IPrefabTargetedOperation instead. Not recursed into a
+            //    group, for case 1's reason: the de-duplication below is what makes that safe either
+            //    way, but a resource edit is never one of a batch pinned to a scope.
+            if (operation is IPrefabTargetedOperation targetedPrefab)
+                ResyncOnce(operation.PrefabMaterializer, targetedPrefab.TargetPrefabId, level, ref levelState);
+
             ResyncTargetedPlacements(operation, level, ref levelState);
         }
 

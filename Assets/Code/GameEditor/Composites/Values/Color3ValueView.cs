@@ -75,15 +75,19 @@ namespace BH.GameEditor.Composites.Values
 
             _wheelValue = new ColorWheelView(wheelTemplate, includeAlpha: false);
             this.Q<VisualElement>("wheel-container")?.Add(_wheelValue);
-            _wheelValue.ColorChanged.Subscribe(OnWheelValueChanged).AddTo(_disposables);
+            // COMMITTED, NOT LIVE. Everything downstream of this view turns a value change into an
+            // operation, and a wheel dragged across the ring emits one per frame - see
+            // ColorWheelView.CommitSettleMs. The wheel itself repaints live regardless, so the
+            // author still watches the colour they are picking.
+            _wheelValue.ColorCommitted.Subscribe(OnWheelValueChanged).AddTo(_disposables);
 
             _wheelMin = new ColorWheelView(wheelTemplate, includeAlpha: false);
             this.Q<VisualElement>("wheel-container-min")?.Add(_wheelMin);
-            _wheelMin.ColorChanged.Subscribe(_ => OnMinMaxChanged()).AddTo(_disposables);
+            _wheelMin.ColorCommitted.Subscribe(_ => OnMinMaxChanged()).AddTo(_disposables);
 
             _wheelMax = new ColorWheelView(wheelTemplate, includeAlpha: false);
             this.Q<VisualElement>("wheel-container-max")?.Add(_wheelMax);
-            _wheelMax.ColorChanged.Subscribe(_ => OnMinMaxChanged()).AddTo(_disposables);
+            _wheelMax.ColorCommitted.Subscribe(_ => OnMinMaxChanged()).AddTo(_disposables);
 
             _themeButton.SubscribeCallback<ClickEvent>(OnThemeButtonClicked).AddTo(_disposables);
             _typeChoices.Register().AddTo(_disposables);

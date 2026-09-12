@@ -3480,7 +3480,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 29093994414727168
-    m_Localized: Editing Prefab '{0}'
+    m_Localized: Editing '{0}'
     m_Metadata:
       m_Items:
       - rid: 8394835541296415184
@@ -12326,6 +12326,75 @@ MonoBehaviour:
     m_Localized: Creation
     m_Metadata:
       m_Items: []
+  - m_Id: 31546286703898624
+    m_Localized: Prefab Root Fixed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31580166827798528
+    m_Localized: Open in Prefab
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31601082139930624
+    m_Localized: Create Rect Here
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31601082274148352
+    m_Localized: Create Texture Here
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31601082274148353
+    m_Localized: Create Effect Here
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31601082274148354
+    m_Localized: Create Text Here
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31601082274148355
+    m_Localized: "Place Prefab Here\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31601082274148356
+    m_Localized: Activate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31601082274148357
+    m_Localized: Deactivate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31601082274148358
+    m_Localized: Flatten Prefab
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31601082274148359
+    m_Localized: Create Prefab From This
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31601082274148360
+    m_Localized: Open in Prefab
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31601082274148361
+    m_Localized: Delete
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31610335504363520
+    m_Localized: This placement will stop following its template
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31610335625998336
+    m_Localized: These {0} placements will stop following their templates
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 31610335630192640
+    m_Localized: '{0} object(s) stay exactly where they are and become ordinary level objects - editing the template will no longer reach them. The template itself is kept in the level
+
+
+      It is one undo step. Continue?'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
   references:
     version: 2
     RefIds:
@@ -12395,3 +12464,5 @@ MonoBehaviour:
         - id: 28688535501398017
         - id: 29093994414727168
         - id: 29093994414727170
+        - id: 31610335625998336
+        - id: 31610335630192640

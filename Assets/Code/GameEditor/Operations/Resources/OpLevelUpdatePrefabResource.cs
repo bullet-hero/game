@@ -2,16 +2,26 @@ using BH.Core;
 using BH.GameEditor.Base;
 using BH.SDK.Models;
 using BH.SDK.Models.Primitives;
+using BH.SDK.Utils;
 
 namespace BH.GameEditor.Operations.Resources
 {
-    // The two directly resource-level-editable fields are Name and FrameDuration (the template's own
-    // authored timeline length, see Prefab.FrameDuration's own comment) - the template's Objects/
+    // The two directly resource-level-editable fields are the root's Name and the root's own span
+    // DURATION, which is the template's whole timeline (see Prefab.Root) - the template's Objects/
     // ObjectIdCounter are edited through Prefab Mode's own per-field/per-keyframe operations
     // (scoped via LevelEditorOperation.TargetScope), not through a bulk "update" op.
-    public class OpLevelUpdatePrefabResource : LevelEditorOperation
+    //
+    // NEITHER FIELD IS PROPAGATED HERE. Both are template-owned halves of the root, so
+    // PrefabRootUtils.ApplyRoot writes them onto every placement - and this operation reaches that
+    // by being an IPrefabTargetedOperation, which is what makes LevelEditor.ResyncIfPrefabScoped
+    // resync the template's placements afterwards. Writing the placements from inside Redo/Undo as
+    // well would be a second implementation of the same rule, out of step with what a LOAD does.
+    public class OpLevelUpdatePrefabResource : LevelEditorOperation, IPrefabTargetedOperation
     {
         public override string OperationNameKey => "op_level_update_prefab_resource";
+
+        /// <summary> The template this edits - what LevelEditor resyncs afterwards. </summary>
+        public PrefabId TargetPrefabId => _prefabId;
 
         private PrefabId _prefabId;
         private string _newName;
@@ -38,18 +48,18 @@ namespace BH.GameEditor.Operations.Resources
         {
             if (!level.Resources.Prefabs.TryGetValue(_prefabId, out var prefab)) return;
 
-            _cachedOldName = prefab.Name;
-            _cachedOldFrameDuration = prefab.FrameDuration;
-            prefab.Name = _newName;
-            prefab.FrameDuration = _newFrameDuration;
+            _cachedOldName = prefab.Root.Name;
+            _cachedOldFrameDuration = prefab.Root.Span.FrameDuration;
+            prefab.Root.Name = _newName;
+            PrefabRootUtils.SetTemplateLength(prefab, _newFrameDuration);
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
             if (_cachedOldName == null) return;
             if (!level.Resources.Prefabs.TryGetValue(_prefabId, out var prefab)) return;
 
-            prefab.Name = _cachedOldName;
-            prefab.FrameDuration = _cachedOldFrameDuration;
+            prefab.Root.Name = _cachedOldName;
+            PrefabRootUtils.SetTemplateLength(prefab, _cachedOldFrameDuration);
         }
     }
 }

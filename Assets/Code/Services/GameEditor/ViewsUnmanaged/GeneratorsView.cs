@@ -324,7 +324,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         private int ActiveFrameDuration()
             => _gameData.ActiveObjectScope is Prefab prefab
-                ? prefab.FrameDuration
+                ? prefab.Root.Span.FrameDuration
                 : _gameData.Level.Settings.FrameDuration;
 
         private void RebuildList()

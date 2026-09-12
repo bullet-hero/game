@@ -168,6 +168,18 @@ setting: it carries TEXT, so a blob has no form to take there and there is only 
   which placement owns it; used by the in-game editor's "jump to owning placement" inspector action
   and, more importantly, by `GameEditor`'s `ModificationRecorder` to decide whether a direct edit on
   some object should become a per-instance override.
+  - **`PrefabRootUtils.ApplyRoot` runs FIRST, outside the loop, onto the placement itself.** A
+    template owns its root (`Prefab.Root`) and the placement IS that root's materialization, so the
+    template-owned half - `Name` plus the seven positional tracks - is written onto the placement on
+    every materialize and every resync, while `Span`/`Active`/`Layer` stay the placement's own. It is
+    outside the loop because the root is a FIELD and never an entry in `Objects`: one in that
+    dictionary would be minted as an ordinary object UNDER the placement, costing a transform and a
+    level of depth per placement. **No frame offset is applied to it** - the root has no span anybody
+    reads and the placement's own span is the anchor being added, so shifting it would count the
+    origin twice. The consequence for the editor is the one to remember: every template-owned field
+    of a placement is rewritten on every resync, so a dragged placement keeps its position only
+    through a `Modification` keyed to `ObjectId.PrefabRoot` (`GameEditor`'s `ModificationRecorder`).
+    `Docs/Issues/PREFAB_ROOT_HISTORY.md` is the record.
   - **`ApplyModifications` (private, but the reason per-instance overrides survive at all)**
     re-applies every `placement.Modifications` entry (`outerObj.Apply(modification)`) on top of the
     freshly-copied template objects at the end of *both* `MaterializePlacement` and each `Resync`ed

@@ -102,7 +102,7 @@ namespace BH.GameEditor.Base
         private TObject Apply(TKeyframe keyframe, Level level, ref LevelState levelState)
         {
             var scope = TargetScope ?? level.Game;
-            var obj = (TObject)scope.Objects[ObjectId];
+            var obj = (TObject)scope.GetObject(ObjectId);
             var list = GetKeyframes(obj);
             var index = FindIndexByFrame(list, Frame);
 

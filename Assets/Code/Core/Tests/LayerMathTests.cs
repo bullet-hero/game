@@ -3,6 +3,7 @@ using BH.Core.Utils;
 using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
+using BH.SDK.Rules;
 using NUnit.Framework;
 using Unity.Collections;
 
@@ -261,6 +262,58 @@ namespace BH.Core.Tests
                 parents.Dispose();
                 layers.Dispose();
             }
+        }
+
+        // ==================== FindFirstFreeLayer and the template root ====================
+
+        // A TEMPLATE'S ROOT OCCUPIES A LANE AND IS NOT IN Objects. It is a field (see Prefab.Root),
+        // so a search that swept the dictionary alone reported its lane free - and the Prefab
+        // timeline draws the root on exactly that lane, so every object created inside a template
+        // was stacked on top of the root's own row.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void FindFirstFreeLayer_InsideATemplate_SkipsTheRootsOwnLane()
+        {
+            var template = new Prefab { Root = { Span = new FrameSpan(FrameRules.MinFrame, 100) } };
+
+            var layer = LayerMath.FindFirstFreeLayer(template, ValueRules.DefaultLayer, ObjectId.Null,
+                new FrameSpan(FrameRules.MinFrame, 100));
+
+            Assert.AreEqual(1, layer);
+        }
+
+        // The root's span is the template's whole timeline, so it is asked about like everything else
+        // rather than counted unconditionally - a window outside it occupies nothing.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void FindFirstFreeLayer_PastTheEndOfATemplate_LeavesLaneZeroFree()
+        {
+            var template = new Prefab { Root = { Span = new FrameSpan(FrameRules.MinFrame, 100) } };
+
+            var layer = LayerMath.FindFirstFreeLayer(template, ValueRules.DefaultLayer, ObjectId.Null,
+                new FrameSpan(500, 10));
+
+            Assert.AreEqual(ValueRules.DefaultLayer, layer);
+        }
+
+        // THE LEVEL IS UNAFFECTED - there is no root object there, and lane zero of an empty scope
+        // is free exactly as it was.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void FindFirstFreeLayer_OutsideATemplate_LeavesLaneZeroFree()
+        {
+            var scope = new TestScope();
+
+            var layer = LayerMath.FindFirstFreeLayer(scope, ValueRules.DefaultLayer, ObjectId.Null,
+                new FrameSpan(FrameRules.MinFrame, 100));
+
+            Assert.AreEqual(ValueRules.DefaultLayer, layer);
         }
     }
 }

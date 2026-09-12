@@ -143,6 +143,16 @@ namespace BH.Core.Utils
         {
             if (scope?.Objects == null) return;
 
+            // A TEMPLATE'S ROOT OCCUPIES A LANE LIKE ANY OTHER OBJECT, and it is a FIELD rather than
+            // an entry in Objects (see Prefab.Root), so a sweep of the dictionary alone reported its
+            // lane as free - and every object created inside a template landed on top of the root's
+            // own row, which is what the Prefab timeline draws at that lane. Its span is the
+            // template's whole timeline, so it is checked for overlap like everything else rather
+            // than added unconditionally: a caller asking about a window is entitled to the same
+            // answer here as anywhere.
+            if (scope is Prefab prefab && prefab.Root != null && Overlaps(prefab.Root.Span, window))
+                used.Add(prefab.Root.Layer);
+
             var resolveCache = new Dictionary<ObjectId, FrameSpan>(scope.Objects.Count);
             foreach (var pair in scope.Objects)
             {
