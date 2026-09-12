@@ -311,7 +311,9 @@ namespace BH.GameEditor.Base
         protected abstract List<TKeyframe> GetKeyframes(TObject obj);
         protected abstract NativeListedHashMap<ObjectId, TKeyState> GetGroup(ref LevelState levelState);
         protected abstract TKeyState ToState(TKeyframe keyframe, int framerate);
-        /// <summary> New keyframe's value = nearest existing neighbor's value, or BH.Shared.defaults.xxx if the track is empty. </summary>
+        /// <summary> New keyframe's value = nearest existing neighbor's value, or - on an empty track -
+        /// whatever that field reads as when nothing is authored, which for every track but Size is
+        /// BH.Shared.defaults.xxx. Size is the exception and says why in OpKeySize. </summary>
         protected abstract TKeyframe BuildNewKeyframe(TObject obj, int frame);
     }
 }

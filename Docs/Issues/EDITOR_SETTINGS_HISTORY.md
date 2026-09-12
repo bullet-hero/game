@@ -68,7 +68,9 @@ values here?* Everything below answered yes.
 
 Both were asked for at once, and they are not the same problem.
 
-- **`GameEditorSettings` (the SDK model)** became nine nested groups. This one changes the on-disk
+- **`GameEditorSettings` (the SDK model)** became nine nested groups (ten since `Creation` was added
+  on 2026-09-12 - see `Docs/Issues/OBJECT_SIZE_DEFAULTS_HISTORY.md`; an added group is additive and
+  moved no generation). This one changes the on-disk
   shape of `settings.json`, so it bumped the domain — `(1,0)` to `(2,0)` — with a `UserSettingsV1_0`
   snapshot and a migrator beside it. Every additive change before this one avoided that cost; moving
   existing keys cannot. **Superseded on 2026-09-07**: snapshot, migrator and bump are deleted and the
@@ -96,6 +98,10 @@ one of those needs two table entries — a label and a `?` tooltip. Fifty-one ke
 change, which is the price this project's own settings surface charges per field and the reason
 `SettingsValues` is the length it is: one field is six edits there (declare, `Q`, subscribe, handler,
 refresh, pull) plus a row in the markup plus two rows in the sheet.
+
+That price was paid again, exactly as quoted, for the four `Creation` fields: 24 edits in
+`SettingsValues`, four markup rows, nine table entries (eight plus the section header). Nothing about
+the estimate turned out to be wrong, which is the useful part of having made it.
 
 Two things about that round trip are worth knowing before the next one:
 

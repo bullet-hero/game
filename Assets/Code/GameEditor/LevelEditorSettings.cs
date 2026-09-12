@@ -21,5 +21,10 @@ namespace BH.GameEditor
         //
         // What is left in this asset is the two POOL sizes, which are reserves rather than
         // preferences: they decide how much is allocated up front, never how far Ctrl+Z reaches.
+        //
+        // WHAT A NEW OBJECT MEASURES was briefly here too and does not belong: it is the author's
+        // own starting point, remembered per device like every other editor preference, so it lives
+        // in UserSettings.GameEditor.Creation. Operations reach it through Settings, injected by
+        // OperationPool alongside StateBuilder.
     }
 }

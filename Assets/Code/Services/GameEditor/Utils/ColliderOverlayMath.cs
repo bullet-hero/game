@@ -1,3 +1,4 @@
+using BH.SDK;
 using BH.Shared;
 using BH.SDK.Transforms;
 using Unity.Mathematics;
@@ -55,7 +56,7 @@ namespace BH.Services.GameEditor.Utils
 
         /// <summary> The transform for the player's own circular collider. </summary>
         public static RectTransform2D BuildPlayerTransform(float2 position, float radius, float layer)
-            => new(position, layer, defaults.rotation, defaults.size,
+            => new(position, layer, defaults.rotation, TransformDefaults.Size,
                 new float2(radius * 2f, radius * 2f), defaults.anchor_min, defaults.anchor_max, defaults.pivot);
 
         /// <summary> Could this object's collider touch what the camera is showing? Cheap and

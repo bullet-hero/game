@@ -5,6 +5,7 @@ using BH.GameEditor;
 using BH.GameEditor.Base;
 using BH.GameEditor.Services;
 using BH.SDK.Models;
+using BH.SDK.Models.SettingGroups;
 using BH.Services.GameEditor.Utils;
 using NUnit.Framework;
 using UnityEngine;
@@ -48,7 +49,7 @@ namespace BH.Services.GameEditor.Tests
                 var builder = new LevelStateBuilder(null, null, null, null);
                 var materializer = new PrefabMaterializer(builder, null);
 
-                Pool = new OperationPool(settings, builder, materializer);
+                Pool = new OperationPool(settings, builder, materializer, new GameEditorSettings());
                 Graph = new OperationGraph(Pool, capacity);
             }
 

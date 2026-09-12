@@ -12290,6 +12290,42 @@ MonoBehaviour:
     m_Localized: Recent
     m_Metadata:
       m_Items: []
+  - m_Id: 31521229360848896
+    m_Localized: New Shape Width
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31521229390209024
+    m_Localized: New Shape Height
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31521229390209025
+    m_Localized: New Text Width
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31521229390209026
+    m_Localized: New Text Height
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31521229390209027
+    m_Localized: Width a new shape starts at, before any scale of its own
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31521229390209028
+    m_Localized: Height a new shape starts at, before any scale of its own
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31521229390209029
+    m_Localized: Width of the block a new text lays its glyphs out in, not the size of the glyphs
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31521229390209030
+    m_Localized: Height of the block a new text lays its glyphs out in, about one line per unit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31521500543574016
+    m_Localized: Creation
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

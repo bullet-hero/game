@@ -201,6 +201,17 @@ namespace BH.GamePlayer
 
         public void ForceRefreshEffects() => _effectsProvider.ForceRefreshAll();
 
+        // Read straight out of the pool rather than pushed through a method of its own, the way
+        // OverlapDetectionProvider above already is: what the editor needs from it is a QUESTION
+        // (where are this effect's particles, asked once per click - see EffectsProvider
+        // .CollectBounds), and a forwarding method per question would be this class restating the
+        // provider's surface. Everything else here pushes rather than asks, which is why the other
+        // five stay private.
+
+        /// <summary> The VFX pool, for the editor's own reads. Nothing may drive it from outside -
+        /// Simulate owns when it runs. </summary>
+        public EffectsProvider Effects => _effectsProvider;
+
         /// <summary> See AudioProvider.RefreshClip - call after LevelResourcesService.ReimportAudio. </summary>
         public void RefreshAudioClip(AudioResourceId audioResourceId) => _audioProvider.RefreshClip(audioResourceId);
 

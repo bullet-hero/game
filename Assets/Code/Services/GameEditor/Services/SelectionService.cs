@@ -197,12 +197,21 @@ namespace BH.Services.GameEditor.Services
             if (_gameData.ActivePrefabId != null) return;
 
             // Every ACTIVE object under the point, already ordered front to back by PickAll - a
-            // shape answers with its own drawn shape and collider, everything else with its rect,
-            // see PickObjectsJob.
+            // shape answers with its own drawn shape and collider, an effect with the box its
+            // particles are in, everything else with its rect, see PickObjectsJob.
             using var picked = new NativeArray<PickResult>(_player.LevelFrameState.FrameIds.InstanceCount, Allocator.TempJob);
             var pickInvisibleAABB = _gameData.Settings.GameEditor.Selection.PickInvisibleAABB;
+
+            // Asked here and thrown away again, because bounds are a property of the simulation
+            // rather than of the level: they move under a paused playhead as an effect is scrubbed,
+            // so a map kept between clicks would answer for where the particles WERE. One managed
+            // call per live effect, on a click and never per frame.
+            using var effectBounds = new NativeHashMap<ObjectId, AABB2D>(
+                math.max(1, _player.LevelFrameState.FrameIds.EffectInstanceCount), Allocator.TempJob);
+            _player.Effects.CollectBounds(ref _player.LevelFrameState, effectBounds);
+
             var pickedCount = OverlapDetectionProvider.PickAll(worldPosition, pickInvisibleAABB,
-                ref _gameData.LevelState, ref _player.LevelFrameState, picked);
+                ref _gameData.LevelState, ref _player.LevelFrameState, effectBounds, picked);
 
             if (!_data.TryResolve(worldPosition, picked, pickedCount, out var result))
             {

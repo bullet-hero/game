@@ -19,10 +19,10 @@ namespace BH.Services.GameEditor.Tests
         private static readonly float2 One = new(1f, 1f);
 
         private static List<SelectionBorderMath.Strip> Collect(float2 size, float2 scale,
-            float thickness = 0.1f, float step = 0.5f)
+            float thickness = 0.1f, float step = 0.5f, float2 center = default)
         {
             var buffer = new List<SelectionBorderMath.Strip>();
-            SelectionBorderMath.CollectStrips(size, scale, thickness, step, buffer);
+            SelectionBorderMath.CollectStrips(size, scale, thickness, step, buffer, center);
             return buffer;
         }
 
@@ -112,8 +112,8 @@ namespace BH.Services.GameEditor.Tests
             Assert.Greater(math.abs(strips[Left].PointA.x), 0.5f);
         }
 
-        // Each edge overruns the corner by the PERPENDICULAR edge's thickness, so the four strips
-        // overlap instead of leaving square notches - and under a non-uniform scale those two
+        // The horizontals overrun the corner by the PERPENDICULAR edge's thickness, so the border
+        // closes instead of leaving square notches - and under a non-uniform scale those two
         // thicknesses differ, which is what a single shared value would get wrong.
         [Test]
         [Author(Metadata.Author.Vertoker)]
@@ -130,9 +130,51 @@ namespace BH.Services.GameEditor.Tests
             var rightOuterFace = strips[Right].PointA.x + strips[Right].Thickness * 0.5f;
             Assert.GreaterOrEqual(bottomReach, rightOuterFace - 1e-5f);
 
-            var leftReach = strips[Left].PointA.y;
-            var topOuterFace = strips[Top].PointA.y + strips[Top].Thickness * 0.5f;
-            Assert.GreaterOrEqual(leftReach, topOuterFace - 1e-5f);
+            var topReach = strips[Top].PointA.x;
+            var leftOuterFace = strips[Left].PointA.x - strips[Left].Thickness * 0.5f;
+            Assert.LessOrEqual(topReach, leftOuterFace + 1e-5f);
+        }
+
+        // ONE STRIP PER CORNER. Both pairs used to run the full outer span, so every corner carried
+        // two dashed patterns at once and each cut into the other - which corner looked eaten then
+        // depended on where the crawl happened to be. The verticals stop at the object's own half
+        // height, which is exactly where the horizontals' inner faces are: no gap, no overlap.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Verticals_StopWhereTheHorizontalsBegin()
+        {
+            const float thickness = 0.2f;
+            var strips = Collect(new float2(4f, 2f), One, thickness);
+
+            var horizontalInnerFace = math.abs(strips[Bottom].PointA.y) - strips[Bottom].Thickness * 0.5f;
+
+            Assert.AreEqual(-horizontalInnerFace, strips[Right].PointA.y, 1e-5f);
+            Assert.AreEqual(horizontalInnerFace, strips[Right].PointB.y, 1e-5f);
+            Assert.AreEqual(-horizontalInnerFace, strips[Left].PointA.y, 1e-5f);
+            Assert.AreEqual(horizontalInnerFace, strips[Left].PointB.y, 1e-5f);
+        }
+
+        // Dashes are cut from a strip's own PointA, so an outline walked in a circle gives each edge
+        // the previous one turned 90 degrees - four-fold rotational symmetry with no mirror, which at
+        // one or two dashes an edge reads as a swastika. Opposite edges must start from the same end,
+        // which makes their patterns identical instead.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void OppositeEdges_RunTheSameWay()
+        {
+            var strips = Collect(new float2(4f, 2f), One, 0.1f);
+
+            Assert.Less(strips[Bottom].PointA.x, strips[Bottom].PointB.x);
+            Assert.Less(strips[Top].PointA.x, strips[Top].PointB.x);
+            Assert.AreEqual(strips[Bottom].PointA.x, strips[Top].PointA.x, 1e-5f);
+
+            Assert.Less(strips[Left].PointA.y, strips[Left].PointB.y);
+            Assert.Less(strips[Right].PointA.y, strips[Right].PointB.y);
+            Assert.AreEqual(strips[Left].PointA.y, strips[Right].PointA.y, 1e-5f);
         }
 
         [Test]
@@ -173,6 +215,30 @@ namespace BH.Services.GameEditor.Tests
         {
             Assert.AreEqual(0.5f, SelectionBorderMath.ClampStep(1f, 0.5f), 1e-6f); // 2 dashes, untouched
             Assert.AreEqual(1f, SelectionBorderMath.ClampStep(SelectionBorderMath.MaxDashesPerStrip, 0.01f), 1e-6f);
+        }
+
+        // An effect is outlined by the box its particles are in, and particles go wherever they were
+        // emitted rather than staying centred on the emitter - so the border has to be able to sit
+        // somewhere other than on its object. Every endpoint moves by the same offset and nothing
+        // else about the border changes.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ACenteredBorder_IsTheSameBorderMovedWhole()
+        {
+            var offset = new float2(7f, -3f);
+            var plain = Collect(new float2(2f, 1f), One);
+            var moved = Collect(new float2(2f, 1f), One, center: offset);
+
+            Assert.AreEqual(plain.Count, moved.Count);
+            for (var i = 0; i < plain.Count; i++)
+            {
+                Assert.AreEqual(plain[i].PointA + offset, moved[i].PointA, $"strip {i} A");
+                Assert.AreEqual(plain[i].PointB + offset, moved[i].PointB, $"strip {i} B");
+                Assert.AreEqual(plain[i].Thickness, moved[i].Thickness, 1e-6f, $"strip {i} thickness");
+                Assert.AreEqual(plain[i].StepLength, moved[i].StepLength, 1e-6f, $"strip {i} step");
+            }
         }
 
         // Zooming in shrinks the world step, so without the cap a level-sized object would be cut

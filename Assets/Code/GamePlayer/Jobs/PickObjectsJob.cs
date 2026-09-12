@@ -32,9 +32,23 @@ namespace BH.GamePlayer.Jobs
     //   geometry at all is still ordinary content the author has to be able to reach, and it has
     //   nothing else to be clicked by.
     //
+    //   An EFFECT, when the pool could say where its particles are - the box they occupy answers
+    //   for it and its rect is not consulted at all. An effect's rect went to zero when an empty
+    //   Sizes track stopped reading as a unit square, and a zero rect cannot be clicked; the rect was
+    //   never what an author aims at there anyway, which is the older complaint this settles. An
+    //   effect the pool could NOT answer for - hidden, culled, or holding no live particles - has no
+    //   entry and falls through to its rect like anything else.
+    //
+    // THAT ONE BRANCH MAKES PICKING A FUNCTION OF WHAT IS ON SCREEN rather than of the level alone:
+    // bounds come from the simulation's current state, so the same frame reached two different ways
+    // can pick differently. It is already true of how an effect LOOKS in this editor (see
+    // EffectTimeData and the provider's scrub handling), so it is consistent rather than new - but
+    // every other rule above is a pure function of the model, and this one is not.
+    //
     // PickInvisibleAABB (GameEditorSettings, off by default) restores the old behaviour wholesale,
     // for an author who wants the padding back - it is the whole rect for everything, tested before
-    // any geometry is looked at.
+    // any geometry is looked at. It does NOT rescue the types whose rect is zero: a bare rect and a
+    // prefab placement are group nodes and are selected from the hierarchy or a timeline instead.
     //
     // The AABB is still the prefilter in every branch, and that is exact rather than conservative:
     // shape geometry is fitted to its own bounding box and lives inside [-0.5, 0.5] (see
@@ -73,6 +87,15 @@ namespace BH.GamePlayer.Jobs
         [ReadOnly] public NativeHashMap<ObjectId, ShapeId> ColliderIds;
         [ReadOnly] public NativeListedHashMap<ShapeId, TriangleShapeState> CompositeShapes;
 
+        // An effect answers with the box its particles are in, and an ENTRY HERE IS WHAT SAYS SO -
+        // the same way ShapeIds' entry is what makes an object a shape, so the job needs no second
+        // discriminator. Filled per click by the caller out of the live pool
+        // (EffectsProvider.CollectBounds); an effect with nothing on screen has no entry and falls
+        // back to its rect, which for an effect is usually nothing at all.
+
+        /// <summary> Where an effect's particles actually are, world space. </summary>
+        [ReadOnly] public NativeHashMap<ObjectId, AABB2D> EffectBounds;
+
         [NativeDisableParallelForRestriction] public NativeArray<PickResult> Results;
         [NativeDisableParallelForRestriction] public NativeReference<int> ResultsCount;
 
@@ -84,10 +107,21 @@ namespace BH.GamePlayer.Jobs
             if (!GlobalActiveMasks[index]) return;
 
             var transform = GlobalTransforms[index];
-            var aabb = transform.GetAABB();
-            if (!aabb.Contains(PositionData)) return;
 
-            if (!PickInvisibleAABB && !HitsShape(objectId, transform)) return;
+            // Before the rect, and instead of it: an effect's rect is zero unless somebody authored a
+            // size onto it, so testing it first would reject every effect before this branch is
+            // reached. Nothing else is tested for it either - particles have no silhouette to walk.
+            if (EffectBounds.TryGetValue(objectId, out var particleBounds))
+            {
+                if (!particleBounds.Contains(PositionData)) return;
+            }
+            else
+            {
+                var aabb = transform.GetAABB();
+                if (!aabb.Contains(PositionData)) return;
+
+                if (!PickInvisibleAABB && !HitsShape(objectId, transform)) return;
+            }
 
             // The count is incremented even once the buffer is full, so the caller can tell "this is
             // everything" from "this is as much as fit" - the write is what is guarded, not the

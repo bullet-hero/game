@@ -180,6 +180,10 @@ namespace BH.Services.Shared.Utils
         public readonly Slider GameEditor_Selection_ColliderOpacity;
         public readonly Slider GameEditor_Selection_ColliderOpacityView;
         public readonly FloatField GameEditor_Gizmos_Scale;
+        public readonly FloatField GameEditor_Creation_ShapeSizeX;
+        public readonly FloatField GameEditor_Creation_ShapeSizeY;
+        public readonly FloatField GameEditor_Creation_TextSizeX;
+        public readonly FloatField GameEditor_Creation_TextSizeY;
         public readonly FloatField GameEditor_Timeline_SnapThreshold;
         public readonly FloatField GameEditor_Timeline_EdgeHandle;
         public readonly Toggle GameEditor_Timeline_LoopGlobal;
@@ -366,6 +370,10 @@ namespace BH.Services.Shared.Utils
             GameEditor_Selection_ColliderOpacity = root.Q<Slider>("game-editor-selection-collider-opacity");
             GameEditor_Selection_ColliderOpacityView = root.Q<Slider>("game-editor-selection-collider-opacity-view");
             GameEditor_Gizmos_Scale = root.Q<FloatField>("game-editor-gizmos-scale");
+            GameEditor_Creation_ShapeSizeX = root.Q<FloatField>("game-editor-create-shape-size-x");
+            GameEditor_Creation_ShapeSizeY = root.Q<FloatField>("game-editor-create-shape-size-y");
+            GameEditor_Creation_TextSizeX = root.Q<FloatField>("game-editor-create-text-size-x");
+            GameEditor_Creation_TextSizeY = root.Q<FloatField>("game-editor-create-text-size-y");
             GameEditor_Timeline_SnapThreshold = root.Q<FloatField>("game-editor-timeline-snap-threshold");
             GameEditor_Timeline_EdgeHandle = root.Q<FloatField>("game-editor-timeline-edge-handle");
             GameEditor_Timeline_LoopGlobal = root.Q<Toggle>("game-editor-timeline-loop-global");
@@ -577,6 +585,14 @@ namespace BH.Services.Shared.Utils
             GameEditor_Selection_ColliderOpacityView
                 .SubscribeCallbackValue(GameEditor_Selection_ColliderOpacityView_Changed).AddTo(_disposables);
             GameEditor_Gizmos_Scale.SubscribeCallbackValue(GameEditor_Gizmos_Scale_Changed).AddTo(_disposables);
+            GameEditor_Creation_ShapeSizeX.SubscribeCallbackValue(GameEditor_Creation_ShapeSizeX_Changed)
+                .AddTo(_disposables);
+            GameEditor_Creation_ShapeSizeY.SubscribeCallbackValue(GameEditor_Creation_ShapeSizeY_Changed)
+                .AddTo(_disposables);
+            GameEditor_Creation_TextSizeX.SubscribeCallbackValue(GameEditor_Creation_TextSizeX_Changed)
+                .AddTo(_disposables);
+            GameEditor_Creation_TextSizeY.SubscribeCallbackValue(GameEditor_Creation_TextSizeY_Changed)
+                .AddTo(_disposables);
             GameEditor_Timeline_SnapThreshold.SubscribeCallbackValue(GameEditor_Timeline_SnapThreshold_Changed)
                 .AddTo(_disposables);
             GameEditor_Timeline_EdgeHandle.SubscribeCallbackValue(GameEditor_Timeline_EdgeHandle_Changed)
@@ -1403,6 +1419,33 @@ namespace BH.Services.Shared.Utils
             _onAnyChanged.OnNext(Unit.Default);
         }
 
+        // The four sizes a new object starts at. Nothing applies them anywhere - the number is read
+        // at the moment an object is created (GameEditor's SizeSeed) and written into the level as an
+        // ordinary keyframe, so an edit here changes the NEXT object and never one already made.
+        private void GameEditor_Creation_ShapeSizeX_Changed(ChangeEvent<float> e)
+        {
+            _gameData.Settings.GameEditor.Creation.ShapeSizeX = e.newValue;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        private void GameEditor_Creation_ShapeSizeY_Changed(ChangeEvent<float> e)
+        {
+            _gameData.Settings.GameEditor.Creation.ShapeSizeY = e.newValue;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        private void GameEditor_Creation_TextSizeX_Changed(ChangeEvent<float> e)
+        {
+            _gameData.Settings.GameEditor.Creation.TextSizeX = e.newValue;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        private void GameEditor_Creation_TextSizeY_Changed(ChangeEvent<float> e)
+        {
+            _gameData.Settings.GameEditor.Creation.TextSizeY = e.newValue;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
         private void GameEditor_Timeline_SnapThreshold_Changed(ChangeEvent<float> e)
         {
             _gameData.Settings.GameEditor.Timeline.SnapThresholdPx = e.newValue;
@@ -1603,6 +1646,10 @@ namespace BH.Services.Shared.Utils
             GameEditor_Selection_ColliderOpacityView.value =
                 _gameData.Settings.GameEditor.Selection.ColliderOpacityView;
             GameEditor_Gizmos_Scale.value = _gameData.Settings.GameEditor.Gizmos.Scale;
+            GameEditor_Creation_ShapeSizeX.value = _gameData.Settings.GameEditor.Creation.ShapeSizeX;
+            GameEditor_Creation_ShapeSizeY.value = _gameData.Settings.GameEditor.Creation.ShapeSizeY;
+            GameEditor_Creation_TextSizeX.value = _gameData.Settings.GameEditor.Creation.TextSizeX;
+            GameEditor_Creation_TextSizeY.value = _gameData.Settings.GameEditor.Creation.TextSizeY;
             GameEditor_Timeline_SnapThreshold.value = _gameData.Settings.GameEditor.Timeline.SnapThresholdPx;
             GameEditor_Timeline_EdgeHandle.value = _gameData.Settings.GameEditor.Timeline.EdgeHandlePx;
             GameEditor_Timeline_LoopGlobal.value = _gameData.Settings.GameEditor.Timeline.GlobalLoop;
@@ -1735,6 +1782,10 @@ namespace BH.Services.Shared.Utils
             _gameData.Settings.GameEditor.Selection.ColliderOpacityView =
                 GameEditor_Selection_ColliderOpacityView.value;
             _gameData.Settings.GameEditor.Gizmos.Scale = GameEditor_Gizmos_Scale.value;
+            _gameData.Settings.GameEditor.Creation.ShapeSizeX = GameEditor_Creation_ShapeSizeX.value;
+            _gameData.Settings.GameEditor.Creation.ShapeSizeY = GameEditor_Creation_ShapeSizeY.value;
+            _gameData.Settings.GameEditor.Creation.TextSizeX = GameEditor_Creation_TextSizeX.value;
+            _gameData.Settings.GameEditor.Creation.TextSizeY = GameEditor_Creation_TextSizeY.value;
             _gameData.Settings.GameEditor.Timeline.SnapThresholdPx = GameEditor_Timeline_SnapThreshold.value;
             _gameData.Settings.GameEditor.Timeline.EdgeHandlePx = GameEditor_Timeline_EdgeHandle.value;
             _gameData.Settings.GameEditor.Timeline.GlobalLoop = GameEditor_Timeline_LoopGlobal.value;

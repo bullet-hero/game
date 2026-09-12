@@ -971,6 +971,17 @@ because the parent animates its own scale, which are reported and nothing more. 
 mixed, 8 of them fixable. The design is not in question; the numbers above simply described one
 level.
 
+**A parent that puts its scale in `Scales` has nothing left for its own extent, and that used to be
+answered by an engine default that no longer answers it.** An empty `Sizes` track read as a unit
+square when this was written; it reads as ZERO now — a group node with no extent (root `CLAUDE.md`).
+So every one of those 348-of-888 parents would have imported invisible, and so would the collider
+child `ABOpacityHitGate` anchor-stretches across it, which takes its whole rect from
+`parent.size * (anchorMax - anchorMin)`. `ABObjectImporter.SeedSize` writes the square out explicitly
+now, on that path and on the one where the source's scale track carries no keyframe at all. The
+export direction needed the mirror image: an empty `Sizes` track is written out as an explicit
+`(0, 0)` scale keyframe, or the far side supplies its own one and a group node becomes a visible
+square. `Docs/Issues/OBJECT_SIZE_DEFAULTS_HISTORY.md` is the record.
+
 Four smaller ones fell out of the same analysis:
 
 - **`p_t` was reported inside out.** The condition fired on a mask that was not the format's default

@@ -3,6 +3,7 @@ using BH.Core;
 using BH.Core.Services;
 using BH.SDK.Models;
 using BH.SDK.Models.Interfaces;
+using BH.SDK.Models.SettingGroups;
 
 namespace BH.GameEditor.Base
 {
@@ -10,6 +11,15 @@ namespace BH.GameEditor.Base
     {
         public LevelStateBuilder StateBuilder { get; internal set; }
         public PrefabMaterializer PrefabMaterializer { get; internal set; }
+
+        // THE AUTHOR'S OWN PREFERENCES, held by reference rather than copied: UserSettings.Pull
+        // takes a reloaded file's contents INTO the live instances (IMoveable), so this pointer stays
+        // valid across a settings change and an operation executed afterwards reads the new number.
+        // Construction-time like the two above, and never cleared by Reset.
+
+        /// <summary> The editor half of UserSettings. Read by the creations for what a new object
+        /// measures (see Base/SizeSeed). </summary>
+        public GameEditorSettings Settings { get; internal set; }
 
         // Which object dictionary this operation reads/writes - level.Game by default, or a
         // Prefab's own template while editing its content in Prefab Mode. Set once by
@@ -41,10 +51,12 @@ namespace BH.GameEditor.Base
         public object SelectionSnapshotBefore { get; set; }
         public object SelectionSnapshotAfter { get; set; }
 
-        internal void Construct(LevelStateBuilder builder, PrefabMaterializer prefabMaterializer)
+        internal void Construct(LevelStateBuilder builder, PrefabMaterializer prefabMaterializer,
+            GameEditorSettings settings)
         {
             StateBuilder = builder;
             PrefabMaterializer = prefabMaterializer;
+            Settings = settings;
         }
         
         public abstract string OperationNameKey { get; }

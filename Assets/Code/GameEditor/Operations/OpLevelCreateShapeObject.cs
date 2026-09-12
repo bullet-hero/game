@@ -17,7 +17,11 @@ namespace BH.GameEditor.Operations
 
         protected override void UpdateCreatedObject(ShapeObject obj)
         {
-            
+            // Seeded here rather than left to the fallback, for the same reason the position is
+            // seeded in CreateObjectOperation: a created object and what it measures are one
+            // decision. An empty Sizes track reads as zero now (BH.Shared.defaults.size), which is
+            // right for a group node and would make a shape invisible the moment it is created.
+            SizeSeed.Seed(obj, SizeSeed.For(obj, Settings));
         }
     }
 }

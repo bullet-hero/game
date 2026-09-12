@@ -172,6 +172,9 @@ namespace BH.GamePlayer.Tests
         private static PosKey Pos(float x, float y, int localFrame)
             => new(new Vector2Value(x, y), F(localFrame));
 
+        private static ScaKey Sca(float x, float y, int localFrame)
+            => new(new Vector2Value(x, y), F(localFrame));
+
         // ------------------------------------------------------------------------------------
         // Which objects are alive
         // ------------------------------------------------------------------------------------
@@ -295,9 +298,33 @@ namespace BH.GamePlayer.Tests
             var transform = fixture.Frame.FrameInstances.LocalTransforms[fixture.IndexOf(obj.ObjectId)];
 
             Assert.AreEqual(BH.Shared.defaults.position, transform.position);
-            Assert.AreEqual(BH.Shared.defaults.size, transform.size);
             Assert.AreEqual(BH.Shared.defaults.scale, transform.scale);
             Assert.AreEqual(BH.Shared.defaults.rotation, transform.rotation, Tolerance);
+
+            // Spelled out rather than compared against the constant it comes from, which is what the
+            // line above it used to do for every field: that assert passes whatever the constant
+            // says, so it pins the plumbing and not the rule. The rule is the one thing here worth
+            // pinning - an object with no size keyframes has no extent, and only the types that want
+            // one are given it at creation (GameEditor's SizeSeed).
+            Assert.AreEqual(float2.zero, transform.size, "an empty size track is no extent at all");
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Build_AnObjectWithOneSizeKeyframe_TakesItRatherThanTheFallback()
+        {
+            using var fixture = new Fixture();
+            var obj = Object(1, new FrameSpan(F(0), 60));
+            obj.Sizes.Add(Sca(1f, 1f, 0));
+            fixture.Add(obj);
+
+            fixture.Build(10);
+
+            var transform = fixture.Frame.FrameInstances.LocalTransforms[fixture.IndexOf(obj.ObjectId)];
+
+            Assert.AreEqual(new float2(1f, 1f), transform.size);
         }
 
         /// <summary> A root object's global transform is its local one - nothing is composed onto it. </summary>

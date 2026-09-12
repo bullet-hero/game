@@ -2,6 +2,7 @@ using System;
 using BH.Core;
 using BH.GamePlayer.Jobs;
 using BH.GamePlayer.Models;
+using BH.SDK.Models.Primitives;
 using BH.Shared;
 using BH.Shared.Profiling;
 using UniRx;
@@ -140,8 +141,12 @@ namespace BH.GamePlayer.Providers
         /// how many were written; the buffer bounds it. </summary>
         /// <param name="pickInvisibleAABB">Ignore silhouettes and pick every object by its whole
         /// rect - the author's own preference (GameEditorSettings.Selection.PickInvisibleAABB).</param>
+        /// <param name="effectBounds">Where each live effect's particles are, from
+        /// EffectsProvider.CollectBounds. An entry replaces that object's rect as its target; an
+        /// empty map is a legal answer and puts every effect back on its own rect.</param>
         public static int PickAll(float2 point, bool pickInvisibleAABB, ref LevelState levelState,
-            ref LevelFrameState levelFrameState, NativeArray<PickResult> buffer)
+            ref LevelFrameState levelFrameState, NativeHashMap<ObjectId, AABB2D> effectBounds,
+            NativeArray<PickResult> buffer)
         {
             var resultsCountRef = new NativeReference<int>(0, Allocator.TempJob);
 
@@ -157,6 +162,7 @@ namespace BH.GamePlayer.Providers
                 ShapeIds = levelState.ShapeInstances.Shapes,
                 ColliderIds = levelState.ShapeInstances.Colliders,
                 CompositeShapes = levelState.CompositeShapes.CompositeShapes,
+                EffectBounds = effectBounds,
 
                 Results = buffer,
                 ResultsCount = resultsCountRef,

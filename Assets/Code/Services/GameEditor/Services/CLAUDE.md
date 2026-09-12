@@ -43,10 +43,15 @@ DI singletons with editor-domain logic (selection, camera input, resource
   (`NativeHashSet<ObjectId>`), driven by raw-world-space clicks (`Process`, cycling through
   overlapping hits via `SelectionData`) or programmatically (`Select`/`Deselect`/`SelectAll`).
   **The picker itself is `GamePlayer`'s `OverlapDetectionProvider.PickAll`** — a shape answers with
-  its own drawn shape OR its collider, everything else (and a shape carrying neither) answers with
-  its rect, skipping inactive objects, and handing back the stack already sorted front to back. It
-  was whole-rect for everything until the shape library made a rect mostly padding; the author can
-  ask for that back with `GameEditorSettings.Selection.PickInvisibleAABB` (off by default), which
+  its own drawn shape OR its collider, an effect with the box its particles occupy, everything else
+  (and a shape carrying neither) answers with its rect, skipping inactive objects, and handing back
+  the stack already sorted front to back. `Process` fills the effect-bounds map itself
+  (`LevelPlayer.Effects.CollectBounds`, one `TempJob` map per click, thrown away after) — bounds are
+  a property of the simulation, so one kept between clicks would answer for where the particles WERE.
+  A bare rect and a prefab placement have no rect to answer with at all and are selected from the
+  hierarchy or a timeline; `PickInvisibleAABB` does not change that — it was whole-rect for
+  everything until the shape library made a rect mostly padding, and the author can ask for that back
+  with `GameEditorSettings.Selection.PickInvisibleAABB` (off by default), which
   `SelectionService.Process` reads per click. `SelectionData` owns only the WALK through that stack: a second
   click at the same point steps one deeper, and it steps only when the point AND the set of objects
   under it are both unchanged — a click elsewhere, or a stack that moved on under a still cursor,
@@ -304,7 +309,19 @@ DI singletons with editor-domain logic (selection, camera input, resource
   `orthographicSize / CameraDragViewportSettings.DefaultSize` factor gizmos and the grid use) and
   divides the selected object's own `scale` back out, per axis — the dashes are that object's
   CHILDREN, so `RectTransform2D.Apply` would otherwise multiply their weight by it. Its `size` is
-  deliberately not divided out: the border has to describe the rect. Both settings therefore read as
+  deliberately not divided out: the border has to describe the rect — except for an EFFECT, which is
+  outlined by the box its particles occupy instead (`BoxOf`, the same answer the picker gives, so what
+  an author clicks and what they then see outlined are one box). That box carries an OFFSET as well as
+  a size, since particles go wherever they were emitted rather than staying centred on the emitter,
+  and the service remembers the last one each selected effect was seen at — a scrub reinitializes the
+  graph, so the frame after one has no particles to measure and the border would otherwise blink out
+  and back. A bare rect and a prefab placement keep their zero and outline nothing worth seeing; they
+  are selected from the hierarchy.
+  **Each corner is covered by exactly one strip**, and opposite edges run the SAME way rather than
+  around the perimeter: dashes are cut from a strip's own start, so walking the outline in a circle
+  gave the four edges a four-fold rotational symmetry with no mirror in it - which at one or two
+  dashes an edge is a swastika and nothing else. See `SelectionBorderMath` and
+  `Docs/Issues/OBJECT_SIZE_DEFAULTS_HISTORY.md`. Both settings therefore read as
   "how wide on screen at the default zoom", not "how wide in the level". The geometry is
   `Utils/SelectionBorderMath` (covered by `Tests/SelectionBorderMathTests`), including the
   `MaxDashesPerStrip` cap — zooming in shrinks the world-space step, so a level-sized object would

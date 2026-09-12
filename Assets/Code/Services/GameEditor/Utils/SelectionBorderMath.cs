@@ -13,6 +13,12 @@ namespace BH.Services.GameEditor.Utils
     //
     // Only the WEIGHT is divided out. `size` is not: the border exists to describe the object's
     // rect, so its endpoints stay exactly that rect's bounds.
+    //
+    // `center` exists because one caller does NOT describe the object's rect: an effect is outlined
+    // by the box its particles are in, and that box is wherever they drifted to rather than centred
+    // on the object. Zero for everything else, which is where the strips have always sat - a child's
+    // local origin composes onto its parent's own CENTRE (RectTransform2D.Apply), not onto its
+    // position.
 
     /// <summary> Pure math for the marching-ants border InframeSelectionService draws around a
     /// selected object: the four strips' endpoints, and each one's own thickness/dash step in the
@@ -75,7 +81,7 @@ namespace BH.Services.GameEditor.Utils
         /// in world units.
         /// </summary>
         public static void CollectStrips(float2 size, float2 scale, float worldThickness, float worldStep,
-            List<Strip> buffer)
+            List<Strip> buffer, float2 center = default)
         {
             // .x is the weight of a strip whose OWN width runs along X (the left/right ones) and the
             // dash step of a strip whose length runs along X (the top/bottom ones); .y is the mirror.
@@ -83,24 +89,35 @@ namespace BH.Services.GameEditor.Utils
             var step = ToLocal(scale, worldStep);
 
             var half = size * 0.5f;
-            // `outer` pushes each edge's own endpoints a full perpendicular-strip thickness past the
-            // object's actual corner (along the edge's own direction), so the 4 separate strips
-            // overlap at the corners instead of leaving square notches. `mid` offsets each edge's
-            // centerline (perpendicular to its own direction) by half its own thickness, so the
-            // whole border sits OUTSIDE the object's bounds instead of straddling it and covering
-            // its content.
+            // `outer` pushes the two HORIZONTAL edges a full perpendicular-strip thickness past the
+            // object's corner, so they close the corners instead of leaving square notches. `mid`
+            // offsets each edge's centerline (perpendicular to its own direction) by half its own
+            // thickness, so the whole border sits OUTSIDE the object's bounds instead of straddling
+            // it and covering its content.
             var outer = half + thickness;
             var mid = half + thickness * 0.5f;
 
-            // Every strip runs the full `outer` span of its own axis, so one clamp per axis covers
-            // the pair that shares it.
+            // ONE STRIP PER CORNER, NOT TWO. Every edge used to run the full `outer` span of its own
+            // axis, which meant BOTH the horizontal and the vertical strip covered each corner - two
+            // dashed patterns stacked in the same four squares, each one cutting into the other
+            // wherever their dashes disagreed, so the corners came out visibly unequal and which of
+            // them looked eaten changed as the pattern crawled. The horizontals keep the corners
+            // (they are the ones that overrun) and the verticals stop at the object's own half
+            // height, where the horizontals' inner faces are.
             var stepX = ClampStep(outer.x * 2f, step.x);
-            var stepY = ClampStep(outer.y * 2f, step.y);
+            var stepY = ClampStep(half.y * 2f, step.y);
 
-            buffer.Add(new Strip(new float2(-outer.x, -mid.y), new float2(outer.x, -mid.y), thickness.y, stepX)); // bottom
-            buffer.Add(new Strip(new float2(mid.x, -outer.y), new float2(mid.x, outer.y), thickness.x, stepY)); // right
-            buffer.Add(new Strip(new float2(outer.x, mid.y), new float2(-outer.x, mid.y), thickness.y, stepX)); // top
-            buffer.Add(new Strip(new float2(-mid.x, outer.y), new float2(-mid.x, -outer.y), thickness.x, stepY)); // left
+            // ALL FOUR RUN LEFT-TO-RIGHT AND BOTTOM-TO-TOP, never around the perimeter, and that is
+            // not a tidiness choice. Dashes are cut from a strip's own PointA (see DashLayout), so
+            // walking the outline in a circle made each edge's pattern the previous one turned 90
+            // degrees - a four-fold rotational symmetry with no mirror in it, which at the zoom where
+            // an edge holds one or two dashes reads as a swastika rather than as a border. Opposite
+            // edges starting from the same end makes their patterns identical instead, which is a
+            // mirror and cannot produce that shape at any dash count.
+            buffer.Add(new Strip(center + new float2(-outer.x, -mid.y), center + new float2(outer.x, -mid.y), thickness.y, stepX)); // bottom
+            buffer.Add(new Strip(center + new float2(mid.x, -half.y), center + new float2(mid.x, half.y), thickness.x, stepY)); // right
+            buffer.Add(new Strip(center + new float2(-outer.x, mid.y), center + new float2(outer.x, mid.y), thickness.y, stepX)); // top
+            buffer.Add(new Strip(center + new float2(-mid.x, -half.y), center + new float2(-mid.x, half.y), thickness.x, stepY)); // left
         }
     }
 }

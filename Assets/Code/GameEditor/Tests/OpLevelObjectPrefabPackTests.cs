@@ -6,6 +6,7 @@ using BH.GameEditor.Services;
 using BH.SDK.Models;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
+using BH.SDK.Models.SettingGroups;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -27,7 +28,7 @@ namespace BH.GameEditor.Tests
             var settings = ScriptableObject.CreateInstance<LevelEditorSettings>();
             var builder = new LevelStateBuilder(null, null, null, null);
             var materializer = new PrefabMaterializer(builder, null);
-            return new OperationPool(settings, builder, materializer);
+            return new OperationPool(settings, builder, materializer, new GameEditorSettings());
         }
 
         private static RectObject AddObject(Prefab scope, string name, int startFrame = 0,

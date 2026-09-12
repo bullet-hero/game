@@ -6,8 +6,11 @@ using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Root.Utils;
+using BH.SDK;
+using BH.SDK.Transforms;
 using BH.Services.Shared;
 using UniRx;
+using Unity.Mathematics;
 using UnityEngine;
 
 namespace BH.Services.GameEditor.Services
@@ -38,6 +41,13 @@ namespace BH.Services.GameEditor.Services
         private readonly List<ObjectId> _toRemoveBuffer;
         private readonly List<SelectionBorderMath.Strip> _endpointBuffer;
 
+        // The last box each selected effect was seen at. A scrub REINITIALIZES a graph, so for the
+        // frame after one there are no live particles to measure and no bounds to read - and without
+        // this the border collapsed to nothing for that frame and snapped back on the next, which
+        // reads as the overlay glitching rather than as the effect restarting. Held only while the
+        // object is selected; dropped with its lines.
+        private readonly Dictionary<ObjectId, SelectionBox> _effectBoxes;
+
         private readonly CompositeDisposable _disposables;
 
         private readonly SelectionService _selection;
@@ -59,6 +69,7 @@ namespace BH.Services.GameEditor.Services
             _camera = camera;
 
             _lines = new Dictionary<ObjectId, List<MarchingLineChildrenHandle>>();
+            _effectBoxes = new Dictionary<ObjectId, SelectionBox>();
             _toRemoveBuffer = new List<ObjectId>();
             _endpointBuffer = new List<SelectionBorderMath.Strip>();
             _disposables = new CompositeDisposable();
@@ -92,6 +103,7 @@ namespace BH.Services.GameEditor.Services
             if (!_lines.TryGetValue(objectId, out var lines)) return;
             DestroyLines(lines, ref GameData.LevelState);
             _lines.Remove(objectId);
+            _effectBoxes.Remove(objectId);
         }
 
         protected override void Destroy(ref LevelState levelState)
@@ -99,6 +111,7 @@ namespace BH.Services.GameEditor.Services
             foreach (var lines in _lines.Values)
                 DestroyLines(lines, ref levelState);
             _lines.Clear();
+            _effectBoxes.Clear();
             _disposables.Clear();
         }
 
@@ -143,6 +156,7 @@ namespace BH.Services.GameEditor.Services
             {
                 DestroyLines(_lines[objectId], ref levelState);
                 _lines.Remove(objectId);
+                _effectBoxes.Remove(objectId);
             }
 
             // create overlays for selected objects that ARE present this frame and don't have one yet
@@ -232,14 +246,74 @@ namespace BH.Services.GameEditor.Services
         // ITS parent, and so the scale divided back out is the WHOLE accumulated parent chain -
         // Apply() will use these exact same GlobalTransforms values as `parent.size`/`parent.scale`
         // when composing our line children onto this object later this same tick.
-        private static void CollectEndpoints(ObjectId objectId, float worldThickness, float worldStep,
+        private void CollectEndpoints(ObjectId objectId, float worldThickness, float worldStep,
             ref LevelFrameState levelFrameState, List<SelectionBorderMath.Strip> buffer)
         {
             // Reconcile() only calls this for ids already confirmed present in the current frame.
             var frameIndex = levelFrameState.FrameIds.Id2Index[objectId];
             var transform = levelFrameState.FrameInstances.GlobalTransforms[frameIndex];
 
-            SelectionBorderMath.CollectStrips(transform.size, transform.scale, worldThickness, worldStep, buffer);
+            var box = BoxOf(objectId, transform, ref levelFrameState);
+            SelectionBorderMath.CollectStrips(box.Size, transform.scale, worldThickness, worldStep,
+                buffer, box.Center);
+        }
+
+        /// <summary> What the border is drawn around, in the object's own local units: its extent,
+        /// and where that extent's centre sits relative to the object's own. </summary>
+        private readonly struct SelectionBox
+        {
+            public readonly float2 Size;
+            public readonly float2 Center;
+
+            public SelectionBox(float2 size, float2 center)
+            {
+                Size = size;
+                Center = center;
+            }
+        }
+
+        // AN EFFECT IS OUTLINED BY ITS PARTICLES, NOT BY ITS RECT - the same answer the picker gives
+        // (PickObjectsJob.EffectBounds), so what an author clicks and what they then see selected are
+        // one box. An effect's rect is zero unless somebody authored a size onto it, and a zero rect
+        // draws a border two line-widths across: technically visible, useless as an outline.
+        //
+        // BOTH HALVES OF THAT BOX HAVE TO BE TAKEN, not just its size. Particles are in WORLD space
+        // and go wherever they were emitted, so the box is not centred on the object that emitted
+        // them - taking the size alone drew a correctly-sized rectangle around the emitter while the
+        // particles sat somewhere else entirely.
+        //
+        // Both are converted into the strips' own frame, which is the object's: they are its
+        // CHILDREN, so RectTransform2D.Apply rotates whatever they carry by the parent's rotation and
+        // multiplies it by the parent's scale on the way to the screen, and a child's local origin
+        // lands on the parent's own centre. Hence: unrotate, then divide. The one thing this cannot
+        // express is a rotated effect - a world AABB drawn inside a rotated parent is drawn rotated -
+        // and that is accepted rather than fixed, since detaching the strips from the object is what
+        // makes them follow it for free.
+        //
+        // A bare rect and a prefab placement keep their zero, deliberately: they are group nodes and
+        // are selected from the hierarchy or a timeline, where the selection is already visible.
+        private SelectionBox BoxOf(ObjectId objectId, RectTransform2D transform,
+            ref LevelFrameState levelFrameState)
+        {
+            if (!Player.Effects.TryGetBounds(ref levelFrameState, objectId, out var bounds))
+            {
+                // No live particles to measure. For an effect that is a FRAME, not a state - a scrub
+                // reinitializes the graph - so the last box it was seen at is a far better answer
+                // than its own zero rect, which would blink the border out and back.
+                return _effectBoxes.TryGetValue(objectId, out var last)
+                    ? last
+                    : new SelectionBox(transform.size, float2.zero);
+            }
+
+            var scale = math.max(math.abs(transform.scale), SelectionBorderMath.MinScale);
+            var offset = (bounds.Min + bounds.Max) * 0.5f - transform.GetCenterPoint();
+
+            var box = new SelectionBox(
+                (bounds.Max - bounds.Min) / scale,
+                Math2D.RotateVector(offset, -transform.rotation) / scale);
+
+            _effectBoxes[objectId] = box;
+            return box;
         }
     }
 }

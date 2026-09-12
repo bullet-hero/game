@@ -26,7 +26,12 @@ namespace BH.GamePlayer.Jobs
 
             var instanceIndex = IdsFrame.EffectIndex2Index[effectIndex];
             var instanceTransform = InstancesFrame.GlobalTransforms[instanceIndex];
-            instanceTransform.ApplyTo(access);
+
+            // NoSize, not ApplyTo: the graph draws its own particles and an effect's rect is an anchor
+            // and a click target, never the shape of what it emits - see RectTransform2D.ApplyToNoSize.
+            // Its own Sizes track is empty for every effect authored so far, and an empty track reads
+            // as zero now, so taking it into the scale would collapse the whole system into a point.
+            instanceTransform.ApplyToNoSize(access);
         }
     }
 }

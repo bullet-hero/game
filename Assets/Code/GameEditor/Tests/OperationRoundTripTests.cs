@@ -5,16 +5,20 @@ using System.Linq;
 using System.Reflection;
 using System.Text;
 using BH.Core;
+using BH.Core.Services;
 using BH.GameEditor.Base;
+using BH.GameEditor.Services;
 using BH.SDK.Models;
 using BH.SDK.Models.Enums;
 using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
+using BH.SDK.Models.SettingGroups;
 using BH.SDK.Models.Values;
 using BH.Shared.Utils;
 using NUnit.Framework;
+using UnityEngine;
 
 namespace BH.GameEditor.Tests
 {
@@ -194,9 +198,29 @@ namespace BH.GameEditor.Tests
             return new Fixture { Level = level, Meta = new LevelMeta(), Scope = prefab, Object = seeded };
         }
 
+        // THROUGH THE REAL POOL, not through Activator alone: an operation reaches its collaborators
+        // in Construct - the state builder, the prefab materializer, and the editor's own settings,
+        // which the creations read for what a new object measures - and a bare CreateInstance leaves
+        // every one of them null. One pool for the whole fixture, since building one reflects over
+        // every operation type in the AppDomain; nothing is released back into it, so each case still
+        // gets an instance of its own.
+        private static OperationPool _pool;
+
+        [OneTimeSetUp]
+        public void CreatePool()
+        {
+            var settings = ScriptableObject.CreateInstance<LevelEditorSettings>();
+            var builder = new LevelStateBuilder(null, null, null, null);
+            _pool = new OperationPool(settings, builder, new PrefabMaterializer(builder, null),
+                new GameEditorSettings());
+        }
+
+        [OneTimeTearDown]
+        public void DisposePool() => _pool?.Dispose();
+
         private static LevelEditorOperation New(Type type, Fixture fixture)
         {
-            var operation = (LevelEditorOperation)Activator.CreateInstance(type);
+            var operation = _pool.Get(type);
             operation.TargetScope = fixture.Scope;
             operation.TargetCounter = fixture.Scope;
             return operation;

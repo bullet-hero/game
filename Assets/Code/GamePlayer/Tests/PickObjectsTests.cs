@@ -46,6 +46,11 @@ namespace BH.GamePlayer.Tests
             public NativeHashMap<ObjectId, ShapeId> ColliderIds;
             public NativeListedHashMap<ShapeId, TriangleShapeState> CompositeShapes;
 
+            // Created empty rather than left default: an uncreated NativeHashMap throws the moment
+            // the job reads it under safety checks, and "no effect has bounds" is the ordinary case
+            // every other test here runs in.
+            public NativeHashMap<ObjectId, AABB2D> EffectBounds;
+
             /// <summary> Turns index's object into a ShapeObject - the presence of a Shapes entry is
             /// what the job reads as "this one has a silhouette to answer with". </summary>
             public void MakeShape(int index, ShapeId shapeId, ShapeId colliderId)
@@ -53,6 +58,11 @@ namespace BH.GamePlayer.Tests
                 ShapeIds[Ids[index]] = shapeId;
                 ColliderIds[Ids[index]] = colliderId;
             }
+
+            /// <summary> Answers for index's object by a box instead of by its rect - the presence of
+            /// an entry is what the job reads as "this one is an effect the pool could locate". </summary>
+            public void MakeEffect(int index, float2 min, float2 max)
+                => EffectBounds[Ids[index]] = new AABB2D(min, max);
 
             public void Dispose()
             {
@@ -63,6 +73,7 @@ namespace BH.GamePlayer.Tests
                 ShapeIds.Dispose();
                 ColliderIds.Dispose();
                 CompositeShapes.Dispose();
+                EffectBounds.Dispose();
             }
         }
 
@@ -84,6 +95,7 @@ namespace BH.GamePlayer.Tests
                 ShapeIds = new NativeHashMap<ObjectId, ShapeId>(count, Allocator.Temp),
                 ColliderIds = new NativeHashMap<ObjectId, ShapeId>(count, Allocator.Temp),
                 CompositeShapes = new NativeListedHashMap<ShapeId, TriangleShapeState>(4, 8, Allocator.Temp),
+                EffectBounds = new NativeHashMap<ObjectId, AABB2D>(count, Allocator.Temp),
             };
 
             for (var i = 0; i < count; i++)
@@ -113,6 +125,7 @@ namespace BH.GamePlayer.Tests
                 ShapeIds = fixture.ShapeIds,
                 ColliderIds = fixture.ColliderIds,
                 CompositeShapes = fixture.CompositeShapes,
+                EffectBounds = fixture.EffectBounds,
                 Results = fixture.Results,
                 ResultsCount = countRef,
             };
@@ -279,6 +292,70 @@ namespace BH.GamePlayer.Tests
                 // Outside the rotated square itself (its half-diagonal reaches ~0.707 along the
                 // axes, ~0.5 along the diagonals) but inside the bounds the rotation grew.
                 Assert.AreEqual(1, Pick(fixture, new float2(0.6f, 0.6f)));
+            }
+            finally { fixture.Dispose(); }
+        }
+
+        // The effect branch, which is the one rule here that is not a function of the level: the box
+        // comes from the live pool and REPLACES the rect rather than widening it. All three cases
+        // matter - an effect with no rect at all is unreachable without it, an effect whose particles
+        // have drifted off its rect must be clicked where they are and not where it sits, and one the
+        // pool could not answer for must fall back rather than be picked out of a stale box.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Pick_AnEffectWithNoRect_IsPickedByItsParticleBounds()
+        {
+            var fixture = MakeFixture(1);
+            try
+            {
+                fixture.Transforms[0] = new RectTransform2D(float2.zero, 0f, defaults.rotation,
+                    float2.zero, defaults.scale, defaults.anchor_min, defaults.anchor_max, defaults.pivot);
+
+                Assert.AreEqual(0, Pick(fixture, new float2(2f, 2f)), "a zero rect is not a target");
+
+                fixture.MakeEffect(0, new float2(1f, 1f), new float2(3f, 3f));
+
+                Assert.AreEqual(1, Pick(fixture, new float2(2f, 2f)));
+                Assert.AreEqual(0, Pick(fixture, new float2(0f, 0f)),
+                    "the box replaces the rect - the object's own position is not a target either");
+            }
+            finally { fixture.Dispose(); }
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void Pick_WithNoBoundsEntry_FallsBackToTheRect()
+        {
+            var fixture = MakeFixture(1);
+            try
+            {
+                // The unit square the fixture builds, and an empty bounds map - which is every
+                // object that is not an effect, and every effect the pool could not locate.
+                Assert.AreEqual(1, Pick(fixture, new float2(0.25f, 0.25f)));
+            }
+            finally { fixture.Dispose(); }
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Pick_AnEffectWithBounds_IgnoresItsOwnSilhouette()
+        {
+            var fixture = MakeFixture(1);
+            try
+            {
+                // A shape entry AND a bounds entry: bounds win, and the geometry is never walked -
+                // particles have no silhouette, so the padding rule cannot apply to them.
+                fixture.MakeShape(0, LowerHalf, LowerHalf);
+                fixture.MakeEffect(0, new float2(-0.5f, -0.5f), new float2(0.5f, 0.5f));
+
+                Assert.AreEqual(1, Pick(fixture, InsidePaddingOnly),
+                    "inside the box, outside the triangle - a shape would have been rejected here");
             }
             finally { fixture.Dispose(); }
         }

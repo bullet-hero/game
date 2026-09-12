@@ -3,6 +3,7 @@ using BH.Core;
 using BH.Core.Extensions;
 using BH.Core.Models;
 using BH.Core.Models.Groups;
+using BH.Core.Models.Primitives;
 using BH.Core.Services.Registries;
 using BH.Core.Utils;
 using BH.GamePlayer.Jobs;
@@ -19,6 +20,7 @@ using BH.Shared.Profiling;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
 using Unity.Jobs;
+using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Jobs;
 using UnityEngine.VFX;
@@ -37,6 +39,12 @@ namespace BH.GamePlayer.Providers
         private readonly VisualEffect _prefab;
         private EffectTimeData _defaultTimeData;
         private VisualEffect[] _effects;
+
+        // One per slot, taken once at instantiation: Renderer.bounds is the only per-click question
+        // this pool answers (see CollectBounds), and a GetComponent per effect per click is a lookup
+        // for something that cannot change - a pooled instance keeps its component for its whole life.
+        private Renderer[] _renderers;
+
         private NativeArray<int> _effectIndexes;
         private NativeArray<ObjectId> _effectIds;
         private NativeArray<uint> _effectVersions;
@@ -87,6 +95,8 @@ namespace BH.GamePlayer.Providers
             _enabled = new NativeArray<bool>(maxCount, Allocator.Persistent);
             _activeTransforms = new TransformAccessArray(maxCount);
 
+            _renderers = new Renderer[maxCount];
+
             _assetSupportMasks = new FixedBitArray64[_effectAssets.Length];
             _assetSupportBuilt = new bool[_effectAssets.Length];
 
@@ -112,6 +122,7 @@ namespace BH.GamePlayer.Providers
             }
 
             Array.Resize(ref _effects, maxCount);
+            Array.Resize(ref _renderers, maxCount);
             NativeArrayUtils.Resize(ref _effectIndexes, maxCount);
             NativeArrayUtils.Resize(ref _effectIds, maxCount);
             NativeArrayUtils.Resize(ref _effectVersions, maxCount);
@@ -139,6 +150,7 @@ namespace BH.GamePlayer.Providers
 
                 Construct(effect);
                 _effects[effectIndex] = effect;
+                _renderers[effectIndex] = effect.GetComponent<Renderer>();
                 _effectIds[effectIndex] = ObjectId.Null;
                 _effectVersions[effectIndex] = 0u;
                 _effectIndexes[effectIndex] = AssetIndexUnknown;
@@ -227,6 +239,91 @@ namespace BH.GamePlayer.Providers
             if (!_root) return; // the pool is _root's children - see AudioProvider.Apply
 
             SetEffectsActive(0);
+        }
+
+        // WHERE AN EFFECT CAN BE CLICKED, ASKED PER CLICK AND NEVER CACHED. An effect's rect is zero
+        // unless something authored a size onto it (BH.Shared.defaults.size), and a zero rect is not a
+        // target - so the editor's picker tests the box the particles actually occupy instead
+        // (PickObjectsJob.EffectBounds, filled by SelectionService immediately before the pick). This
+        // is main-thread managed work and costs nothing while nobody is clicking; a player build never
+        // calls it at all.
+        //
+        // Renderer.bounds is the world-space AABB of everything one instance draws - one call, no
+        // system enumeration - and both shipped graphs recompute it per frame from the live particles
+        // (boundsMode: 2, Automatic). It is comparable with a click position directly: the pool's
+        // transforms are written straight from GlobalTransforms under a root nobody moves.
+        //
+        // The three skips are what keeps a stale box out of the map, since a box in the wrong place is
+        // worse than no box at all - anything skipped simply falls through to the object's own rect.
+        // A hidden slot's graph is frozen where it was left; a culled one stopped recomputing bounds
+        // when it left the screen (m_CullingFlags is CullDefault); an empty one has nothing on screen
+        // to aim at and reports whatever it last held.
+        //
+        // The id comes from the FRAME rather than from _effectIds: that array is cleared on acquire
+        // and release and only rewritten by UpdateProperties, which skips hidden slots entirely.
+
+        /// <summary> Writes every live effect's drawn bounds into the map, keyed by the object owning
+        /// the slot. Returns how many were written. </summary>
+        public int CollectBounds(ref LevelFrameState state, NativeHashMap<ObjectId, AABB2D> into)
+        {
+            var written = 0;
+            for (var effectIndex = 0; effectIndex < _currentCount; effectIndex++)
+            {
+                if (!TryReadOwner(ref state, effectIndex, out var objectId)) continue;
+                if (!TryReadBounds(effectIndex, out var bounds)) continue;
+
+                into[objectId] = bounds;
+                written++;
+            }
+
+            return written;
+        }
+
+        // Called per FRAME rather than per click - the selection border asks it for each selected
+        // object every tick - which is why the slot's owner is resolved out of native arrays first
+        // and the managed VisualEffect is only touched once the id matches.
+
+        /// <summary> One object's drawn bounds, false when it has nothing on screen to point at. </summary>
+        public bool TryGetBounds(ref LevelFrameState state, ObjectId objectId, out AABB2D bounds)
+        {
+            for (var effectIndex = 0; effectIndex < _currentCount; effectIndex++)
+            {
+                if (!TryReadOwner(ref state, effectIndex, out var slotId)) continue;
+                if (slotId != objectId) continue;
+
+                return TryReadBounds(effectIndex, out bounds);
+            }
+
+            bounds = default;
+            return false;
+        }
+
+        private bool TryReadOwner(ref LevelFrameState state, int effectIndex, out ObjectId objectId)
+        {
+            objectId = ObjectId.Null;
+            if (!_enabled[effectIndex]) return false;
+
+            var index = state.FrameIds.EffectIndex2Index[effectIndex];
+            if (index == FrameIndex.Invalid) return false;
+
+            objectId = state.FrameIds.Ids[index];
+            return objectId.IsNotNull();
+        }
+
+        private bool TryReadBounds(int effectIndex, out AABB2D bounds)
+        {
+            bounds = default;
+
+            var effect = _effects[effectIndex];
+            var renderer = _renderers[effectIndex];
+            if (!effect || !renderer) return false;
+            if (effect.culled || effect.aliveParticleCount == 0) return false;
+
+            var box = renderer.bounds;
+            var min = box.min;
+            var max = box.max;
+            bounds = new AABB2D(new float2(min.x, min.y), new float2(max.x, max.y));
+            return true;
         }
 
         // Steps

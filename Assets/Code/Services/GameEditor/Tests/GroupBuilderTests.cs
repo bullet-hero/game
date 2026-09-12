@@ -1,4 +1,3 @@
-using BH.SDK.Models.SettingGroups;
 using System.Collections.Generic;
 using BH.Core;
 using BH.Core.Services;
@@ -7,6 +6,7 @@ using BH.GameEditor.Base;
 using BH.GameEditor.Operations;
 using BH.GameEditor.Services;
 using BH.SDK.Models;
+using BH.SDK.Models.SettingGroups;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
 using NUnit.Framework;
@@ -47,7 +47,7 @@ namespace BH.Services.GameEditor.Tests
                 var builder = new LevelStateBuilder(null, null, null, null);
                 var materializer = new PrefabMaterializer(builder, null);
 
-                Pool = new OperationPool(settings, builder, materializer);
+                Pool = new OperationPool(settings, builder, materializer, new GameEditorSettings());
                 Editor = new LevelEditor(new OperationBuffer(Pool, new GameEditorSettings()), Pool);
 
                 GameData = new GameData();

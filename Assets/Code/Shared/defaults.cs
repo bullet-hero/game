@@ -14,10 +14,12 @@ namespace BH.Shared
     // least one keyframe exists - see BuildInstancesJob for the canonical read pattern.
     public struct defaults
     {
-        // The eight transform fields DELEGATE to BH.SDK.TransformDefaults rather than restating it.
-        // Transform2D and RectTransform2D moved into the SDK and needed their own zero state there; the
-        // rest of this type could not follow, since it reaches for alignment and color, which stay here.
-        // So the SDK owns those eight numbers and this stays the name every consumer already reads.
+        // SEVEN of the eight transform fields DELEGATE to BH.SDK.TransformDefaults rather than
+        // restating it. Transform2D and RectTransform2D moved into the SDK and needed their own zero
+        // state there; the rest of this type could not follow, since it reaches for alignment and color,
+        // which stay here. So the SDK owns those numbers and this stays the name every consumer reads.
+        //
+        // `size` is the eighth and it is NOT one of them - see its own note below.
         
         public static readonly float2 position = TransformDefaults.Position;
         public static readonly float layer = TransformDefaults.Layer;
@@ -25,7 +27,15 @@ namespace BH.Shared
         public static readonly float rotation = TransformDefaults.Rotation;
         public static readonly float2 scale = TransformDefaults.Scale;
         public static readonly float scaleUniform = 1f;
-        public static readonly float2 size = TransformDefaults.Size;
+        
+        // THE FALLBACK FOR AN EMPTY SIZE TRACK, AND NOTHING ELSE - which is why it is zero while
+        // TransformDefaults.Size is one. The two were the same number and read as the same question,
+        // and they are not: a TRANSFORM with nothing authored on it is a unit square (what the gizmo
+        // handles, the collider overlays and RectTransform2D.Default ask for), while an OBJECT with no
+        // size keyframes is a group node with no extent of its own. A type that wants the unit square
+        // gets an explicit keyframe written at creation instead (GameEditor's SizeSeed, and the
+        // Afterbeat importer), because a seed can be deleted by the author and a fallback never can.
+        public static readonly float2 size = new(0f, 0f);
         
         public static readonly float cameraZoom = ValueRules.DefaultZoom;
         public static readonly float2 anchor_min = TransformDefaults.AnchorMin;

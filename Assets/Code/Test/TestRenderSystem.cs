@@ -1,4 +1,5 @@
 ﻿using System;
+using BH.SDK;
 using BH.Shared;
 using BH.SDK.Transforms;
 using BH.Shared.Utils;
@@ -164,7 +165,7 @@ namespace Test
                     scale = defaults.scale,
                     
                     // size = random.NextFloat2(1f, 3f),
-                    size = defaults.size,
+                    size = TransformDefaults.Size,
                     
                     anchorMin = defaults.anchor_min,
                     anchorMax = defaults.anchor_max,

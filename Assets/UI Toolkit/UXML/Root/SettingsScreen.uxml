@@ -1056,6 +1056,43 @@
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-gizmos-scale" class="hint-btn--field"/>
                         </ui:VisualElement>
                     </ui:Foldout>
+                    <ui:Foldout text="Creation" value="true" class="foldout1 settings-section">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(31521500543574016)"/>
+                        </Bindings>
+                        <ui:VisualElement style="flex-direction: row;">
+                            <ui:FloatField style="flex-grow: 1;" label="New Shape Width" name="game-editor-create-shape-size-x" value="1" class="field1">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(31521229360848896)"/>
+                                </Bindings>
+                            </ui:FloatField>
+                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-create-shape-size-x" class="hint-btn--field"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement style="flex-direction: row;">
+                            <ui:FloatField style="flex-grow: 1;" label="New Shape Height" name="game-editor-create-shape-size-y" value="1" class="field1">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(31521229390209024)"/>
+                                </Bindings>
+                            </ui:FloatField>
+                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-create-shape-size-y" class="hint-btn--field"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement style="flex-direction: row;">
+                            <ui:FloatField style="flex-grow: 1;" label="New Text Width" name="game-editor-create-text-size-x" value="4" class="field1">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(31521229390209025)"/>
+                                </Bindings>
+                            </ui:FloatField>
+                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-create-text-size-x" class="hint-btn--field"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement style="flex-direction: row;">
+                            <ui:FloatField style="flex-grow: 1;" label="New Text Height" name="game-editor-create-text-size-y" value="2" class="field1">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(31521229390209026)"/>
+                                </Bindings>
+                            </ui:FloatField>
+                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-create-text-size-y" class="hint-btn--field"/>
+                        </ui:VisualElement>
+                    </ui:Foldout>
                     <ui:Foldout text="Timeline" value="true" class="foldout1 settings-section">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24985948633686020)"/>

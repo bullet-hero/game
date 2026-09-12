@@ -4,6 +4,7 @@ using System.Linq;
 using BH.Core;
 using BH.Core.Services;
 using BH.GameEditor.Base;
+using BH.SDK.Models.SettingGroups;
 using BH.Shared.Utils;
 using UnityEngine.Assertions;
 using UnityEngine.Pool;
@@ -14,6 +15,7 @@ namespace BH.GameEditor.Services
     {
         private readonly LevelStateBuilder _builder;
         private readonly PrefabMaterializer _prefabMaterializer;
+        private readonly GameEditorSettings _settings;
         private readonly Dictionary<Type, ObjectPool<LevelEditorOperation>> _pools;
 
         private static readonly Type[] OperationTypes;
@@ -22,11 +24,16 @@ namespace BH.GameEditor.Services
         {
             OperationTypes = ReflectionUtils.GetImplementations<LevelEditorOperation>().ToArray();
         }
+        // TWO SETTINGS OBJECTS AND THEY ANSWER DIFFERENT QUESTIONS. The asset says how much this
+        // pool allocates up front; the user's own say what the operations it hands out do - what a
+        // new object measures, today. The second is passed straight through to every instance and is
+        // never read here.
         public OperationPool(LevelEditorSettings levelEditorSettings, LevelStateBuilder builder,
-            PrefabMaterializer prefabMaterializer)
+            PrefabMaterializer prefabMaterializer, GameEditorSettings editorSettings)
         {
             _builder = builder ?? throw new ArgumentNullException(nameof(builder));
             _prefabMaterializer = prefabMaterializer ?? throw new ArgumentNullException(nameof(prefabMaterializer));
+            _settings = editorSettings;
 
             _pools = new Dictionary<Type, ObjectPool<LevelEditorOperation>>(OperationTypes.Length);
             foreach (var type in OperationTypes)
@@ -73,7 +80,7 @@ namespace BH.GameEditor.Services
             LevelEditorOperation OnCreate()
             {
                 var operation = (LevelEditorOperation)Activator.CreateInstance(type);
-                operation.Construct(_builder, _prefabMaterializer);
+                operation.Construct(_builder, _prefabMaterializer, _settings);
                 return operation;
             }
 

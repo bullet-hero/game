@@ -56,7 +56,17 @@ main-thread-owned pools/bridges that turn `LevelFrameState` into actual
   - **`boundsMode: 2` (Automatic) is still that**, and it is the next lever if one is needed: the
     bounds pass is now culled when the effect is invisible but still runs for every visible one,
     while this assembly already computes every effect's transform itself
-    (`RenderEffectTransformsJob`) and could supply bounds without asking the GPU.
+    (`RenderEffectTransformsJob`) and could supply bounds without asking the GPU. **The editor now
+    READS that pass** — `EffectsProvider.CollectBounds` hands `Renderer.bounds` to the picker so an
+    effect is clicked by its particles rather than by its rect — so switching it off is no longer
+    free: Manual or Recorded bounds report a constant box wherever the particles actually are, and
+    the pick would follow the box.
+  - **AN EFFECT'S TRANSFORM DOES NOT TAKE ITS RECT.** `RenderEffectTransformsJob` writes through
+    `RectTransform2D.ApplyToNoSize`, so `localScale` is the object's `scale` alone and its `size`
+    reaches nothing but the anchoring of its children and the editor's own hit-testing. A quad IS
+    its rect; a particle system is not, and an empty `Sizes` track reads as zero now (see root
+    `CLAUDE.md`), which through the ordinary `ApplyTo` would collapse every effect authored so far
+    into a point.
   - **`EffectRules.Core.ParticleCount_Max` moved to 1024 with them**, so the format permits exactly
     what a graph holds. The two are one number in three files and `EffectGraphCapacityTests` is what
     fails if they drift; `RuleInRange` repairs itself by clamping, so a level authored above the old
@@ -223,7 +233,11 @@ main-thread-owned pools/bridges that turn `LevelFrameState` into actual
   now answers with its **drawn shape OR its collider** - neither derives from the other, so a
   telegraph beam and an invisible wall are both clicked by what they are - everything else answers
   with its rect, and so does a shape whose two ids resolve to no triangles at all (Null, or dangling:
-  nothing is drawn for it either, and selectability is not lethality). The AABB stays the broadphase
+  nothing is drawn for it either, and selectability is not lethality). **An EFFECT answers with the
+  box its particles occupy**, handed in per click by `EffectsProvider.CollectBounds`: its rect went to
+  zero when an empty `Sizes` track stopped meaning a unit square, and it was never what an author aims
+  at there anyway. That one branch is also the only picking rule that is not a pure function of the
+  model - bounds come from the simulation's current state. The AABB stays the broadphase
   in every branch, which is exact rather than conservative since geometry is fitted to its own
   bounding box. `GameEditorSettings.Selection.PickInvisibleAABB` (off) restores the old whole-rect behaviour.
 - **`TextsProvider`** vs **`TextCharacterCache`** — easy to conflate. `TextsProvider` renders

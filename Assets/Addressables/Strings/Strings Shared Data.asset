@@ -10091,6 +10091,42 @@ MonoBehaviour:
     m_Key: root_level-browser_sort-recent
     m_Metadata:
       m_Items: []
+  - m_Id: 31521229360848896
+    m_Key: settings_game-editor_create-shape-size-x
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31521229390209024
+    m_Key: settings_game-editor_create-shape-size-y
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31521229390209025
+    m_Key: settings_game-editor_create-text-size-x
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31521229390209026
+    m_Key: settings_game-editor_create-text-size-y
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31521229390209027
+    m_Key: hint_settings_game-editor-create-shape-size-x
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31521229390209028
+    m_Key: hint_settings_game-editor-create-shape-size-y
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31521229390209029
+    m_Key: hint_settings_game-editor-create-text-size-x
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31521229390209030
+    m_Key: hint_settings_game-editor-create-text-size-y
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31521500543574016
+    m_Key: settings_game-editor_creation_title
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
