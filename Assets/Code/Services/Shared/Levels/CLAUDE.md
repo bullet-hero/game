@@ -20,9 +20,15 @@ were near-identical copies before, down to both having a `search` field whose ha
   twelfth domain would put every level on disk into the editor's command palette.
 - **Source chips are built from the sources that exist**, not from an enum - which of them a
   build has is its `BuildSpec`'s decision (`Core`'s `ILevelSource`), so a closed set would have to
-  name every store this game ever ships to. The row hides itself below two sources, and the last
-  live chip refuses to switch off, since a browser showing nothing reads as broken rather than as
-  filtered.
+  name every store this game ever ships to. The row is shown for ONE source too, unlike the editor's
+  own filter bars: the chip is also the answer to "where do these levels come from", and a build
+  that ships levels has two sources whether or not both are switched on. The last live chip refuses
+  to switch off, since a browser showing nothing reads as broken rather than as filtered.
+  **Every chip starts ON.** It was the player's own source alone, on the grounds that opening on
+  everything mixes the levels somebody made with the ones the game shipped; a level that is present
+  and not listed reads as a level that is GONE, and the chip explaining why is the one thing
+  somebody hunting a missing level does not think to press. Narrowing is the press now - the
+  direction that fails safely.
 - **Ordering is FIVE orders and no direction flag** (`LevelSort`, one comparator in `Compare`), and
   the default is **Recent** - newest first, by when `level.json` itself was last written. Which
   question a screen opens on is what decides that: nothing is typed yet, so there is no relevance to

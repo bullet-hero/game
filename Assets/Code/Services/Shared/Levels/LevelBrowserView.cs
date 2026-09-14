@@ -84,11 +84,6 @@ namespace BH.Services.Shared.Levels
 
         private const string SourceKeyPrefix = "root_level-source_";
 
-        // THE SOURCE A BUILD ALWAYS HAS, and the one chip that starts ON. Every other source starts
-        // muted, which is what makes the browser open on the player's own work rather than on a list
-        // their levels are mixed into - see BuildSourceChips.
-        private const string DefaultSourceId = "local";
-
         // The source ANSWERED and did not name this level, versus the source could not be asked at
         // all - see LevelSourceConfidence for why those may never share a word.
         private const string NotListedKey = "root_level-entry_not-listed";
@@ -788,11 +783,12 @@ namespace BH.Services.Shared.Levels
         // rule SearchFilterBar keeps, and the reason a single-source build shows no filter row rather
         // than one chip that can only be on.
         //
-        // ONLY THE PLAYER'S OWN SOURCE STARTS ON. A browser opening on every source at once mixes
-        // the levels somebody made with the ones the game shipped, and the list a player came to
-        // this screen for is the first of those - so the rest start muted and are one press away.
-        // Turning them all on is what "show everything together" is, and it is the player's press
-        // rather than the default.
+        // EVERY SOURCE STARTS ON. It used to be the player's own alone, on the grounds that opening
+        // on everything mixes the levels somebody made with the ones the game shipped - true, and
+        // the wrong trade: a level that is present and not listed reads as a level that is GONE, and
+        // the chip explaining why is the one thing a player looking for a missing level does not
+        // think to press. Narrowing to one source is the press now, which is the direction that
+        // fails safely - a list too long says what it holds, a list too short says nothing.
         private void BuildSourceChips(IReadOnlyList<string> sourceIds)
         {
             _sourceChips.Clear();
@@ -829,13 +825,7 @@ namespace BH.Services.Shared.Levels
 
                 _sourceButtons[id] = chip;
                 _sourceChips.Add(chip);
-
-                if (id != DefaultSourceId) _mutedSources.Add(id);
             }
-
-            // A build with no local source at all (none ships, but nothing here may assume it) would
-            // otherwise open with every chip muted and an empty list.
-            if (_mutedSources.Count >= _sourceButtons.Count) _mutedSources.Clear();
 
             foreach (var pair in _sourceButtons)
                 ApplyChipState(pair.Value, !_mutedSources.Contains(pair.Key));

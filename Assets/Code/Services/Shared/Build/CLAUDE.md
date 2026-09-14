@@ -17,3 +17,12 @@ layer-wide conventions. This file is folder-local.
   the other eleven specs stay out of the build. Its second constructor takes the pair explicitly and
   exists for the tests alone: a scripting symbol cannot be varied inside a test run. See root
   CLAUDE.md, "Build specifications".
+  **`BuildTypeText` names the build in three words** — platform, channel, `Debug`/`Release` — and
+  `BuildSpecService.BuildType` is what carries it, off the SPECIFICATIONS rather than off the spec
+  asset: the asset is what a build was handed, the two properties are what it IS, and a mismatch
+  between them is the misassembly the service already reports. It is never translated (these are
+  enum members and a variant name, not UI copy) and the variant arrives as a bool, since
+  `BuildProfileVariant` is Editor-only by design and this prints the answer rather than branching on
+  it — `DebugUtils.IsDebug` is that answer, `Debug` in the Editor included. Both places that show a
+  version line take it (`Shared`'s `VersionText.Current`): the settings screen's label and the first
+  line of every session's log.

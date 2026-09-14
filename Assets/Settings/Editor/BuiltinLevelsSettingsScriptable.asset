@@ -13,15 +13,9 @@ MonoBehaviour:
   m_Name: BuiltinLevelsSettingsScriptable
   m_EditorClassIdentifier: Core.Editor::BH.Core.Editor.Builtin.BuiltinLevelsSettingsScriptable
   _levels:
-  - _slug: test-volcano
+  - _slug: new-zero-demo
     _include: 1
     _sourceLevelId:
-      m_SerializedGuid: 76f34ecb-9540-4773-9021-883f580b5077
+      m_SerializedGuid: 09b360b1-e0af-43df-a2f9-15cc83f4fbb5
     _builtinLevelId:
-      m_SerializedGuid: 5ae21f5f-eb3a-4cdc-97ef-42b786479ba5
-  - _slug: test-weathergirl
-    _include: 1
-    _sourceLevelId:
-      m_SerializedGuid: c7d09375-a497-4890-b6f2-5ef5b6d7d7c6
-    _builtinLevelId:
-      m_SerializedGuid: 9ab61e65-bd15-463c-8bda-946a1f979a31
+      m_SerializedGuid: 18df5f61-3aa4-4812-bf69-d357f2201bc3

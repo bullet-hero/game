@@ -234,16 +234,18 @@ namespace BH.Services.Shared.Tests
             }
         }
 
-        // BOTH HALVES OR NEITHER, which is why the level and the format are one test. A profile with
-        // a level and no `IncludeInBundle` produces symbols Play Console never sees, and one with the
-        // format and `None` produces none to see - and both build, install and run exactly like a
-        // correct one, so the store's "native debug symbols missing" notice is the only symptom
-        // either way. Android only, since no other platform's settings object carries the fields.
+        // BOTH HALVES OR NEITHER, which is why the level and the format are one test. The
+        // level is the decision - `None` for Release, `Full` for Debug - and the format is 7
+        // in both, inert while the level is `None` and what Debug's archive is zipped and
+        // named by. Either one wrong builds, installs and runs exactly like a correct one: a
+        // Release that kept a level ships the 25.7 MB `il2cpp.usym` nobody here reads, and a
+        // Debug that lost its format produces an archive no tooling picks up. Android only,
+        // since no other platform's settings object carries the fields.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Normal)]
-        public void EveryAndroidProfile_ShipsDebugSymbols()
+        public void EveryAndroidProfile_CarriesItsVariantsSymbolLevel()
         {
             foreach (var spec in _specs)
             {
@@ -260,27 +262,28 @@ namespace BH.Services.Shared.Tests
                     Assert.That(level, Is.Not.Null, $"'{Name(spec, variant)}' has no m_DebugSymbolLevel.");
                     Assert.That(level.intValue,
                         Is.EqualTo(BuildProfileGenerator.WantedDebugSymbolLevel(variant)),
-                        $"'{Name(spec, variant)}' has the wrong Debug Symbol level - Google Play wants " +
-                        "symbols for every release it distributes.");
+                        $"'{Name(spec, variant)}' has the wrong Debug Symbol level - Release ships " +
+                        "none, Debug ships Full.");
 
                     var format = serialized.FindProperty("m_PlatformBuildProfile.m_DebugSymbolFormat");
                     Assert.That(format, Is.Not.Null, $"'{Name(spec, variant)}' has no m_DebugSymbolFormat.");
                     Assert.That(format.intValue, Is.EqualTo(BuildProfileGenerator.WantedDebugSymbolFormat),
-                        $"'{Name(spec, variant)}' has the wrong Debug Symbol format - without " +
-                        "IncludeInBundle the symbols never reach Play Console on their own.");
+                        $"'{Name(spec, variant)}' has the wrong Debug Symbol format - inert at level " +
+                        "None, and what a Debug build's symbol archive is zipped and named by.");
                 }
             }
         }
 
-        // The desktop half of the same requirement, and the only one a classic platform can state:
-        // Windows' settings object is the one that carries a symbol field (`m_CopyPDBFiles`), Linux'
-        // and macOS' carry none, and iOS leaves dSYM to Xcode. Off, a Windows crash report from a
-        // player of the open build is a list of addresses.
+        // The desktop half of the same decision, and the only one a classic platform can
+        // state: Windows' settings object is the one that carries a symbol field
+        // (`m_CopyPDBFiles`), Linux' and macOS' carry none, and iOS leaves dSYM to Xcode. Debug
+        // keeps its PDBs beside the binary; Release ships none, so a crash report from a player
+        // of a shipped Windows build is a list of addresses.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Normal)]
-        public void EveryWindowsProfile_CopiesPdbFiles()
+        public void EveryWindowsProfile_CopiesPdbFilesInDebugOnly()
         {
             foreach (var spec in _specs)
             {
@@ -294,8 +297,10 @@ namespace BH.Services.Shared.Tests
                     var copyPdb = new SerializedObject(profile)
                         .FindProperty("m_PlatformBuildProfile.m_CopyPDBFiles");
                     Assert.That(copyPdb, Is.Not.Null, $"'{Name(spec, variant)}' has no m_CopyPDBFiles.");
-                    Assert.That(copyPdb.boolValue, Is.True,
-                        $"'{Name(spec, variant)}' would ship no symbols beside the binary.");
+                    Assert.That(copyPdb.boolValue,
+                        Is.EqualTo(BuildProfileGenerator.WantedCopyPdbFiles(variant)),
+                        $"'{Name(spec, variant)}' has the wrong Copy PDB Files flag - Debug keeps " +
+                        "its PDBs beside the binary, Release ships none.");
                 }
             }
         }

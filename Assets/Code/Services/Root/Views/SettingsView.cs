@@ -13,6 +13,7 @@ using BH.Services.Root.Views.Statistics;
 using BH.Services.Root.ViewsUnmanaged;
 using BH.Services.Shared;
 using BH.Shared.Localization;
+using BH.Services.Shared.Build;
 using BH.Services.Shared.Controls;
 using BH.Services.Shared.UI;
 using BH.Services.Shared.Utils;
@@ -144,7 +145,7 @@ namespace BH.Services.Root.Views
             ControlsDeviceView controlsDevice, KeybindingsView keybindingsView,
             ProfileView profileView, CacheCleanupView cacheCleanupView, ILocalizedText loc,
             DangerousActionView dangerousAction, FullscreenToggleService fullscreen,
-            VisualElement root) : base(root)
+            BuildSpecService buildSpec, VisualElement root) : base(root)
         {
             _loc = loc;
             _dangerousAction = dangerousAction;
@@ -173,7 +174,7 @@ namespace BH.Services.Root.Views
 
             _version = Root.Q<Label>("version");
             _resolutionCurrent = Root.Q<Label>("graphics-resolution-current");
-            _versionText = VersionText.Current();
+            _versionText = VersionText.Current(buildSpec.BuildType);
 
             _values = new SettingsValues(gameData, _loc, Root);
 

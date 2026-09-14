@@ -52,10 +52,11 @@ namespace BH.Services.Root
         public async UniTask StartAsync(CancellationToken cancellation = new())
         {
             // THE FIRST LINE OF EVERY SESSION'S LOG, and the same line the Settings screen shows -
-            // one formatter, so a player quoting the screen and a log file attached to a report can
-            // never name two different builds. It is here rather than in a static constructor
-            // because a player log is read from the top and this is where the game's own start is.
-            BHLogger.Log<RootEntryPoint>(VersionText.Current());
+            // one formatter AND one build type, so a player quoting the screen and a log file
+            // attached to a report can never name two different builds. It is here rather than in a
+            // static constructor because a player log is read from the top and this is where the
+            // game's own start is.
+            BHLogger.Log<RootEntryPoint>(VersionText.Current(_buildSpec.BuildType));
 
             // BEFORE EVERYTHING ELSE THIS METHOD DOES, and deliberately NOT awaited. Steam decides
             // what a session IS within a second of launching the process - its own log runs

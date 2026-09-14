@@ -37,6 +37,15 @@ namespace BH.Services.Shared.Build
         /// <summary> The spec asset the build carries, or null when none was assigned. </summary>
         public BuildSpec Spec { get; }
 
+        // Off the SPECIFICATIONS rather than off the spec asset, which is the same distinction
+        // Matches() below draws: the asset is what a build was HANDED, the two properties above are
+        // what it IS, and a mismatch between them is exactly the misassembly this type reports. A
+        // line quoting the asset would name the wrong build in the one case it matters.
+
+        /// <summary> This build named the way a bug report names it - platform, channel, variant.
+        /// Never translated; see BuildTypeText. </summary>
+        public string BuildType => BuildTypeText.Current(Platform, Channel);
+
         /// <summary> The build's community links, without the null holes a deleted asset leaves in
         /// the array. Never null. </summary>
         public IReadOnlyList<CommunityLinkAsset> CommunityLinks { get; }

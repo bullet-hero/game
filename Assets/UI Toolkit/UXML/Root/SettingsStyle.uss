@@ -42,9 +42,16 @@
 
 /* THE TITLE ABOVE HAS flex-grow: 1, so this needs no spacer to sit right - it only has to refuse
    to be squeezed by it, which is what flex-shrink: 0 says. It is a readout rather than a control,
-   so it takes foreground1 and a field-sized radius: the click target is the text itself. */
+   so it takes foreground1 and a field-sized radius: the click target is the text itself.
+
+   ONE LINE, WHATEVER ITS LENGTH. It carries six values - three numbers and the build type - and
+   the two ways of fitting those in a header both cost more than the width does: wrapping turns a
+   readout into a three-line block taller than the title beside it, and shrinking cuts the tail,
+   which is the half that is not a version number. So nowrap joins flex-shrink: 0, and the title
+   (flex-grow: 1) gives up the width instead. */
 .settings-version {
     flex-shrink: 0;
+    white-space: nowrap;
     font-size: 20px;
     color: var(--color-foreground1);
     -unity-text-align: middle-right;

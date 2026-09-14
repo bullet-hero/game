@@ -259,6 +259,17 @@ GUID в `Shared.asmdef`) и видит `Application.version` — единств�
 
 Формат: `gv 0.5.5, sv 0.5.5, mg 1` — разделители-запятые, **точки в конце нет**.
 
+**Дополнено позже — тип сборки.** Строка продолжается тремя словами, тоже через запятую:
+`gv 0.10.0, sv 0.10.0, mg 1, Windows, Steam, Release` — платформа, магазин, вариант компиляции.
+Три числа сами по себе бинарь не идентифицируют: `gv` у всех магазинов один, а Debug и Release одной
+пары различаются наличием Burst и il2cpp-проверок, т.е. ровно тем, о чём и пишут в баг-репорте.
+Формирует `Services.Shared`'s `BuildTypeText`, несёт `BuildSpecService.BuildType`, дописывает
+`VersionText.Build(..., buildType)` (пустой — не дописывает ничего, строка остаётся прежней). Не
+переводится: это члены енумов из `BUILD_CLIENT.md` и имя варианта, перевод сделал бы их
+негрепаемыми. Вариант — `DebugUtils.IsDebug()`, а не символ сборки: `BH_BUILD_<VARIANT>` не
+существует принципиально (см. шапку `BuildProfileVariant`), и в редакторе ответ `Debug`, что честно.
+Обе точки показа берут одно значение — лейбл настроек и первая строка лога сессии.
+
 ---
 
 ## Часть 5. Документ
@@ -375,7 +386,8 @@ SDK `CLAUDE.md:1140` про ссылку в `TODO.md` — её там нет.
 | `ModelGenerationsTests` | `Assets/Plugins/BulletHeroSDK/Tests/` | `Current` = максимум поколений живых доменов (фильтр: namespace не начинается с `BH.SDK.Versions.V`); живых ровно 20 и они 1:1 с `ModelDomains`; нет двух типов с одной парой (домен, поколение); заморозки читают `Test`; ни одного голого числа в атрибутах | `2_easy` |
 | `VersionedTypeRegistryTests` | `Assets/Plugins/BulletHeroSDK/Tests/` | `Resolve` по поколению; отказ на неизвестном домене и неизвестном поколении; `UpgradeToLatest` проходит цепочку `V0 → V1`. Фикстуры для реестра сегодня нет вовсе | `3_normal` |
 | `EnvelopeShapeTests` | `Assets/Plugins/BulletHeroSDK/Tests/` | Конверт пишется как `{"g":<int>,"v":{...}}`; поколение `0` читается как значение, а не как «версии нет» (ловушка §1.3) | `3_normal` |
-| `VersionTextTests` | `Assets/Code/Shared/Tests/` | `Build(gv, sv, mg)` → `gv X, sv Y, mg Z`, без точки | `1_very_easy` |
+| `VersionTextTests` | `Assets/Code/Shared/Tests/` | `Build(gv, sv, mg, buildType)` → `gv X, sv Y, mg Z, <тип>`, без точки; пустой тип не оставляет висящей запятой | `1_very_easy` |
+| `BuildTypeTextTests` | `Assets/Code/Services/Shared/Tests/` | `Of` → `Platform, Channel, Debug\|Release` в этом порядке, включая ненастроенную сборку | `1_very_easy` |
 | `SdkVersionAgreementTests` | `Assets/Code/Services/Shared/Tests/` | `package.json.version` == `SdkVersion.Value` == `<Version>` в csproj; `Application.version` == `bundleVersion` | `2_easy` |
 
 Тест согласия — на стороне проекта, а не в `BH.SDK.Tests`: под Unity Test Runner CWD = корень

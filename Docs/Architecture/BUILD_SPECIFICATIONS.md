@@ -12,6 +12,14 @@ the binary. There is no all-in-one build, so nothing here may assume one.
   (the config asset), and `BuildSpecService` (the only thing screens ask). The platform falls back to
   Unity's own defines when ours are absent, since Unity cannot be wrong about it; the channel falls
   back to `Independent`, because a build with no channel symbol *is* the free one.
+- **A build names itself in the version line**, which is the only place a player ever reads any of
+  this: `gv X, sv Y, mg Z, <Platform>, <Channel>, <Debug|Release>`. `BuildTypeText` builds the tail,
+  `BuildSpecService.BuildType` carries it, `Shared`'s `VersionText` joins it to the three numbers,
+  and the settings label and the log's first line take the same value — a player quoting the screen
+  and a log attached to the report can never name two different builds. Deliberately untranslated:
+  these are the enum members this document names, and a report quoting them in the reader's language
+  names nothing anyone can grep for. The variant is `DebugUtils.IsDebug`, not a `BH_BUILD_*` symbol —
+  there is none, see `BuildProfileVariant`.
 - **One `BuildSpec` asset per platform-channel PAIR**, named as the specification names it —
   `Spec_WIN_STEAM`, `Spec_ANDROID_RUSTORE`, in `Assets/Settings/Build Specs/`. It carries what differs
   between builds: `CommunityLinks`, `Texts` (localization keys this build answers itself), `Assets`
@@ -113,28 +121,21 @@ the binary. There is no all-in-one build, so nothing here may assume one.
   **not** set `m_HasScriptingDefines` (left at 0 the whole list is ignored, and the build compiles
   with no `BH_BUILD_*` at all), and Development Build has no public API — it is
   `m_PlatformBuildProfile.m_Development`, reached through the managed reference by `SerializedObject`.
-- **EVERY build ships debugging symbols, Release included**, because Google Play asks for native
-  debug symbols for every release it distributes and an IL2CPP native crash is unreadable without
-  them — which counts twice for a client whose sources are open, where a crash a player reports is
-  the only report there is. It is expressible on exactly two platforms and the generator writes it on
-  both. **Android**: `m_DebugSymbolLevel` is `SymbolTable` (2) for Release and `Full` (4) for Debug —
-  the table is what turns a native frame into a function name, which is all Play Console
-  symbolication does, while `Full` adds the `.dbg.so` line info that pushes the archive past the
-  800 MB Play accepts (`androidSymbolsSizeThreshold`) to recover what the open sources already give.
-  `m_DebugSymbolFormat` is `7` in both — `Zip | IncludeInBundle | LegacyExtensions`, and
-  `IncludeInBundle` is the load-bearing bit: symbols inside the AAB land in `BUNDLE-METADATA`, which
-  Play strips before it builds the APKs it delivers, so it symbolicates on its own with no
-  per-release upload and the player's download does not grow. `Zip` keeps the archive beside the
-  build for the channels that ship no bundle (RuStore, a direct APK), `LegacyExtensions` keeps the
-  `.sym.so` naming older Play tooling insists on. **Windows**: `m_CopyPDBFiles` is on in both
-  variants — the PDBs sit beside the binary rather than inside it, so a Release build pays store
-  upload and nothing else. **Linux, macOS and iOS can say nothing**: their settings objects carry no
-  symbol field at all and iOS leaves dSYM to Xcode, so their silence is an absence rather than a
-  decision. **What Android's symbols cost is `il2cpp.usym`** — Unity packs it as
-  `lib/<abi>/libil2cpp.usym.so` whenever the level is not `None`, measured at 25.7 MB of a 124.9 MB
-  release APK, and only Unity Cloud Diagnostics reads it (off here). There is no switch for it short
-  of shipping no symbols, which is what Release used to do; the trade was reversed deliberately,
-  since an unsymbolicated store crash is permanent and 25.7 MB is not.
+- **Only a Debug build ships debugging symbols; Release ships none.** It is expressible on
+  exactly two platforms and the generator writes it on both. **Android**: `m_DebugSymbolLevel`
+  is `None` (1) for Release and `Full` (4) for Debug, while `m_DebugSymbolFormat` stays `7`
+  (`Zip | IncludeInBundle | LegacyExtensions`) in both — inert at `None`, and what Debug's
+  archive is zipped and named by. **Windows**: `m_CopyPDBFiles` is on for Debug and off for
+  Release. **Linux, macOS and iOS can say nothing**: their settings objects carry no symbol
+  field at all and iOS leaves dSYM to Xcode, so their silence is an absence rather than a
+  decision. **What Release buys is `il2cpp.usym`** — Unity packs it as
+  `lib/<abi>/libil2cpp.usym.so` whenever the level is not `None`, measured at 25.7 MB of a
+  124.9 MB release APK, and only Unity Cloud Diagnostics reads it (off here); `None` is the
+  only switch that drops it. **What it costs is every store crash report**: Play Console
+  symbolicates an IL2CPP crash only from the symbols that release carried, nothing can be
+  uploaded after the fact for a build already out there, and a Windows Release crash has no
+  store-side symbolication to make up for the missing PDBs at all. The trade was taken in this
+  direction deliberately, and it is reversible only for builds not yet shipped.
 - **The variant is not a third data axis** — `BuildProfileVariant` lives in `Services.Editor` alone
   and there is no fourth symbol, because `Debug.isDebugBuild` already answers it. Release defines
   `BH_USE_BURST` **and `BH_NO_CHECKS`** and is not a development build; Debug is the inverse. See

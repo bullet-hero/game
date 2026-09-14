@@ -16,8 +16,15 @@ namespace BH.Shared.Utils
     // Build IS PURE and Current is the thin one, because Application.version is the only part of
     // this a test cannot supply: the value comes from Player Settings and is empty in some editor
     // contexts. So the formatting is tested and the reading is not.
+    //
+    // THE BUILD TYPE ARRIVES AS A STRING and is never resolved here. Platform and channel live in
+    // `Services.Shared`, which sits two layers above this one, so the three numbers and the three
+    // words cannot be reached from the same place - and the type has no numbers to format anyway.
+    // `BuildTypeText` builds it up there, `BuildSpecService.BuildType` is the one that carries it,
+    // and both callers of this line pass the same value.
 
-    /// <summary> The <c>gv X, sv Y, mg Z</c> line the settings screen shows and a bug report quotes. </summary>
+    /// <summary> The <c>gv X, sv Y, mg Z, Platform, Channel, Variant</c> line the settings screen
+    /// shows and a bug report quotes. </summary>
     public static class VersionText
     {
         /// <summary> The client's own version, as the player sees it labelled. </summary>
@@ -29,12 +36,17 @@ namespace BH.Shared.Utils
         /// <summary> The model format's generation. </summary>
         public const string ModelPrefix = "mg";
 
-        /// <summary> The line built from three numbers already in hand. </summary>
-        public static string Build(string client, string sdk, int modelGeneration) =>
-            ClientPrefix + " " + client + ", " + SdkPrefix + " " + sdk + ", " + ModelPrefix + " " + modelGeneration;
+        /// <summary> The line built from three numbers already in hand, followed by the build type
+        /// when the caller knows it - an empty one is simply left off. </summary>
+        public static string Build(string client, string sdk, int modelGeneration, string buildType)
+        {
+            var line = ClientPrefix + " " + client + ", " + SdkPrefix + " " + sdk
+                       + ", " + ModelPrefix + " " + modelGeneration;
+            return string.IsNullOrEmpty(buildType) ? line : line + ", " + buildType;
+        }
 
         /// <summary> The line for this build. </summary>
-        public static string Current() =>
-            Build(Application.version, SdkVersion.Value, ModelGenerations.Current);
+        public static string Current(string buildType) =>
+            Build(Application.version, SdkVersion.Value, ModelGenerations.Current, buildType);
     }
 }
