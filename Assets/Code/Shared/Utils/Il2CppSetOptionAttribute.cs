@@ -18,6 +18,7 @@ using System;
 // checks have to come back without a source change. Gating the declaration too would only mean the
 // symbol could not be turned on by hand for one session.
 
+// ReSharper disable once CheckNamespace
 namespace Unity.IL2CPP.CompilerServices
 {
     /// <summary>

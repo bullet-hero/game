@@ -5,7 +5,7 @@ using UnityEngine.Assemblies;
 
 namespace BH.Shared.Utils
 {
-    public class ReflectionUtils
+    public static class ReflectionUtils
     {
         // CurrentAssemblies, not AppDomain.CurrentDomain.GetAssemblies(): the latter can hand back
         // assemblies Unity has already unloaded (UAC0005), and touching one of those is a crash
