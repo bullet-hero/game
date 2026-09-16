@@ -1,5 +1,7 @@
 # Keybindings — moving every shortcut into user settings
 
+> **Status:** built and shipped, 2026-08-23, with six deviations named in section 0.
+
 ## 0. Status — implemented 2026-08-23, with six deviations
 
 Everything below shipped: the SDK group and its grammar, the catalog and resolver, the rewritten

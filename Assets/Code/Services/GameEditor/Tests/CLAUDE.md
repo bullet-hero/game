@@ -41,6 +41,11 @@ Read `Assets/Code/Services/GameEditor/CLAUDE.md` first — it carries the compos
   the case where "the scope" is not the level: what `CollectPrefabSourced` tags, and that
   `IsTrackInherited` says yes while a track is still the template's and no the moment an override
   lands, for a materialized child AND for the placement itself),
+  `TimelineCollapseRulesTests` (which rows a fold takes away, plus the colours and the label glyph:
+  the ancestor rule rather than the object's own state, transitivity, an EXPANDED node under a
+  folded one staying hidden, a folded placement hiding what it materialized, a template's root
+  folding its whole content, a parent cycle terminating, and `ExpandAncestors` unfolding exactly the
+  ancestors),
   `HistoryGraphLayoutTests` (the History tab's git-graph layout: newest-first order, which lanes
   cross a row, and the row that emits the bend where a branch rejoins its parent - the layout is a
   plain static class precisely so it is reachable at all, the rule `ShapeMeshGraph`'s header

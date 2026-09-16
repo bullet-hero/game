@@ -55,7 +55,7 @@ namespace BH.Services.Shared.Avatars
         // not, and neither wants to be asked twice.
         //
         // Every caller in the game passes true today. The flag exists for the cases that are coming
-        // (see Docs/MULTIPLAYER_PLAN.md) and for the one that is already imaginable: an avatar
+        // (see Docs/Plans/MULTIPLAYER_PLAN.md) and for the one that is already imaginable: an avatar
         // placed by a tool, where the arrival is an animation nobody asked to watch.
 
         private bool _animatePresence = true;
@@ -313,7 +313,7 @@ namespace BH.Services.Shared.Avatars
         // reaches zero, and CollisionRadius reaches zero with them - CircleCollisionData.IsValid
         // requires a radius above zero, so a departed avatar skips the whole narrowphase rather
         // than merely being ignored by it. Removing it for real is the multiplayer-shaped version
-        // of this feature and is written down in Docs/MULTIPLAYER_PLAN.md instead of guessed at
+        // of this feature and is written down in Docs/Plans/MULTIPLAYER_PLAN.md instead of guessed at
         // here.
 
         /// <summary> Starts the avatar compressing to a point - or takes it away at once, if it
@@ -384,7 +384,7 @@ namespace BH.Services.Shared.Avatars
         // of these avatars is me", which is not a question a single-player screen can ask. It is
         // built now because the ring it drives is the shield ring run backwards - the two are one
         // sweep in opposite directions (RingSweepMath) - so leaving it out would have meant writing
-        // half a mechanism and coming back for the other half. See Docs/MULTIPLAYER_PLAN.md.
+        // half a mechanism and coming back for the other half. See Docs/Plans/MULTIPLAYER_PLAN.md.
 
         /// <summary> Sends a ring out from the avatar in its own colour. </summary>
         public void Ping()

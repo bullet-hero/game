@@ -73,7 +73,7 @@ namespace BH.Services.Game.Services
             // this feature rather than an oversight: UserSettings.Interface.OpenMenuOnLose ON stops
             // playback on the same frame, LevelStopped destroys the avatar outright, and there is no
             // clock left to play anything on. Making that route animate means the avatar's removal
-            // itself has to become asynchronous, which is Docs/MULTIPLAYER_PLAN.md's subject.
+            // itself has to become asynchronous, which is Docs/Plans/MULTIPLAYER_PLAN.md's subject.
             _gameCycleService.GameDeath.Subscribe(_ => _controller.Despawn()).AddTo(Disposables);
         }
 
@@ -171,7 +171,7 @@ namespace BH.Services.Game.Services
             InframeAvatar.SetAvatar(_avatarId, avatarData);
 
             // AFTER the frame it left on, so the last thing drawn is an avatar at nothing rather
-            // than the frame before that. This is the local half of Docs/MULTIPLAYER_PLAN.md's
+            // than the frame before that. This is the local half of Docs/Plans/MULTIPLAYER_PLAN.md's
             // asynchronous removal: the request is AvatarController.Despawn, the ramp is the delay,
             // and this line is the removal actually happening.
             if (_controller.IsDespawned) DestroyAvatarNow();

@@ -88,6 +88,32 @@
 }
 
 /* ============================================================
+   control tooltip
+   ============================================================ */
+
+/* The surface TooltipRouter draws for an element's own `tooltip`. It shares the hint tooltip's
+   placement code (AnchoredTextPopupView) and therefore its two structural requirements - absolute,
+   because the position is written from C#, and a max width, because without one a Label lays out as
+   a single line as wide as its text.
+
+   It is narrower and smaller than a hint on purpose, and the difference says which of the two is
+   being read: a hint is a paragraph the author asked for, a tooltip is one line that appeared
+   because the pointer stopped. Anything long enough to need the hint's width is a hint. */
+
+.tooltip {
+    position: absolute;
+    max-width: 480px;
+    padding: 8px;
+}
+
+/* UI Toolkit's Label defaults to WhiteSpace.NoWrap, so without this a long tooltip draws as one
+   line and the cap above does nothing at all - the same pairing .hint-tooltip-text documents. */
+.tooltip-text {
+    white-space: normal;
+    font-size: 22px;
+}
+
+/* ============================================================
    portrait
    ============================================================ */
 
@@ -103,9 +129,19 @@
     max-width: 88%;
 }
 
+/* The tooltip's cap is a number for the same reason the hint's was, and stops capping on a portrait
+   panel for the same reason. */
+.portrait .tooltip {
+    max-width: 88%;
+}
+
 .portrait .hint-tooltip-text,
 .portrait .hint-window-body {
     font-size: 22px;
+}
+
+.portrait .tooltip-text {
+    font-size: 20px;
 }
 
 .portrait .hint-window-title {

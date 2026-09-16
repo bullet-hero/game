@@ -1,5 +1,10 @@
 # Rendering optimisation: what was done, what it cost, what is left
 
+> **Status:** built and shipped; recorded 2026-09-08. Replaces `SHADER_FIX.md`, the lab notebook,
+> which is deleted. Every number is scoped to one Adreno 618 phone at render scale 1.
+> **It also carries live work:** "The plan for the next session" is a ranked list of optimisations
+> nobody has started, and "Still open" holds one unanswered question. Neither has been split into
+> `Docs/Plans/` - the list only means anything beside the measurements above it.
 This replaces `SHADER_FIX.md`, which was the running lab notebook of the optimisation pass - every
 capture, every hypothesis, including the ones that turned out wrong. That file has served its
 purpose; what survives it is below. Written as the starting point for the next session.
@@ -113,6 +118,11 @@ Absolute fps is not comparable - different scenes, theirs 3D. Only the shape of 
   confounded comparison had to be walked back.
 
 ## Closed - do not revisit without a new reason
+
+**Scope:** every number here comes from the device and the scene named at the top of this file -
+Adreno 618, Vulkan only, the 1000-shape menu at render scale 1 - and each closure is scoped to that
+configuration. A different GPU architecture, a different render scale or a content class that is not
+overdraw-bound reopens any of them; say which part of the scope moved when you re-test.
 
 - **Depth Priming.** Clean A/B: rejects 2.4x of fragments and costs **34% of frame time**
   (12.94 -> 19.60 ms). On a tile-based GPU the depth resolve out of tile memory costs more bandwidth

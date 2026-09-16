@@ -274,7 +274,7 @@ namespace BH.Services.GameEditor.Services
             avatarData.SetRun(Controller.RunData, ref GameData.LevelState);
             InframeAvatar.SetAvatar(_avatarId, avatarData);
 
-            // The decorative half of Docs/MULTIPLAYER_PLAN.md's asynchronous removal: nothing on
+            // The decorative half of Docs/Plans/MULTIPLAYER_PLAN.md's asynchronous removal: nothing on
             // this screen ever requests a departure today, so this line costs a comparison and
             // waits. It is here rather than only in the game so that the three avatar services keep
             // ONE lifecycle between them - the day anything does call Despawn, all three already

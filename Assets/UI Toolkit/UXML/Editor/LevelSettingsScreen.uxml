@@ -501,41 +501,6 @@
                                     <UnityEngine.Localization.LocalizedString property="placeholderText" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264356544512)"/>
                                 </Bindings>
                             </ui:TextField>
-                            <ui:Toggle text="Copyleft (aggressive)" name="license-custom-aggressive" class="toggle1">
-                                <Bindings>
-                                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264356544513)"/>
-                                </Bindings>
-                            </ui:Toggle>
-                            <ui:Toggle text="Allows Distribution" name="license-custom-allows-distribution" class="toggle1">
-                                <Bindings>
-                                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264356544514)"/>
-                                </Bindings>
-                            </ui:Toggle>
-                            <ui:Toggle text="Allows Modification" name="license-custom-allows-modification" class="toggle1">
-                                <Bindings>
-                                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264356544515)"/>
-                                </Bindings>
-                            </ui:Toggle>
-                            <ui:Toggle text="Allows Commercial Use" name="license-custom-allows-commercial" class="toggle1">
-                                <Bindings>
-                                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264356544516)"/>
-                                </Bindings>
-                            </ui:Toggle>
-                            <ui:Toggle text="Requires Attribution" name="license-custom-requires-attribution" class="toggle1">
-                                <Bindings>
-                                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264356544517)"/>
-                                </Bindings>
-                            </ui:Toggle>
-                            <ui:Toggle text="Requires Source Disclosure" name="license-custom-requires-disclosure" class="toggle1">
-                                <Bindings>
-                                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264356544518)"/>
-                                </Bindings>
-                            </ui:Toggle>
-                            <ui:Toggle text="Requires Same License" name="license-custom-requires-same" class="toggle1">
-                                <Bindings>
-                                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264356544519)"/>
-                                </Bindings>
-                            </ui:Toggle>
                         </ui:VisualElement>
                     </ui:VisualElement>
                     <ui:Label text="Tags" class="text1">
@@ -560,7 +525,6 @@
                     </ui:Label>
                     <ui:VisualElement name="metadata-level-rating" class="inspector-fields" style="flex-grow: 0;">
                         <ui:DropdownField name="metadata-level-age-rating" class="dropdown1" style="width: 100%;"/>
-                        <ui:VisualElement name="metadata-level-descriptors" style="flex-grow: 0;"/>
                     </ui:VisualElement>
                     <ui:Label text="Level Authors" class="text1">
                         <Bindings>
@@ -1009,23 +973,26 @@
                     </ui:Button>
                 </ui:VisualElement>
                 <ui:VisualElement style="flex-direction: row; width: 100%; align-items: center;">
+                    <ui:Label text="Level export" name="archive-export-header" class="text1 runtime-text" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
+                </ui:VisualElement>
+                <ui:VisualElement style="flex-direction: row; width: 100%; align-items: center;">
                     <ui:Label text="Export level" class="text1" style="width: 40%;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24592663574470656)"/>
                         </Bindings>
                     </ui:Label>
-                    <ui:DropdownField index="0" choices="Folder,Folder (protected level),Archive (.tar.gz),Archive + password (.tar.gz.gpg)" name="package-export-mode" class="dropdown1" style="flex-grow: 1;"/>
-                    <ui:Label text="" name="package-export-status" class="text1 runtime-text" style="flex-grow: 1;"/>
-                    <ui:Button text="Export" name="package-export" class="btn-dangerous1" style="width: 20%;">
+                    <ui:DropdownField index="0" name="archive-export-mode" class="dropdown1" style="flex-grow: 1;"/>
+                    <ui:Label text="" name="archive-export-status" class="text1 runtime-text" style="flex-grow: 1;"/>
+                    <ui:Button text="Export" name="archive-export" class="btn-dangerous1" style="width: 20%;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24592663704494080)"/>
                         </Bindings>
                     </ui:Button>
                     <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_level-export" class="hint-btn--fill"/>
                 </ui:VisualElement>
-                <ui:VisualElement name="package-export-passphrase-row" style="flex-direction: row; width: 100%; align-items: center; display: none;">
+                <ui:VisualElement name="archive-export-passphrase-row" style="flex-direction: row; width: 100%; align-items: center; display: none;">
                     <ui:VisualElement style="width: 40%;"/>
-                    <ui:TextField name="package-export-passphrase" password="true" placeholder-text="Password" class="field1" style="flex-grow: 1;">
+                    <ui:TextField name="archive-export-passphrase" password="true" placeholder-text="Password" class="field1" style="flex-grow: 1;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="placeholderText" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24592663704494081)"/>
                         </Bindings>
@@ -1238,7 +1205,11 @@
                         </ui:IntegerField>
                         <ui:VisualElement name="effect-config-actions" class="foldout-actions">
                             <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_inspector-effect_config" class="hint-btn--field"/>
-                            <ui:Button name="effect-config-reset" class="btn-icon1 btn-icon--reset btn-icon--field"/>
+                            <ui:Button name="effect-config-reset" tooltip="Reset the effect's configuration to its defaults" class="btn-icon1 btn-icon--reset btn-icon--field">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(32998782592344064)"/>
+                                </Bindings>
+                            </ui:Button>
                         </ui:VisualElement>
                     </ui:Foldout>
                     <ui:Foldout text="Core" name="effect-core-foldout" value="true" class="foldout1">
@@ -1291,7 +1262,11 @@
                         </ui:VisualElement>
                         <ui:VisualElement name="effect-core-actions" class="foldout-actions">
                             <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_inspector-effect_core" class="hint-btn--field"/>
-                            <ui:Button name="effect-core-reset" class="btn-icon1 btn-icon--reset btn-icon--field"/>
+                            <ui:Button name="effect-core-reset" tooltip="Reset the effect's core to its defaults" class="btn-icon1 btn-icon--reset btn-icon--field">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(32998782600732672)"/>
+                                </Bindings>
+                            </ui:Button>
                         </ui:VisualElement>
                     </ui:Foldout>
                     <ui:Foldout text="Forces" name="effect-forces-foldout" value="false" class="foldout1">
@@ -1388,7 +1363,11 @@
                         </ui:VisualElement>
                         <ui:VisualElement name="effect-forces-actions" class="foldout-actions">
                             <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_inspector-effect_forces" class="hint-btn--field"/>
-                            <ui:Button name="effect-forces-reset" class="btn-icon1 btn-icon--reset btn-icon--field"/>
+                            <ui:Button name="effect-forces-reset" tooltip="Reset the effect's forces to their defaults" class="btn-icon1 btn-icon--reset btn-icon--field">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(32998782604926976)"/>
+                                </Bindings>
+                            </ui:Button>
                         </ui:VisualElement>
                     </ui:Foldout>
                     <ui:Foldout text="Shape" name="effect-shape-foldout" value="false" class="foldout1">
@@ -1397,7 +1376,11 @@
                         </Bindings>
                         <ui:VisualElement name="effect-shape-actions" class="foldout-actions">
                             <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_inspector-effect_shape" class="hint-btn--field"/>
-                            <ui:Button name="effect-shape-reset" class="btn-icon1 btn-icon--reset btn-icon--field"/>
+                            <ui:Button name="effect-shape-reset" tooltip="Reset the effect's emission shape to its defaults" class="btn-icon1 btn-icon--reset btn-icon--field">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(32998782613315584)"/>
+                                </Bindings>
+                            </ui:Button>
                         </ui:VisualElement>
                     </ui:Foldout>
                     <ui:Foldout text="Angle" name="effect-angle-foldout" value="false" class="foldout1">
@@ -1406,7 +1389,11 @@
                         </Bindings>
                         <ui:VisualElement name="effect-angle-actions" class="foldout-actions">
                             <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_inspector-effect_angle" class="hint-btn--field"/>
-                            <ui:Button name="effect-angle-reset" class="btn-icon1 btn-icon--reset btn-icon--field"/>
+                            <ui:Button name="effect-angle-reset" tooltip="Reset the effect's angle over lifetime to its defaults" class="btn-icon1 btn-icon--reset btn-icon--field">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(32998782621704192)"/>
+                                </Bindings>
+                            </ui:Button>
                         </ui:VisualElement>
                     </ui:Foldout>
                     <ui:Foldout text="Scale" name="effect-scale-foldout" value="false" class="foldout1">
@@ -1415,7 +1402,11 @@
                         </Bindings>
                         <ui:VisualElement name="effect-scale-actions" class="foldout-actions">
                             <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_inspector-effect_scale" class="hint-btn--field"/>
-                            <ui:Button name="effect-scale-reset" class="btn-icon1 btn-icon--reset btn-icon--field"/>
+                            <ui:Button name="effect-scale-reset" tooltip="Reset the effect's scale over lifetime to its defaults" class="btn-icon1 btn-icon--reset btn-icon--field">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(32998782625898496)"/>
+                                </Bindings>
+                            </ui:Button>
                         </ui:VisualElement>
                     </ui:Foldout>
                     <ui:Foldout text="Color" name="effect-color-foldout" value="false" class="foldout1">
@@ -1424,7 +1415,11 @@
                         </Bindings>
                         <ui:VisualElement name="effect-color-actions" class="foldout-actions">
                             <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_inspector-effect_color" class="hint-btn--field"/>
-                            <ui:Button name="effect-color-reset" class="btn-icon1 btn-icon--reset btn-icon--field"/>
+                            <ui:Button name="effect-color-reset" tooltip="Reset the effect's colour over lifetime to its defaults" class="btn-icon1 btn-icon--reset btn-icon--field">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(32998782634287104)"/>
+                                </Bindings>
+                            </ui:Button>
                         </ui:VisualElement>
                     </ui:Foldout>
                 </ui:ScrollView>
@@ -1661,41 +1656,6 @@
                                 <UnityEngine.Localization.LocalizedString property="placeholderText" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264536899585)"/>
                             </Bindings>
                         </ui:TextField>
-                        <ui:Toggle text="Copyleft (aggressive)" name="license-custom-aggressive" class="toggle1">
-                            <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264536899586)"/>
-                            </Bindings>
-                        </ui:Toggle>
-                        <ui:Toggle text="Allows Distribution" name="license-custom-allows-distribution" class="toggle1">
-                            <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264541093888)"/>
-                            </Bindings>
-                        </ui:Toggle>
-                        <ui:Toggle text="Allows Modification" name="license-custom-allows-modification" class="toggle1">
-                            <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264541093889)"/>
-                            </Bindings>
-                        </ui:Toggle>
-                        <ui:Toggle text="Allows Commercial Use" name="license-custom-allows-commercial" class="toggle1">
-                            <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264545288192)"/>
-                            </Bindings>
-                        </ui:Toggle>
-                        <ui:Toggle text="Requires Attribution" name="license-custom-requires-attribution" class="toggle1">
-                            <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264545288193)"/>
-                            </Bindings>
-                        </ui:Toggle>
-                        <ui:Toggle text="Requires Source Disclosure" name="license-custom-requires-disclosure" class="toggle1">
-                            <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264545288194)"/>
-                            </Bindings>
-                        </ui:Toggle>
-                        <ui:Toggle text="Requires Same License" name="license-custom-requires-same" class="toggle1">
-                            <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264549482496)"/>
-                            </Bindings>
-                        </ui:Toggle>
                     </ui:VisualElement>
                 </ui:VisualElement>
                 <ui:Label text="Authors" class="text1">

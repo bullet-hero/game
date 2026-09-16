@@ -13,7 +13,7 @@ namespace BH.Specifics.Android
     //
     // THREE THINGS ABOUT IT ARE NOT OPTIONAL.
     //
-    // 1. THE THREAD MUST BE ATTACHED. `LevelPackageService` runs its whole pipeline through
+    // 1. THE THREAD MUST BE ATTACHED. `LevelArchiveService` runs its whole pipeline through
     //    `UniTask.RunOnThreadPool`, so every method below the pickers is called from a pool thread
     //    that the JVM has never heard of. `AndroidJNI.AttachCurrentThread` is what makes a call from
     //    there legal; without it the process dies rather than throwing. It is idempotent, and the

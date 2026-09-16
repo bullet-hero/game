@@ -1,5 +1,9 @@
 # План добития покрытия тестами
 
+> **Status:** completed. The last recorded run is Broad 5971/5971 green across the eleven EditMode
+> project assemblies, categories 1-4; five live bugs were found on the way and are listed at the end,
+> as is what was deliberately left uncovered. **Written in Russian, which violates rule 3** -
+> translating it is known debt, not an oversight. The audit it rests on is dated 2026-09-09.
 Аудит от 2026-09-09. Механика замера: все `.cs` вне `Tests/`, имя типа ищется как идентификатор
 во всём корпусе тестов. Метрика грубая (упоминание ≠ покрытие), но нижняя граница честная:
 **имя, которого нет ни в одном тесте, не покрыто ничем**.

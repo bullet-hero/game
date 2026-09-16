@@ -1,5 +1,9 @@
 # Managed audio decoder
 
+> **Status:** designed, NOT built, and superseded before a line of it was written - builtin levels
+> ship as a `StreamingAssets` folder, which removes the problem entirely. Kept for the decoder
+> decisions and the refutations.
+
 A `byte[]` to `AudioClip` path written in C#, because Unity does not ship one. This is the design
 record for what does it, and for the decisions that are already made.
 
@@ -53,7 +57,7 @@ absence, and they were all argued separately before the cause was named:
   ... reintroduces the on-disk staging this design rules out."*
 - **`Streaming` as an argument for Addressables over StreamingAssets** is only an argument because
   there is no streaming of our own.
-- **A package** (`.tar.gz`, `level.json.gpg`, `PACKAGE_HISTORY.md`) is unpacked into memory, and a
+- **A package** (`.tar.gz`, `level.json.gpg`, `ARCHIVE_HISTORY.md`) is unpacked into memory, and a
   level in memory cannot be heard.
 - **A future server or web source** hits the same wall, one layer earlier.
 
@@ -68,7 +72,7 @@ the game actually does now, four of the five already have a file on disk:
 
 - **A package** is imported through `gen_level_package` in the create-a-level flow and lands in
   `persistentData/levels/` as ordinary files. Nothing plays out of the archive.
-- **A protected level** encrypts `level.*` only - `PACKAGE_HISTORY.md` keeps the metadata, the cover
+- **A protected level** encrypts `level.*` only - `ARCHIVE_HISTORY.md` keeps the metadata, the cover
   and **the media readable** on purpose, so the music is a plain file.
 - **A player's own level** has always been a folder of files.
 - **A server or web source** is not built.
@@ -216,6 +220,10 @@ cleanup, races, disk space, wear.
 
 ## Memory and speed, against that rejected baseline
 
+**Scope: estimates, not measurements.** Nothing in this file was ever built, so the table is derived
+from the formats, the file sizes and the Unity APIs involved - not from a profile on a device. It is
+good enough to compare the three shapes against each other and not good enough to quote as a number.
+
 | | temp file + `GetAudioClip` | managed streaming | managed full decode |
 |---|---|---|---|
 | Disk I/O | 8.6 MB write + read | **none** | **none** |
@@ -300,5 +308,5 @@ corpus that proves it.
 
 - `Docs/Issues/BUILTIN_LEVELS_HISTORY.md` - the duplication this removes, and the container decision
   it does not overturn.
-- `Docs/Issues/PACKAGE_HISTORY.md` - the in-memory level that cannot currently be heard.
+- `Docs/Issues/ARCHIVE_HISTORY.md` - the in-memory level that cannot currently be heard.
 - `Docs/Issues/TEXTURES_HISTORY.md` - `TextureLoadPlanner`, the shape `AudioLoadPlanner` copies.

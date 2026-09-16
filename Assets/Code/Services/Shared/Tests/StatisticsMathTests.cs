@@ -78,8 +78,12 @@ namespace BH.Services.Shared.Tests
 
         #region Progress
 
+        // The halfway cases are spelled over an ODD length on purpose: progress divides by the span
+        // between the first frame and the last, which is one less than the level's own length, so
+        // 300 frames into a 601-frame level is the exact middle and 300 into a 600-frame one is not.
         [TestCase(0, 600, 0f)]
-        [TestCase(300, 600, 0.5f)]
+        [TestCase(300, 601, 0.5f)]
+        [TestCase(599, 600, 1f)]
         [TestCase(600, 600, 1f)]
         [TestCase(900, 600, 1f)]
         [TestCase(-10, 600, 0f)]
@@ -90,6 +94,31 @@ namespace BH.Services.Shared.Tests
         public void ProgressOf_ClampsToTheLevel(int frame, int duration, float expected)
         {
             Assert.AreEqual(expected, StatisticsMath.ProgressOf(F(frame), duration), 0.0001f);
+        }
+
+        // THE 99.9% BUG, PINNED. A playhead is clamped to the last FRAME and never reaches the end
+        // boundary, so a run that survived the whole level stands on LastFrameOf - and that has to
+        // read as the whole level rather than as one frame short of it.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ProgressOf_LastFrameIsTheWholeLevel()
+        {
+            Assert.AreEqual(1f, StatisticsMath.ProgressOf(FrameRules.LastFrameOf(600), 600), 0.0001f);
+            Assert.AreEqual("100.0%",
+                StatisticsMath.FormatProgress(StatisticsMath.ProgressOf(FrameRules.LastFrameOf(600), 600)));
+        }
+
+        // A one-frame level has no span to divide by, and its only frame is both ends at once.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ProgressOf_OneFrameLevelIsAllOrNothing()
+        {
+            Assert.AreEqual(1f, StatisticsMath.ProgressOf(FrameRules.MinFrame, 1), 0.0001f);
+            Assert.AreEqual(0f, StatisticsMath.ProgressOf(FrameRules.NoFrame, 1), 0.0001f);
         }
 
         #endregion

@@ -28,7 +28,7 @@ namespace BH.Core.Models
     // deflation and a death as a snap.
     //
     // THE SPAWN OVERSHOOT REACHES THE HITBOX, and it is safe by a margin rather than by a clamp:
-    // CollisionScale is 0.4 of the drawn body, OutBack peaks near 1.1, and 0.4 x 1.1 = 0.44 is
+    // CollisionScale is 0.3 of the drawn body, OutBack peaks near 1.1, and 0.3 x 1.1 = 0.33 is
     // still inside the 0.5 the silhouette occupies. So even at the peak of the pop the hitbox is
     // smaller than what is drawn, which is the promise AvatarRules makes about it in the first
     // place. AvatarPresenceRampTests pins that product rather than leaving it to two constants in

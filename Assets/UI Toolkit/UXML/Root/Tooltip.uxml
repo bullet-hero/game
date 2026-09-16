@@ -1,0 +1,19 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
+    <Style src="project://database/Assets/UI%20Toolkit/UXML/Root/HintStyle.uss"/>
+    <!-- safe-area-ignore is MANDATORY here, exactly as on HintTooltip: this element's own
+         resolvedStyle is read back as the panel size, and Root.WorldToLocal converts the control's
+         rect against it - a safe-area margin would desync both and the tooltip would sit off its
+         control by the inset.
+
+         NEITHER LAYER PICKS HERE, and that is the one place this differs from the hint tooltip. A
+         hint is reference text you travel onto and read, so its box picks; a control tooltip is
+         read where it appears, and a box under the cursor would be dismissed and reopened by the
+         very move that reached it. Dismissal is driven from the panel root by TooltipRouter, which
+         watches pointers without consuming anything. -->
+    <ui:VisualElement name="tooltip-view" class="safe-area-ignore" picking-mode="Ignore" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
+        <ui:VisualElement name="tooltip" picking-mode="Ignore" class="background bg1 tooltip">
+            <ui:Label name="tooltip-text" picking-mode="Ignore" class="text1 tooltip-text"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

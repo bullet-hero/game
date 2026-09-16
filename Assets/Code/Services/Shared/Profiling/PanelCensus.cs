@@ -12,7 +12,7 @@ namespace BH.Services.Shared.Profiling
     //
     // Measured before this existed, by hand: the editor screen held 18 318 elements, 18 211 of them
     // in closed windows, and detaching those took the main thread from 8.08 ms to 3.51 ms. The
-    // menu's own numbers were 2 329 and 2 293. Docs/UI_PANEL_COST_PLAN.md is the record.
+    // menu's own numbers were 2 329 and 2 293. Docs/Plans/UI_PANEL_COST_PLAN.md is the record.
     //
     // PURE, AND SEPARATE FROM THE SERVICE THAT DRIVES IT, for the reason `Services.Shared`'s
     // Statistics folder gives about its own halves: the walk is decidable and therefore testable,

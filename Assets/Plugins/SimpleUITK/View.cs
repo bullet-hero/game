@@ -52,7 +52,7 @@ namespace SimpleUITK
         // panel: UI Toolkit's per-frame UpdatePanels walk (bindings, styles, layout, transform)
         // still visits every element in it. Measured on the editor screen, where closed windows are
         // 18 211 of the tree's 18 318 elements: detaching them took UpdatePanels from 3.98 ms to
-        // 0.09 ms and the whole main thread from 8.08 ms to 3.51 ms. Docs/UI_PANEL_COST_PLAN.md
+        // 0.09 ms and the whole main thread from 8.08 ms to 3.51 ms. Docs/Plans/UI_PANEL_COST_PLAN.md
         // carries the numbers and the list of what detaching breaks.
         //
         // OPT-IN PER VIEW, because it is not free: an element out of the panel gets no scheduled

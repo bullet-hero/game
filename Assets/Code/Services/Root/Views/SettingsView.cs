@@ -318,7 +318,7 @@ namespace BH.Services.Root.Views
         // menu's 2 329 elements are this and what it holds (nine Controls panels, the Keybindings
         // rows built from the catalog, the profile panel). Detaching it is worth more than every
         // editor window put together. Nothing here lives on the scheduler and nothing reads geometry
-        // when shown, which are the two conditions - see Docs/UI_PANEL_COST_PLAN.md.
+        // when shown, which are the two conditions - see Docs/Plans/UI_PANEL_COST_PLAN.md.
         protected override bool DetachWhenHidden => true;
 
         protected override void ShowImpl()

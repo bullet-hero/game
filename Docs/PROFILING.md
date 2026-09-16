@@ -86,7 +86,7 @@ numbers survive into a `.raw` capture from a phone and come back through `get_co
 eighteen thousand of them on the editor screen, so it runs at a slow cadence and only while the
 overlay's profiling block is on.
 
-Why it exists at all: `Docs/UI_PANEL_COST_PLAN.md`. Measured by hand before this was built, the
+Why it exists at all: `Docs/Plans/UI_PANEL_COST_PLAN.md`. Measured by hand before this was built, the
 editor screen held 18 318 elements with 18 211 in closed windows, worth 4.6 ms of main thread.
 
 ## The overlay

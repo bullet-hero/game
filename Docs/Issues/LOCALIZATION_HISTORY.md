@@ -1,5 +1,8 @@
 # Localization — making every visible string come from the table
 
+> **Status:** built and shipped; recorded 2026-09-08. All three copies of the strings were in sync
+> when this was written; `Assets/Addressables/CLAUDE.md` is the standing description.
+
 Status: DONE, and all three copies agree. Every string the game shows resolves from the table, in
 BOTH shipped locales - 1594 entries, 0 without English, 0 without Russian - and the table, the CSV
 and the Google Sheet are in sync (`sheet_sync.py diff` ends in three `none` lines).

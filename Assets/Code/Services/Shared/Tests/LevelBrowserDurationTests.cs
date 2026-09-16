@@ -1,3 +1,4 @@
+using BH.SDK.Rules;
 using BH.Services.Shared.Levels;
 using NUnit.Framework;
 
@@ -48,6 +49,24 @@ namespace BH.Services.Shared.Tests
         public void FormatDuration_Unknown_IsNothingAtAll(float seconds)
         {
             Assert.IsNull(LevelBrowserView.FormatDuration(seconds));
+        }
+
+        // A NUMBER TOO BIG TO BE A LENGTH IS UNKNOWN, NOT A CLOCK. Casting a float past int.MaxValue
+        // lands on int.MinValue, and the card then read "-35791394:-08" - which is exactly what a
+        // builtin level showed while its metadata blob was one member out of step. The bound is the
+        // longest level the format can describe, so nothing authorable is ever refused.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void FormatDuration_LongerThanTheFormatAllows_IsNothingAtAll()
+        {
+            const float longest = (float)FrameRules.MaxFrameDuration / FrameRules.MinFramerate;
+
+            Assert.IsNotNull(LevelBrowserView.FormatDuration(longest));
+            Assert.IsNull(LevelBrowserView.FormatDuration(longest * 2f));
+            Assert.IsNull(LevelBrowserView.FormatDuration(1.46372485E+13f));
+            Assert.IsNull(LevelBrowserView.FormatDuration(float.MaxValue));
         }
     }
 }

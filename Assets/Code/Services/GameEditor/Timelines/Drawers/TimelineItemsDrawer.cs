@@ -66,11 +66,17 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         private float _viewportLeftPx;
 
         private readonly Subject<int> _itemClicked = new();
+        private readonly Subject<int> _itemDoubleClicked = new();
         private readonly Subject<(float frame, int lane)> _emptyAreaClicked = new();
         private readonly Subject<(int[] ids, int deltaFrame, int deltaLane)> _itemsDragged = new();
 
         /// <summary> Raised when a click (not a drag) resolves onto a specific item. </summary>
         public IObservable<int> ItemClicked => _itemClicked;
+
+        /// <summary> Raised on the SECOND click of a pair landing on the same item inside
+        /// DoubleClickSeconds. Always preceded by the first click's own ItemClicked - a double
+        /// click here adds a meaning to a press rather than replacing one. </summary>
+        public IObservable<int> ItemDoubleClicked => _itemDoubleClicked;
 
         /// <summary> Raised when a click (not a drag) in the Main area resolves onto NOTHING — empty space, at that (frame, lane). </summary>
         public IObservable<(float frame, int lane)> EmptyAreaClicked => _emptyAreaClicked;
@@ -165,6 +171,23 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         /// behaviour being fixed. </summary>
         private const float MinLabelWidthPx = 24f;
 
+        // A SECOND MEANING ON A PRESS THE GESTURES ALREADY OWN, which is why it is resolved from
+        // the clicks rather than from a UI Toolkit event: an item's pointer-down starts a drag
+        // (or a trim, or a cut) and stops propagation, so no ClickEvent - let alone a repeated
+        // one - ever reaches the element. Both click paths report through RaiseItemClicked, since
+        // a clip too narrow for an element of its own is clicked through the view's tree query
+        // instead and has to be double-clickable on the same terms.
+        //
+        // Selection only: Trim and Blade act on the clip under the cursor, so a second press
+        // there is a second edit and must not also mean something else.
+        //
+        // A class constant, like MinElementWidthPx and MinLabelWidthPx beside it - Config is a
+        // serialized struct on EditorSettings and a new field there reads back as 0 out of every
+        // existing asset, i.e. as "no click is ever a double one".
+        private const float DoubleClickSeconds = 0.35f;
+        private int _lastClickedId = -1;
+        private float _lastClickTime = float.NegativeInfinity;
+
         private const float DragThresholdPx = 4f;
         private int _dragPointerId = -1;
         private bool _dragging;
@@ -226,6 +249,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             if (_queryResults.IsCreated)
                 _queryResults.Dispose();
             _itemClicked.Dispose();
+            _itemDoubleClicked.Dispose();
             _emptyAreaClicked.Dispose();
             _itemsDragged.Dispose();
             _itemEdgeDragged.Dispose();
@@ -489,7 +513,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 return;
             }
 
-            _itemClicked.OnNext(itemId);
+            RaiseItemClicked(itemId);
         }
 
         // The same point-query OnViewClicked runs, exposed so the view can ask "was there an item
@@ -579,6 +603,31 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         // matching common editor UX) — captures the pointer on Container and stops propagation
         // so BaseTimelineView's own pan-drag (registered on the ScrollView) doesn't also engage
         // for this gesture. Actual drag-vs-click disambiguation happens in OnItemPointerMove/Up.
+        // Time.realtimeSinceStartup rather than the event's own timestamp: the two click paths
+        // arrive from different UI Toolkit event families, and only one of them has an event to
+        // read a timestamp off at all by the time the click is resolved.
+        private void RaiseItemClicked(int itemId)
+        {
+            var now = Time.realtimeSinceStartup;
+            var doubled = ToolMode == TimelineToolMode.Selection && itemId == _lastClickedId
+                          && now - _lastClickTime <= DoubleClickSeconds;
+
+            _itemClicked.OnNext(itemId);
+
+            if (doubled)
+            {
+                // Consumed, so a third click starts a new pair rather than reporting a second
+                // double click off the same middle press.
+                _lastClickedId = -1;
+                _lastClickTime = float.NegativeInfinity;
+                _itemDoubleClicked.OnNext(itemId);
+                return;
+            }
+
+            _lastClickedId = itemId;
+            _lastClickTime = now;
+        }
+
         private void OnItemPointerDown(PointerDownEvent e, ItemElement element)
         {
             if (_dragPointerId != -1) return;
@@ -769,7 +818,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 // path (OnViewClicked -> tree query -> ItemClicked) never ran for this gesture.
                 var clickedId = _dragItemId;
                 EndGesture();
-                _itemClicked.OnNext(clickedId);
+                RaiseItemClicked(clickedId);
                 return;
             }
 

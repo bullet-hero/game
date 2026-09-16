@@ -1,0 +1,127 @@
+using System;
+using BH.SDK.Models.Primitives;
+using BH.Services.GameEditor.Models;
+using BH.Services.Root.Services;
+using BH.Services.Shared;
+using UniRx;
+
+namespace BH.Services.GameEditor.Services
+{
+    // WHO OWNS "WHAT IS FOLDED", for both surfaces that ask. It used to be a private field on
+    // FrameHierarchyView, which was correct while the tree was the only thing that folded; the
+    // level timeline folds now too (TimelineCollapseRules), and two surfaces reading one author
+    // gesture cannot each keep their own copy of the answer.
+    //
+    // TWO INSTANCES, NOT ONE, AND THE SETTING DECIDES WHICH IS HANDED OUT. The defaults disagree
+    // on purpose: the hierarchy opens COLLAPSED (a deep tree opened whole is unreadable, and the
+    // author unfolds their way in), the timeline opens EXPANDED (folding there removes rows, and a
+    // surface that starts by hiding most of the level explains nothing). With
+    // GameEditorSettings.Interface.SyncTimelineExpansion on, the timeline is handed the HIERARCHY's
+    // instance instead - which is also what makes "both collapsed by default" fall out with no
+    // second set of defaults to keep in step.
+    //
+    // THE SCOPES ARE SEPARATE, and that is a correctness rule rather than tidiness. A template
+    // numbers its own objects from one, exactly as the level does (Prefab.ObjectIdCounter), so an
+    // ObjectId means a different object depending on which scope is active - sharing one exception
+    // set between them folds unrelated rows on entering Prefab Mode. The template's pair is reset
+    // whenever the active PrefabId changes, resolved lazily off GameData rather than pushed by
+    // PrefabModeService: this service sits below it and must not be reachable from it.
+    //
+    // It is SESSION state, like everything else of its kind here: nothing is written to a level, to
+    // settings or to disk, and a level load clears it. An id whose object has been deleted keeps
+    // its entry until then - it costs one hash entry and answers nobody.
+    public sealed class ExpansionService : IDisposable
+    {
+        private readonly GameData _gameData;
+
+        private readonly HierarchyExpansion _levelHierarchy = new();
+        private readonly HierarchyExpansion _levelTimeline = new(defaultExpanded: true);
+        private readonly HierarchyExpansion _prefabHierarchy = new();
+        private readonly HierarchyExpansion _prefabTimeline = new(defaultExpanded: true);
+
+        /// <summary> Which template the prefab-scoped pair currently describes. Null = they
+        /// describe nothing yet. </summary>
+        private PrefabId? _prefabScope;
+
+        private readonly Subject<Unit> _changed = new();
+        private readonly CompositeDisposable _disposables = new(4);
+
+        /// <summary> Something folded or unfolded. Both surfaces rebuild on it, including the one
+        /// that caused it - a timeline rebuild is a full rebuild either way. </summary>
+        public IObservable<Unit> Changed => _changed;
+
+        public ExpansionService(GameData gameData, PlayerService playerService)
+        {
+            _gameData = gameData;
+
+            playerService.LevelInitialized.Subscribe(_ => Clear()).AddTo(_disposables);
+        }
+
+        /// <summary> Whether the two surfaces share one answer. </summary>
+        public bool Synced => _gameData.Settings.GameEditor.Interface.SyncTimelineExpansion;
+
+        /// <summary> What the frame hierarchy folds by. </summary>
+        public HierarchyExpansion Hierarchy
+        {
+            get
+            {
+                SyncScope();
+                return _gameData.ActivePrefabId == null ? _levelHierarchy : _prefabHierarchy;
+            }
+        }
+
+        /// <summary> What the object timelines fold by - the hierarchy's own answer while the
+        /// surfaces are synced. </summary>
+        public HierarchyExpansion Timeline
+        {
+            get
+            {
+                if (Synced) return Hierarchy;
+
+                SyncScope();
+                return _gameData.ActivePrefabId == null ? _levelTimeline : _prefabTimeline;
+            }
+        }
+
+        /// <summary> Report that one of the above was written to. The writer raises this rather
+        /// than the model doing it: an Expand All is one notification, not one per row. </summary>
+        public void Notify() => _changed.OnNext(Unit.Default);
+
+        /// <summary> Back to a fresh level - every scope, both surfaces. </summary>
+        public void Clear()
+        {
+            _levelHierarchy.Clear();
+            _levelTimeline.Clear();
+            ClearPrefabScope();
+            _prefabScope = null;
+            Notify();
+        }
+
+        public void Dispose()
+        {
+            _disposables.Dispose();
+            _changed.Dispose();
+        }
+
+        // Resolved on read rather than on a ModeChanged event, so nothing above this service has to
+        // remember to tell it. Entering a template, leaving it and entering a DIFFERENT one all
+        // reach here as a changed ActivePrefabId; leaving to the level scope keeps the pair, since
+        // re-entering the same template is the common gesture and its folds are still about the
+        // same objects.
+        private void SyncScope()
+        {
+            var active = _gameData.ActivePrefabId;
+            if (active == null) return;
+            if (_prefabScope != null && _prefabScope.Value == active.Value) return;
+
+            ClearPrefabScope();
+            _prefabScope = active;
+        }
+
+        private void ClearPrefabScope()
+        {
+            _prefabHierarchy.Clear();
+            _prefabTimeline.Clear();
+        }
+    }
+}

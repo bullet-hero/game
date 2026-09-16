@@ -1,5 +1,8 @@
 # Trigger system — design context and options
 
+> **Status:** context and options; NOT a plan, no decision taken and no code implied. Waits for a
+> post-release generation bump, which is the author's call.
+
 **Not a plan.** No decision is taken here and no code is implied. This is the context a future design
 session needs, plus the design space as it looks today, so that session starts from what is already
 known instead of rediscovering it.

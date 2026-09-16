@@ -2340,6 +2340,16 @@
     background-image: url("project://database/Assets/Art/Sprites/Vector/Delete Object.svg?fileID=7388822144124034973&guid=c29d56e5e0b639b4297678436d92ca96&type=3#Delete Object");
 }
 
+/* The same two arrows the frame hierarchy's own Collapse All / Expand All buttons wear, so one
+   gesture does not get two glyphs depending on which surface offers it. */
+.ctx-icon--collapse {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/Up.svg?fileID=7388822144124034973&guid=f131d9c2180300f4f9d9935916d72385&type=3#Up");
+}
+
+.ctx-icon--expand {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/Down.svg?fileID=7388822144124034973&guid=6092803b2fa94a34cbbd03beb3167cdf&type=3#Down");
+}
+
 .ctx-icon--rect {
     background-image: url("project://database/Assets/Art/Sprites/Vector/ObjectRect.svg?fileID=7388822144124034973&guid=e51c0c63adff45247b1e8c894d415598&type=3#ObjectRect");
 }

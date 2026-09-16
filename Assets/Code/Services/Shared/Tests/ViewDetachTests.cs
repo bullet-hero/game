@@ -7,7 +7,7 @@ namespace BH.Services.Shared.Tests
     // WHAT THESE PIN IS THAT HIDING A VIEW CAN TAKE ITS SUBTREE OUT OF THE PANEL AND STILL BEHAVE
     // LIKE HIDING. `display: none` leaves a subtree in the panel, and UI Toolkit's per-frame walk
     // visits every element in it - measured on the editor screen as 18 211 of 18 318 elements and
-    // 4.6 ms of main thread (Docs/UI_PANEL_COST_PLAN.md). Detaching removes that cost and breaks
+    // 4.6 ms of main thread (Docs/Plans/UI_PANEL_COST_PLAN.md). Detaching removes that cost and breaks
     // three things if done naively; the first of them is what most of this fixture is about.
     //
     // THE REGRESSION WORTH NAMING: `IsVisible` used to be read back off `Root.style.display`, which

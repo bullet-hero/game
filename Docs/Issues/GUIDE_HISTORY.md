@@ -1,5 +1,8 @@
 # The author's guide - plan and history
 
+> **Status:** built through wave 7; waves 8 and after NOT started, and the remaining list is inside.
+> The author's calls carried into them are dated 2026-08-24.
+
 The Guidelines tab in Editor Settings, rebuilt from an auto-derived hint index into a written guide
 for level authors. This file is the plan the waves are cut from, so a wave picks the next section
 off it rather than reinventing the list

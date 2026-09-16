@@ -113,23 +113,6 @@ namespace BH.Core.Models.Scriptables
         [SerializeField, TextArea] private string _text = string.Empty;
         public string Text => _text;
 
-        [SerializeField] private bool _aggressive;
-        public bool Aggressive => _aggressive;
-        [SerializeField] private bool _allowsDistribution = true;
-        public bool AllowsDistribution => _allowsDistribution;
-        [SerializeField] private bool _allowsModification = true;
-        public bool AllowsModification => _allowsModification;
-        [SerializeField] private bool _allowsCommercialUse = true;
-        public bool AllowsCommercialUse => _allowsCommercialUse;
-        [SerializeField] private bool _requiresAttribution;
-        public bool RequiresAttribution => _requiresAttribution;
-        [SerializeField] private bool _requiresSourceDisclosure;
-        public bool RequiresSourceDisclosure => _requiresSourceDisclosure;
-        [SerializeField] private bool _requiresSameLicense;
-        public bool RequiresSameLicense => _requiresSameLicense;
-
-        public ILicense ToLicense() => new CustomLicense(Name, Url, Text, Aggressive,
-            AllowsDistribution, AllowsModification, AllowsCommercialUse,
-            RequiresAttribution, RequiresSourceDisclosure, RequiresSameLicense);
+        public ILicense ToLicense() => new CustomLicense(Name, Url, Text);
     }
 }

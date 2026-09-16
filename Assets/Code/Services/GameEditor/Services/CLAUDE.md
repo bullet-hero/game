@@ -67,6 +67,25 @@ DI singletons with editor-domain logic (selection, camera input, resource
   unrelated UI interactions can silently steal.
 - `SelectionRevealService` — the one channel behind "select it here, see it there"; see its own
   section below for why it exists instead of a `SelectionService.OnAdd` subscription.
+- `ExpansionService` — **who owns "what is folded"**, for the frame hierarchy AND the object
+  timelines. It used to be a private field on `FrameHierarchyView`, which was right while the tree
+  was the only thing that folded. Two instances, not one, and
+  `GameEditorSettings.Interface.SyncTimelineExpansion` decides which is handed out: the defaults
+  disagree on purpose (the hierarchy opens COLLAPSED, a timeline opens EXPANDED - folding there
+  removes rows rather than merely closing them), and synced hands the timeline the hierarchy's own
+  instance, which is what makes "both collapsed by default" fall out with no second set of defaults.
+  The scopes are separate and that is correctness rather than tidiness - a template numbers its
+  objects from one exactly as the level does, so one shared exception set folds unrelated rows on
+  entering Prefab Mode; the template's pair is reset when the active `PrefabId` changes, resolved
+  lazily off `GameData` rather than pushed by `PrefabModeService`, which sits ABOVE this. `Notify()`
+  is raised by the WRITER, never inside the model: one notification per gesture, not one per row.
+- `TimelineFoldService` — "fold what I have in front of me", for the surfaces with no clip to
+  double-click (the command palette, `Ctrl+E`). `DeleteSelectionService`'s shape exactly, including
+  the reason: **two sources of "what is pointed at"** - `SelectionService` at level scope and
+  `PrefabTimelineView`'s own highlight inside Prefab Mode, where `SelectionService` is a deliberate
+  no-op. A mixed selection is driven to ONE state rather than flipped per object (a press that
+  closed half of what it opened would be unrepeatable), and it writes nothing to the level - no
+  operation, no undo step, no busy slot.
 - `KeySelectionService` — same shape as `SelectionService` but for individual keyframes (`KeyId`),
   narrower in scope (mediates `LocalTimelineView` ↔ `InspectorKeyView` only). Object selection and
   key selection are mutually exclusive by design — selecting one clears the other's event-domain
@@ -280,7 +299,7 @@ DI singletons with editor-domain logic (selection, camera input, resource
   either of those encrypted. It owns only the host's half — which folder the author picked and
   which thread the compression runs on; the format itself is the SDK's (`Services/Package`,
   `Services/Archive`, `Services/Crypto`), and root CLAUDE.md's "Level packages" section plus
-  `Docs/Issues/PACKAGE_HISTORY.md` are the record. Import is the other direction and is **not** a
+  `Docs/Issues/ARCHIVE_HISTORY.md` are the record. Import is the other direction and is **not** a
   service here: it is a level generator (`gen_level_package`), for the same reason the Afterbeat
   import is one.
 - `ABFolderService` — reading and writing Afterbeat level folders on disk, i.e. the half of that

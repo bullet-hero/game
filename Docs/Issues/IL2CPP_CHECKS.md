@@ -1,5 +1,8 @@
 # IL2CPP runtime checks
 
+> **Status:** built and shipped; recorded 2026-09-09. Reference for what is exempt and why. Only
+> IL2CPP reads any of it, so no test can prove it did anything.
+
 What is exempt from il2cpp's null and array-bounds checks, why those types and not others, and why
 the attribute is the project's own. Only IL2CPP reads any of this — a Mono player, the Editor and
 every EditMode test run behave exactly as they did, which is also why no test can prove the change

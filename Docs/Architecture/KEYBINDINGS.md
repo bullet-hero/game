@@ -99,6 +99,8 @@ They are polled without focus like every other shortcut here, and they are bare 
 `TimelineToolShortcutService` refuses them while a text field has focus
 (`EditorInputRoles.ResolveShortcut`) and while the bottom panel is closed.
 
+**`Ctrl+E` is in that category and is NOT one of them** (`ShortcutId.EditorFold`, `Fold Selection in Timeline`). It folds the selected objects' subtrees out of the object timelines and it is a MODIFIED key rather than a bare letter, because what it acts on is the SELECTION - so it is pressed from the inspector and the hierarchy as often as from the timeline itself, and every bare key in that category is already a tool or the tap. It runs through the command (`EditorCommandIds.FoldSelection`) rather than reaching `TimelineFoldService` directly, so the shortcut, the palette and the hierarchy row menu cannot disagree about when a fold is available; `TimelineFoldService.CanFold` is the one answer, and it declines when nothing pointed at has children.
+
 ## Player-facing surface
 
 The Settings screen's Keybindings tab (`Services.Root`'s `KeybindingsView`), whose rows are built

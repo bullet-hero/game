@@ -1,5 +1,7 @@
 # AUTOSAVE_HISTORY
 
+> **Status:** built and shipped, 2026-08-24. Kept for the rejected alternatives.
+
 Design record for the editor's autosave, written 2026-08-24. It is the task `LOADING_HISTORY.md`
 deferred in its section 8, and it rests on the save path that record describes — read section 6 of it
 first, since the snapshot trick and the numbers behind it are what make a backup affordable at all.

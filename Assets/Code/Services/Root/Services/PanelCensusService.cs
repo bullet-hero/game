@@ -20,7 +20,7 @@ namespace BH.Services.Root.Services
     // wraps it, so the Profiler shows the cost under `UpdatePanels` with nothing to attribute it to.
     // The size of the tree is what explains that number, and counting is the only way to get it.
     // Measured by hand before this existed: 18 318 elements on the editor screen, 18 211 of them in
-    // closed windows, worth 4.6 ms of main thread. Docs/UI_PANEL_COST_PLAN.md is the record.
+    // closed windows, worth 4.6 ms of main thread. Docs/Plans/UI_PANEL_COST_PLAN.md is the record.
     //
     // THE FLAG GATES THE WALK, NOT THE LABEL - the rule InterfaceSettings already states for the
     // overlay's level block, and it matters more here: this walk is O(elements) over a tree that

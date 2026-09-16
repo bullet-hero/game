@@ -33,6 +33,16 @@ namespace BH.Services.Shared.Elements
     /// </summary>
     public sealed class LongPressGesture : IDisposable
     {
+        // A plain class-list entry matched by no stylesheet, the same shape `safe-area-bleed` has.
+        // TooltipRouter reads it to stay out of the way: it raises a tooltip on a long press for
+        // touch, where there is no hover to raise one, and an element that already answers a hold
+        // with something of its own must keep answering with that. The gesture ALWAYS wins - the
+        // tooltip is what gives way - which is why the marker is applied here, by the gesture
+        // itself, rather than listed anywhere a new caller would have to remember to update.
+
+        /// <summary> Marks an element whose long press is already spoken for. </summary>
+        public const string PressTakenUssClassName = "tooltip-press-taken";
+
         private readonly VisualElement _target;
         private readonly Action<Vector2> _onLongPress;
         private readonly float _moveThreshold;
@@ -56,6 +66,8 @@ namespace BH.Services.Shared.Elements
             _moveThreshold = moveThreshold;
             _delayMs = (long)(delaySeconds * 1000f);
 
+            _target.AddToClassList(PressTakenUssClassName);
+
             // TrickleDown, so the gesture is armed before any handler further down decides to stop
             // propagation - TimelineItemsDrawer's clip drag does exactly that.
             _target.RegisterCallback<PointerDownEvent>(OnPointerDown, TrickleDown.TrickleDown);
@@ -67,6 +79,7 @@ namespace BH.Services.Shared.Elements
         public void Dispose()
         {
             Cancel();
+            _target.RemoveFromClassList(PressTakenUssClassName);
             _target.UnregisterCallback<PointerDownEvent>(OnPointerDown, TrickleDown.TrickleDown);
             _target.UnregisterCallback<PointerMoveEvent>(OnPointerMove, TrickleDown.TrickleDown);
             _target.UnregisterCallback<PointerUpEvent>(OnPointerUp, TrickleDown.TrickleDown);

@@ -148,6 +148,11 @@ namespace BH.Services.Shared.Keybindings
             Press(ShortcutId.EditorToolSelection, Category.Timeline, "Tool: Selection", "v"),
             Press(ShortcutId.EditorToolTrim, Category.Timeline, "Tool: Trim", "n"),
             Press(ShortcutId.EditorToolBlade, Category.Timeline, "Tool: Blade", "c"),
+            // Ctrl+E rather than a bare letter: folding acts on the SELECTION, which means it is
+            // pressed while the author is somewhere in the inspector or the hierarchy as often as
+            // on the timeline itself, and every bare key in this category is already a tool or the
+            // tap. E for expand, and nothing else here wants it.
+            Press(ShortcutId.EditorFold, Category.Timeline, "Fold Selection in Timeline", "ctrl+e"),
 
             // A bare key rather than a combination: it is pressed dozens of times in a row, in time
             // with the music, and a modifier would be held down through the whole run.

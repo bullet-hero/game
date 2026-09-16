@@ -14,7 +14,7 @@ namespace BH.Services.GameEditor.Services
 {
     // Everything about an Afterbeat level folder that involves a disk lives here: finding the
     // documents inside it, reading them as text, copying the song across, and writing a folder back
-    // out. Not because the SDK cannot read a file - Services/Content does, and the level package
+    // out. Not because the SDK cannot read a file - Services/Content does, and the level archive
     // pipeline reads and writes whole archives - but because WHICH files an Afterbeat folder holds
     // is undocumented and differs per level, so probing it is the consumer's job.
     //

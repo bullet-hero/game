@@ -1,5 +1,7 @@
 ﻿# Screen orientation
 
+> **Status:** built and shipped; recorded 2026-09-08.
+
 The design record for the orientation subsystem. What shipped is described in the root `CLAUDE.md`
 under "Screen orientation"; this file is why it has the shape it has, including the alternatives
 that were measured and rejected.

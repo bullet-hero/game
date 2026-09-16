@@ -22,6 +22,11 @@ namespace BH.Services.Shared.Statistics
         // BOTH OF THESE MEASURE ELAPSED FRAMES, NOT A FRAME NUMBER, which is why each subtracts the
         // origin first. A run standing on the level's FIRST frame has got nowhere yet - reading the
         // frame number straight would report it as 1/N of the way through and put it in bucket one.
+        //
+        // The two part company at the other end: a BUCKET is one slice of the level's length, while
+        // PROGRESS is a position between the two frames a playhead can actually stand on. Hence the
+        // divisors differ by one, and ProgressOf lives in FrameRules where that relationship is
+        // stated once.
 
         /// <summary> Which bucket of a histogram a frame falls into, or -1 when the level has no
         /// length to measure against. </summary>
@@ -49,18 +54,11 @@ namespace BH.Services.Shared.Statistics
             return share > 1f ? 1f : share;
         }
 
-        /// <summary> How far through the level a frame is, 0 to 1. </summary>
+        /// <summary> How far through the level a frame is, 0 to 1. Measured between the first frame
+        /// and the LAST one, so a run that reached the end of the level reports exactly 1 - see
+        /// <see cref="FrameRules.ProgressOf"/> for what that costs. </summary>
         public static float ProgressOf(int frame, int frameDuration)
-        {
-            if (frameDuration <= 0) return 0f;
-            if (frame <= FrameRules.NoFrame) return 0f;
-
-            var elapsed = frame - FrameRules.MinFrame;
-            if (elapsed <= 0) return 0f;
-
-            var progress = elapsed / (float)frameDuration;
-            return progress > 1f ? 1f : progress;
-        }
+            => FrameRules.ProgressOf(frame, frameDuration);
 
         /// <summary> The profile a launch files its records under. </summary>
         public static RunProfile ProfileOf(in LevelPlayerInfo info)

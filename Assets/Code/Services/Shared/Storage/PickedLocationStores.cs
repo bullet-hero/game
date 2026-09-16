@@ -8,7 +8,7 @@ namespace BH.Services.Shared.Storage
     // about being a path - on Android it is a `content://` uri - and the guard against that is not a
     // type, it is that everything which opens one comes through here.
     //
-    // WHAT IT REPLACED were four literals inside `LevelPackageService`: two `new FileStream(...)`,
+    // WHAT IT REPLACED were four literals inside `LevelArchiveService`: two `new FileStream(...)`,
     // one `new DirectoryContentStore(...)` and a `Directory.Exists`. Each was correct and each was a
     // silent no-op the moment the path it was handed was a uri.
     //

@@ -69,7 +69,7 @@ the design record.
   the player's to steer and one compressing to a point is no longer theirs; what is blocked is the
   command, not the physics. **A finished despawn REALLY removes the avatar** (each avatar service
   destroys it the frame `IsDespawned` goes true, and `GameAvatarService.ApplyRespawn` re-creates it
-  for a checkpoint rewind) - the local half of `Docs/MULTIPLAYER_PLAN.md`'s asynchronous removal.
+  for a checkpoint rewind) - the local half of `Docs/Plans/MULTIPLAYER_PLAN.md`'s asynchronous removal.
   **The teardown paths still cannot animate one**: the frame that stops playback is the frame
   `LevelState`'s collections go away, so `DestroyAvatarNow` skips the ramp there, which is why
   `OpenMenuOnLose` ON, the menu arena's exit and the editor's show no departure.

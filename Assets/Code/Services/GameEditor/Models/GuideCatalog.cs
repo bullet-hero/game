@@ -70,7 +70,7 @@ namespace BH.Services.GameEditor.Models
 
                 // Last in the section on purpose: handing a level to somebody else is what an
                 // author does once the work is worth keeping, and the article leans on the two
-                // before it - the level folder is what a package is made of, and a password is one
+                // before it - the level folder is what an archive is made of, and a password is one
                 // more way to lose work if it is treated casually.
                 new GuideArticle("guide_workflow_sharing")),
 

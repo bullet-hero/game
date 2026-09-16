@@ -1,5 +1,7 @@
 # Object size defaults — zero fallback, per-type seeds, effect picking
 
+> **Status:** built and shipped; recorded 2026-09-12.
+
 Built. `defaults.size` is `(0, 0)`, the types that draw something are given a size at creation, and
 an effect is picked by the box its particles occupy.
 

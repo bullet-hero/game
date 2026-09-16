@@ -1764,7 +1764,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24195263458963462
-    m_Localized: 'Tap along with the track (hotkey: T) - every tap is recorded at the playhead'
+    m_Localized: Tap along with the track - every tap is recorded at the playhead
     m_Metadata:
       m_Items: []
   - m_Id: 24195263458963464
@@ -1828,7 +1828,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24195263463157772
-    m_Localized: Duplicate the selection (Ctrl+D)
+    m_Localized: Duplicate the selection
     m_Metadata:
       m_Items: []
   - m_Id: 24195263463157773
@@ -1848,11 +1848,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24195263471546371
-    m_Localized: Search the level's objects and audio tracks (Ctrl+F)
+    m_Localized: Search the level's objects and audio tracks
     m_Metadata:
       m_Items: []
   - m_Id: 24195263471546372
-    m_Localized: Search the editor's commands (Ctrl+Shift+P)
+    m_Localized: Search the editor's commands
     m_Metadata:
       m_Items: []
   - m_Id: 24195263471546373
@@ -3286,34 +3286,6 @@ MonoBehaviour:
     m_Localized: License text...
     m_Metadata:
       m_Items: []
-  - m_Id: 24195264356544513
-    m_Localized: Copyleft (aggressive)
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264356544514
-    m_Localized: Allows Distribution
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264356544515
-    m_Localized: Allows Modification
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264356544516
-    m_Localized: Allows Commercial Use
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264356544517
-    m_Localized: Requires Attribution
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264356544518
-    m_Localized: Requires Source Disclosure
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264356544519
-    m_Localized: Requires Same License
-    m_Metadata:
-      m_Items: []
   - m_Id: 24195264360738816
     m_Localized: Age Rating
     m_Metadata:
@@ -3897,34 +3869,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 24195264536899585
     m_Localized: License text...
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264536899586
-    m_Localized: Copyleft (aggressive)
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264541093888
-    m_Localized: Allows Distribution
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264541093889
-    m_Localized: Allows Modification
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264545288192
-    m_Localized: Allows Commercial Use
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264545288193
-    m_Localized: Requires Attribution
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264545288194
-    m_Localized: Requires Source Disclosure
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264549482496
-    m_Localized: Requires Same License
     m_Metadata:
       m_Items: []
   - m_Id: 24195264549482497
@@ -4818,10 +4762,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 24195448188694546
     m_Localized: Meta Level Authors
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195448188694547
-    m_Localized: Meta Level Content Descriptors
     m_Metadata:
       m_Items: []
   - m_Id: 24195448188694548
@@ -7227,42 +7167,6 @@ MonoBehaviour:
     m_Localized: FXAA
     m_Metadata:
       m_Items: []
-  - m_Id: 24284414669746178
-    m_Localized: Violence
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24284414669746179
-    m_Localized: Blood
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24284414669746180
-    m_Localized: Strong Language
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24284414669746181
-    m_Localized: Sexual Content
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24284414669746182
-    m_Localized: Drugs & Alcohol
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24284414669746183
-    m_Localized: Gambling
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24284414669746184
-    m_Localized: Horror
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24284414669746185
-    m_Localized: Flashing Lights
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24284414669746186
-    m_Localized: Loud Audio
-    m_Metadata:
-      m_Items: []
   - m_Id: 24289481032462336
     m_Localized: All rights reserved
     m_Metadata:
@@ -8728,7 +8632,7 @@ MonoBehaviour:
       <b>9. Effects and post-processing.</b> Last, because they are the easiest thing to overdo and the hardest to judge while the level is still changing
 
 
-      <b>10. Metadata.</b> Name, description, authors, age rating, content descriptors. Resource records are not part of this step - fill each one in when you add its resource
+      <b>10. Metadata.</b> Name, description, authors, age rating. Resource records are not part of this step - fill each one in when you add its resource
 
 
       <color=#5EC8C8><b>Tip:</b></color> cheap to change late: colours through the theme, decoration, post-processing, the level''s description
@@ -8966,14 +8870,7 @@ MonoBehaviour:
       <color=#B48CE0><b>Worth knowing:</b></color> it is deliberately one scale rather than separate ESRB, PEGI and RARS fields. User levels are not submitted to any rating board, so a per-board value would be a guess three times over. <color=#D4B483>Unrated</color> is zero and means nothing was declared, not that the content is safe
 
 
-      <b>Content descriptors</b> are flags beside the number: violence, blood, language, sexual content, substances, gambling, horror, and two that matter more than the rest here:
-
-      - <b>Flashing lights</b> - strobing or rapidly flashing visuals, a photosensitivity warning
-
-      - <b>Loud audio</b> - sudden or sustained loud sound
-
-
-      <color=#E86A5A><b>Caution:</b></color> in a game built around drops and glitch effects, flashing is not an edge case. If the level flashes, tick it. Both flags cost nothing and are the difference between a warning and an ambush
+      <color=#E86A5A><b>Caution:</b></color> the rating is the only warning the card carries. In a game built around drops and glitch effects, flashing is not an edge case, so if the level flashes or gets loud, say it in the description. That line is the whole warning a player gets
 
 
       <b>Sharing a level today.</b> Zip the folder, send it, the other person unzips it into their own <color=#D4B483>levels</color> folder and opens it. Nothing is installed, nothing is registered, there is no import step
@@ -9217,18 +9114,21 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24597904739000320
-    m_Localized: Level Package
+    m_Localized: Level Archive
     m_Metadata:
       m_Items: []
   - m_Id: 24597904776749056
-    m_Localized: Import Level Package
+    m_Localized: Import Level Archive
     m_Metadata:
       m_Items: []
   - m_Id: 24597904776749057
-    m_Localized: 'Opens a level packaged by this game - a .tar.gz, or a .tar.gz.gpg if it was closed with a passphrase - and builds a level out of what is inside it
+    m_Localized: 'Opens a level archive written by this game - a .tar.gz or a .zip, either of them optionally behind a password - and builds a level out of what is inside it
 
 
-      <color=#5EC8C8><b>Tip:</b></color> a package written by an older build opens as today''s format. The document is migrated on the way in, so nothing has to be converted first
+      What the file is gets read from its bytes rather than from its name, so an archive somebody renamed still opens. 7z is recognised and refused by name: this build does not read that format yet
+
+
+      <color=#5EC8C8><b>Tip:</b></color> an archive written by an older build opens as today''s format. The document is migrated on the way in, so nothing has to be converted first
 
 
       <color=#E8B04B><b>Warning:</b></color> the imported level is given an id of its own by default, so it cannot overwrite a level already on this machine. Turn that off only to bring back a level this machine used to hold'
@@ -9287,17 +9187,21 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24607389016645638
-    m_Localized: 'Writes this level somewhere outside the game, as a folder or as one archive file
+    m_Localized: 'Writes this level somewhere outside the game - as a folder, or as one archive file
 
 
-      A package carries the level, its metadata and every file it uses - including a song that lives outside the level folder, which is copied in and re-pointed at the package
+      An archive carries the level, its metadata and every file it uses, including a song that lives outside the level folder: that one is copied in and re-pointed at the archive
 
 
       <b>Folder</b> - the same shape a level has on disk. Zip it, send it, unzip it
 
-      <b>Archive</b> - one <color=#D4B483>.tar.gz</color>, opened by any archiver
+      <b>Archive .zip</b> - one file, opened by Windows Explorer on a double click with nothing installed
 
-      <b>With a password</b> - one <color=#D4B483>.tar.gz.gpg</color>, opened by gpg
+      <b>Archive .tar.gz</b> - one file, opened by any archiver
+
+      <b>+ password</b> - the zip''s own AES-256, which 7-Zip or any other archiver opens by asking for the password. This is what a password on an archive means by default
+
+      <b>+ password (gpg)</b> - the same archive wrapped in <color=#D4B483>.gpg</color> instead, opened by gpg. Explorer opens neither of the two, which is what a password costs
 
 
       <color=#5EC8C8><b>Tip:</b></color> anything that could not travel - a resource behind a URL, a file nothing references - is listed in the report afterwards
@@ -9331,20 +9235,27 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24619182959091712
-    m_Localized: What a package carries, the three shapes it can take, and the tar and gpg lines that make and open each of them
+    m_Localized: What an archive carries, the five shapes it can take, and the tar, zip and gpg lines that make and open each of them
     m_Metadata:
       m_Items: []
   - m_Id: 24619182959091713
-    m_Localized: 'A level is a folder of files, and a package is that folder made portable. Everything the level uses travels with it - the song, the images, the cover - so unpacking one on another machine gives a level that plays
+    m_Localized: 'A level is a folder of files, and an archive is that folder made portable. Everything the level uses travels with it - the song, the images, the cover - so unpacking one on another machine gives a level that plays
 
 
-      There are three shapes, and each opens with tools that already exist on the other side:
+      There are five shapes, and each opens with tools that already exist on the other side:
 
       <color=#D4B483>level.json.gpg</color> - the level document alone, behind a password, sitting in the level folder
 
-      <color=#D4B483>LEVEL_FOLDER.tar.gz</color> - the whole folder as one archive. Explorer, 7-Zip, Keka and Ark all open it
+      <color=#D4B483>LEVEL_FOLDER.tar.gz</color> - the whole folder as one archive. 7-Zip, Keka and Ark all open it, and so does Explorer
 
       <color=#D4B483>LEVEL_FOLDER.tar.gz.gpg</color> - the same archive behind a password
+
+      <color=#D4B483>LEVEL_FOLDER.zip</color> - the same folder as a zip. Windows opens it on a double click with nothing installed
+
+      <color=#D4B483>LEVEL_FOLDER.zip.gpg</color> - that zip behind a password
+
+
+      A password on an archive means the zip''s own AES-256 by default: the password lives inside the archive rather than in a gpg layer around it, and 7-Zip or any other archiver opens it by asking. Explorer refuses that one outright, which is the price. The <color=#D4B483>.gpg</color> shapes above are still written on request, for anyone who already uses gpg
 
 
       What cannot travel is a resource the level fetches from a link. It is left pointing where it points and the export report names it. A file lying in the level folder that nothing references is not packed either, and the report counts those
@@ -9385,10 +9296,35 @@ MonoBehaviour:
       <color=#D4B483>gpg -d --batch --pinentry-mode loopback --passphrase YOUR_PASSWORD LEVEL_FOLDER.tar.gz.gpg | tar -xz -C LEVEL_FOLDER</color>
 
 
+      Make a zip instead, in PowerShell, which every Windows machine already has. The star matters: it packs what is inside the folder rather than the folder itself:
+
+      <color=#D4B483>Compress-Archive -Path LEVEL_FOLDER\* -DestinationPath LEVEL_FOLDER.zip</color>
+
+
+      Unpack that zip. This one creates the folder itself, so no mkdir first:
+
+      <color=#D4B483>Expand-Archive -Path LEVEL_FOLDER.zip -DestinationPath LEVEL_FOLDER</color>
+
+
+      On Mac or Linux the same two lines are zip and unzip:
+
+      <color=#D4B483>cd LEVEL_FOLDER && zip -r ../LEVEL_FOLDER.zip .</color>
+
+      <color=#D4B483>unzip LEVEL_FOLDER.zip -d LEVEL_FOLDER</color>
+
+
+      Make a zip with a password 7-Zip will ask for, which needs 7-Zip installed:
+
+      <color=#D4B483>7z a -tzip -mem=AES256 -pYOUR_PASSWORD LEVEL_FOLDER.zip .\LEVEL_FOLDER\*</color>
+
+
       Two things are placeholders. <color=#D4B483>LEVEL_FOLDER</color> is the level''s own folder name, which is its id - the long string of digits and letters the folder in <color=#D4B483>levels</color> is called. <color=#D4B483>YOUR_PASSWORD</color> is the password itself, and a password written into a command line stays in the shell history afterwards - drop <color=#D4B483>--batch --pinentry-mode loopback --passphrase YOUR_PASSWORD</color> from any of those lines and gpg asks for it on screen instead
 
 
-      <color=#5EC8C8><b>Tip:</b></color> all of them work in both directions - what the game writes, gpg and tar open, and what gpg and tar make, the game reads. That is the whole reason for using standard tools instead of a format of our own
+      <color=#5EC8C8><b>Tip:</b></color> all of them work in both directions - what the game writes, gpg, tar and zip open, and what gpg, tar and zip make, the game reads. That is the whole reason for using standard tools instead of a format of our own
+
+
+      <color=#5EC8C8><b>Tip:</b></color> the game reads what a file IS rather than what it is called, so a renamed archive still opens. 7z is the one format it recognises and refuses: it says so by name instead of calling the file broken, and re-packing it as a zip is enough
 
 
       <color=#E86A5A><b>Caution:</b></color> <b>A FORGOTTEN PASSWORD CANNOT BE RECOVERED</b>. No key is kept anywhere - not in the game, not in the file, not by the developers. There is no reset, no recovery and no way in. A level whose password is lost is lost with it, so write the password down somewhere before you close the editor
@@ -10120,7 +10056,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 26123815279910912
-    m_Localized: The age rating and the content descriptors the author declared. The developers check neither - a level carries whatever its author wrote
+    m_Localized: The age rating the author declared. The developers do not check it - a level carries whatever its author wrote
     m_Metadata:
       m_Items: []
   - m_Id: 26123815279910914
@@ -12179,11 +12115,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 30840922396160005
-    m_Localized: Choose Level Package...
+    m_Localized: Choose Level Archive...
     m_Metadata:
       m_Items: []
   - m_Id: 30840922396160006
-    m_Localized: No level package chosen
+    m_Localized: No level archive chosen
     m_Metadata:
       m_Items: []
   - m_Id: 30840922396160007
@@ -12203,11 +12139,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 30840922396160011
-    m_Localized: this build cannot read that package
+    m_Localized: this build cannot read that archive format yet
     m_Metadata:
       m_Items: []
   - m_Id: 30840922396160012
-    m_Localized: not a level package
+    m_Localized: not a level archive
     m_Metadata:
       m_Items: []
   - m_Id: 30851333673709568
@@ -12395,6 +12331,518 @@ MonoBehaviour:
     m_Metadata:
       m_Items:
       - rid: 8394835541296415184
+  - m_Id: 32995389203275776
+    m_Localized: Dash Button
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32997392948125696
+    m_Localized: Fold every subtree / unfold everything
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32997392977485824
+    m_Localized: Fold in Timeline
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32997392977485825
+    m_Localized: Unfold in Timeline
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32997392977485826
+    m_Localized: Sync Timeline Folding
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32997392977485827
+    m_Localized: 'While this is on, folding a row in the Frame Hierarchy also folds that object''s subtree out of the object timelines, and the other way round. Off - the default - the two surfaces keep their own answers: the hierarchy opens collapsed, the timelines open showing everything'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32997889134288896
+    m_Localized: Fold Selection in Timeline
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781862535168
+    m_Localized: Undo the last operation
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781845757952
+    m_Localized: Level settings - the level's own core, metadata, resources and rules
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781862535169
+    m_Localized: Redo the operation that was undone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781862535170
+    m_Localized: Save the level to its folder
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781866729472
+    m_Localized: Copy the selection
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781866729473
+    m_Localized: Paste at the playhead
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781866729474
+    m_Localized: Add an object to the level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781866729475
+    m_Localized: Minimize every docked panel, leaving the viewport alone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781866729476
+    m_Localized: Mute the level's audio while editing - the level itself is untouched
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781866729477
+    m_Localized: Preview the level's post-processing in the viewport
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781866729478
+    m_Localized: Show the player's avatar in the viewport
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781866729479
+    m_Localized: Snap what a gizmo drags to the grid
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781866729480
+    m_Localized: Selection only - no gizmo handles in the viewport
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781866729481
+    m_Localized: Move the selection
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781866729482
+    m_Localized: Rotate the selection
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781866729483
+    m_Localized: Scale the selection
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781870923776
+    m_Localized: Resize the selection's rect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781870923777
+    m_Localized: Edit the anchors the selection stretches against its parent by
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781870923778
+    m_Localized: Move the point the selection rotates and scales around
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781875118080
+    m_Localized: Editor settings - how the editor itself behaves, plus the author's guide
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781875118081
+    m_Localized: Game settings - graphics, audio, controls and language
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781875118082
+    m_Localized: Generators - build content from parameters instead of by hand
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781875118083
+    m_Localized: Fold the hierarchy panel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781879312384
+    m_Localized: Fold the inspector panel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781879312385
+    m_Localized: Fold the timeline panel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781879312386
+    m_Localized: Play or pause the level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781879312387
+    m_Localized: Slow playback down one step
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781883506688
+    m_Localized: Speed playback up one step
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781908672512
+    m_Localized: Reset the view - zoom and scroll back to the whole timeline
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781921255424
+    m_Localized: Reset the view - zoom and scroll back to the whole timeline
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781933838336
+    m_Localized: Reset the view - zoom and scroll back to the whole timeline
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781942226944
+    m_Localized: Reset the view - zoom and scroll back to the whole timeline
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781963198464
+    m_Localized: Reset the view - zoom and scroll back to the whole timeline
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781971587072
+    m_Localized: Select this object's parent
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781984169984
+    m_Localized: Delete the selection
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781996752896
+    m_Localized: Keep the collider the same shape as the object
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782005141504
+    m_Localized: Let this object collide with the player
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782013530112
+    m_Localized: Give the effect a stop time of its own
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782017724416
+    m_Localized: Align the text to the top left
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782030307328
+    m_Localized: Align the text to the top edge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782038695936
+    m_Localized: Align the text to the top right
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782047084544
+    m_Localized: Align the text to the left edge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782055473152
+    m_Localized: Align the text to the centre
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782063861760
+    m_Localized: Align the text to the right edge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782072250368
+    m_Localized: Align the text to the bottom left
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782084833280
+    m_Localized: Align the text to the bottom edge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782093221888
+    m_Localized: Align the text to the bottom right
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782101610496
+    m_Localized: Delete this keyframe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782114193408
+    m_Localized: Choose how the value eases into the next keyframe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782122582016
+    m_Localized: Reset the effect's configuration to its defaults
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782126776320
+    m_Localized: Reset the effect's core to its defaults
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782135164928
+    m_Localized: Reset the effect's forces to their defaults
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782143553536
+    m_Localized: Reset the effect's emission shape to its defaults
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782151942144
+    m_Localized: Reset the effect's angle over lifetime to its defaults
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782168719360
+    m_Localized: Reset the effect's scale over lifetime to its defaults
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782172913664
+    m_Localized: Reset the effect's colour over lifetime to its defaults
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782181302272
+    m_Localized: Delete the selection
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782189690880
+    m_Localized: Preview the track from the playhead
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782193885184
+    m_Localized: Reset the low-pass filter to its defaults
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782206468096
+    m_Localized: Reset the high-pass filter to its defaults
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782214856704
+    m_Localized: Reset the echo to its defaults
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782227439616
+    m_Localized: Reset the reverb to its defaults
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782231633920
+    m_Localized: Reset the chorus to its defaults
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782240022528
+    m_Localized: Reset the pitch shifter to its defaults
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782248411136
+    m_Localized: Reset the distortion to its defaults
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782256799744
+    m_Localized: Reset the flanger to its defaults
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782265188352
+    m_Localized: Reset the compressor to its defaults
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782269382656
+    m_Localized: Reset the normalizer to its defaults
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782281965568
+    m_Localized: Reset the parametric equalizer to its defaults
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782290354176
+    m_Localized: Leave Prefab Mode and go back to the level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782298742784
+    m_Localized: Roll another seed for this generator
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782307131392
+    m_Localized: Reset every parameter to its default
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782311325696
+    m_Localized: Run the generator and add what it builds to the level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782319714304
+    m_Localized: Play or pause the track while setting the beat grid
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782328102912
+    m_Localized: Reset the view - zoom and scroll back to the whole timeline
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782332297216
+    m_Localized: Save the level to its folder
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782344880128
+    m_Localized: Clear the console
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782349074432
+    m_Localized: Which kinds of message the console shows
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782361657344
+    m_Localized: Empty the clipboard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782365851648
+    m_Localized: Copy the whole report as text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782592344064
+    m_Localized: Reset the effect's configuration to its defaults
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782600732672
+    m_Localized: Reset the effect's core to its defaults
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782604926976
+    m_Localized: Reset the effect's forces to their defaults
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782613315584
+    m_Localized: Reset the effect's emission shape to its defaults
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782621704192
+    m_Localized: Reset the effect's angle over lifetime to its defaults
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782625898496
+    m_Localized: Reset the effect's scale over lifetime to its defaults
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782634287104
+    m_Localized: Reset the effect's colour over lifetime to its defaults
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782672035840
+    m_Localized: Edit the field before this one
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782672035841
+    m_Localized: Edit the field after this one
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782672035842
+    m_Localized: Flip the sign
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782672035843
+    m_Localized: Step the value down
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782672035844
+    m_Localized: Step the value up
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782672035845
+    m_Localized: Close without changing the field
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782672035846
+    m_Localized: Write the value into the field
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782684618752
+    m_Localized: Remove this collider from the level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782693007360
+    m_Localized: Remove this effect from the level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782701395968
+    m_Localized: Remove this prefab from the level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782713978880
+    m_Localized: Preview this track
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782713978881
+    m_Localized: The resource's own metadata - its authors, source and licence
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782713978882
+    m_Localized: Read the file from disk again
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782713978883
+    m_Localized: Remove this resource from the level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782726561792
+    m_Localized: Remove this theme from the level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782730756096
+    m_Localized: Copy this message
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782739144704
+    m_Localized: Drop this modification, putting the template's own value back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782751727616
+    m_Localized: Snap the value to the top left
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782751727617
+    m_Localized: Snap the value to the top edge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782751727618
+    m_Localized: Snap the value to the top right
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782751727619
+    m_Localized: Snap the value to the left edge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782755921920
+    m_Localized: Snap the value to the centre
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782755921921
+    m_Localized: Snap the value to the right edge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782755921922
+    m_Localized: Snap the value to the bottom left
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782755921923
+    m_Localized: Snap the value to the bottom edge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782755921924
+    m_Localized: Snap the value to the bottom right
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33007279493079040
+    m_Localized: Level export
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33007279535022080
+    m_Localized: Folder
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33007279535022081
+    m_Localized: Folder (protected level)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33007279535022082
+    m_Localized: Archive .tar.gz
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33007279535022083
+    m_Localized: Archive .tar.gz + password (gpg)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33007279535022084
+    m_Localized: Archive .zip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33007279535022085
+    m_Localized: Archive .zip + password (gpg)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33007279535022086
+    m_Localized: Archive .zip + password
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

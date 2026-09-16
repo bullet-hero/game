@@ -1,5 +1,8 @@
 # Build profiles
 
+> **Status:** built and shipped; recorded 2026-09-08. Kept for what was measured in Unity's own API
+> and rejected.
+
 The design record for build profile generation and the Editor's build-spec resolution. What shipped
 is described in the root `CLAUDE.md` under "Build specifications" and in
 `Assets/Plugins/BulletHeroSDK/Docs/BUILD_CLIENT.md`; this file is why it has the shape it has,

@@ -83,6 +83,41 @@ segments, single `_`, kebab-case inside one. A window derives `_header`/`_body` 
 tooltip is the key itself. `Services.Editor`'s `HintKeyValidator` (`Tools/Localization/Validate Hint
 Keys`) checks every authored key and catches a key used as both kinds.
 
+## Tooltips (the `tooltip` every control carries)
+
+**UI Toolkit draws no tooltip in a player build, and that is why this exists.**
+`UnityEngine.UIElements` carries the `tooltip` property, `TooltipEvent` and `GetTooltipRect`;
+everything that PAINTS one - `TooltipManager`, the IMGUI `TooltipView` window - lives in
+`UnityEditor` and never ships. What shows in Play mode is an editor window over the Game view: no USS
+reaches it, and it knows nothing about this project's panel, which renders into its own texture. So
+the property stays the DATA channel (`tooltip=` in markup with a `LocalizedString` binding on it, or
+`LocalizedBinder.BindTooltip` from C#, both still locked by `LocalizationCoverageTests`) and the
+drawing is ours.
+
+- **`Services/TooltipRouter.cs`** - one registration on the panel root, HintRouter's trick. It
+  **PICKS rather than reading `evt.target`**, because a disabled element receives no pointer events
+  and disabled is when a tooltip is worth most: `undo`, `redo` and `save` spend most of a session
+  greyed out, and "why can I not press this" is the question they raise.
+- **Touch gets a LONG PRESS**, since a finger has no hover - the wall `LongHoverGesture` documents
+  from the other side, where it simply refuses to arm. An element whose hold is already spoken for
+  opts out by carrying `LongPressGesture.PressTakenUssClassName` (`tooltip-press-taken`), a plain
+  class-list entry matched by no stylesheet, applied by the gesture itself rather than listed
+  anywhere a new caller would have to remember. The gesture always wins; the tooltip gives way.
+- **The shortcut is resolved AT SHOW TIME**, never written into the text.
+  `Services.Shared`'s `TooltipShortcutRegistry` maps an element NAME to a `ShortcutId` and
+  `Services.GameEditor`'s `EditorTooltipShortcuts` fills it; the router appends what
+  `KeybindingsService.GetDisplay` currently answers. That is what makes a rebind and a language
+  change need no subscription at all - the line is composed per hover - and it is why four entries
+  lost the `(Ctrl+D)` they used to carry in two languages.
+- **Keyed by NAME, not by instance**, because the timeline toolbar is authored five times over plus
+  once for the beat window, so `timeline-reset` is six elements with one meaning, and list rows are
+  pooled. `BaseTimelineView` takes no part in it.
+- **`ViewsUnmanaged/AnchoredTextPopupView.cs` is the geometry both surfaces share** - open at the
+  anchor and correct on the first geometry pass, flip at a screen edge rather than slide, treat the
+  anchor as a snapshot, and lift a vertical flip by the anchor's own height. `HintTooltipView` and
+  `TooltipView` are what is left once that is factored out: a key resolved through `HintService`, and
+  a string handed in.
+
 ## ViewsUnmanaged/
 
 - `ViewsUnmanaged/StatsOverlayView.cs` — the diagnostics readout (frame timings always, then

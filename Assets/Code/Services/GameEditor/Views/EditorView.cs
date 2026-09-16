@@ -31,6 +31,7 @@ using BH.Services.Shared;
 using BH.Shared.Localization;
 using BH.Shared.Logging;
 using BH.Services.Shared.Controls;
+using BH.Services.Shared.Elements;
 using BH.Services.Shared.Progress;
 using BH.Services.Shared.UI;
 using BH.Services.Shared.Keybindings;
@@ -147,6 +148,7 @@ namespace BH.Services.GameEditor.Views
         private readonly List<ContextMenuItem> _timeFormatMenuItems = new(4);
         private readonly SpeedLabelField _speedLabelField;
         private readonly EditorCommandRegistry _commands;
+        private readonly TooltipShortcutRegistry _tooltipShortcuts;
         private readonly SearchPaletteView _searchPaletteView;
         private readonly DeleteSelectionService _deleteSelection;
 
@@ -165,6 +167,7 @@ namespace BH.Services.GameEditor.Views
         private readonly EditorInputCameraView _editorInputCameraView;
 
         private readonly SelectionService _selection;
+        private readonly TimelineFoldService _timelineFold;
         private readonly PrefabTimelineView _prefabTimeline;
         private readonly KeySelectionService _keySelection;
         private readonly AudioSelectionService _audioSelection;
@@ -213,16 +216,20 @@ namespace BH.Services.GameEditor.Views
             ClipboardService clipboard, ClipboardView clipboardView,
             ContextMenuView contextMenuView, SelectionSummaryService selectionSummary,
             PingSelectionService pingSelection,
-            EditorCommandRegistry commands, SearchPaletteView searchPaletteView,
+            EditorCommandRegistry commands, TooltipShortcutRegistry tooltipShortcuts,
+            SearchPaletteView searchPaletteView,
             DeleteSelectionService deleteSelection, InteropReportView interopReportView,
             UnsavedChangesView unsavedChangesView,
             LevelDirtyService dirty, BusyGateService busy,
             EditorReadOnlyService readOnly, PointerScrubService pointerScrub,
+            TimelineFoldService timelineFold,
             VisualElement root) : base(root)
         {
             _interopReportView = interopReportView;
+            _timelineFold = timelineFold;
             _dirty = dirty;
             _commands = commands;
+            _tooltipShortcuts = tooltipShortcuts;
             _searchPaletteView = searchPaletteView;
             _deleteSelection = deleteSelection;
             _clipboard = clipboard;
@@ -433,6 +440,11 @@ namespace BH.Services.GameEditor.Views
 
             RegisterCommands();
 
+            // Which of this screen's buttons print a shortcut after their tooltip. Filled here for
+            // the reason RegisterCommands is filled here - the table names controls this view owns -
+            // and cleared on the way out, so a tooltip on the menu never prints an editor binding.
+            _tooltipShortcuts.Register(EditorTooltipShortcuts.Map);
+
             // THE MENU SETS THE RULERS' FORMAT, NOT THIS LABEL'S - the transport readout is always
             // timecode plus frames (see FrameLabelField.Apply) and nothing changes that. It hangs
             // here because this is where an author is already looking at time, and the same list is
@@ -578,6 +590,11 @@ namespace BH.Services.GameEditor.Views
             _keybindings.On(ShortcutId.EditorPackPrefab)
                 .Subscribe(_ => Run(EditorShortcut.PackPrefab,
                     () => _commands.Execute(EditorCommandIds.PackPrefab))).AddTo(_disposables);
+            // Same route, same reason: the shortcut, the palette and the hierarchy row must agree
+            // about when a fold is available at all.
+            _keybindings.On(ShortcutId.EditorFold)
+                .Subscribe(_ => Run(EditorShortcut.Fold,
+                    () => _commands.Execute(EditorCommandIds.FoldSelection))).AddTo(_disposables);
             // The frame label reads as time, so its text depends on the level's framerate as well as
             // on the frame number - a new level can change the former while the latter stays 0.
             _playerService.LevelInitialized.Subscribe(_ => InvalidateShownPlayback()).AddTo(_disposables);
@@ -602,6 +619,7 @@ namespace BH.Services.GameEditor.Views
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
+            _tooltipShortcuts.Clear();
             _disposables.Dispose();
         }
 
@@ -847,6 +865,13 @@ namespace BH.Services.GameEditor.Views
             _commands.Register(EditorCommandIds.Ping, "Ping Selection",
                 () => _pingSelection.Ping(), EditorCommandIds.Category.Selection,
                 canExecute: () => _pingSelection.CanPing);
+            // Selection rather than View: it acts on what is selected, like Delete and Ping beside
+            // it, and unlike the timeline's own Collapse All button - which is a View action with
+            // no selection in it at all and is deliberately NOT a command (it belongs to one tab,
+            // and a command has nowhere to put which one).
+            _commands.Register(EditorCommandIds.FoldSelection, "Fold Selection in Timeline",
+                () => _timelineFold.Fold(), EditorCommandIds.Category.Selection,
+                ShortcutId.EditorFold, () => _timelineFold.CanFold);
 
             // The one dynamic label in the set, and the reason EditorCommand takes a Func: this
             // control must read the same on every surface (SelectionSummaryService owns that text).

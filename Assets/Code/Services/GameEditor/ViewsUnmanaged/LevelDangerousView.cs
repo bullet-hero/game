@@ -1,7 +1,8 @@
+using System.Collections.Generic;
 using System.Threading;
 using BH.Core.Services;
 using BH.Core.Utils;
-using BH.SDK.Services.Package;
+using BH.SDK.Services.LevelArchive;
 using BH.Services.GameEditor.Services;
 using BH.Shared.Localization;
 using BH.Services.GameEditor.Utils;
@@ -59,14 +60,15 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         private readonly BusyGateService _busy;
 
-        private readonly LevelPackageService _packages;
-        private readonly DropdownField _packageMode;
-        private readonly Label _packageStatus;
-        private readonly Button _packageExport;
-        private readonly VisualElement _packagePassphraseRow;
-        private readonly TextField _packagePassphrase;
-        private readonly AsyncRunner<ClickEvent> _packageExportRunner;
-        private readonly BusyButtonView _packageExportBusy;
+        private readonly LevelArchiveService _archives;
+        private readonly Label _archiveHeader;
+        private readonly DropdownField _archiveMode;
+        private readonly Label _archiveStatus;
+        private readonly Button _archiveExport;
+        private readonly VisualElement _archivePassphraseRow;
+        private readonly TextField _archivePassphrase;
+        private readonly AsyncRunner<ClickEvent> _archiveExportRunner;
+        private readonly BusyButtonView _archiveExportBusy;
 
         private readonly TextField _protectPassword;
         private readonly Label _protectStatus;
@@ -99,7 +101,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly CompositeDisposable _disposables;
 
         public LevelDangerousView(ViewManager manager, EditorService editor, GameData gameData,
-            ABFolderService afterBeatFolders, LevelPackageService packages, UserLogger userLogger,
+            ABFolderService afterBeatFolders, LevelArchiveService archives, UserLogger userLogger,
             LevelBackupsView backups, InteropReportView interopReport,
             ILocalizedText loc, BusyGateService busy, LevelCopyService levelCopy,
             LocalizationService localization, UnsavedChangesGuard unsavedChanges,
@@ -112,7 +114,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _levelCopy = levelCopy;
             _localization = localization;
             _afterBeatFolders = afterBeatFolders;
-            _packages = packages;
+            _archives = archives;
             _userLogger = userLogger;
             _interopReport = interopReport;
 
@@ -133,11 +135,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _afterBeatExportStatus = root.Q<Label>("afterbeat-export-status");
             _afterBeatExportRow = root.Q<VisualElement>("afterbeat-export-row");
 
-            _packageMode = root.Q<DropdownField>("package-export-mode");
-            _packageStatus = root.Q<Label>("package-export-status");
-            _packageExport = root.Q<Button>("package-export");
-            _packagePassphraseRow = root.Q<VisualElement>("package-export-passphrase-row");
-            _packagePassphrase = root.Q<TextField>("package-export-passphrase");
+            _archiveHeader = root.Q<Label>("archive-export-header");
+            _archiveMode = root.Q<DropdownField>("archive-export-mode");
+            _archiveStatus = root.Q<Label>("archive-export-status");
+            _archiveExport = root.Q<Button>("archive-export");
+            _archivePassphraseRow = root.Q<VisualElement>("archive-export-passphrase-row");
+            _archivePassphrase = root.Q<TextField>("archive-export-passphrase");
 
             _protectPassword = root.Q<TextField>("protect-level-password");
             _protectStatus = root.Q<Label>("protect-level-status");
@@ -168,8 +171,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _afterBeatExportBusy = new BusyButtonView(busy, _afterBeatExport,
                 () => _afterBeatFolders.IsSupported);
 
-            _packageExportRunner = new AsyncRunner<ClickEvent>(ExportPackage);
-            _packageExportBusy = new BusyButtonView(busy, _packageExport, () => _packages.IsSupported);
+            _archiveExportRunner = new AsyncRunner<ClickEvent>(ExportArchive);
+            _archiveExportBusy = new BusyButtonView(busy, _archiveExport, () => _archives.IsSupported);
 
             _protectRunner = new AsyncRunner<ClickEvent>(ApplyProtection);
             _protectBusy = new BusyButtonView(busy, _protectApply);
@@ -190,8 +193,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _levelFormatSave.SubscribeCallback<ClickEvent>(_levelFormatRunner.CallAsync).AddTo(_disposables);
             _metadataFormatSave.SubscribeCallback<ClickEvent>(_metadataFormatRunner.CallAsync).AddTo(_disposables);
             _afterBeatExport.SubscribeCallback<ClickEvent>(ExportToAfterBeat).AddTo(_disposables);
-            _packageExport.SubscribeCallback<ClickEvent>(OnPackageExportClicked).AddTo(_disposables);
-            _packageMode.SubscribeCallbackValue<string>(_ => RefreshPassphraseRow()).AddTo(_disposables);
+            _archiveExport.SubscribeCallback<ClickEvent>(OnArchiveExportClicked).AddTo(_disposables);
+            _archiveMode.SubscribeCallbackValue<string>(_ => RefreshPassphraseRow()).AddTo(_disposables);
             _protectApply.SubscribeCallback<ClickEvent>(_protectRunner.CallAsync).AddTo(_disposables);
             _copyRun.SubscribeCallback<ClickEvent>(_copyRunner.CallAsync).AddTo(_disposables);
             _copyOpen.SubscribeCallback<ClickEvent>(_copyOpenRunner.CallAsync).AddTo(_disposables);
@@ -202,11 +205,18 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             RefreshCopyCaption();
             _loc.LanguageChanged.Subscribe(_ => RefreshCopyCaption()).AddTo(_disposables);
 
+            // The export row's own caption and its mode list are filled the same way and for the
+            // same reason - UXML binds a `text` but cannot bind a `choices`, so seven localized
+            // entries cannot be declared there at all. They were hard-coded English while there
+            // were four of them and an author could recognise them anyway.
+            RefreshExportModes();
+            _loc.LanguageChanged.Subscribe(_ => RefreshExportModes()).AddTo(_disposables);
+
             _deleteBusy.Register().AddTo(_disposables);
             _levelFormatBusy.Register().AddTo(_disposables);
             _metadataFormatBusy.Register().AddTo(_disposables);
             _afterBeatExportBusy.Register().AddTo(_disposables);
-            _packageExportBusy.Register().AddTo(_disposables);
+            _archiveExportBusy.Register().AddTo(_disposables);
             _protectBusy.Register().AddTo(_disposables);
             _copyBusy.Register().AddTo(_disposables);
             _copyOpenBusy.Register().AddTo(_disposables);
@@ -214,13 +224,54 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _deleteLevelRunner.AddTo(_disposables);
             _levelFormatRunner.AddTo(_disposables);
             _metadataFormatRunner.AddTo(_disposables);
-            _packageExportRunner.AddTo(_disposables);
+            _archiveExportRunner.AddTo(_disposables);
             _protectRunner.AddTo(_disposables);
             _copyRunner.AddTo(_disposables);
             _copyOpenRunner.AddTo(_disposables);
         }
 
         private void RefreshCopyCaption() => _copyLabel.text = _loc.Get(CopyLevelKey);
+
+        // ONE KEY PER LevelExportMode, KEYED BY THE MODE rather than by its position. What an
+        // author sees in which order is LevelExportModeExtensions.DisplayOrder, in the SDK beside
+        // the enum itself - so a row moves there, once, instead of here and there and out of step.
+        private static string ExportModeKey(LevelExportMode mode)
+        {
+            switch (mode)
+            {
+                case LevelExportMode.FolderProtectedLevel:
+                    return "settings_level-settings_export-mode_folder-protected";
+                case LevelExportMode.TarGz:
+                    return "settings_level-settings_export-mode_targz";
+                case LevelExportMode.TarGzProtected:
+                    return "settings_level-settings_export-mode_targz-protected";
+                case LevelExportMode.Zip:
+                    return "settings_level-settings_export-mode_zip";
+                case LevelExportMode.ZipProtected:
+                    return "settings_level-settings_export-mode_zip-protected";
+                case LevelExportMode.ZipEncrypted:
+                    return "settings_level-settings_export-mode_zip-encrypted";
+                default:
+                    return "settings_level-settings_export-mode_folder";
+            }
+        }
+
+        private void RefreshExportModes()
+        {
+            _archiveHeader.text = _loc.Get("settings_level-settings_export-section");
+
+            // Rewriting `choices` RESETS `index`, and that index is the only state this row keeps -
+            // so an author who picked "zip + password" and then changed the language would find
+            // themselves back on "folder" without being told.
+            var selected = _archiveMode.index;
+
+            var order = LevelExportModeExtensions.DisplayOrder;
+            var choices = new List<string>(order.Count);
+            foreach (var mode in order) choices.Add(_loc.Get(ExportModeKey(mode)));
+
+            _archiveMode.choices = choices;
+            _archiveMode.index = selected >= 0 && selected < choices.Count ? selected : 0;
+        }
 
         // Both dropdowns show what the files on disk ACTUALLY are, so they are pushed on every show:
         // creating, loading or converting a level all move MetaInfo behind this screen's back, and a
@@ -239,14 +290,14 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             // Only the two STATUS lines are written here; whether either button is usable is its
             // BusyButtonView's answer now, and asking it to re-apply is how this screen says so.
             // The Afterbeat row is not here at all where the interop cannot run - see
-            // Utils/ABInteropSurface for why this one is hidden while the package export below
+            // Utils/ABInteropSurface for why this one is hidden while the archive export below
             // still says so in words.
             ABInteropSurface.Gate(_afterBeatFolders.IsSupported, _afterBeatExportRow);
             _afterBeatExportBusy.Refresh();
             _afterBeatExportStatus.text = string.Empty;
 
-            _packageExportBusy.Refresh();
-            _packageStatus.text = _packages.IsSupported
+            _archiveExportBusy.Refresh();
+            _archiveStatus.text = _archives.IsSupported
                 ? string.Empty
                 : "Not available on this platform";
 
@@ -276,19 +327,14 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             var needed = SelectedExportMode().IsProtected();
 
-            _packagePassphraseRow.style.display =
+            _archivePassphraseRow.style.display =
                 new StyleEnum<DisplayStyle>(needed ? DisplayStyle.Flex : DisplayStyle.None);
         }
 
-        private LevelExportMode SelectedExportMode()
-        {
-            var index = _packageMode.index;
-            return index >= 0 && index <= (int)LevelExportMode.ArchiveProtected
-                ? (LevelExportMode)index
-                : LevelExportMode.Folder;
-        }
+        private LevelExportMode SelectedExportMode() =>
+            LevelExportModeExtensions.FromIndex(_archiveMode.index);
 
-        private const string PackageExportName = "Level export";
+        private const string ArchiveExportName = "Level export";
 
         // CHECKED IN FRONT OF THE RUNNER as well as inside it, and the two answer different halves.
         // `AsyncRunner.CallAsync` cancels the run in flight BEFORE it invokes the body, so a gate
@@ -297,30 +343,30 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         // The button's own BusyButtonView greys it the moment the slot is taken, so this is the
         // second lock rather than the first; it costs one comparison and does not depend on the
         // panel being in the state that greys it.
-        private void OnPackageExportClicked(ClickEvent evt)
+        private void OnArchiveExportClicked(ClickEvent evt)
         {
             if (_busy.IsBusy) return;
-            _packageExportRunner.CallAsync(evt);
+            _archiveExportRunner.CallAsync(evt);
         }
 
-        // Writes the level out as a package - a folder or one .tar.gz, either of them optionally
+        // Writes the level out as an archive - a folder or one .tar.gz, either of them optionally
         // behind a passphrase. It belongs beside the Afterbeat export for the same reason that one
         // is here: it touches FILES rather than content, and writes them outside the game's folders.
         //
         // Everything heavy happens off the main thread inside the service; what is left here is the
         // three things a view owes the author - which button is busy, where the file went, and what
         // could not travel with it.
-        private async UniTask ExportPackage(ClickEvent evt, CancellationToken token)
+        private async UniTask ExportArchive(ClickEvent evt, CancellationToken token)
         {
             if (!_gameData.ValidLevel) return;
 
             var mode = SelectedExportMode();
-            var passphrase = mode.IsProtected() ? _packagePassphrase.value : null;
+            var passphrase = mode.IsProtected() ? _archivePassphrase.value : null;
 
             if (mode.IsProtected() && string.IsNullOrEmpty(passphrase))
             {
-                _packageStatus.text = _loc.Get("editor_package_needs-passphrase");
-                _userLogger.WarnKey("editor_package_needs-passphrase");
+                _archiveStatus.text = _loc.Get("editor_archive_needs-passphrase");
+                _userLogger.WarnKey("editor_archive_needs-passphrase");
                 return;
             }
 
@@ -328,37 +374,37 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             // write path on the panel that never entered the gate, so its own BusyButtonView never
             // greyed it and a second press reached `AsyncRunner`, which answers by CANCELLING the
             // first - mid-WriteArchiveAsync, with the destination already truncated by
-            // FileMode.Create, leaving a package that looks finished and is not.
+            // FileMode.Create, leaving an archive that looks finished and is not.
             if (!_busy.TryEnter(out var slot)) return;
             using var _ = slot;
 
-            var outcome = await _packages.ExportAsync(_gameData.Level, _gameData.MetaInfo, mode,
+            var outcome = await _archives.ExportAsync(_gameData.Level, _gameData.MetaInfo, mode,
                 passphrase?.ToCharArray(), token);
 
             if (outcome.WasCancelled)
             {
-                _packageStatus.text = _loc.Get("editor_package_export-cancelled");
+                _archiveStatus.text = _loc.Get("editor_archive_export-cancelled");
                 return;
             }
 
             if (!outcome.Succeeded)
             {
-                _packageStatus.text = outcome.Error;
+                _archiveStatus.text = outcome.Error;
                 _userLogger.Error(outcome.Error);
                 return;
             }
 
-            _packageStatus.text = outcome.Destination;
-            _userLogger.InfoKey("editor_package_exported", outcome.Destination);
+            _archiveStatus.text = outcome.Destination;
+            _userLogger.InfoKey("editor_archive_exported", outcome.Destination);
 
             if (outcome.Report == null || outcome.Report.IsClean)
             {
-                _userLogger.InfoKey("editor_package_lossless");
+                _userLogger.InfoKey("editor_archive_lossless");
                 return;
             }
 
-            _userLogger.Warn(InteropTextService.Summary(outcome.Report, PackageExportName));
-            _interopReport.Open(outcome.Report, PackageExportName);
+            _userLogger.Warn(InteropTextService.Summary(outcome.Report, ArchiveExportName));
+            _interopReport.Open(outcome.Report, ArchiveExportName);
         }
 
         // Adding, changing and removing a password are one press, and which of the three it is is

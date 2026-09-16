@@ -1,8 +1,11 @@
 # Avatar HUD — what moved onto the avatar, and what was refuted on the way
 
+> **Status:** built and shipped; recorded 2026-09-11. One reading (which avatar is me) is built with
+> no caller yet.
+
 Three readings left the screen edge and went onto the avatar itself: **where the hitbox actually is**,
 **how much health is left**, and **how long the damage grace lasts**. A fourth, **which one of these
-avatars is me**, is built but has no caller yet (`Docs/MULTIPLAYER_PLAN.md`). The eyelids were deleted
+avatars is me**, is built but has no caller yet (`Docs/Plans/MULTIPLAYER_PLAN.md`). The eyelids were deleted
 in the same pass, because they had the same root cause as everything else here.
 
 `Assets/Code/Services/Shared/Avatars/CLAUDE.md` is the standing description. This file is why.

@@ -1,5 +1,8 @@
 # A drawing tool in the level editor — feasibility analysis
 
+> **Status:** feasibility, answered yes; NOT built. No code exists. What is missing is named at the
+> top.
+
 Question asked: can the editor get a freehand **drawing** tool of the kind GD's mod editors have —
 draw with a pen, get real geometry — given that a `CompositeShape` here is capped at 128 triangles
 and cannot be as large as one of those meshes, so a drawing has to be **chunked** across several

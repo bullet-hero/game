@@ -15,10 +15,10 @@ namespace BH.Specifics.Shared.Storage
     // limitation: a Java `InputStream` cannot become a .NET `Stream` without marshalling every read
     // across JNI, while `ReadToFile`/`WriteFromFile` cross the boundary once per FILE and let Java
     // run the copy loop. The store stages through `Application.temporaryCachePath` on both sides,
-    // which also hands `LevelPackageReader` the SEEKABLE stream it requires and cannot get from a
+    // which also hands `LevelArchiveReader` the SEEKABLE stream it requires and cannot get from a
     // content provider.
     //
-    // EVERYTHING BELOW THE PICKERS IS CALLED OFF THE MAIN THREAD. `LevelPackageService` runs its
+    // EVERYTHING BELOW THE PICKERS IS CALLED OFF THE MAIN THREAD. `LevelArchiveService` runs its
     // whole pipeline through `UniTask.RunOnThreadPool`, so an implementation owes JNI thread
     // attachment; the pickers are the opposite and must be awaited on the main thread, since they
     // start an Activity.

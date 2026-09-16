@@ -1,5 +1,7 @@
 ﻿# Editor settings: dead settings, the move to `UserSettings`, and the decomposition
 
+> **Status:** built and shipped, 2026-09-07.
+
 The record of one change with three halves. Read it before touching `EditorSettings`,
 `CameraDragViewportSettings` or `GameEditorSettings` — most of what looks arbitrary in them is
 recorded here rather than in a comment.

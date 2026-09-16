@@ -15,15 +15,43 @@
          Captions are written from FieldInputWindowView through ILocalizedText, not bound here. -->
     <ui:VisualElement name="field-input-view" class="safe-area-bleed field-input-backdrop nav-layer" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
         <ui:VisualElement name="field-input-window" class="background bg1 field-input-window">
-            <ui:Button text="" name="field-input-prev" class="btn1 field-input-nav"/>
-            <ui:Button text="" name="field-input-next" class="btn1 field-input-nav"/>
+            <ui:Button text="" name="field-input-prev" tooltip="Edit the field before this one" class="btn1 field-input-nav">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(32998782672035840)"/>
+                </Bindings>
+            </ui:Button>
+            <ui:Button text="" name="field-input-next" tooltip="Edit the field after this one" class="btn1 field-input-nav">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(32998782672035841)"/>
+                </Bindings>
+            </ui:Button>
             <ui:Label text="" name="field-input-title" class="text1 field-input-title"/>
-            <ui:Button text="" name="field-input-sign" class="btn1 field-input-side"/>
-            <ui:Button text="" name="field-input-step-down" class="btn1 field-input-side"/>
+            <ui:Button text="" name="field-input-sign" tooltip="Flip the sign" class="btn1 field-input-side">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(32998782672035842)"/>
+                </Bindings>
+            </ui:Button>
+            <ui:Button text="" name="field-input-step-down" tooltip="Step the value down" class="btn1 field-input-side">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(32998782672035843)"/>
+                </Bindings>
+            </ui:Button>
             <ui:TextField name="field-input-value" class="field1 field-input-value"/>
-            <ui:Button text="" name="field-input-step-up" class="btn1 field-input-side"/>
-            <ui:Button text="" name="field-input-cancel" class="btn1 field-input-action"/>
-            <ui:Button text="" name="field-input-done" class="btn1 field-input-action"/>
+            <ui:Button text="" name="field-input-step-up" tooltip="Step the value up" class="btn1 field-input-side">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(32998782672035844)"/>
+                </Bindings>
+            </ui:Button>
+            <ui:Button text="" name="field-input-cancel" tooltip="Close without changing the field" class="btn1 field-input-action">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(32998782672035845)"/>
+                </Bindings>
+            </ui:Button>
+            <ui:Button text="" name="field-input-done" tooltip="Write the value into the field" class="btn1 field-input-action">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(32998782672035846)"/>
+                </Bindings>
+            </ui:Button>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

@@ -1,5 +1,8 @@
 # MOVEMENT_HISTORY
 
+> **Status:** built and shipped; recorded 2026-09-08. The balance constants it froze are not
+> retunable - see `Docs/Architecture/AVATAR_MOVEMENT.md`.
+
 The design record for the avatar's movement moving into the SDK: its balance frozen as constants, its
 mechanism collapsed into one value type, and `Transform2D`/`RectTransform2D` following it down.
 
@@ -495,7 +498,7 @@ report a zero delta rather than its last live one.
 **THE AVATAR IS REALLY REMOVED, and that landed in a second pass.** It first shipped scaled to
 nothing and still present, which left a corpse standing at size zero; each avatar service now
 destroys it on the frame `AvatarController.IsDespawned` goes true, which is the LOCAL half of
-`Docs/MULTIPLAYER_PLAN.md`'s asynchronous removal - the request is `Despawn()`, the ramp is the
+`Docs/Plans/MULTIPLAYER_PLAN.md`'s asynchronous removal - the request is `Despawn()`, the ramp is the
 delay, the destroy is the removal. Two consequences worth knowing before touching that code:
 
 - **`GameAvatarService.ApplyRespawn` moved above the `HasAvatar` guard and creates the avatar it

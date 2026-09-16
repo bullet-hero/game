@@ -18,7 +18,7 @@ namespace BH.Services.Shared.Storage
     //
     // THE PICKERS ARE ASYNC AND THE IO IS NOT, and the asymmetry is real rather than cosmetic. A
     // picker starts a system Activity and answers frames later, on the main thread; the IO runs
-    // inside `LevelPackageService`'s `UniTask.RunOnThreadPool`, synchronously, once per file. An
+    // inside `LevelArchiveService`'s `UniTask.RunOnThreadPool`, synchronously, once per file. An
     // implementor owes thread attachment on the second group and owes main-thread marshalling on the
     // first.
 

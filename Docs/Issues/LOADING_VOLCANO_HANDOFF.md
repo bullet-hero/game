@@ -1,5 +1,8 @@
 # Loading a heavy level: `volcano` — handoff
 
+> **Status:** investigation, 2026-08-26; section 7.1 has since been built and changed the question.
+> Read section -1 first - statements written before it are marked where they no longer hold.
+
 Written 2026-08-26 as an investigation; **§7.1 has since been done, and it changed the question.**
 The measured breakdown is §-1 below, and it is the part to read first — several statements further
 down were written before it and are marked where they no longer hold.
@@ -294,6 +297,10 @@ playback run does not.
 ---
 
 ## 4. Ruled out, with the numbers that rule them out
+
+**Scope:** measured in the Editor, not in a device build, against the corpus levels `volcano` and
+`weathergirl` at the revision this file was written. Each bullet carries its own numbers and the
+call sites they came from; nothing here transfers to a phone or to a level of a different shape.
 
 - **Pool / capacity allocation.** volcano asks for **fewer** effects than weathergirl (112 vs 153) and
   fewer texts (48 vs 25 — weathergirl asks 25, volcano 48; both trivial); instances 2.4x; shape

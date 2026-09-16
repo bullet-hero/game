@@ -3,19 +3,55 @@
     <ui:VisualElement name="alignment-presets-root" style="flex-direction: row; align-self: flex-start;">
         <ui:VisualElement name="alignment-presets-3x3" style="flex-direction: column;">
             <ui:VisualElement style="flex-direction: row;">
-                <ui:Button name="alignment-preset-LT" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Anchor_1%20Left_Top.svg?fileID=7388822144124034973&amp;guid=339b7624626a54848a35988e2c3c0669&amp;type=3#Anchor_1%20Left_Top&quot;); aspect-ratio: 1;"/>
-                <ui:Button name="alignment-preset-CT" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Anchor_2%20Center_Top.svg?fileID=7388822144124034973&amp;guid=414d185287ef2cc4b85a59fba33ff26b&amp;type=3#Anchor_2%20Center_Top&quot;); aspect-ratio: 1;"/>
-                <ui:Button name="alignment-preset-RT" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Anchor_3%20Right_Top.svg?fileID=7388822144124034973&amp;guid=5871b7b22f870fc43ad0c5b5e64c56fe&amp;type=3#Anchor_3%20Right_Top&quot;); aspect-ratio: 1;"/>
+                <ui:Button name="alignment-preset-LT" tooltip="Snap the value to the top left" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Anchor_1%20Left_Top.svg?fileID=7388822144124034973&amp;guid=339b7624626a54848a35988e2c3c0669&amp;type=3#Anchor_1%20Left_Top&quot;); aspect-ratio: 1;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(32998782751727616)"/>
+                    </Bindings>
+                </ui:Button>
+                <ui:Button name="alignment-preset-CT" tooltip="Snap the value to the top edge" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Anchor_2%20Center_Top.svg?fileID=7388822144124034973&amp;guid=414d185287ef2cc4b85a59fba33ff26b&amp;type=3#Anchor_2%20Center_Top&quot;); aspect-ratio: 1;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(32998782751727617)"/>
+                    </Bindings>
+                </ui:Button>
+                <ui:Button name="alignment-preset-RT" tooltip="Snap the value to the top right" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Anchor_3%20Right_Top.svg?fileID=7388822144124034973&amp;guid=5871b7b22f870fc43ad0c5b5e64c56fe&amp;type=3#Anchor_3%20Right_Top&quot;); aspect-ratio: 1;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(32998782751727618)"/>
+                    </Bindings>
+                </ui:Button>
             </ui:VisualElement>
             <ui:VisualElement style="flex-direction: row;">
-                <ui:Button name="alignment-preset-LM" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Anchor_4%20Left_Middle.svg?fileID=7388822144124034973&amp;guid=4915a45427334334c9f9a8846475f40d&amp;type=3#Anchor_4%20Left_Middle&quot;); aspect-ratio: 1;"/>
-                <ui:Button name="alignment-preset-CM" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Anchor_5%20Center_Middle.svg?fileID=7388822144124034973&amp;guid=2afd88e2b10346d44b041ed00698f3c6&amp;type=3#Anchor_5%20Center_Middle&quot;); aspect-ratio: 1;"/>
-                <ui:Button name="alignment-preset-RM" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Anchor_6%20Right_Middle.svg?fileID=7388822144124034973&amp;guid=2825387ff2537704d8ab3848f65749d0&amp;type=3#Anchor_6%20Right_Middle&quot;); aspect-ratio: 1;"/>
+                <ui:Button name="alignment-preset-LM" tooltip="Snap the value to the left edge" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Anchor_4%20Left_Middle.svg?fileID=7388822144124034973&amp;guid=4915a45427334334c9f9a8846475f40d&amp;type=3#Anchor_4%20Left_Middle&quot;); aspect-ratio: 1;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(32998782751727619)"/>
+                    </Bindings>
+                </ui:Button>
+                <ui:Button name="alignment-preset-CM" tooltip="Snap the value to the centre" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Anchor_5%20Center_Middle.svg?fileID=7388822144124034973&amp;guid=2afd88e2b10346d44b041ed00698f3c6&amp;type=3#Anchor_5%20Center_Middle&quot;); aspect-ratio: 1;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(32998782755921920)"/>
+                    </Bindings>
+                </ui:Button>
+                <ui:Button name="alignment-preset-RM" tooltip="Snap the value to the right edge" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Anchor_6%20Right_Middle.svg?fileID=7388822144124034973&amp;guid=2825387ff2537704d8ab3848f65749d0&amp;type=3#Anchor_6%20Right_Middle&quot;); aspect-ratio: 1;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(32998782755921921)"/>
+                    </Bindings>
+                </ui:Button>
             </ui:VisualElement>
             <ui:VisualElement style="flex-direction: row;">
-                <ui:Button name="alignment-preset-LB" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Anchor_7%20Left_Bottom.svg?fileID=7388822144124034973&amp;guid=5116c7d31c893db44bd45c10c04a3f7c&amp;type=3#Anchor_7%20Left_Bottom&quot;); aspect-ratio: 1;"/>
-                <ui:Button name="alignment-preset-CB" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Anchor_8%20Center_Bottom.svg?fileID=7388822144124034973&amp;guid=5982a2b89b85dca4ba8b303d531aa95d&amp;type=3#Anchor_8%20Center_Bottom&quot;); aspect-ratio: 1;"/>
-                <ui:Button name="alignment-preset-RB" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Anchor_9%20Right_Bottom.svg?fileID=7388822144124034973&amp;guid=f8515472a84f7ef43b244816a5cbef00&amp;type=3#Anchor_9%20Right_Bottom&quot;); aspect-ratio: 1;"/>
+                <ui:Button name="alignment-preset-LB" tooltip="Snap the value to the bottom left" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Anchor_7%20Left_Bottom.svg?fileID=7388822144124034973&amp;guid=5116c7d31c893db44bd45c10c04a3f7c&amp;type=3#Anchor_7%20Left_Bottom&quot;); aspect-ratio: 1;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(32998782755921922)"/>
+                    </Bindings>
+                </ui:Button>
+                <ui:Button name="alignment-preset-CB" tooltip="Snap the value to the bottom edge" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Anchor_8%20Center_Bottom.svg?fileID=7388822144124034973&amp;guid=5982a2b89b85dca4ba8b303d531aa95d&amp;type=3#Anchor_8%20Center_Bottom&quot;); aspect-ratio: 1;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(32998782755921923)"/>
+                    </Bindings>
+                </ui:Button>
+                <ui:Button name="alignment-preset-RB" tooltip="Snap the value to the bottom right" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Anchor_9%20Right_Bottom.svg?fileID=7388822144124034973&amp;guid=f8515472a84f7ef43b244816a5cbef00&amp;type=3#Anchor_9%20Right_Bottom&quot;); aspect-ratio: 1;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(32998782755921924)"/>
+                    </Bindings>
+                </ui:Button>
             </ui:VisualElement>
         </ui:VisualElement>
         <!-- Filled at runtime by AlignmentPresetsView: one button per built-in form whose centre

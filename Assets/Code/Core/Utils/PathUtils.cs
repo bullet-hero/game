@@ -118,7 +118,7 @@ namespace BH.Core.Utils
         //
         // WHICH FORMAT WINS WHEN TWO EXIST is SerializationTypeExtensions.ProbeOrder's answer and not
         // this file's. It was two hand-written branches here and two more below, plus a third pair in
-        // the SDK's package reader, so a format added to the enum resolved to "no file" until all
+        // the SDK's archive reader, so a format added to the enum resolved to "no file" until all
         // three were found.
         public static (FileInfo File, SerializationType Format)? FindDataFile(DirectoryInfo directory,
             string baseFileName)
@@ -173,7 +173,7 @@ namespace BH.Core.Utils
         // callers copy a level's files somewhere and must leave these two out, for the same reason:
         // the documents are written from the MODEL at the destination - with a fresh id, a new name,
         // a different format - so copying the source's own copies over them would put the originals
-        // back. It moved here from LevelPackageService once a second caller needed it.
+        // back. It moved here from LevelArchiveService once a second caller needed it.
 
         /// <summary> Whether this file is level.* or metadata.*, encrypted or not. </summary>
         public static bool IsLevelDocument(string path)

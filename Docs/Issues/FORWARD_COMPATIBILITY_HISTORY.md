@@ -1,5 +1,8 @@
 # Forward compatibility
 
+> **Status:** built and shipped; recorded 2026-09-11. Closes `PRE_RELEASE_STRUCTURAL_ANALYSIS.md`
+> section 3.
+
 **BUILT.** Closes `PRE_RELEASE_STRUCTURAL_ANALYSIS.md` §3. What follows is the design as it was
 taken, with one section added at the end — "Four things the build changed" — for the places where
 writing it against the real code moved the answer.

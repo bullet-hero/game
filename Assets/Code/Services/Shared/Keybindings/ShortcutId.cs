@@ -36,6 +36,7 @@ namespace BH.Services.Shared.Keybindings
         public const string EditorToolSelection = "editor.tool_selection";
         public const string EditorToolTrim = "editor.tool_trim";
         public const string EditorToolBlade = "editor.tool_blade";
+        public const string EditorFold = "editor.fold";
 
         public const string EditorBeatTap = "editor.beat_tap";
         public const string EditorBeatWindow = "editor.beat_window";

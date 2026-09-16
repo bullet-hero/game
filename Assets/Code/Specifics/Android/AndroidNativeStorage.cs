@@ -93,7 +93,7 @@ namespace BH.Specifics.Android
 
         // The store has its own copies of these two, and the duplication is deliberate: those are
         // private to a rooted store and these serve a single picked document that belongs to no
-        // store at all (the `.tar.gz` an export writes, the package an import reads). Sharing them
+        // store at all (the `.tar.gz` an export writes, the archive an import reads). Sharing them
         // would mean exposing a store's internals to make one file work.
 
         /// <summary> A staged copy of a document, deleted when the reader is done. </summary>

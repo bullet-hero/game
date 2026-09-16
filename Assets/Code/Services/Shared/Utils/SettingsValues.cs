@@ -151,6 +151,7 @@ namespace BH.Services.Shared.Utils
         public readonly FloatField GameEditor_CameraMaxSize;
         public readonly Toggle GameEditor_MultiSelectRequiresHold;
         public readonly Toggle GameEditor_RenderInframes;
+        public readonly Toggle GameEditor_SyncTimelineExpansion;
         public readonly Toggle GameEditor_PreviewColliderOnSelect;
         public readonly Toggle GameEditor_PickInvisibleAABB;
         public readonly Toggle GameEditor_GridActiveDefault;
@@ -340,6 +341,8 @@ namespace BH.Services.Shared.Utils
             GameEditor_CameraMaxSize = root.Q<FloatField>("game-editor-camera-max-size");
             GameEditor_MultiSelectRequiresHold = root.Q<Toggle>("game-editor-multi-select-requires-hold");
             GameEditor_RenderInframes = root.Q<Toggle>("game-editor-render-inframes");
+            GameEditor_SyncTimelineExpansion =
+                root.Q<Toggle>("game-editor-interface-sync-timeline-expansion");
             GameEditor_PreviewColliderOnSelect = root.Q<Toggle>("game-editor-preview-collider-on-select");
             GameEditor_PickInvisibleAABB = root.Q<Toggle>("game-editor-pick-invisible-aabb");
             GameEditor_GridActiveDefault = root.Q<Toggle>("game-editor-grid-active-default");
@@ -532,6 +535,8 @@ namespace BH.Services.Shared.Utils
             GameEditor_MultiSelectRequiresHold.SubscribeCallbackValue(GameEditor_MultiSelectRequiresHold_Changed)
                 .AddTo(_disposables);
             GameEditor_RenderInframes.SubscribeCallbackValue(GameEditor_RenderInframes_Changed).AddTo(_disposables);
+            GameEditor_SyncTimelineExpansion
+                .SubscribeCallbackValue(GameEditor_SyncTimelineExpansion_Changed).AddTo(_disposables);
             GameEditor_PreviewColliderOnSelect.SubscribeCallbackValue(GameEditor_PreviewColliderOnSelect_Changed)
                 .AddTo(_disposables);
             GameEditor_PickInvisibleAABB.SubscribeCallbackValue(GameEditor_PickInvisibleAABB_Changed)
@@ -1242,6 +1247,12 @@ namespace BH.Services.Shared.Utils
             _onAnyChanged.OnNext(Unit.Default);
         }
 
+        private void GameEditor_SyncTimelineExpansion_Changed(ChangeEvent<bool> e)
+        {
+            _gameData.Settings.GameEditor.Interface.SyncTimelineExpansion = e.newValue;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
         private void GameEditor_PreviewColliderOnSelect_Changed(ChangeEvent<bool> e)
         {
             _gameData.Settings.GameEditor.Selection.PreviewColliderOnSelect = e.newValue;
@@ -1612,6 +1623,8 @@ namespace BH.Services.Shared.Utils
             GameEditor_CameraMaxSize.value = _gameData.Settings.GameEditor.Camera.MaxSize;
             GameEditor_MultiSelectRequiresHold.value = _gameData.Settings.GameEditor.Selection.MultiRequiresHold;
             GameEditor_RenderInframes.value = _gameData.Settings.GameEditor.Interface.RenderInframes;
+            GameEditor_SyncTimelineExpansion.value =
+                _gameData.Settings.GameEditor.Interface.SyncTimelineExpansion;
             GameEditor_PreviewColliderOnSelect.value = _gameData.Settings.GameEditor.Selection.PreviewColliderOnSelect;
             GameEditor_PickInvisibleAABB.value = _gameData.Settings.GameEditor.Selection.PickInvisibleAABB;
             GameEditor_GridActiveDefault.value = _gameData.Settings.GameEditor.Grid.ActiveDefault;
@@ -1754,6 +1767,8 @@ namespace BH.Services.Shared.Utils
             _gameData.Settings.GameEditor.Camera.MaxSize = GameEditor_CameraMaxSize.value;
             _gameData.Settings.GameEditor.Selection.MultiRequiresHold = GameEditor_MultiSelectRequiresHold.value;
             _gameData.Settings.GameEditor.Interface.RenderInframes = GameEditor_RenderInframes.value;
+            _gameData.Settings.GameEditor.Interface.SyncTimelineExpansion =
+                GameEditor_SyncTimelineExpansion.value;
             _gameData.Settings.GameEditor.Selection.PreviewColliderOnSelect = GameEditor_PreviewColliderOnSelect.value;
             _gameData.Settings.GameEditor.Selection.PickInvisibleAABB = GameEditor_PickInvisibleAABB.value;
             _gameData.Settings.GameEditor.Serialization.LevelMode =

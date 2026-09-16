@@ -1,5 +1,8 @@
 # Prefab virtualization — history
 
+> **Status:** built and shipped; recorded 2026-09-12. Closes `PRE_RELEASE_STRUCTURAL_ANALYSIS.md`
+> section 4. **Verification outstanding:** `BotCorpusTests` has never been run against the re-saved
+> corpus - PlayMode, `5_extreme`, ParrelSync clone - and the manual checks at the end are undone.
 **Built.** This was `PRE_RELEASE_STRUCTURAL_ANALYSIS.md` §4, decided and now done: **placements no
 longer write their materialized copies into the file; they are expanded at load instead.** Everything
 the running game sees is unchanged — by the time a level plays, the same flat `GameLevel.Objects` map

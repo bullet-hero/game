@@ -13,10 +13,10 @@ namespace BH.GameEditor.Composites.Values
 {
     /// <summary>
     /// IValueView&lt;ILicense&gt; - NoSpecified (no fields) / Typical (one preset dropdown) / Custom
-    /// (name+url+text plus the seven permission flags). Same shape and the same Operation-agnostic
-    /// contract as StringValueView, and like it, queries pre-existing named elements off whatever
-    /// root it is given rather than owning a template - so the level's own license block and the
-    /// per-resource one can be the same code against two pieces of markup.
+    /// (name + url + text, and nothing else). Same shape and the same Operation-agnostic contract as
+    /// StringValueView, and like it, queries pre-existing named elements off whatever root it is
+    /// given rather than owning a template - so the level's own license block and the per-resource
+    /// one can be the same code against two pieces of markup.
     /// </summary>
     public class LicenseValueView : IValueView<ILicense>
     {
@@ -37,13 +37,6 @@ namespace BH.GameEditor.Composites.Values
         private readonly TextField _customName;
         private readonly TextField _customUrl;
         private readonly TextField _customText;
-        private readonly Toggle _aggressive;
-        private readonly Toggle _allowsDistribution;
-        private readonly Toggle _allowsModification;
-        private readonly Toggle _allowsCommercial;
-        private readonly Toggle _requiresAttribution;
-        private readonly Toggle _requiresDisclosure;
-        private readonly Toggle _requiresSame;
 
         private readonly CompositeDisposable _disposables = new(16);
         private readonly Subject<ILicense> _valueChanged = new();
@@ -63,13 +56,6 @@ namespace BH.GameEditor.Composites.Values
             _customName = root.Q<TextField>("license-custom-name");
             _customUrl = root.Q<TextField>("license-custom-url");
             _customText = root.Q<TextField>("license-custom-text");
-            _aggressive = root.Q<Toggle>("license-custom-aggressive");
-            _allowsDistribution = root.Q<Toggle>("license-custom-allows-distribution");
-            _allowsModification = root.Q<Toggle>("license-custom-allows-modification");
-            _allowsCommercial = root.Q<Toggle>("license-custom-allows-commercial");
-            _requiresAttribution = root.Q<Toggle>("license-custom-requires-attribution");
-            _requiresDisclosure = root.Q<Toggle>("license-custom-requires-disclosure");
-            _requiresSame = root.Q<Toggle>("license-custom-requires-same");
 
             _typeChoices = new LocalizedEnumDropdown<LicenseType>(_type, text, TypeValues);
             // Every shipped license, named the way the world writes it ("CC BY-NC 4.0") rather
@@ -91,13 +77,6 @@ namespace BH.GameEditor.Composites.Values
             _customName.SubscribeCallbackValue(_ => EmitCustomOrTypical()).AddTo(_disposables);
             _customUrl.SubscribeCallbackValue(_ => EmitCustomOrTypical()).AddTo(_disposables);
             _customText.SubscribeCallbackValue(_ => EmitCustomOrTypical()).AddTo(_disposables);
-            _aggressive.SubscribeCallbackValue(_ => EmitCustomOrTypical()).AddTo(_disposables);
-            _allowsDistribution.SubscribeCallbackValue(_ => EmitCustomOrTypical()).AddTo(_disposables);
-            _allowsModification.SubscribeCallbackValue(_ => EmitCustomOrTypical()).AddTo(_disposables);
-            _allowsCommercial.SubscribeCallbackValue(_ => EmitCustomOrTypical()).AddTo(_disposables);
-            _requiresAttribution.SubscribeCallbackValue(_ => EmitCustomOrTypical()).AddTo(_disposables);
-            _requiresDisclosure.SubscribeCallbackValue(_ => EmitCustomOrTypical()).AddTo(_disposables);
-            _requiresSame.SubscribeCallbackValue(_ => EmitCustomOrTypical()).AddTo(_disposables);
         }
 
         public void Bind(ILicense value)
@@ -123,13 +102,6 @@ namespace BH.GameEditor.Composites.Values
                     _customName.SetValueWithoutNotify(custom.LicenseName);
                     _customUrl.SetValueWithoutNotify(custom.LicenseUrl);
                     _customText.SetValueWithoutNotify(custom.LicenseText);
-                    _aggressive.SetValueWithoutNotify(custom.Aggressive);
-                    _allowsDistribution.SetValueWithoutNotify(custom.AllowsDistribution);
-                    _allowsModification.SetValueWithoutNotify(custom.AllowsModification);
-                    _allowsCommercial.SetValueWithoutNotify(custom.AllowsCommercialUse);
-                    _requiresAttribution.SetValueWithoutNotify(custom.RequiresAttribution);
-                    _requiresDisclosure.SetValueWithoutNotify(custom.RequiresSourceDisclosure);
-                    _requiresSame.SetValueWithoutNotify(custom.RequiresSameLicense);
                     break;
             }
         }
@@ -149,7 +121,6 @@ namespace BH.GameEditor.Composites.Values
 
             var newType = _typeChoices.Value.Value;
             if (newType == _currentType) return;
-            if (newType == _currentType) return;
 
             _currentType = newType;
             UpdatePanels();
@@ -168,10 +139,7 @@ namespace BH.GameEditor.Composites.Values
         {
             LicenseType.Typical => new TypicalLicense(ParseTypical()),
             LicenseType.Custom => new CustomLicense(_customName.value ?? string.Empty,
-                _customUrl.value ?? string.Empty, _customText.value ?? string.Empty,
-                _aggressive.value, _allowsDistribution.value, _allowsModification.value,
-                _allowsCommercial.value, _requiresAttribution.value, _requiresDisclosure.value,
-                _requiresSame.value),
+                _customUrl.value ?? string.Empty, _customText.value ?? string.Empty),
             _ => new NoSpecifiedLicense(),
         };
 

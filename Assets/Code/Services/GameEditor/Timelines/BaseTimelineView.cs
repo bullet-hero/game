@@ -65,6 +65,8 @@ namespace BH.Services.GameEditor.Timelines
         /// see SetChromeVisible. </summary>
         protected readonly VisualElement Toolbar;
 
+        private readonly Button _toolCollapseAll;
+
         private readonly KeybindingsService _keybindings;
         private readonly TimelineToolModeService _toolMode;
 
@@ -127,6 +129,10 @@ namespace BH.Services.GameEditor.Timelines
             _toolBlade = Toolbar.Q<Button>("timeline-tool-blade");
             _toolSnap = Toolbar.Q<Button>("timeline-snap");
             _toolBeatSnap = Toolbar.Q<Button>("timeline-beat-snap");
+            // Authored only by the two tabs that draw OBJECTS, for the reason the tool buttons
+            // above are: a timeline whose rows are keyframe tracks or audio layers has no tree
+            // to fold, and a button that cannot do anything costs a slot and a legend.
+            _toolCollapseAll = Toolbar.Q<Button>("timeline-collapse-all");
 
             _timeArea = Root.Q<VisualElement>("timeline-time");
             _timeLabel = Root.Q<Label>("timeline-time-label");
@@ -1204,6 +1210,19 @@ namespace BH.Services.GameEditor.Timelines
             // The toggle changes what the grid CATCHES, not what it looks like - but a view still
             // gets told, since one of them (Local) has to re-collect what it draws in its own space.
             _toolMode.OnBeatSnapChanged.Subscribe(_ => OnBeatGridChanged()).AddTo(Disposables);
+
+            // Fold everything / unfold everything, which is ONE write plus a Clear rather than
+            // one per object - see HierarchyExpansion on why the state is a default plus its
+            // exceptions. Both halves are null on a timeline that folds nothing: the button is
+            // absent from its UXML and Expansions answers null.
+            if (_toolCollapseAll != null && Expansions != null)
+            {
+                RefreshCollapseButton();
+                _toolCollapseAll.SubscribeCallback<ClickEvent>(_ => ToggleCollapseAll()).AddTo(Disposables);
+                // Pushed as well as written, since the default also moves when the OTHER surface
+                // presses its own Collapse All and the two are synced.
+                Expansions.Changed.Subscribe(_ => RefreshCollapseButton()).AddTo(Disposables);
+            }
             return;
 
             void Subscribe(Button button, TimelineToolMode mode)
@@ -1224,6 +1243,24 @@ namespace BH.Services.GameEditor.Timelines
             _toolSelection?.SetCheckedPseudoState(mode == TimelineToolMode.Selection);
             _toolTrim?.SetCheckedPseudoState(mode == TimelineToolMode.Trim);
             _toolBlade?.SetCheckedPseudoState(mode == TimelineToolMode.Blade);
+        }
+
+        /// <summary> The fold state this timeline draws by, or null for a timeline whose rows are
+        /// not objects and therefore form no tree. </summary>
+        protected virtual ExpansionService Expansions => null;
+
+        // CHECKED MEANS "EVERYTHING IS FOLDED", i.e. it reports the DEFAULT rather than whether
+        // any one row happens to be folded - which is also what pressing it writes. A button
+        // reporting "something, somewhere, is folded" would be unpressable into an off state.
+        private void RefreshCollapseButton()
+            => _toolCollapseAll.SetCheckedPseudoState(!Expansions.Timeline.DefaultExpanded);
+
+        private void ToggleCollapseAll()
+        {
+            var expansion = Expansions.Timeline;
+            if (expansion.DefaultExpanded) expansion.CollapseAll();
+            else expansion.ExpandAll();
+            Expansions.Notify();
         }
 
         /// <summary> Called with the tool this timeline actually ends up in whenever the global one

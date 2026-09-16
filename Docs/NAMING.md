@@ -26,7 +26,7 @@ One instance per file, or a fixed small number. Written once, read by a person.
 `TrustedSource`, every `*Statistics`.
 
 ```
-"resource_parallel_load_count", "long_press_move_threshold", "content_descriptors",
+"resource_parallel_load_count", "long_press_move_threshold", "unknown_source_trust",
 "most_played_level_id", "cursor_hide_abs"
 ```
 

@@ -10,7 +10,7 @@ namespace BH.Specifics.Shared.Storage
     // THE THIRD `IContentStore`, after the SDK's own directory and memory ones - and the reason that
     // interface was written the way it was. Its header names the server's `DbContentStore` as "one
     // more class with nothing else to change"; this is that claim being cashed in on a phone. Every
-    // pipeline above it - `LevelPackageBuilder`, `LevelPackageWriter`, `LevelPackageReader`,
+    // pipeline above it - `LevelArchiveBuilder`, `LevelArchiveWriter`, `LevelArchiveReader`,
     // `TarGzService` - reaches Android without a line of Android in it.
     //
     // IT LIVES OUTSIDE THE SDK because it needs `Application.temporaryCachePath` and, one layer down
@@ -26,13 +26,13 @@ namespace BH.Specifics.Shared.Storage
     //
     // BYTES GO THROUGH A TEMPORARY FILE IN BOTH DIRECTIONS, and it buys three things at once: JNI is
     // crossed once per file instead of once per read; the stream handed back is a real `FileStream`,
-    // which is SEEKABLE, and `LevelPackageReader.ReadAsync(Stream)` requires exactly that and cannot
+    // which is SEEKABLE, and `LevelArchiveReader.ReadAsync(Stream)` requires exactly that and cannot
     // get it from a content provider; and `OpenWriteAsync`'s contract - "the blob is only complete
     // once the returned stream is disposed" - becomes literally true, since the commit IS the
     // dispose. `MemoryContentStore.CommittingStream` makes the same call for the same reason.
     //
     // RESOLUTION IS CACHED, and it has to be: every uri lookup is an IPC round trip to a document
-    // provider, and a package of two hundred files would otherwise re-walk its folder chain two
+    // provider, and an archive of two hundred files would otherwise re-walk its folder chain two
     // hundred times. The cache is per-store and per-session; a store is built for one export or one
     // import and thrown away, so nothing here has to notice the folder changing underneath it.
 

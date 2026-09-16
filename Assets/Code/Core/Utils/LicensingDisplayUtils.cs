@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using System.Text;
 using BH.Core.Models.Scriptables;
 using BH.SDK.Models.Enums.Meta;
@@ -73,37 +72,6 @@ namespace BH.Core.Utils
         /// <summary> "12+", or "Not rated" when nothing was declared. </summary>
         public static string GetAgeRatingLabel(AgeRating rating)
             => rating == AgeRating.Unrated ? "Not rated" : $"{(byte)rating}+";
-
-        /// <summary> "Violence, Flashing Lights", or empty when nothing is set. </summary>
-        public static string GetDescriptorsSummary(ContentDescriptor descriptors)
-        {
-            if (descriptors == ContentDescriptor.None) return string.Empty;
-
-            var parts = new List<string>();
-            foreach (ContentDescriptor descriptor in System.Enum.GetValues(typeof(ContentDescriptor)))
-            {
-                if (descriptor == ContentDescriptor.None) continue;
-                if ((descriptors & descriptor) == 0) continue;
-                parts.Add(GetDescriptorLabel(descriptor));
-            }
-            return string.Join(", ", parts);
-        }
-
-        /// <summary> "FlashingLights" -> "Flashing Lights". </summary>
-        public static string GetDescriptorLabel(ContentDescriptor descriptor)
-        {
-            var name = descriptor.ToString();
-            if (name.Length == 0) return name;
-
-            var builder = new StringBuilder(name.Length + 4);
-            builder.Append(name[0]);
-            for (var i = 1; i < name.Length; i++)
-            {
-                if (char.IsUpper(name[i]) && !char.IsUpper(name[i - 1])) builder.Append(' ');
-                builder.Append(name[i]);
-            }
-            return builder.ToString();
-        }
 
         /// <summary> One-line licensing summary of a built-in resource ("Kenney UI Audio - CC0 1.0"),
         /// or empty when no record covers it - which is the normal case for the game's own work. </summary>

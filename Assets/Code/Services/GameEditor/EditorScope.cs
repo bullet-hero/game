@@ -83,6 +83,10 @@ namespace BH.Services.GameEditor
             // "Select it here, see it there" - the one channel the hierarchy and the level timeline
             // both feed and both listen to; see its own header on why it is not SelectionService.OnAdd.
             builder.Register<SelectionRevealService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            // "What is folded", for the frame hierarchy and the object timelines both - one owner,
+            // because a fold made on either surface is the same author gesture. See its own header
+            // on why the two get separate instances until the sync setting says otherwise.
+            builder.Register<ExpansionService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<GizmosModeService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             // The viewport's tool mode has a timeline counterpart, one shared by all five of them -
             // see TimelineToolModeService's own header on why it is global rather than per-tab.
@@ -122,6 +126,9 @@ namespace BH.Services.GameEditor
             // The other selection-wide action: "show me this one". It reaches the timelines and the
             // hierarchy through SelectionRevealService rather than through either of them directly.
             builder.Register<PingSelectionService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            // And the third: "fold what I have in front of me". Beside Delete and Ping because it
+            // resolves the same two sources of "what is pointed at" they do.
+            builder.Register<TimelineFoldService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<ClipboardService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
 
             // The search stack, bottom-up: navigation (what choosing a result does), one source per
@@ -164,7 +171,7 @@ namespace BH.Services.GameEditor
             builder.Register<LevelPrefabsService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<FileSystemService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<ABFolderService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
-            builder.Register<LevelPackageService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<LevelArchiveService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<EditorSoundService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<EditorAudioMuteService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<EditorPostProcessingService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();

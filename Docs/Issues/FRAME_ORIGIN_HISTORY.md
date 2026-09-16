@@ -1,5 +1,8 @@
 ﻿# Frame origin — why the timeline counts from one
 
+> **Status:** built and shipped; recorded 2026-09-11. The convention it produced is stated in the
+> root `CLAUDE.md`.
+
 The record of moving the level format's frame numbering from 0-based to 1-based, in the core rather
 than as a display offset. The convention itself is stated in the root `CLAUDE.md`
 ("Frames, spans and the timeline"); this file is what that statement cost and what it ruled out.

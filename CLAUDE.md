@@ -156,6 +156,7 @@ The full statement, including what this does NOT mean and what it costs, is in
 | `.claude/rules/tests.md` | `**/Tests/**/*.cs` | the three mandatory attributes, `Metadata.cs`, the difficulty scale, where a test goes |
 | `.claude/rules/sdk-format.md` | `Assets/Plugins/BulletHeroSDK/**` | JSON key naming, no-migrations, the generated model contract |
 | `.claude/rules/mcp-usage.md` | *always* | read/test freely, mutate only with permission |
+| `.claude/rules/dependencies.md` | `Packages/manifest.json` `packages.config` `.gitmodules` `.asmdef` | the four arrangements, which one a new dependency takes, and the traps |
 
 ## Architecture
 
@@ -355,65 +356,29 @@ on top of level content.
   `BH.Shared.Async`'s `AsyncRunner` is **not** a guard either — `CallAsync` cancels the run in flight
   and starts another.
 
+## How work gets done
+
+**A feature is planned by a capable model and executed by a cheaper one.** The plan lands in
+`Docs/Plans/` and is the handoff between the two — written for an executor who was not in the
+conversation that produced it. That is the default route for anything spanning several files,
+changing an interface, or adding a system.
+
+**An ordinary bug needs no plan.** A mid-tier model reads the code, finds the cause, fixes it;
+writing a plan for a one-file fix costs more than the fix.
+
+**A plan that turns out to be wrong stops.** Say so instead of improvising around it — the executor
+guessing at intent is the exact failure this split exists to prevent. A plan's status lives in its
+filename, and the conventions, including the border with `Docs/Issues/`, are
+`Docs/Plans/README.md`. Executing one is the `execute-plan` skill.
+
 ## Running tests
 
-Writing one is `.claude/rules/tests.md`, which loads when you touch a test file. **Which tests to run
-is decided by what the session is DOING**, which no file-touch predicts, so it is here.
+**Four modes** — Pinpoint (only what this session wrote), Pinpoint assemblies (their assemblies,
+minus `5_extreme`), Broad (every project assembly, minus `5_extreme`) and Everything (the author's to
+ask for). The mode is decided by **what the session is DOING**, never by how risky a change feels.
 
-**There are FOUR modes** — not picked per task by judgment, and not by how risky the change feels.
-Picking by feel is how a session ends up either running the whole suite after every edit (and then,
-when that costs minutes, running nothing at all) or shipping a task having exercised one assembly.
-
-| Mode | Scope | Taken when |
-|---|---|---|
-| **Pinpoint** | only the tests this session itself wrote or edited | while writing code — every iteration |
-| **Pinpoint assemblies** | every test in the assemblies those tests live in, minus `5_extreme` | the final run of a task |
-| **Broad** | every project assembly, minus `5_extreme` | by necessity, on Claude's own call |
-| **Everything** | every assembly, every difficulty | ONLY with the author's explicit permission |
-
-**Pinpoint** is `test_names` and nothing else — a fixture name is usually the right granularity:
-
-```
-run_tests(mode: "EditMode", test_names: ["BH.SDK.Tests.FrameSpanTests"])
-```
-
-**Pinpoint assemblies** is those tests' own assemblies at every difficulty but the last:
-
-```
-run_tests(mode: "EditMode",
-  assembly_names: ["Core.Tests", "..."],
-  category_names: ["1_very_easy", "2_easy", "3_normal", "4_hard"])
-```
-
-`run_tests` has no exclude parameter, so "everything but extreme" is spelled by listing the other four
-categories. **`5_extreme` stays out even here — unless the session WROTE one**, in which case that
-test is pinpoint work and runs by `test_names` whatever its category says.
-
-**Broad** is the same category list over all eleven EditMode project assemblies — the ones whose
-`Self` category is `BH.`-prefixed, which is the same set expressed as a layer filter instead of an
-assembly one. Take it when a change plausibly reaches past the assemblies it was made in: a model, a
-rule, a shared service, an SDK contract. That call is Claude's and needs no permission, only a reason
-to state.
-
-**Everything** — every assembly at every difficulty, `Services.Game.Tests` included — is the author's
-to ask for. **That assembly is on no other mode's list on purpose**: it is PlayMode, every case is
-`5_extreme`, one run plays whole levels end to end, and it belongs in a ParrelSync clone with
-`Assets/Code/Services/Game/Tests/README.md` read first.
-
-**`5_extreme` on its own is Claude's to run without asking** — by necessity, never by routine. A
-change to SDK serialization, crypto, packaging or AfterBeat interop, or to `Core`'s
-file/envelope/backup services, is a change to exactly what those fixtures cover.
-
-The two filter kinds **AND** across each other and **OR** within one, and both are needed:
-`assembly_names` alone drags the heavy tests back in, `category_names` alone pulls the vendored
-packages in. Fixed overhead per run is a couple of seconds, so narrowing is nearly free.
-
-Everything under `vertoker.*` stays out of every routine run: vendored packages with their own repos
-and release cycles, stable, and they don't change when project code changes. Run that package's
-assembly on its own when its own code was touched.
-
-**Goal**: most of the codebase should end up covered. Whenever a change can reasonably be tested,
-write the tests in the corresponding assembly.
+Which one, how it is spelled as a `run_tests` call, what stays out of every routine run, and how to
+test with no Editor connected: `Docs/TESTING.md`.
 
 ## Verification
 
@@ -433,6 +398,9 @@ Read the row that matches the question you arrived with.
 
 | The question | The file |
 |---|---|
+| How does a feature get built here, and where does its plan live? | `Docs/Plans/README.md` |
+| Which tests do I run for what I just did? | `Docs/TESTING.md` |
+| Unity, MCP or a scripted edit is behaving strangely | `Docs/TROUBLESHOOTING.md` |
 | How does a file get in or out on Android? Why is there no storage permission? | `Docs/Architecture/ANDROID_STORAGE.md` |
 | Why does every screen have a margin? What are `safe-area-bleed` and the radius rungs? | `Docs/Architecture/UI_LAYOUT.md` |
 | Can the player turn the phone over? Who decides the axis? | `Docs/Architecture/SCREEN_ORIENTATION.md` |
@@ -446,10 +414,10 @@ Read the row that matches the question you arrived with.
 | Which of the three version numbers do I raise, and how? | the `version-bump` skill → `Docs/VERSION-BUMP.md` |
 | How is the game assembled? Why is there one `PanelRenderer`? | `Docs/Architecture/COMPOSITION.md` |
 | How does undo/redo branch? What is the History tab? | `Docs/Architecture/OPERATION_GRAPH.md` |
-| Which submodule, vendored plugin, UPM or NuGet package, and which trap? | `Docs/DEPENDENCIES.md` |
+| Which submodule, vendored plugin, UPM or NuGet package, and which trap? | `.claude/rules/dependencies.md` — loads with the manifest |
 | How is a level image decoded? Who decides the format? | `Docs/Architecture/TEXTURE_LOADING.md` |
 | What is a bot allowed to do, and how is it measured? | `Docs/Bots/README.md` |
-| How does a level become a portable package? What is encrypted? | `Docs/Issues/PACKAGE_HISTORY.md` |
+| How does a level become a portable archive? Which container, and what is encrypted? | `Docs/Issues/ARCHIVE_HISTORY.md` |
 | Why does the timeline count from one, and what may I NOT shift? | `Docs/Issues/FRAME_ORIGIN_HISTORY.md` |
 | Where does the beat grid come from, and what reads it? | `Assets/Code/Services/GameEditor/Timelines/CLAUDE.md` |
 | Where does a lost run come back to? | `Assets/Code/Services/Game/CLAUDE.md` |
@@ -476,18 +444,21 @@ Read the row that matches the question you arrived with.
 
 ### Design records and everything else
 
-`Docs/Issues/` is the record of decisions, in four shapes: **`*_HISTORY.md`** (what was tried,
-measured and refuted for one subsystem — read the relevant one before diagnosing a problem in that
-area; a "ruled out" line is scoped to the failure it was tested on), **`*_ANALYSIS.md`**
-(feasibility, no code written), **`*_SPEC.md` / `*_PLAN.md`** (designed, not yet built) and
-**`AFTERBEAT_ISSUE.md`**, the Afterbeat interop reference. `Docs/*_PLAN.md` at the top level is
-likewise work not yet done.
+`Docs/Issues/` is the record of what was **tried**, in three shapes: **`*_HISTORY.md`** (tried,
+measured and mostly refuted for one subsystem — read the relevant one before diagnosing a problem in
+that area; a "ruled out" line is scoped to the failure it was tested on), **`*_ANALYSIS.md`**
+(feasibility, no code written) and **`AFTERBEAT_ISSUE.md`**, the Afterbeat interop reference. Its own
+conventions — the status line every file opens with, and the scope line every refutation carries —
+are `Docs/Issues/README.md`.
+
+**Work that faces forwards is not here.** Plans and specs live in `Docs/Plans/`, whatever they are
+called, and close by taking a status suffix in their filename.
 
 Documents that answer nothing in the map above but exist:
 
 | Subject | File |
 |---|---|
-| what may be sold, forked or re-used, and the enforcement plan | `Docs/LICENSING-STRATEGY.md`, `Docs/LICENSING-CLIENT.md`, `Docs/LICENSING-ENFORCEMENT-PLAN.md` |
+| what may be sold, forked or re-used, and the enforcement plan | `Docs/LICENSING-STRATEGY.md`, `Docs/LICENSING-CLIENT.md`, `Docs/Plans/LICENSING_ENFORCEMENT_PLAN.md` |
 | how to profile this game, and with what | `Docs/PROFILING.md` |
 | the shipped privacy policy | `Docs/PRIVACY-POLICY.md` |
 | the running TODO triage | `Docs/TODO-TRIAGE.md` |

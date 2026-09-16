@@ -16,7 +16,7 @@ namespace BH.Specifics.Shared.Storage
     // Nothing here is a decision about how a file is READ - that is `TextureLoadPlanner`'s and the
     // audio loader's business. This only answers what to tell a content provider at creation.
 
-    /// <summary> MIME types for the file kinds a level folder and a package can hold. </summary>
+    /// <summary> MIME types for the file kinds a level folder and an archive can hold. </summary>
     public static class SafMimeTypes
     {
         /// <summary> What an extension nothing here recognises is created as. Providers do not
@@ -73,6 +73,7 @@ namespace BH.Specifics.Shared.Storage
                 case "tar": return "application/x-tar";
                 case "zip": return "application/zip";
                 case "gpg": return "application/pgp-encrypted";
+                case "7z": return "application/x-7z-compressed";
 
                 // `.blob` is this project's own binary level format and nothing else's.
                 case "blob": return Fallback;
@@ -81,9 +82,13 @@ namespace BH.Specifics.Shared.Storage
             }
         }
 
-        /// <summary> The extensions a level package can arrive as, for a picker's filter. </summary>
-        public static string[] PackageMimeTypes()
-            => new[] { "application/gzip", "application/x-tar", "application/pgp-encrypted", Fallback };
+        /// <summary> The extensions a level archive can arrive as, for a picker's filter. </summary>
+        public static string[] ArchiveMimeTypes()
+            => new[]
+            {
+                "application/zip", "application/gzip", "application/x-tar",
+                "application/pgp-encrypted", "application/x-7z-compressed", Fallback,
+            };
 
         /// <summary> MIME types for a comma-separated extension list, the shape
         /// <c>FileSystemService.OpenFile</c> takes ("png,jpg,jpeg"). Never null; an empty list

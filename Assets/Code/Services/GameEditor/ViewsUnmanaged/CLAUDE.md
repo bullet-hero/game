@@ -109,7 +109,21 @@ sub-panels registered via `RegisterViewUnmanaged` (visibility driven by
     is also the ONLY capture point - the arrow, the left/right keys and the buttons all reach it - and
     an alt-click reports a whole subtree as one change on its root, which is why
     `isAppliedToAllChildren` walks the descendants.
-  - **It is session state and a level load clears it** (`OnLevelInitialized`), which is also the only
+  - **IT IS NOT THIS VIEW'S FIELD ANY MORE.** `Services/ExpansionService` owns it, because the object
+    timelines fold by the same state (`Timelines/CLAUDE.md`, "Folding a subtree out of the
+    timeline") and two surfaces reading one author gesture cannot each keep a copy. Three things
+    follow: the view reads `Expansion` per access rather than caching it (a cached reference would
+    survive an entry into Prefab Mode and fold rows of a scope it was never about - the service keeps
+    a separate pair per scope, since a template numbers its objects from one exactly as the level
+    does); every write here ends in ONE `Notify()`, raised after a whole subtree is recorded rather
+    than inside `Set`, because an alt-click reports thousands of rows; and the view rebuilds on
+    `Changed`, which is how the tree's arrows follow a fold made on a timeline while
+    `GameEditorSettings.Interface.SyncTimelineExpansion` is on. That setting is the whole of what it
+    decides - with it on, `ExpansionService.Timeline` hands out this view's own instance.
+  - **The row menu carries a Fold in Timeline row while the two are NOT synced**, and only then:
+    synced, this row's own arrow already is that control, and a second way to press it beside the
+    first explains only that the author forgot the setting.
+- **It is session state and a level load clears it** (`OnLevelInitialized`), which is also the only
     sweep the set gets: a node whose object was deleted keeps its entry until then, costing one hash
     entry and answering nobody, since the tree never asks about a row it does not have. Nothing is
     written to the level or to `settings.json` - what is unfolded is a property of the view, not of

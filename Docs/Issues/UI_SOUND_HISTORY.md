@@ -1,5 +1,7 @@
 # UI sound — design record
 
+> **Status:** built and shipped; recorded 2026-09-11.
+
 What the game says out loud when a player presses something, and why the editor says almost nothing.
 
 ## Where it started

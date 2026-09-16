@@ -1190,6 +1190,14 @@
                                 </Bindings>
                             </ui:Toggle>
                         </ui:VisualElement>
+                        <ui:VisualElement style="flex-direction: row;">
+                            <ui:Toggle style="flex-grow: 1;" label="Sync Timeline Folding" name="game-editor-interface-sync-timeline-expansion" value="false" tooltip="While this is on, folding a row in the Frame Hierarchy also folds that object&apos;s subtree out of the object timelines, and the other way round. Off - the default - the two surfaces keep their own answers: the hierarchy opens collapsed, the timelines open showing everything" class="toggle1">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(32997392977485826)"/>
+                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(32997392977485827)"/>
+                                </Bindings>
+                            </ui:Toggle>
+                        </ui:VisualElement>
                     </ui:Foldout>
                     <ui:Foldout text="File Format" value="true" class="foldout1 settings-section">
                         <Bindings>

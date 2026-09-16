@@ -25,10 +25,10 @@ namespace BH.Services.GameEditor.Services
     // A COPY MINTS A NEW LevelId, and that is not tidiness: statistics live in stats/<levelId>.json,
     // so a copy sharing the original's id would file its runs against the original - and the copy is
     // editable, so a player could strip one bare, clear it in seconds and have it counted against the
-    // level the game shipped. The same reasoning as LevelPackageGenerator's own minting.
+    // level the game shipped. The same reasoning as LevelArchiveGenerator's own minting.
     //
     // WHICH FILES ARE COPIED COMES FROM THE MODEL, never from a directory listing - the rule
-    // docs/issues/PACKAGE_HISTORY.md already states for packaging. A listing cannot work here anyway:
+    // docs/issues/ARCHIVE_HISTORY.md already states for packaging. A listing cannot work here anyway:
     // on Android the source is a set of zip entries with no directory to walk.
     //
     // NEVER File.Copy. The source may have no filesystem behind it at all, so every read goes through

@@ -1,5 +1,8 @@
 # LOADING_HISTORY
 
+> **Status:** built and shipped, 2026-08-24, with two deviations and one thing deliberately left -
+> all three named in section 0.
+
 Design record for the level loading screen and the save-busy indicator, written 2026-08-24 so the
 work can be picked up in a fresh session without redoing the exploration or re-asking the author.
 
@@ -205,6 +208,11 @@ freeze is synchronous, so there is nothing to press during it, and the write its
 write buttons held.
 
 ### Two optimisations that were measured and rejected
+
+**Scope: not recorded.** The only conditions stated anywhere in this file are "small" and "large"
+levels - no machine, no build configuration, no corpus revision. Treat both bullets as unscoped:
+they are strong enough to stop a repeat attempt on the same code, and not strong enough to settle
+the question on different hardware or a changed `GameLevel.Pull`.
 
 - **A retained snapshot refilled with `Update`/`Pull` instead of a fresh `Copy` per save.** It should
   allocate less and does not: `GameLevel.Pull` re-copies `Objects` wholesale

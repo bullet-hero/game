@@ -1,5 +1,7 @@
 # Menu background: shapes, and the inframe arena
 
+> **Status:** built and shipped; recorded 2026-09-08.
+
 The main menu used to draw exactly one thing behind its buttons — a thousand rotating shapes
 (`BackgroundShapesService`), which is also the project's standing overdraw stress scene. It is now
 one of three choices, and the new default is a **live arena**: a real avatar, played by the real

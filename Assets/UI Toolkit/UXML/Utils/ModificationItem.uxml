@@ -3,6 +3,10 @@
     <ui:VisualElement name="container" class="container1" style="flex-grow: 1; flex-direction: row; align-items: center; border-top-left-radius: 4px; border-top-right-radius: 4px; border-bottom-right-radius: 4px; border-bottom-left-radius: 4px; border-top-width: 1px; border-right-width: 1px; border-bottom-width: 1px; border-left-width: 1px;">
         <ui:Label text="Label" name="text" class="text1 runtime-text" style="flex-grow: 1; flex-shrink: 1; white-space: normal; font-size: 22px;">
         </ui:Label>
-        <ui:Button name="delete" class="btn-icon1" style="font-size: 20px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 20px; flex-shrink: 0; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;); width: 42px;"/>
+        <ui:Button name="delete" tooltip="Drop this modification, putting the template's own value back" class="btn-icon1" style="font-size: 20px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 20px; flex-shrink: 0; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;); width: 42px;">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(32998782739144704)"/>
+            </Bindings>
+        </ui:Button>
     </ui:VisualElement>
 </ui:UXML>

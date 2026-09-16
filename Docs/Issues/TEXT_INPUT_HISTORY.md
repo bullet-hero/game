@@ -1,5 +1,7 @@
 # Editing values on a phone
 
+> **Status:** built and shipped; recorded 2026-09-08.
+
 The design record for the on-phone half of field editing: dragging a number with a finger, and
 typing one in. Both were broken, and they turned out to be one problem with one shape.
 

@@ -1,5 +1,8 @@
 # Pre-release structural analysis
 
+> **Status:** closed, recorded 2026-09-11: all eight items answered - four built, four settled as
+> decisions. Nothing here is waiting to be started.
+
 **CLOSED — all eight items are answered, and each section's own first line says how.** Four were
 built (§2 modification field ids, §3 forward compatibility, §4 prefab virtualization, §7 surrogate-
 safe text), four were settled as decisions rather than changes (§1 the sampling rate stays, §5 gamma
@@ -22,7 +25,7 @@ The filter used, and it excludes most of the backlog:
 
 Two changes of that class already landed this week: the frame origin moving to 1
 (`FRAME_ORIGIN_HISTORY.md`) and per-domain generations replacing the old version field
-(`VERSIONS_HISTORY.md`). What follows is the rest of that list, ranked by how irreversible it is
+(`Docs/Plans/VERSIONS_PLAN_COMPLETED.md`). What follows is the rest of that list, ranked by how irreversible it is
 after release rather than by how much work it is.
 
 ---
@@ -497,7 +500,7 @@ member or a new setting and therefore a generation bump.
 | `"txid":0` written 9 351 times on volcano | Writer-side default skipping, and the only item on this list that is still worth doing. Measured in `IDENTIFIERS.md` as worth more than any id change, needs no migration, so it is free at any time. It was 12 029 before §4 — virtualizing the placements took a quarter of them out of the file without touching the writer |
 | No player profiles / cloud saves | `GameStatistics` is device-wide and keyed by nothing; a profile id is a new field plus a merge rule |
 | No custom easing curves | `EaseType` is a byte enum with 29 cases; `CurveValue` already exists for colour curves, so `Custom` + a curve is additive |
-| Level content signing / content hash | A package-level concern (`PACKAGE_HISTORY.md`), addable to the envelope whenever a website needs it |
+| Level content signing / content hash | A package-level concern (`ARCHIVE_HISTORY.md`), addable to the envelope whenever a website needs it |
 
 ---
 

@@ -215,7 +215,7 @@ proves it agrees with itself. Three things were learnt rather than merely confir
 `gpg -c` already writes AES-256 SEIPD v1, so `--cipher-algo` is not something a player has to be
 told; documents packed LAST still open, so the leading-entry order is a performance property and
 not a requirement; and `gpg --force-ocb` is refused as `Unsupported` rather than as a wrong
-passphrase. `Docs/Issues/PACKAGE_HISTORY.md` carries the whole record.
+passphrase. `Docs/Issues/ARCHIVE_HISTORY.md` carries the whole record.
 
 Three more went stale **during** that same sweep, in uncommitted SDK work landing in parallel, and
 were dropped from the lists above rather than re-listed: `ColorCurvesKey`'s "store the eight curves"

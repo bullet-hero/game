@@ -2755,34 +2755,6 @@ MonoBehaviour:
     m_Key: settings_level-settings_license-custom-text
     m_Metadata:
       m_Items: []
-  - m_Id: 24195264356544513
-    m_Key: settings_level-settings_license-custom-aggressive
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264356544514
-    m_Key: settings_level-settings_license-custom-allows-distribution
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264356544515
-    m_Key: settings_level-settings_license-custom-allows-modification
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264356544516
-    m_Key: settings_level-settings_license-custom-allows-commercial
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264356544517
-    m_Key: settings_level-settings_license-custom-requires-attribution
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264356544518
-    m_Key: settings_level-settings_license-custom-requires-disclosure
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264356544519
-    m_Key: settings_level-settings_license-custom-requires-same
-    m_Metadata:
-      m_Items: []
   - m_Id: 24195264360738816
     m_Key: settings_level-settings_age-rating
     m_Metadata:
@@ -3337,34 +3309,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 24195264536899585
     m_Key: settings_level-settings_license-custom-text-2
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264536899586
-    m_Key: settings_level-settings_license-custom-aggressive-2
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264541093888
-    m_Key: settings_level-settings_license-custom-allows-distribution-2
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264541093889
-    m_Key: settings_level-settings_license-custom-allows-modification-2
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264545288192
-    m_Key: settings_level-settings_license-custom-allows-commercial-2
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264545288193
-    m_Key: settings_level-settings_license-custom-requires-attribution-2
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264545288194
-    m_Key: settings_level-settings_license-custom-requires-disclosure-2
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264549482496
-    m_Key: settings_level-settings_license-custom-requires-same-2
     m_Metadata:
       m_Items: []
   - m_Id: 24195264549482497
@@ -4145,10 +4089,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 24195448188694546
     m_Key: op_meta_level-authors
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195448188694547
-    m_Key: op_meta_level-content-descriptors
     m_Metadata:
       m_Items: []
   - m_Id: 24195448188694548
@@ -6647,42 +6587,6 @@ MonoBehaviour:
     m_Key: enum_anti-aliasing-type_fxaa
     m_Metadata:
       m_Items: []
-  - m_Id: 24284414669746178
-    m_Key: enum_content-descriptor_violence
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24284414669746179
-    m_Key: enum_content-descriptor_blood
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24284414669746180
-    m_Key: enum_content-descriptor_language
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24284414669746181
-    m_Key: enum_content-descriptor_sexual-content
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24284414669746182
-    m_Key: enum_content-descriptor_substances
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24284414669746183
-    m_Key: enum_content-descriptor_gambling
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24284414669746184
-    m_Key: enum_content-descriptor_horror
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24284414669746185
-    m_Key: enum_content-descriptor_flashing-lights
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24284414669746186
-    m_Key: enum_content-descriptor_loud-audio
-    m_Metadata:
-      m_Items: []
   - m_Id: 24289481032462336
     m_Key: enum_typical-license-type_proprietary
     m_Metadata:
@@ -7392,31 +7296,31 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24592663574470656
-    m_Key: settings_level-settings_export-package
+    m_Key: settings_level-settings_export-archive
     m_Metadata:
       m_Items: []
   - m_Id: 24592663704494080
-    m_Key: settings_level-settings_package-export
+    m_Key: settings_level-settings_archive-export
     m_Metadata:
       m_Items: []
   - m_Id: 24592663704494081
-    m_Key: settings_level-settings_package-passphrase
+    m_Key: settings_level-settings_archive-passphrase
     m_Metadata:
       m_Items: []
   - m_Id: 24592663704494082
-    m_Key: editor_package_exported
+    m_Key: editor_archive_exported
     m_Metadata:
       m_Items: []
   - m_Id: 24592663704494083
-    m_Key: editor_package_export-cancelled
+    m_Key: editor_archive_export-cancelled
     m_Metadata:
       m_Items: []
   - m_Id: 24592663704494084
-    m_Key: editor_package_lossless
+    m_Key: editor_archive_lossless
     m_Metadata:
       m_Items: []
   - m_Id: 24592663704494085
-    m_Key: editor_package_needs-passphrase
+    m_Key: editor_archive_needs-passphrase
     m_Metadata:
       m_Items: []
   - m_Id: 24596642236719104
@@ -7424,15 +7328,15 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24597904739000320
-    m_Key: gen_level_package
+    m_Key: gen_level_archive
     m_Metadata:
       m_Items: []
   - m_Id: 24597904776749056
-    m_Key: hint_gen_level_package_header
+    m_Key: hint_gen_level_archive_header
     m_Metadata:
       m_Items: []
   - m_Id: 24597904776749057
-    m_Key: hint_gen_level_package_body
+    m_Key: hint_gen_level_archive_body
     m_Metadata:
       m_Items: []
   - m_Id: 24599829047926784
@@ -10000,35 +9904,35 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 30840922396160005
-    m_Key: editor_create-level_package-choose
+    m_Key: editor_create-level_archive-choose
     m_Metadata:
       m_Items: []
   - m_Id: 30840922396160006
-    m_Key: editor_create-level_package-none
+    m_Key: editor_create-level_archive-none
     m_Metadata:
       m_Items: []
   - m_Id: 30840922396160007
-    m_Key: editor_create-level_package-files
+    m_Key: editor_create-level_archive-files
     m_Metadata:
       m_Items: []
   - m_Id: 30840922396160008
-    m_Key: editor_create-level_package-protected
+    m_Key: editor_create-level_archive-protected
     m_Metadata:
       m_Items: []
   - m_Id: 30840922396160009
-    m_Key: editor_create-level_package-wrong-password
+    m_Key: editor_create-level_archive-wrong-password
     m_Metadata:
       m_Items: []
   - m_Id: 30840922396160010
-    m_Key: editor_create-level_package-damaged
+    m_Key: editor_create-level_archive-damaged
     m_Metadata:
       m_Items: []
   - m_Id: 30840922396160011
-    m_Key: editor_create-level_package-unsupported
+    m_Key: editor_create-level_archive-unsupported
     m_Metadata:
       m_Items: []
   - m_Id: 30840922396160012
-    m_Key: editor_create-level_package-not-package
+    m_Key: editor_create-level_archive-not-archive
     m_Metadata:
       m_Items: []
   - m_Id: 30851333673709568
@@ -10189,6 +10093,518 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 31610335630192640
     m_Key: editor_prefab-flatten_confirm-body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32995389203275776
+    m_Key: settings_controls-keyboard-mouse_km-dash-button
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32997392948125696
+    m_Key: editor_timeline-collapse-all_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32997392977485824
+    m_Key: editor_context-menu_timeline-collapse
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32997392977485825
+    m_Key: editor_context-menu_timeline-expand
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32997392977485826
+    m_Key: settings_game-editor_interface-sync-timeline-expansion
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32997392977485827
+    m_Key: settings_game-editor_interface-sync-timeline-expansion-tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32997889134288896
+    m_Key: cmd_editor_fold-selection
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781845757952
+    m_Key: editor_level-settings_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781862535168
+    m_Key: editor_undo_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781862535169
+    m_Key: editor_redo_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781862535170
+    m_Key: editor_save_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781866729472
+    m_Key: editor_copy_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781866729473
+    m_Key: editor_paste_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781866729474
+    m_Key: editor_add-object_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781866729475
+    m_Key: editor_editor-minimize-panels_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781866729476
+    m_Key: editor_editor-mute_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781866729477
+    m_Key: editor_editor-postprocessing-active_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781866729478
+    m_Key: editor_editor-player-active_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781866729479
+    m_Key: editor_gizmos-magnet_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781866729480
+    m_Key: editor_gizmos-selection_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781866729481
+    m_Key: editor_gizmos-position_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781866729482
+    m_Key: editor_gizmos-rotation_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781866729483
+    m_Key: editor_gizmos-scale_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781870923776
+    m_Key: editor_gizmos-size_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781870923777
+    m_Key: editor_gizmos-anchors_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781870923778
+    m_Key: editor_gizmos-pivot_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781875118080
+    m_Key: editor_editor-settings_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781875118081
+    m_Key: editor_settings_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781875118082
+    m_Key: editor_open-generators_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781875118083
+    m_Key: editor_left-panel-handle_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781879312384
+    m_Key: editor_right-panel-handle_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781879312385
+    m_Key: editor_bottom-panel-handle_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781879312386
+    m_Key: editor_toggle-play_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781879312387
+    m_Key: editor_left-speed-move_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781883506688
+    m_Key: editor_right-speed-move_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781908672512
+    m_Key: editor_timeline-reset_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781921255424
+    m_Key: editor_timeline-reset_tooltip-2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781933838336
+    m_Key: editor_timeline-reset_tooltip-3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781942226944
+    m_Key: editor_timeline-reset_tooltip-4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781963198464
+    m_Key: editor_timeline-reset_tooltip-5
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781971587072
+    m_Key: editor_inspector-select-parent_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781984169984
+    m_Key: editor_inspector-delete_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998781996752896
+    m_Key: editor_inspector-shape-link_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782005141504
+    m_Key: editor_inspector-collision_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782013530112
+    m_Key: editor_inspector-effect-has-stop-time_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782017724416
+    m_Key: editor_inspector-alignment-lt_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782030307328
+    m_Key: editor_inspector-alignment-ct_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782038695936
+    m_Key: editor_inspector-alignment-rt_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782047084544
+    m_Key: editor_inspector-alignment-lm_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782055473152
+    m_Key: editor_inspector-alignment-cm_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782063861760
+    m_Key: editor_inspector-alignment-rm_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782072250368
+    m_Key: editor_inspector-alignment-lb_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782084833280
+    m_Key: editor_inspector-alignment-cb_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782093221888
+    m_Key: editor_inspector-alignment-rb_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782101610496
+    m_Key: editor_keyframe-delete_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782114193408
+    m_Key: editor_keyframe-ease_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782122582016
+    m_Key: editor_effect-config-reset_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782126776320
+    m_Key: editor_effect-core-reset_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782135164928
+    m_Key: editor_effect-forces-reset_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782143553536
+    m_Key: editor_effect-shape-reset_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782151942144
+    m_Key: editor_effect-angle-reset_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782168719360
+    m_Key: editor_effect-scale-reset_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782172913664
+    m_Key: editor_effect-color-reset_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782181302272
+    m_Key: editor_inspector-delete_tooltip-2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782189690880
+    m_Key: editor_inspector-audio-preview-play_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782193885184
+    m_Key: editor_audio-effect-lowpass-reset_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782206468096
+    m_Key: editor_audio-effect-highpass-reset_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782214856704
+    m_Key: editor_audio-effect-echo-reset_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782227439616
+    m_Key: editor_audio-effect-reverb-reset_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782231633920
+    m_Key: editor_audio-effect-chorus-reset_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782240022528
+    m_Key: editor_audio-effect-pitchshifter-reset_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782248411136
+    m_Key: editor_audio-effect-distortion-reset_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782256799744
+    m_Key: editor_audio-effect-flange-reset_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782265188352
+    m_Key: editor_audio-effect-compressor-reset_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782269382656
+    m_Key: editor_audio-effect-normalize-reset_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782281965568
+    m_Key: editor_audio-effect-parameq-reset_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782290354176
+    m_Key: editor_prefab-mode-exit_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782298742784
+    m_Key: editor_generators-seed-random_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782307131392
+    m_Key: editor_generators-reset_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782311325696
+    m_Key: editor_generators-run_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782319714304
+    m_Key: editor_beat-toggle-play_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782328102912
+    m_Key: editor_timeline-reset_tooltip-6
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782332297216
+    m_Key: editor_save_tooltip-2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782344880128
+    m_Key: editor_clear_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782349074432
+    m_Key: editor_options_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782361657344
+    m_Key: editor_clipboard-clear_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782365851648
+    m_Key: editor_interop-report-copy_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782592344064
+    m_Key: settings_level-settings_effect-config-reset-tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782600732672
+    m_Key: settings_level-settings_effect-core-reset-tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782604926976
+    m_Key: settings_level-settings_effect-forces-reset-tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782613315584
+    m_Key: settings_level-settings_effect-shape-reset-tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782621704192
+    m_Key: settings_level-settings_effect-angle-reset-tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782625898496
+    m_Key: settings_level-settings_effect-scale-reset-tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782634287104
+    m_Key: settings_level-settings_effect-color-reset-tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782672035840
+    m_Key: root_field-input_prev-tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782672035841
+    m_Key: root_field-input_next-tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782672035842
+    m_Key: root_field-input_sign-tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782672035843
+    m_Key: root_field-input_step-down-tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782672035844
+    m_Key: root_field-input_step-up-tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782672035845
+    m_Key: root_field-input_cancel-tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782672035846
+    m_Key: root_field-input_done-tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782684618752
+    m_Key: editor_level-collider-item_remove-tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782693007360
+    m_Key: editor_level-effect-item_remove-tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782701395968
+    m_Key: editor_level-prefab-item_remove-tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782713978880
+    m_Key: editor_level-resource-item_preview-audio-play-tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782713978881
+    m_Key: editor_level-resource-item_metadata-tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782713978882
+    m_Key: editor_level-resource-item_reimport-tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782713978883
+    m_Key: editor_level-resource-item_remove-tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782726561792
+    m_Key: editor_level-theme-item_remove-tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782730756096
+    m_Key: editor_log-list-item_message-copy-tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782739144704
+    m_Key: editor_modification-item_delete-tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782751727616
+    m_Key: editor_alignment-presets-view_alignment-preset-lt-tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782751727617
+    m_Key: editor_alignment-presets-view_alignment-preset-ct-tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782751727618
+    m_Key: editor_alignment-presets-view_alignment-preset-rt-tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782751727619
+    m_Key: editor_alignment-presets-view_alignment-preset-lm-tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782755921920
+    m_Key: editor_alignment-presets-view_alignment-preset-cm-tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782755921921
+    m_Key: editor_alignment-presets-view_alignment-preset-rm-tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782755921922
+    m_Key: editor_alignment-presets-view_alignment-preset-lb-tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782755921923
+    m_Key: editor_alignment-presets-view_alignment-preset-cb-tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32998782755921924
+    m_Key: editor_alignment-presets-view_alignment-preset-rb-tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33007279493079040
+    m_Key: settings_level-settings_export-section
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33007279535022080
+    m_Key: settings_level-settings_export-mode_folder
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33007279535022081
+    m_Key: settings_level-settings_export-mode_folder-protected
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33007279535022082
+    m_Key: settings_level-settings_export-mode_targz
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33007279535022083
+    m_Key: settings_level-settings_export-mode_targz-protected
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33007279535022084
+    m_Key: settings_level-settings_export-mode_zip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33007279535022085
+    m_Key: settings_level-settings_export-mode_zip-protected
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33007279535022086
+    m_Key: settings_level-settings_export-mode_zip-encrypted
     m_Metadata:
       m_Items: []
   m_Metadata:

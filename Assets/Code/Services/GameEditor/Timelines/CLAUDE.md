@@ -154,6 +154,76 @@ supports.
   `SetFrameWithoutNotify`, which is the playback path — subscribing to it would freeze the number
   exactly while the level runs. `PrefabTimelineView` has no arrow at all and shows an em dash.
 
+## Folding a subtree out of the timeline
+
+The Level and Prefab tabs draw one clip per object on a lane that IS its effective `Layer` - flat,
+with no nesting at all. A prefab of thirty objects therefore spends thirty lanes, and finding
+authored content among them was the complaint this exists to answer.
+
+- **A FOLD REMOVES ROWS AND NEVER MOVES ONE.** The lane a surviving clip lands on is the lane it
+  would have had; two objects sharing an effective layer still share a row and still overlap there,
+  which is legal authored data and not this feature's business. That is what makes the whole thing
+  safe to add to a surface whose vertical axis means something.
+- **The rule is one sentence, in one place**: an object is hidden when any ANCESTOR is folded
+  (`Utils/TimelineCollapseRules.CollectHidden`). Its own state folds its children, never itself - a
+  folded row still draws, and it is the row that says what it is hiding. `CollectParents` answers
+  the other half, which is one question rather than two: an id something hangs off is both what gets
+  an arrow and what folding would actually hide.
+- **A PLACEMENT NEEDS NO SPECIAL CASE, and that is load-bearing.** A materialized child is an
+  ordinary entry in the host scope whose `ParentObjectId` points at the placement
+  (`PrefabMaterializer.RemapParents`), so folding a placement folds its contents through the same
+  ancestor walk everything else takes - nested placements included, since a nested one's children
+  hang off it. Reading `placement.ObjectIds` instead would answer exactly one level deep.
+- **No memoization, deliberately**: `LevelRules.MaxObjectDepth` caps a chain at 15, so the walk is
+  O(objects x 15) with no second dictionary and no dependence on the order `Objects` enumerates in -
+  which memoizing would need, since a Dictionary does not promise parents before children.
+- **A hidden clip is hidden from everything, not merely from the eye.** It contributes no lane to
+  `SetLaneRange`, no snap candidate to `CollectSnapFrames` (which walks `_items`) and no arrow-
+  navigation target - the same total absence an object clipped away by its parent already has. That
+  is the `LocalTimelineView`-and-markers call again: what cannot be seen does not pull.
+- **A reveal UNFOLDS rather than failing silently.** `SelectionRevealService.Revealed` on a hidden
+  id runs `ExpandAncestors`, rebuilds and then scrolls, so Ping still works on an object inside a
+  fold. A span a parent clipped away gets no such rescue - no amount of scrolling can show it.
+- **The arrow is a PREFIX IN THE LABEL's text**, not an element beside it
+  (`Timelines/Utils/TimelineFoldGlyph`). A clip's label is one pooled `Label` whose text is rewritten
+  only when the data version moved and whose horizontal position slides so a half-scrolled clip keeps
+  its caption; a second element would need its own pooling, its own visibility rule and its own copy
+  of that offset. **A leaf gets nothing at all, not a blank of the same width** - a timeline row is
+  not indented, so there is no arrow column for an empty slot to keep. That is the opposite call from
+  a hierarchy row, where the arrow's slot IS the indent column.
+- **A folded row CHANGES COLOUR, and the fold is the louder half of the message**
+  (`Timelines/Utils/TimelineCollapseTint`): amber for an ordinary object, amber pulled a quarter of
+  the way towards the prefab violet for a placement. Both are derived in code rather than added as
+  fields on `EditorSettings`, because a new field on that asset reads back as `default` - a
+  transparent black clip - until somebody fills it in by hand. The prefab case lerps FROM amber and
+  not towards it: the two hues are near-complementary, so a 50/50 mix in RGB lands on a muddy grey
+  indistinguishable from an untinted clip.
+- **Four ways in, and only one of them is timeline-native.** A double click on a clip
+  (`TimelineItemsDrawer.ItemDoubleClicked`, Selection mode only - Trim and Blade already own a press
+  on a clip); the `timeline-collapse-all` button in each tab's own button row, whose `:checked`
+  reports the DEFAULT rather than "something is folded somewhere", since the latter is unpressable
+  into an off state; the hierarchy row's menu; and `Ctrl+E` through
+  `EditorCommandIds.FoldSelection` / `Services/TimelineFoldService`. **None of them is an edit** -
+  nothing is written to the level, so there is no operation, no undo step and no busy slot.
+- **The double click is resolved from the CLICKS, not from a UI Toolkit event.** An item's
+  pointer-down starts a gesture and stops propagation, so no `ClickEvent` - let alone a repeated
+  one - ever reaches the element. Both click paths report through `RaiseItemClicked`, since a clip
+  too narrow for an element of its own is clicked through the view's tree query instead and has to
+  be double-clickable on the same terms.
+- **Inside a template the ROOT folds like anything else.** Everything hangs off `Prefab.Root`, so it
+  is an ordinary parent - and it is the one row whose object is a FIELD rather than an entry in
+  `Objects`, which is why `PrefabTimelineView` addresses it through `TryResolveFoldId` and why
+  `TimelineCollapseRules` resolves parents through `ObjectScopeExtensions.TryGetObject`. An UNSET
+  `ParentObjectId` is not resolved to the root, exactly as `FrameSpanFitMath` does not resolve it:
+  one interpretation, in both places.
+- **The state is `Models/HierarchyExpansion`, owned by `Services/ExpansionService`** - the same
+  default-plus-exceptions model the frame hierarchy folds by, and with
+  `GameEditorSettings.Interface.SyncTimelineExpansion` on it is the same INSTANCE. The defaults
+  disagree on purpose (the hierarchy opens collapsed, a timeline opens expanded), which is why
+  synced also means "both collapsed" with no second set of defaults to keep in step. Session state:
+  a level load clears it and nothing is written to disk. `Tests/TimelineCollapseRulesTests` is what
+  pins the rule.
+
 ## The Beat window (`ViewsUnmanaged/BeatWindowView` + `Timelines/BeatTimelineView`)
 
 **Where the beats actually fall is derived, never stored.** `BeatMath` (SDK `Utils/`) resolves

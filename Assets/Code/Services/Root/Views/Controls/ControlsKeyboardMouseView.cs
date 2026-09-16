@@ -10,12 +10,13 @@ using MouseButton = BH.SDK.Models.Enums.Controls.MouseButton;
 namespace BH.Services.Root.Views.Controls
 {
     /// <summary>
-    /// Keyboard and mouse: the hold-to-follow pair, the double-click dash, and the dash keys.
+    /// Keyboard and mouse: the hold-to-follow pair, the two mouse dashes, and the dash keys.
     /// </summary>
     public class ControlsKeyboardMouseView : BaseControlsDevicePanelView
     {
         private readonly Toggle _requireHold;
         private readonly DropdownField _holdButton;
+        private readonly DropdownField _dashButton;
         private readonly Toggle _dashDoubleClick;
         private readonly Slider _doubleClickTime;
         private readonly Toggle _hideCursorAbsolute;
@@ -29,6 +30,7 @@ namespace BH.Services.Root.Views.Controls
         {
             _requireHold = Root.Q<Toggle>("controls-km-require-hold");
             _holdButton = Root.Q<DropdownField>("controls-km-hold-button");
+            _dashButton = Root.Q<DropdownField>("controls-km-dash-button");
             _dashDoubleClick = Root.Q<Toggle>("controls-km-dash-double-click");
             _doubleClickTime = Root.Q<Slider>("controls-km-double-click-time");
             _hideCursorAbsolute = Root.Q<Toggle>("controls-km-hide-cursor-abs");
@@ -39,11 +41,14 @@ namespace BH.Services.Root.Views.Controls
         protected override void RegisterImpl()
         {
             FillEnumChoices<MouseButton>(_holdButton);
+            FillEnumChoices<MouseButton>(_dashButton);
 
             _requireHold.SubscribeCallbackValue(_ => Write(() =>
                 Settings.KeyboardMouse.RequireHold = _requireHold.value)).AddTo(Disposables);
             _holdButton.SubscribeCallbackValue(_ => Write(() =>
                 Settings.KeyboardMouse.HoldButton = ParseEnum(_holdButton.value, MouseButton.Left))).AddTo(Disposables);
+            _dashButton.SubscribeCallbackValue(_ => Write(() =>
+                Settings.KeyboardMouse.DashButton = ParseEnum(_dashButton.value, MouseButton.Right))).AddTo(Disposables);
             _dashDoubleClick.SubscribeCallbackValue(_ => Write(() =>
                 Settings.KeyboardMouse.DashOnDoubleClick = _dashDoubleClick.value)).AddTo(Disposables);
             _doubleClickTime.SubscribeCallbackValue(_ => Write(() =>
@@ -63,6 +68,7 @@ namespace BH.Services.Root.Views.Controls
 
             _requireHold.SetValueWithoutNotify(settings.RequireHold);
             _holdButton.value = settings.HoldButton.ToString();
+            _dashButton.value = settings.DashButton.ToString();
             _dashDoubleClick.SetValueWithoutNotify(settings.DashOnDoubleClick);
             _doubleClickTime.SetValueWithoutNotify(settings.DoubleClickTime);
             _hideCursorAbsolute.SetValueWithoutNotify(settings.CursorHideAbsolute);

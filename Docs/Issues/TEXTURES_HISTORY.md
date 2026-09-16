@@ -1,5 +1,9 @@
 ﻿# Image loading: the author/player split, and the three Unity facts it is written against
 
+> **Status:** built and shipped; recorded 2026-09-08. **Nothing here was measured on a device** -
+> the numbers are memory arithmetic and format contracts - and three axes (`AlphaEdges`, a whole-level
+> `MemoryBudget`, ASTC via KTX2/Basis) are deliberately not taken, each for a reason stated in
+> "Still open".
 A level's images used to load one way and one way only: decoded into whatever `ImageConversion
 .LoadImage` picked, kept readable, never resized, never compressed, no mip-maps. The guide stated
 that as a fact an author had to plan around ("width times height times 4 bytes, always"). This is

@@ -26,6 +26,7 @@ namespace BH.Services.GameEditor.Models.Search
         public const string DeleteSelection = "cmd_editor_delete-selection";
         public const string SelectionSummary = "cmd_editor_selection-summary";
         public const string Ping = "cmd_editor_ping";
+        public const string FoldSelection = "cmd_editor_fold-selection";
 
         public const string AddRect = "cmd_editor_add-rect";
         public const string AddShape = "cmd_editor_add-shape";

@@ -1,5 +1,8 @@
 # Modification field ids
 
+> **Status:** built and shipped; recorded 2026-09-11. Closes `PRE_RELEASE_STRUCTURAL_ANALYSIS.md`
+> section 2, and it fixed two live defects rather than a latent risk.
+
 **BUILT.** This is `PRE_RELEASE_STRUCTURAL_ANALYSIS.md` §2, carried out. It replaced
 `ModificationKey.Path` — a dotted JSON-key spelling stored in level files — with a numeric field id,
 and deleted the reflective path machinery that existed to resolve one.

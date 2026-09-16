@@ -244,9 +244,14 @@ namespace BH.Services.Shared.Statistics
             _distance = 0.0;
         }
 
+        // A CLEARED RUN IS 100%, STATED RATHER THAN COMPUTED. The arithmetic already lands on 1 for a
+        // run standing on the last frame, but what the run reached and what ENDED it are two different
+        // facts, and only the second one is the promise on the result screen: "cleared" and "99.x%"
+        // side by side is the contradiction this belongs to, whatever a rounding or a clamp does to
+        // the frame the level happened to stop on.
         private RunSnapshot Build() =>
             new(_levelId, _profile, _outcome, _bestFrame,
-                StatisticsMath.ProgressOf(_bestFrame, _frameDuration),
+                _outcome.IsCleared() ? 1f : StatisticsMath.ProgressOf(_bestFrame, _frameDuration),
                 _hits, _deaths, (int)_dashes, _checkpointRestarts, _livesLeft, _longestCleanFrames,
                 _realSeconds, _framesSimulated, _distance, _seed, _frameDuration);
 

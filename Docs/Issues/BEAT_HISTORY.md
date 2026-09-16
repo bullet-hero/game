@@ -1,5 +1,8 @@
 # Beat grid — design record
 
+> **Status:** built and shipped; recorded 2026-09-08. Editor-side rebuild - the data model did not
+> change.
+
 The level's tempo map: what it is, why the authoring UI was rebuilt around one window, and which
 alternatives were rejected on the way. The data model has not changed; this is a record about the
 editor.

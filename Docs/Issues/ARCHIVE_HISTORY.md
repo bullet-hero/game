@@ -1,8 +1,19 @@
-# PACKAGE_HISTORY.md — level import, export, archiving and password protection
+# ARCHIVE_HISTORY.md — level import, export, archiving and password protection
 
-Design record for the level **package** feature: exporting a level as a folder or an archive
+> **Status:** built and shipped, 2026-09-06; ZIP added as a second container 2026-09-16, when the
+> feature was also renamed from "archive" to "archive" throughout. Supersedes four earlier
+> documents, all deleted, whose reasoning is folded into the rejected alternatives here.
+
+Design record for the level **archive** feature: exporting a level as a folder or an archive
 (optionally password-protected), importing one back as a level generator, and keeping a level's
 document encrypted on disk.
+
+**The feature used to be called a "archive"** — in the code, in the strings and in this file's own
+name. One word for one thing: a level travels as an ARCHIVE, and the two containers that carry it
+are named by the formats everyone already knows. The rename touched the types
+(`LevelPackage*` → `LevelArchive*`, `Services/Package/` → `Services/LevelArchive/`), the report
+codes (`archive.*` → `archive.*`), every localization key and the generator id
+(`gen_level_package` → `gen_level_archive`). Nothing about the file formats changed with it.
 
 **This file supersedes four earlier documents and is the only one left.** They were written in this
 order and each replaced the one before it; all three are now deleted and their reasoning is folded
@@ -14,7 +25,7 @@ finds an abandoned plan has no way to tell it from the live one.
 |---|---|---|
 | `SDK/Services/ARCHIVE-PLAN.md` | ZIP via `System.IO.Compression` | Superseded by tar.gz; its ZIP reasoning is preserved below |
 | `SDK/Services/CRYPTO-FORMATS-TEMP.md` | compared ZIP+AES vs tar.gz+OpenPGP | A working note; its conclusion is the live format |
-| `Docs/Issues/PACKAGE_HISTORY.md` (old) | `.bhlevel` + an in-house `BHENC` container | The author rejected an in-house format outright: open standards only |
+| `Docs/Issues/ARCHIVE_HISTORY.md` (old) | `.bhlevel` + an in-house `BHENC` container | The author rejected an in-house format outright: open standards only |
 | `SDK/Services/IMPORT-EXPORT-PLAN.md` | tar.gz + OpenPGP | Built. This file is what it became |
 
 ---
@@ -35,12 +46,12 @@ killed the `BHENC` design recorded below.
 ### The layers, bottom up
 
 ```
-BulletHeroSDK                 noEngineReferences, BCL + 2 NuGet packages
+BulletHeroSDK                 noEngineReferences, BCL + 2 NuGet archives
   Services/Content/           IContentStore + Directory/Memory implementations, ContentPath
   Services/Archive/           TarGzService, ArchivePolicy, ArchiveLimits, ArchiveEntrySource
   Services/Crypto/            PgpSymmetricService, PgpEncryptOptions, PgpOpenOutcome
   Services/Package/           LevelPackageBuilder / Writer / Reader / Plan / Content
-  Generators/Import/          LevelPackageGenerator (gen_level_package)
+  Generators/Import/          LevelArchiveGenerator (gen_level_archive)
         ^
 Core                          PathUtils probes, FileLoaderService protected envelopes
 Services.Root                 LevelProtectionService (the session's passphrases)
@@ -56,7 +67,7 @@ BCL, no engine.
    its passphrase on every open and holds it in RAM for the session.
 2. Only `level.*` is ever encrypted. `metadata.*`, the cover art and the media stay readable, so the
    level browser renders a card without the passphrase. What is protected is the **content**.
-3. Export **collects** external resources into the package and **drops** everything the level does
+3. Export **collects** external resources into the archive and **drops** everything the level does
    not reference.
 4. `CryptographyService`'s defects are fixed as part of this work.
 5. **The "the SDK reads no files" rule is lifted.** Every header that stated it as a motive has been
@@ -137,26 +148,151 @@ because what this protects is a level file on the player's own disk and the game
 the name because that is what gpg itself does, and because it also answers "which `SerializationType`
 is this" without a header byte or a guess.
 
-### What ZIP bought that we gave up
+### `<name>.zip`
+
+Added 2026-09-16, and it is a **second first-class container rather than a fallback**: the export
+dropdown offers both, the reader accepts either, and neither is the "real" one. The reason is the
+same one that chose tar.gz — what opens it without this game — pointed at a different person.
+`tar -xzf` is what a shell opens; a zip is what Windows Explorer opens on a double click, with
+nothing installed and nothing explained, and that is the person a level is usually sent to.
+
+Written with SharpZipLib's `ZipOutputStream`, which was **already** in the project for tar, so the
+second container cost no new dependency at all. Deflate at level 9, `UseZip64.Dynamic`, unicode
+names, and the same reproducibility rules the tar path follows: `1980-01-01 UTC` pinned into every
+entry, unix host system, mode `0644`, no extra fields.
+
+**One rule is the zip's own, and it exists because of where a level is written from.**
+`ZipOutputStream` writes a DIFFERENT FILE depending on whether its destination can seek — a patched
+local header when it can, a data descriptor when it cannot — and a desktop export writes to a
+`FileStream` while an Android SAF export does not. So every zip goes through `NonSeekableWrite`, a
+wrapper whose only job is to answer `CanSeek => false`, and one input produces one output on every
+platform. Without it "the same level packed twice is the same bytes" would quietly mean "on the same
+operating system".
+
+**The four unpack checks are the same four, and two of them are harder here.** Names are validated
+by the same `ContentPath`, the store is still rooted by construction, and an entry that is not a
+plain file or a directory is refused — a symlink lives in the high 16 bits of
+`ExternalFileAttributes` rather than in a type flag, and is refused there. What tar has no shape
+for:
+
+- **A zip's declared size is a claim, not a fact.** In a tar the header length IS the payload
+  length, so honouring it bounds the read. Here the central directory can say 1 KB while the
+  deflate stream inflates to gigabytes, so the limit is enforced TWICE: cheaply from the directory
+  before anything is unpacked, and then as a hard byte counter during the copy. Only the second one
+  stops a bomb, and only the first one is free.
+- **Two entries may share a name.** Whatever inspected the archive saw the first, whatever
+  extracted it wrote the second. It is refused outright rather than degraded into an overwrite.
+
+**Two readers, on purpose.** `ZipFile` is the main one: it reads the central directory, cross-checks
+each local header against it, and decrypts AES. `ZipInputStream` is used only where a forward-only
+pass is wanted and **cannot read an AES entry at all** — that is a property of the library, not a
+preference, and it is why the seekable reader is the default rather than the fallback.
+
+Legacy ZipCrypto is **read** (`ZipFile` does it for free, and somebody's old archive should open)
+and **never written**: it is broken, and offering it would be offering a protection that is not
+there.
+
+### What each container is for
 
 `ARCHIVE-PLAN.md` chose ZIP for one main reason: **random access to an entry**. `metadata.json` can
 be read out of a 50 MB ZIP without touching the audio, which is what a level browser, a listing page
-and an import preview all want. `tar.gz` is a stream format and structurally cannot do this; the same
-goes for "replace one texture without rewriting the archive".
+and an import preview all want. `tar.gz` is a stream format and structurally cannot do this; the
+same goes for "replace one texture without rewriting the archive".
 
-The mitigation is entry order (documents first), and it is enough for previews. In-place entry
-replacement is dropped: on the backend `metadata` will live in the database beside the package rather
-than being dug out of it, which is the better shape for a listing anyway.
+**That capability is no longer given up — it is a property of one of the two containers.**
+`LevelArchiveReader.PeekMetaAsync` answers "what level is this" before an import commits to
+anything: out of the central directory for a zip, and out of the leading entries for a tar.gz, which
+works only because the writer puts the two documents first. Same method, same answer, different
+cost, and the caller does not care which it got. A protected archive answers `PassphraseRequired`
+without being decrypted, because the metadata of a `.gpg` is inside the encryption by design.
+
+In-place entry replacement is still dropped, for both: on the backend `metadata` will live in the
+database beside the archive rather than being dug out of it, which is the better shape for a listing
+anyway.
+
+---
+
+## Password protection — two schemes
+
+OpenPGP is the only scheme that covers all three shapes (a single document, a folder, a whole
+archive) with one implementation, and it is what a protected FOLDER still uses, since nothing else
+can encrypt one document inside one. **WinZip AE-2 AES-256 was added beside it on 2026-09-16** and
+**became the default for an ARCHIVE the same day**, and the earlier refusal is the honest starting
+point for why:
+
+> Rejected because the AES zone in ZIP is a WinZip extension rather than a formal standard, and
+> because one scheme (OpenPGP) covering both a single document and a whole folder is worth more
+> than drag-and-drop convenience.
+
+Every word of that still holds as a statement about the FORMATS. What it weighed wrongly is who is
+on the other end: the person receiving a level has an archiver and does not have gpg, and "install
+GnuPG first" is where a level stops being received. A scheme nobody can open is not protection, it
+is a level that never arrives - so the ranking moved rather than the reasoning:
+
+1. **`.zip` with its own AES-256** - what a password on an archive means now. Any archiver asks for
+   it; nothing has to be installed on either side.
+2. **`.tar.gz.gpg`** - the shape that predates it, kept whole. `gpg -d` opens it and so does every
+   pipeline built around gpg.
+3. **`.zip.gpg`** - a zip behind the same OpenPGP layer, for somebody who wants both. Rare on
+   purpose, and it exists because refusing the combination would be arbitrary.
+
+That ranking is the export dropdown's order, and it is `LevelExportModeExtensions.DisplayOrder` in
+one place rather than an array in the UI layer - a mode is read back by VALUE, never by position,
+because an order read by position turns one export into another the day it changes.
+`LevelExportModeTests` is what checks the table still holds every mode exactly once.
+
+**A passphrase handed to the writer with no scheme named means the container's own answer**: AES for
+a zip, the OpenPGP layer for a `.tar.gz`, which has nothing of its own. The reading that is NOT
+available is writing the archive in the clear and dropping the passphrase - that failure is silent
+and survives being sent to somebody.
+
+**What the option costs, stated so choosing it stays a choice:**
+
+- SharpZipLib takes the password as a `string`, which cannot be zeroed the way the `char[]` every
+  other path here carries can. It is built as late as possible, inside `ZipService`, and dropped
+  immediately — a mitigation, not a fix.
+- **Windows Explorer refuses an AES zip outright.** The one tool the option exists for a person to
+  already have is 7-Zip, not the shell.
+- AE-2 is a vendor extension, so "it opens in everything" is weaker here than for `.gpg`.
+- An AES archive is **never byte-reproducible** — the salt is random, exactly as it is for a `.gpg`.
+- AE-2's password verifier is two bytes, so **one wrong password in 65536 reaches the HMAC** and is
+  reported as a damaged archive rather than a wrong password. A property of the format.
+
+`tar.gz` has no encryption of its own and takes only the OpenPGP layer. Asking for AES on a tar.gz
+is refused by an `ArgumentException` rather than degraded into something nobody asked for.
+
+---
+
+## The 7z plan, deferred
+
+7z is **detected and refused by name**, and nothing here reads or writes one. The refusal is the
+whole feature: a player told "this build does not read 7z yet" re-zips their file, while a player
+told "not an archive" goes looking for a corruption that is not there. That is why the magic number
+is in the sniffer and `.7z` is in the picker's filter although no code opens one.
+
+**Why it is not built.** A managed 7z implementation with no new dependency does not exist:
+
+- **`SharpCompress`** reads 7z (it cannot write one) but pulls `Microsoft.Bcl.AsyncInterfaces` and
+  `System.Text.Encoding.CodePages` on every netstandard target — the same `CS0433` class of
+  breakage `System.Threading.Tasks.Extensions` already caused here — and its 1.0.0 no longer
+  targets netstandard2.1 at all.
+- **`SevenZipSharp`, `SharpSevenZip`, `Squid-Box.SevenZipSharp`, `SevenZipExtractor`** are all
+  wrappers over a native `7z.dll`. That is not a NuGet-only dependency, and it does not ship to
+  Android or iOS.
+- **`LZMA-SDK` 22.1.1** (Igor Pavlov's own, public domain, zero dependencies) carries the LZMA
+  codec and **no container**: the assembly holds `SevenZip.Compression.LZMA` and nothing that reads
+  a `.7z` header.
+
+So building it means writing the container by hand on top of that codec — a signature header, a
+NextHeader that is itself LZMA-compressed, StreamsInfo/Folders/coders, and then the same again for
+writing. That is a week of work and a format this project would then own, for a container the two
+it already writes cover. **Revisit if a measurable share of imports turn out to be 7z** — which the
+refusal above is what would let anybody notice.
 
 ---
 
 ## Rejected alternatives
 
-- **ZIP + AES-256 (WinZip AE-2)**, via SharpZipLib. Friendliest for a non-technical team — 7-Zip,
-  WinRAR, PeaZip and Keka open it with no extra knowledge. Rejected because the AES zone in ZIP is a
-  WinZip extension rather than a formal standard, and because one scheme (OpenPGP) covering both a
-  single document and a whole folder is worth more than drag-and-drop convenience for an audience
-  that already has a CI pipeline in it.
 - **An in-house binary container** — a `BHENC\0` magic, PBKDF2-HMAC-SHA256, AES-256-CBC then
   HMAC-SHA256, an authenticated header carrying the KDF parameters and a `payloadKind` byte. It was
   a careful design, modelled on Fernet, age, RFC 8018's PBES2 and JWE, and it is gone for one
@@ -171,6 +307,8 @@ than being dug out of it, which is the better shape for a listing anyway.
   arm64 / Android arm64-v8a, so they are a native plugin rather than "NuGet only".
 - **`DotNetZip` / `Ionic.Zip`** — reported problems under IL2CPP AOT.
 - **`BrotliStream`** — the same platform bet as AES-GCM, refused for the same reason.
+- **`SharpCompress`, the `SevenZipSharp` family, `LZMA-SDK`** — all three were weighed for 7z and
+  all three are refused; see "The 7z plan, deferred" above for what each of them costs.
 
 ---
 
@@ -181,7 +319,9 @@ than being dug out of it, which is the better shape for a listing anyway.
   `Portable.BouncyCastle`.
 - **`SharpZipLib` 1.4.2** — the **netstandard2.1** group landed, which has zero dependencies; the
   netstandard2.0 group would have pulled `System.Memory` and `System.Threading.Tasks.Extensions`.
-  Verified after install that neither arrived.
+  Verified after install that neither arrived. It carries **tar and zip** both; gzip still comes
+  from the BCL. Adding the second container in 2026-09 therefore added no dependency at all, which
+  is most of why it was cheap.
 - `com.unity.sharp-zip-lib` was removed from `Packages/manifest.json` — it sat at `depth: 0`, nothing
   depended on it, and it was never referenced by a single line of code.
 - `Assets/link.xml` preserves both assemblies whole. BouncyCastle under Unity Android has
@@ -192,15 +332,15 @@ than being dug out of it, which is the better shape for a listing anyway.
 
 ---
 
-## What goes into a package
+## What goes into an archive
 
 Composition is computed **from the model**, never from a directory listing.
 
 | `ResourceUriType` | What export does |
 |---|---|
 | `LevelPath` | pack the file from the store; missing on disk → report |
-| `AbsolutePath` | **collect**: copy into the package, rewrite the key to `LevelPath` in the exported copy |
-| `DirectUrl`, `StreamingAssets` | cannot travel inside a package — report, leave the key alone |
+| `AbsolutePath` | **collect**: copy into the archive, rewrite the key to `LevelPath` in the exported copy |
+| `DirectUrl`, `StreamingAssets` | cannot travel inside an archive — report, leave the key alone |
 
 **Why collecting is not optional.** `EditorCreateLevelView` sets `UriType = AbsolutePath` for the
 audio file a level is created around, so the single most common way to start a level produces one
@@ -255,7 +395,7 @@ is what made it runnable — see `BH.SDK.csproj`'s own header.
 **The subject** was `MockData.CreateTestLevel()` plus a level store holding `logo.png`, a 64 KB
 `song.ogg` and a `nested/extra.bin`, and — deliberately — one audio resource pointing at an
 `AbsolutePath` file OUTSIDE the level folder, which is what creating a level around a song produces
-and the one file a package COLLECTS rather than copies. The passphrase, wherever a non-ASCII one is
+and the one file an archive COLLECTS rather than copies. The passphrase, wherever a non-ASCII one is
 named below, was `пароль-Ünïcode-日本語` handed to gpg as raw UTF-8 through `--passphrase-file`.
 
 ### The game writes, the tools read
@@ -263,10 +403,10 @@ named below, was `пароль-Ünïcode-日本語` handed to gpg as raw UTF-8 t
 - `tar -tzf` lists all six entries, `metadata.json` and `level.json` **first**, in that order.
 - `tar -xzf` extracts them; both documents come out **byte-identical** to what the serializer
   produced, `nested/extra.bin` keeps its subdirectory, and the collected external file arrives as
-  `outside-the-level.ogg` at the package root.
+  `outside-the-level.ogg` at the archive root.
 - `gpg -d protected.tar.gz.gpg | tar -tz` lists the same six, ASCII passphrase and non-ASCII
   passphrase alike; gpg reports `AES256.CFB encrypted data` / `encrypted with 1 passphrase`. Piping
-  it into `tar -xz` yields files identical to the plain package's.
+  it into `tar -xz` yields files identical to the plain archive's.
 - A protected FOLDER: `gpg -d level.json.gpg` reproduces the level document exactly, while
   `metadata.json` beside it stays plain text a browser can read without the passphrase — which is
   the whole point of that shape.
@@ -306,6 +446,50 @@ invocations above in between.
 
 ---
 
+## The external-tool check for ZIP, run on 2026-09-16
+
+Same shape as the 2026-09-06 run and for the same reason: a test that packs with `ZipService` and
+unpacks with `ZipService` proves only that the pair agrees with itself. Run outside Unity, against
+`BH.SDK.csproj` plus a throwaway console harness; nothing in the repository, and nothing was changed
+by it.
+
+**Tools**: Info-ZIP UnZip 6.00, GNU tar 1.35, 7-Zip 25.01, GnuPG 2.4.8, Python 3.10 `zipfile`, and
+`pyzipper` 0.3.6 as a second, independent AE-2 implementation. Windows 11.
+
+*The game writes, the tools read:* `unzip -l` lists all four entries with their `1980-01-01`
+timestamps and `unzip -t` reports no errors; `7z l -slt` shows `Attributes = -rw-r--r--`,
+`Host OS = Unix`, `Method = Deflate`, `Characteristics = Descriptor UTF8` and **no timestamp extra
+fields**, which is the reproducibility contract stated field by field; two packs of the same content
+are byte-identical; `gpg -d level.zip.gpg` produces a zip `unzip -t` accepts, and
+`gpg -d level.tar.gz.gpg | tar tz` lists the same four names, so the sniffer's second look at a
+decrypted payload works for both containers.
+
+*The tools write, the game reads:* an ordinary `zipfile` archive and a DOS-shaped one (no unix mode,
+`create_system = 0`, i.e. what Explorer produces) both import; a traversal name, a symlink entry
+(`0xA1FF0000`) and two entries sharing a name are each refused, and the level layer reports them as
+`Damaged`; a zip holding no level document answers `NotAnArchive` while still naming the container;
+and a 64 MB bomb passes under the default 1 GiB cap but is refused the moment the cap is lowered to
+16 MB, which is the check a server would be running.
+
+**THE ONE DEFECT THIS RUN FOUND, and it would not have been found any other way.** SharpZipLib
+encodes a password with `ZipCryptoEncoding`, which defaults to the machine's ANSI code page, while
+every AE-2 implementation derives the key from the password's UTF-8 bytes. An ASCII password hides
+it completely. `pyzipper` - taking the password as BYTES, so no console is in the way - refused our
+Cyrillic-passworded archive under every encoding, and accepted it as soon as `ZipService` passed a
+`StringCodec` with `ZipCryptoEncoding = UTF-8`. Both directions agree now: `pyzipper` opens ours
+with the UTF-8 bytes, and we open the archive it writes. **It is the same defect
+`PgpSymmetricService`'s `...Utf8` overloads exist for, in a second library** - and the audience that
+would have hit it is the one that types Cyrillic passwords, i.e. the default one.
+
+**A measurement trap worth recording**: `7z.exe` cannot be handed a non-ASCII password as a command
+line ARGUMENT from this shell - it answers "System ERROR: parameter is incorrect" when writing and
+"Wrong password" when reading, whatever the archive contains. Both of its answers about a Cyrillic
+password were therefore about the console rather than about the file, and the first round of
+conclusions drawn from them was wrong. Its GUI, which asks for the password itself, is unaffected;
+an independent library taking bytes is what settles the question.
+
+---
+
 ## Status
 
 **Done and covered by tests** (3800+ EditMode tests green at the time of writing):
@@ -317,7 +501,7 @@ invocations above in between.
 - Phase 3 — `LevelPackageBuilder` / `Writer` / `Reader`, and `SerializationService`'s byte-level
   envelope pair.
 - Phase 4 — export from Level Settings → Dangerous Zone, four modes.
-- Phase 5 — `gen_level_package` and the import control on Create Level.
+- Phase 5 — `gen_level_archive` and the import control on Create Level.
 - Phase 6 — protected documents end to end: probes, the sweep, `LevelProtectionService`, the prompt
   in both browsers, the lock badge, the Protect row.
 - Phase 7 — this document, the corrected headers, the hint entries.
@@ -325,15 +509,29 @@ invocations above in between.
   and 7-Zip 25.01 — both directions, non-ASCII passphrase included. Its own section above is the
   record; it is not part of the EditMode suite, and could not be.
 
+**Added 2026-09-16**, and covered by the same suite: `ZipService` with the four checks and
+WinZip AES, `ArchiveFormat`/`ArchiveFormatSniffer`, `NonSeekableWrite`, `LevelArchivePeek`, the
+three new export modes, and the rename of the whole feature to "archive". The tar.gz path was not
+touched beyond the shared name budget being renamed (`MaxNameBytes` → `MaxEntryNameBytes`).
+
+**One test-suite defect was found on the way and fixed**: `Tests/AsyncDisciplineTests` resolved its
+`TestRoots` relative to the working directory, so under `dotnet test` - which runs from `bin~` -
+every root was missing, every root was SKIPPED, and the fixture passed having read no source at all.
+It reported green over an `Assert.ThrowsAsync` that then froze the Editor on the first run inside
+Unity, which is the exact failure it exists to prevent. It now finds the repository root and fails
+if it scanned nothing.
+
 **Not done, and stated rather than discovered:**
 
-- **No import or export on mobile.** `FileSystemService.IsSupported` is false on Android/iOS/WebGL —
-  `StandaloneFileBrowser` never assigns a platform wrapper there. The buttons disable themselves.
-  With mobile a first-class target this is a real gap, and it is fixed by a different mechanism
-  entirely (Android SAF, the iOS document picker, a share sheet), not by widening this one.
+- **iOS and WebGL have no import or export**, since neither has a native picker. **Android does**:
+  `Assets/Code/Specifics/` carries the SAF layer (`SafContentStore` is a third `IContentStore`
+  implementation), and `LevelArchiveService.IsSupported` excludes only those two platforms now.
+  This line used to say "no import or export on mobile", which the Specifics layer made false.
 - **No Android build has been made.** Whether the linker keeps BouncyCastle is the one thing the
   Editor cannot answer.
-- **Random access to an entry inside a package is gone** — the price of tar.gz.
+- **Random access is a zip property, not a feature of the pipeline.** A tar.gz still cannot seek,
+  and `PeekMetaAsync` covers it only because the writer puts the documents first.
+- **7z is detected and refused, never read or written** — see "The 7z plan, deferred".
 - **A passphrase protects content, not ownership.** The bytes are on the player's disk and this SDK
   is open; anyone with the file and the passphrase can always decrypt. Not a DRM claim.
 - **Exporting the device-wide resource library** (themes, effects, shapes, prefabs under

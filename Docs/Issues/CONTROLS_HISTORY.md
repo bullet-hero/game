@@ -1,5 +1,7 @@
 # CONTROLS_HISTORY
 
+> **Status:** built and shipped, 2026-08-14, with five deviations named in section 0.
+
 Design record for the rewrite of the gameplay control core, written 2026-08-14 so the work can be
 picked up in a fresh session without redoing the exploration or re-asking the author.
 

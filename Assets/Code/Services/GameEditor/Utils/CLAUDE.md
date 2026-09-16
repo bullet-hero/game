@@ -127,6 +127,16 @@ static helpers: `AngleUnits` (radians↔display-unit conversion, only at the UI
   from the template on every resync, so "it is a placement, therefore inherited" went on tinting a
   placement the author had already dragged. Nested placements need nothing extra — one inside a
   template is an ordinary entry in that template's `Objects`. `Tests/PrefabTintRulesTests`),
+  **`TimelineCollapseRules`** (which rows a FOLD takes away, beside `PrefabTintRules` and written
+  the same way - pure, over `IObjectScope`, testable in EditMode. `CollectHidden`: an object is
+  hidden when any ANCESTOR is folded, never by its own state. `CollectParents`/`HasChildren`: what
+  gets an arrow, which is the same question as what folding would actually hide. `ExpandAncestors`:
+  what a reveal runs so Ping still reaches an object inside a fold. **A placement needs no special
+  case** - a materialized child's `ParentObjectId` points at it, so one ancestor walk answers
+  prefabs, nested prefabs and plain parenting alike; reading `placement.ObjectIds` would answer one
+  level deep. Parents resolve through `ObjectScopeExtensions.TryGetObject`, which is what makes a
+  template's root a parent at all, and an unset `ParentObjectId` is NOT resolved to that root -
+  one interpretation, matching `FrameSpanFitMath`'s. `Tests/TimelineCollapseRulesTests`),
   `KeyTrackModificationFields` (`(KeyTrack, RectObject)` → the `ModificationFields` id the matching
   `OpKeyXxx` declares as its `ModificationField`; lets `LocalTimelineView` ask "does this track carry
   a per-instance override?" via `ModificationRecorder.TryFind` without renting a pooled operation

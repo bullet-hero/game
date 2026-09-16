@@ -1,5 +1,8 @@
 # Glyph warm-up: does it stay?
 
+> **Status:** decision, recorded 2026-09-08: the warm-up stays, and warm-and-release was tried and
+> does not hold. No third option exists to design around.
+
 `TextCharacterCache` warms each font's glyph atlas by holding one hidden, enabled `UniTextWorld` per
 font for the whole level. UniText's author will not add a public warm API
 (the ask was made in correspondence and is not a file in this repository), and his position is that a component *is*

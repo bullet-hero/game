@@ -65,6 +65,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly PrefabFlattenService _prefabFlatten;
         private readonly PrefabPackService _prefabPack;
         private readonly PrefabModeService _prefabModeService;
+        private readonly ExpansionService _expansions;
         private readonly SelectionRevealService _selectionReveal;
         private readonly EditorCommandRegistry _commands;
         private readonly ILocalizedText _text;
@@ -128,9 +129,15 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         // opened into snapped shut on the next edit. Restored below in the same suppressed window
         // ResyncTreeSelection uses, and for the same reason.
 
+        // OWNED BY ExpansionService NOW, not by this view, and resolved per access rather than
+        // cached: the level timeline folds by the same state (TimelineCollapseRules), the active
+        // scope decides which instance answers, and the sync setting decides whether the two
+        // surfaces share one. A cached reference would survive an entry into Prefab Mode and fold
+        // rows of a scope it was never about.
+
         /// <summary> Which rows the author has unfolded - see <see cref="HierarchyExpansion"/> for
         /// why it is a default plus its exceptions rather than a flag per row. </summary>
-        private readonly HierarchyExpansion _expansion = new();
+        private HierarchyExpansion Expansion => _expansions.Hierarchy;
 
         // Guards OnItemExpandedChanged against this view's own ExpandItem/CollapseItem/ExpandAll
         // calls, which raise itemExpandedChanged exactly as a click on the arrow does - the same
@@ -147,11 +154,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             MultiSelectModeService multiSelectMode, ContextMenuView contextMenu,
             SelectionSummaryService selectionSummary, SelectionRevealService selectionReveal,
             PrefabFlattenService prefabFlatten, PrefabPackService prefabPack,
-            PrefabModeService prefabModeService,
+            PrefabModeService prefabModeService, ExpansionService expansions,
             EditorCommandRegistry commands, KeybindingsService keybindings, ILocalizedText text,
             VisualElement root) : base(root)
         {
             _prefabModeService = prefabModeService;
+            _expansions = expansions;
             _text = text;
             _keybindings = keybindings;
             _contextMenu = contextMenu;
@@ -321,6 +329,22 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                     : "editor_context-menu_activate"),
                 () => SetRowActive(objectId, !obj.Active),
                 iconClass: obj.Active ? "ctx-icon--hidden" : "ctx-icon--visible"));
+            // FOLDING FOR THE TIMELINE, FROM THE TREE, and only while the two are NOT synced:
+            // synced, this row's own arrow already is that control, and a second way to press it
+            // sitting in the menu beside it explains nothing except that the author forgot the
+            // setting. Offered on an object something hangs off, since folding a leaf hides
+            // nothing.
+            if (!_expansions.Synced &&
+                TimelineCollapseRules.HasChildren(_gameData.ActiveObjectScope, objectId))
+            {
+                var expanded = _expansions.Timeline.IsExpanded(objectId);
+                _rowMenuItems.Add(ContextMenuItem.Of(
+                    _text.Get(expanded
+                        ? "editor_context-menu_timeline-collapse"
+                        : "editor_context-menu_timeline-expand"),
+                    () => ToggleTimelineCollapse(objectId),
+                    iconClass: expanded ? "ctx-icon--collapse" : "ctx-icon--expand"));
+            }
             // Offered on the row rather than on the selection, unlike the command palette entry: the
             // author right-clicked one placement. PrefabFlattenService decides whether it is one at
             // all - a materialized copy of another placement is not the author's to unlink.
@@ -351,6 +375,15 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 iconClass: "ctx-icon--delete"));
 
             _contextMenu.Open(new ContextMenuAnchor(panelPosition, panelPosition), _rowMenuItems);
+        }
+
+        // The tree's own arrow is not touched: while the surfaces are unsynced these are two
+        // different answers, and this row is about the one the TIMELINE reads.
+        private void ToggleTimelineCollapse(ObjectId objectId)
+        {
+            var expansion = _expansions.Timeline;
+            expansion.Set(objectId, !expansion.IsExpanded(objectId));
+            _expansions.Notify();
         }
 
         private void SetRowActive(ObjectId objectId, bool active)
@@ -567,6 +600,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             // while a settings screen is open - without this the tree keeps the rows it was built
             // with until the playhead next moves.
             _gameData.OnSettingsChanged += OnSettingsChanged;
+            // The OTHER surface folding the same state: a timeline collapsed a subtree (or a
+            // reveal unfolded one) and, while the two are synced, this tree's own arrows are
+            // describing it. RestoreExpansion runs inside the rebuild, so a forced one is the
+            // whole of what is needed - and it is harmless when the write came from here, since
+            // the tree already shows what it wrote.
+            _expansions.Changed.Subscribe(_ => ForceUpdateFrame()).AddTo(_disposables);
 
             _selection.OnAdd.Subscribe(OnAdd).AddTo(_disposables);
             _selection.OnRemove.Subscribe(OnRemove).AddTo(_disposables);
@@ -1104,7 +1143,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         private void OnLevelInitialized()
         {
-            _expansion.Clear();
+            Expansion.Clear();
             ForceUpdateFrame();
         }
 
@@ -1195,21 +1234,25 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         // Every call passes refresh:false - the one RefreshItems the caller already does covers it,
         // and a refresh per item would make this quadratic.
 
-        /// <summary> Re-applies <see cref="_expansion"/> to a tree whose rows have just been rebuilt.
+        /// <summary> Re-applies <see cref="Expansion"/> to a tree whose rows have just been rebuilt.
         /// Runs between SetRootItems and RefreshItems, exactly like ResyncTreeSelection. </summary>
         private void RestoreExpansion()
         {
             _suppressExpansionSync = true;
 
-            if (_expansion.DefaultExpanded) _treeView.ExpandAll();
-            foreach (var objectId in _expansion.Exceptions)
+            // Resolved ONCE: Expansion is a service lookup now, and the loop below is the one
+            // place the O(exceptions) claim above is actually cashed in.
+            var expansion = Expansion;
+
+            if (expansion.DefaultExpanded) _treeView.ExpandAll();
+            foreach (var objectId in expansion.Exceptions)
             {
                 // An exception whose object is not in this frame at all keeps its entry and is
                 // simply skipped - the tree has no row to fold, and the object may well be back on
                 // the next frame the playhead reaches.
                 if (!_childrenRegistry.TryGetValue(objectId, out var bind)) continue;
 
-                if (_expansion.DefaultExpanded) _treeView.CollapseItem(bind.Data.id, false, false);
+                if (expansion.DefaultExpanded) _treeView.CollapseItem(bind.Data.id, false, false);
                 else _treeView.ExpandItem(bind.Data.id, false, false);
             }
 
@@ -1224,23 +1267,31 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             if (_suppressExpansionSync) return;
 
             var objectId = ToObjectId(args.id);
-            _expansion.Set(objectId, args.isExpanded);
+            var expansion = Expansion;
+            expansion.Set(objectId, args.isExpanded);
 
             // Alt-clicking an arrow folds the whole subtree and reports it as ONE change on its
             // root, so the descendants have to be recorded too or the next rebuild would restore
             // them to whatever the default says and quietly undo half the gesture.
-            if (args.isAppliedToAllChildren) SetSubtree(objectId, args.isExpanded);
+            if (args.isAppliedToAllChildren) SetSubtree(expansion, objectId, args.isExpanded);
+
+            // ONE notification per gesture, raised after the whole subtree is recorded rather
+            // than inside Set: an alt-click reports thousands of rows, and a timeline rebuild
+            // per row would be a rebuild per object in the level.
+            _expansions.Notify();
         }
 
-        private void SetSubtree(ObjectId objectId, bool expanded)
+        // The state is passed down rather than re-resolved per node: one alt-click reaches every
+        // descendant, and Expansion is a service lookup now.
+        private void SetSubtree(HierarchyExpansion expansion, ObjectId objectId, bool expanded)
         {
             if (!_childrenRegistry.TryGetValue(objectId, out var bind)) return;
 
             foreach (var child in bind.Children)
             {
                 var childId = ToObjectId(child.id);
-                _expansion.Set(childId, expanded);
-                SetSubtree(childId, expanded);
+                expansion.Set(childId, expanded);
+                SetSubtree(expansion, childId, expanded);
             }
         }
 
@@ -1252,13 +1303,15 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         // next rebuild would leave the button looking like it did nothing until the playhead moved.
         private void ApplyExpandAll(bool expanded)
         {
-            if (expanded) _expansion.ExpandAll();
-            else _expansion.CollapseAll();
+            if (expanded) Expansion.ExpandAll();
+            else Expansion.CollapseAll();
 
             _suppressExpansionSync = true;
             if (expanded) _treeView.ExpandAll();
             else _treeView.CollapseAll();
             _suppressExpansionSync = false;
+
+            _expansions.Notify();
         }
 
         #endregion

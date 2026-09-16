@@ -133,6 +133,13 @@ short.
   sum. A child is not rebased — its `Layer` is already a distance from its own parent.
 - "Select Parent" on a top-level template object highlights the root, through
   `PrefabModeService.RequestHighlight` (the DI-cycle bridge beside `RequestClearHighlight`).
+- **The root FOLDS like any other parent**, and folding it hides the whole template's content from
+  the Prefab timeline. Everything in a template hangs off it, so it is an ordinary parent to the
+  fold rule (`Services.GameEditor`'s `TimelineCollapseRules`) - and it is the one row whose object
+  is a FIELD rather than an entry in `Objects`, which is why it is addressed through `TryResolveFoldId`
+  and why parents resolve through `ObjectScopeExtensions.TryGetObject`. An UNSET `ParentObjectId` is
+  deliberately NOT resolved to the root there, matching what `FrameSpanFitMath` does with one.
+  `Assets/Code/Services/GameEditor/Timelines/CLAUDE.md` carries the rest.
 
 `Docs/Issues/PREFAB_ROOT_HISTORY.md` is the record, and the thing to read before touching a
 placement's transform: every template-owned field of a placement is rewritten from the root on every

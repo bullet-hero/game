@@ -1,6 +1,17 @@
+---
+paths:
+  - "Packages/manifest.json"
+  - "Packages/packages-lock.json"
+  - "Assets/packages.config"
+  - ".gitmodules"
+  - "**/*.asmdef"
+---
+
 # Third-party and vendored code
 
-What this project takes from elsewhere, and under which of four arrangements.
+What this project takes from elsewhere, and under which of four arrangements. **A new dependency is
+the author's call, never added on Claude's own initiative** — propose it, say which of the four
+arrangements it would take, and wait.
 
 ## Git submodules
 
@@ -36,7 +47,7 @@ scoped registry), Addressables, `Unity.Entities` / `Entities.Graphics`, Input Sy
 
 - `Newtonsoft.Json.Bson` — the SDK's BSON half.
 - `BouncyCastle.Cryptography` 2.7.0 — OpenPGP. Pure managed, AOT/IL2CPP-safe.
-- `SharpZipLib` 1.4.2 — tar; gzip comes from the BCL.
+- `SharpZipLib` 1.4.2 — **tar and zip**; gzip comes from the BCL.
 
 **Both crypto/archive packages must resolve their ZERO-DEPENDENCY target folders** — netstandard2.0
 for BouncyCastle, **netstandard2.1** for SharpZipLib, whose netstandard2.0 group would pull

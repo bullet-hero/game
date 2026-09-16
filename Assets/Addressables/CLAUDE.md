@@ -285,6 +285,18 @@ compare key sets and the `Id` column against `Strings Shared Data.asset`.
   `m_Localized:`; they should agree and there should be none.
 - **A cleared key is not a deleted entry.** Clearing the key of a duplicate left an orphan that
   Unity displays as `New Entry`; it then rode into the sheet. Delete the entry, do not blank it.
+- **A DOMAIN RELOAD SILENTLY REVERTS AN UNFINISHED TABLE EDIT, even one made the right way.**
+  `RemoveEntry` + `SetDirty` + `SaveAssets` over `execute_code` reported 2545 -> 2521 and the live
+  API agreed - then a recompile landed, the collection reloaded off disk, and all twenty-four keys
+  were back while the VALUE writes from the same call had survived. Half the edit persisted, which
+  reads as "the removal never ran". Do the mutation and its verification in ONE `execute_code` call:
+  after `SaveAssets`, `File.ReadAllText` the shared-data asset and assert the keys are gone, and if
+  an export is part of the job, run it in that same call too. Anything that compiles - the author
+  typing in Rider, a test run, `refresh_unity` - can land in the gap.
+- **Grepping a LOCALE asset for a key name proves nothing.** `Strings_en.asset` stores entry **ids**,
+  not keys; only `Strings Shared Data.asset` carries `m_Key:`. A "0 matches, so it is gone" reading
+  off the locale file is always 0, including when the entry is still there. Grep the shared data for
+  `m_Key: <key>`, or the locale file for `m_Id: <id>`.
 - **`removeMissingEntries: true` on CSV import deletes every entry absent from the file.** The
   built-in menu passes `false`. Never reach for `true` to remove one row.
 - **`removeMissingEntries: false` DELETED ENTRIES ANYWAY - measured, not theorised.** Adding six
@@ -354,6 +366,15 @@ the **full** key:
   says nothing. See `guide_` below.
 
 The design of the surfaces themselves is in `Assets/Code/Services/Root/ViewsUnmanaged/CLAUDE.md`, "Hints".
+
+### A `tooltip=` is drawn by this project, not by UI Toolkit
+
+`VisualElement.tooltip` has no surface in a player build - the painting lives in `UnityEditor` and
+never ships - so `Services.Root`'s `TooltipRouter` draws it instead, and a `tooltip` attribute is a
+localization key's home exactly like `text` is. Bind it, harvest it and translate it the same way.
+Two things follow for the text itself: **a shortcut never goes in the string** (the router appends
+the live binding through `TooltipShortcutRegistry`, which is why four entries lost their `(Ctrl+D)`),
+and the line stays one sentence - anything needing a paragraph is a `?` hint.
 
 ### `guide_` is the hint system's opposite half
 

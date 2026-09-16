@@ -69,6 +69,16 @@ matters to more than the settings screen.
   the menu the avatar is driven by a bot - and it is pure: `Services.Root`'s `InterfaceDeviceService`
   samples the devices and this decides which switches are worth announcing. The first answer of a
   session never is (`Tests/InterfaceDeviceTrackerTests`).
+- **The mouse alone is a complete controller**, and that is what `KeyboardMouseControlsSettings.DashButton`
+  is for: the hold button steers and this one dashes (default right), so the keyboard is optional rather
+  than required. It is read in ALL THREE modes, including WASD, and gated on the UI exactly like steering
+  is - a click on the pause button may not also spend a dash. `MouseButton.None` unbinds it; nothing
+  excludes it from equalling `HoldButton`, since a press is an edge and a hold is a level.
+- **That dash is IN-GAME ONLY, and `HoldButtonOverride` is how the driver knows.** A screen that moved
+  steering onto another button owns the mouse - the level editor steers its preview avatar with the
+  secondary button and opens its row menus with it - so a dash there fires on presses meant for
+  something else. The driver never learns which screen is up; the override already IS that fact, and it
+  is set by exactly one caller (`EditorAvatarService`).
 - **`ControlBindings` reads the SDK's masks by POSITION, not by symbol** — South, not Cross or A
   — so a player switching pad brands keeps the binding and only the glyph changes. Edges use
   `WasPressedThisFrame`: a dash is an edge, and reading the level would re-fire it every held frame.

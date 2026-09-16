@@ -5,6 +5,10 @@
         <ui:Image name="message-type" class="img1" style="height: 100%; aspect-ratio: 1; width: auto; margin-top: 8px; margin-right: 8px; margin-bottom: 8px; margin-left: 8px;"/>
         <ui:Label text="Status: File saved, eq=453, w=&quot;test&quot;" name="message-text" class="text1 runtime-text" style="-unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 60px; flex-shrink: 1; flex-grow: 1;">
         </ui:Label>
-        <ui:Button name="message-copy" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Content%20Copy.svg?fileID=7388822144124034973&amp;guid=f62af9761cd74504da1c20bd92d25b95&amp;type=3#Content%20Copy&quot;); height: 100%; width: auto; aspect-ratio: 1;"/>
+        <ui:Button name="message-copy" tooltip="Copy this message" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Content%20Copy.svg?fileID=7388822144124034973&amp;guid=f62af9761cd74504da1c20bd92d25b95&amp;type=3#Content%20Copy&quot;); height: 100%; width: auto; aspect-ratio: 1;">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(32998782730756096)"/>
+            </Bindings>
+        </ui:Button>
     </ui:VisualElement>
 </ui:UXML>

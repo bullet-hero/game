@@ -1,0 +1,73 @@
+---
+name: execute-plan
+description: Execute a written plan from Docs/Plans/ and close it out. Use when the author points at a plan file, when a session's job is to carry out work someone else planned, or when a plan was written earlier and is now being run. Covers what to do when the plan turns out to be wrong, which is the failure this whole split exists to catch, and the rename that marks the outcome — a plan left active is one the next session will try to execute again.
+---
+
+# Executing a plan
+
+A plan in `Docs/Plans/` was written by a model that had a conversation you did not have. It is the
+handoff between planning and execution, and **it is the specification, not a suggestion.** The
+conventions it was written under are `Docs/Plans/README.md`; read that once if you have not.
+
+## Before the first step
+
+1. **Read the whole plan.** All of it, including *Out of scope* — the most common way to ruin a plan
+   is to do the thing it explicitly excluded.
+2. **Read what it points at.** The plan names files and documents; the ones it names are the ones it
+   assumes you have read.
+3. **Check the filename.** A `_COMPLETED`, `_FAILED` or `_CANCELLED` suffix means this plan is not
+   work to do. Stop and ask.
+4. **Check that the world still matches.** A plan written weeks ago may name a file that moved. Spot
+   check two or three of the paths in *Files* before starting, not after.
+
+## Working through it
+
+Top to bottom, in the plan's order. The order is load-bearing unless the plan says it is not.
+
+**Run each step's own verification before moving to the next.** That is what the verification lines
+are for, and a step whose check you skipped is a step you will report as done without knowing. If a
+step's verification is a test run, `Docs/TESTING.md` says which mode it means.
+
+Keep the plan open as you go. A plan of a dozen steps is also a checklist — track it as one.
+
+## When the plan is wrong
+
+It happens, because it was written without running the code. **Stop and say so. Do not improvise
+around it.** The executor guessing at intent is the exact failure this split is meant to prevent, and
+a plan quietly "fixed" mid-execution produces work nobody designed and nobody reviewed.
+
+Report: which step, what the plan assumed, what is actually there, and what the options look like.
+Then wait. A small factual correction — a path that moved, a renamed method — you may absorb and
+mention; anything that changes what gets built is the author's call.
+
+If the work is abandoned partway, say what landed and what did not **in the plan file**, then give
+it `_FAILED` or `_CANCELLED`. A half-executed plan with no record is worse than no plan.
+
+## Closing it out
+
+**Rename the file to its outcome** — that is the only thing that marks a plan as no longer work:
+
+| Outcome | Rename to |
+|---|---|
+| executed and verified | `NAME_PLAN_COMPLETED.md` |
+| attempted, did not work | `NAME_PLAN_FAILED.md` — reason inside |
+| dropped before or during | `NAME_PLAN_CANCELLED.md` — reason inside |
+
+Use `git mv`. **Completed plans stay in the folder** — a finished plan is the record of why a feature
+is shaped the way it is, which is the question a diff cannot answer.
+
+If the work produced measurements worth protecting from being re-run, those belong in an
+`Docs/Issues/*_HISTORY.md` with their scope line, not in the plan. `Docs/Issues/README.md` is the
+format.
+
+## Two rules that hold inside every plan
+
+- **Rule 2 — never commit.** A step that says "commit" is a step to ignore; the author commits. Offer
+  a message if asked.
+- **Rule 11 — no migrations before release.** A step proposing a migrator, a snapshot or a
+  compatibility shim for the on-disk format is a step to delete, whatever the plan says.
+
+## Finish the way every task here finishes
+
+Report the actual numbers from any test run, and end with concrete manual steps for the author —
+which screen to open, what to click, what output confirms the work landed.

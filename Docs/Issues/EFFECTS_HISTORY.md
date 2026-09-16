@@ -1,5 +1,8 @@
 # EFFECTS_FIXES
 
+> **Status:** investigated 2026-08-13 and mostly built; the items still outstanding are named
+> inside. Device-scoped - every number here is one Adreno 618 phone.
+
 Record of the 2026-08-13 investigation into a device-level GPU failure caused by the VFX effect
 pipeline, written so the remaining items can be picked up without redoing the diagnosis. Companion
 to `SHADER_HISTORY.md`, which covers the shape/render side of the same performance work.
@@ -97,6 +100,12 @@ These were each a genuine defect that the investigation surfaced. They are liste
    the shape path, kept as a guard even though shapes turned out innocent here.
 
 ## 5. Hypotheses ruled out by measurement — do not re-test these
+
+**Scope:** everything below was measured on the device named at the top of this file - Xiaomi sweet
+(Redmi Note 10 Pro), Adreno 618, Android, Vulkan, Unity 6 - and every bullet is ruled out AGAINST
+THE HANG, which is the failure they were tested on. None of them says anything about steady-state
+GPU cost; section 5a is what happens when the scope moves. Where a bullet's own scope differs, it
+says so on its own line.
 
 - **Swappy / frame pacing, Graphics Jobs.** Disabling them removed the *crash* but not the hang.
 - **`#if DEBUG` avatar re-apply** (`EditorAvatarService`). A release build behaved identically.

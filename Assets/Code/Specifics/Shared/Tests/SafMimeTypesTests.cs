@@ -15,7 +15,7 @@ namespace BH.Specifics.Shared.Tests
         [TestCase("logo.PNG", "image/png")]
         [TestCase("song.ogg", "audio/ogg")]
         [TestCase("font.ttf", "font/ttf")]
-        [TestCase("package.tar.gz", "application/gzip")]
+        [TestCase("archive.tar.gz", "application/gzip")]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]

@@ -161,7 +161,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         }
 
         // A window that stays closed for most of a session, and nothing in it lives on the
-        // scheduler - the two conditions Docs/UI_PANEL_COST_PLAN.md sets for this.
+        // scheduler - the two conditions Docs/Plans/UI_PANEL_COST_PLAN.md sets for this.
         protected override bool DetachWhenHidden => true;
 
         // The list and the form are rebuilt on every Open, so nothing is kept alive while closed

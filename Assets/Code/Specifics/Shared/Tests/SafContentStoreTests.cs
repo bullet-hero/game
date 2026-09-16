@@ -11,7 +11,7 @@ namespace BH.Specifics.Shared.Tests
 {
     // THE `IContentStore` CONTRACT, asked of the Storage Access Framework implementation with no
     // device anywhere. What is pinned is not "does SAF work" - that is the device's business - but
-    // that this store behaves like the two the SDK already ships, since every level-package pipeline
+    // that this store behaves like the two the SDK already ships, since every level-archive pipeline
     // above it is written against the interface and not against a directory.
     //
     // The cases follow `DirectoryContentStore`'s own documented behaviour one for one: a listing is
@@ -39,7 +39,7 @@ namespace BH.Specifics.Shared.Tests
             _native = new FakeSafNative();
             _temp = new DirectoryInfo(Path.Combine(Path.GetTempPath(), "BH_SafContentStoreTests_" + Guid.NewGuid()));
             _temp.Create();
-            _store = new SafContentStore(_native, _native.RootUri, _temp.FullName, "package");
+            _store = new SafContentStore(_native, _native.RootUri, _temp.FullName, "archive");
         }
 
         [TearDown]
@@ -127,7 +127,7 @@ namespace BH.Specifics.Shared.Tests
             Assert.That(Text(stream), Is.EqualTo("hello"));
         }
 
-        // `LevelPackageReader.ReadAsync(Stream)` refuses a stream it cannot seek, and a content
+        // `LevelArchiveReader.ReadAsync(Stream)` refuses a stream it cannot seek, and a content
         // provider's own stream is forward-only - staging through a file is what buys this, so it is
         // worth asserting rather than assuming.
         [Test]

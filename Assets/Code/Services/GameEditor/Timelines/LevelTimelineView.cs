@@ -46,6 +46,7 @@ namespace BH.Services.GameEditor.Timelines
         private readonly MultiSelectModeService _multiSelectMode;
         private readonly SelectionSummaryService _selectionSummary;
         private readonly SelectionRevealService _selectionReveal;
+        private readonly ExpansionService _expansions;
         private readonly EditorCommandRegistry _commands;
 
         // Rebuilt per opening, like every other context menu here (see ContextMenuItem's header).
@@ -78,6 +79,13 @@ namespace BH.Services.GameEditor.Timelines
         // everything else in RebuildFromLevelState, consumed by GetItemTint.
         private readonly HashSet<ObjectId> _prefabTaggedIds = new();
 
+        // FOLDING, in the two sets one pass fills: which ids a collapsed ancestor hides (they get
+        // no clip at all) and which ids are somebody's parent (they get a fold arrow in their
+        // label, and folding them hides something). TimelineCollapseRules owns both answers -
+        // see that file on why a placement needs no special case here.
+        private readonly HashSet<ObjectId> _hiddenIds = new();
+        private readonly HashSet<ObjectId> _parentIds = new();
+
         // Reused rather than allocated per rebuild - it holds one entry per object in the level,
         // and a rebuild runs after every applied operation (see RebuildFromLevelState).
         private readonly Dictionary<ObjectId, FrameSpan> _spanResolveCache = new();
@@ -97,7 +105,7 @@ namespace BH.Services.GameEditor.Timelines
             TimelineToolModeService toolMode, LevelEditor levelEditor, OperationPool operationPool,
             PlayerService playerService, ContextMenuView contextMenu, EditorAvatarService avatar,
             SelectionSummaryService selectionSummary, SelectionRevealService selectionReveal,
-            EditorCommandRegistry commands, VisualElement root)
+            ExpansionService expansions, EditorCommandRegistry commands, VisualElement root)
             : base(keybindings, toolMode, contextMenu, avatar, settings.Timeline.Config,
                 gameData.Settings.GameEditor.Timeline.SnapThresholdPx, gameData.Settings.GameEditor.Selection.LongPressMoveThreshold, root)
         {
@@ -111,6 +119,7 @@ namespace BH.Services.GameEditor.Timelines
             _multiSelectMode = multiSelectMode;
             _selectionSummary = selectionSummary;
             _selectionReveal = selectionReveal;
+            _expansions = expansions;
             _commands = commands;
 
             // Level frames ARE this timeline's frames, so the grid needs no conversion either - see
@@ -132,6 +141,8 @@ namespace BH.Services.GameEditor.Timelines
         }
 
         protected override ITimelineTimeFormatSource TimeFormat => _timeFormat;
+
+        protected override ExpansionService Expansions => _expansions;
 
         protected override void InitializeImpl()
         {
@@ -176,6 +187,9 @@ namespace BH.Services.GameEditor.Timelines
                 FocusLaneTop(0);
             }).AddTo(Disposables);
             _levelEditor.AnyApplied.Subscribe(_ => RebuildFromLevelState()).AddTo(Disposables);
+            // A fold changes which objects get a row at all, so it is a full rebuild rather than
+            // a MarkDirty - the same call every applied operation makes.
+            _expansions.Changed.Subscribe(_ => RebuildFromLevelState()).AddTo(Disposables);
 
             RebuildFromLevelState(); // in case a level is already loaded by the time this view initializes
             Focus(0);
@@ -207,6 +221,12 @@ namespace BH.Services.GameEditor.Timelines
             // and the Prefab timeline cannot drift apart on what the tint means.
             PrefabTintRules.CollectPrefabSourced(_gameData.Level.Game, _prefabTaggedIds);
 
+            // Which rows a fold takes away, and which rows can fold. Two passes over the scope
+            // rather than a test inside the loop below, for CollectPrefabSourced's own reason:
+            // a parent can be reached before or after its children in dictionary order.
+            TimelineCollapseRules.CollectHidden(_gameData.Level.Game, _expansions.Timeline, _hiddenIds);
+            TimelineCollapseRules.CollectParents(_gameData.Level.Game, _parentIds);
+
             // Clips are drawn over the RESOLVED span, not the authored one, so a clip always shows
             // what the object actually plays as. The authored numbers stay in the inspector's own
             // FrameSpanView - the two legitimately disagree once a parent clips a child, and the
@@ -218,6 +238,11 @@ namespace BH.Services.GameEditor.Timelines
                 var obj = pair.Value;
                 if (!obj.ObjectId.IsValid()) continue;
                 // user objects only — camera/local-player/inframes aren't written via AddDefault anyway
+
+                // Folded away by an ancestor: no clip, exactly as for an object a parent has
+                // clipped out of existence below. Both are rows this timeline does not have, so
+                // neither contributes a lane, a snap candidate or an arrow-navigation target.
+                if (_hiddenIds.Contains(obj.ObjectId)) continue;
 
                 if (!FrameSpanFitMath.TryResolve(_gameData.Level.Game, obj.ObjectId, _spanResolveCache,
                         out var played)) continue;
@@ -268,6 +293,7 @@ namespace BH.Services.GameEditor.Timelines
         private void SetupSelection()
         {
             _itemsDrawer.ItemClicked.Subscribe(OnTimelineItemClicked).AddTo(Disposables);
+            _itemsDrawer.ItemDoubleClicked.Subscribe(OnTimelineItemDoubleClicked).AddTo(Disposables);
             _itemsDrawer.EmptyAreaClicked.Subscribe(_ => _selection.DeselectAll()).AddTo(Disposables);
             _itemsDrawer.ItemsDragged.Subscribe(OnItemsDragged).AddTo(Disposables);
             _selection.OnAdd.Subscribe(OnSelectionAdd).AddTo(Disposables);
@@ -419,6 +445,21 @@ namespace BH.Services.GameEditor.Timelines
                 _selection.Select(objectId);
             }
         }
+        // THE TIMELINE-NATIVE WAY TO FOLD, and it is the one gesture here that is not also an
+        // edit: nothing is written to the level, so it takes no undo step and no busy slot. An
+        // object nothing hangs off is left alone rather than answered with an empty fold - the
+        // same objects that carry no arrow in their label.
+        private void OnTimelineItemDoubleClicked(int id)
+        {
+            if (_gameData.Level == null) return;
+            if (!_bindings.TryGet(id, out var objectId)) return;
+            if (!_parentIds.Contains(objectId)) return;
+
+            var expansion = _expansions.Timeline;
+            expansion.Set(objectId, !expansion.IsExpanded(objectId));
+            _expansions.Notify();
+        }
+
         // objectId is always a real LEVEL-scope id now - SelectionService is a no-op while Prefab
         // Mode is active (see SelectionService.Select's own comment), so this never sees a Prefab
         // template's own inner id any more (used to need translating via the since removed
@@ -436,6 +477,19 @@ namespace BH.Services.GameEditor.Timelines
         // object's authored span, so what is scrolled to is exactly what is drawn.
         private void OnSelectionRevealed(ObjectId objectId)
         {
+            // FOLDED OUT OF SIGHT IS NOT THE SAME AS ABSENT. A reveal is the author asking to be
+            // shown this object, so a fold they made earlier is unfolded to answer it - unlike a
+            // span a parent clipped away, which no amount of scrolling can show. The rebuild is
+            // synchronous, so the clip exists by the line below; Notify is what tells the other
+            // surfaces, and it reaches this view's own rebuild as well, which is harmless.
+            if (_hiddenIds.Contains(objectId)
+                && TimelineCollapseRules.ExpandAncestors(_gameData.Level?.Game, objectId,
+                    _expansions.Timeline))
+            {
+                RebuildFromLevelState();
+                _expansions.Notify();
+            }
+
             if (!_objectIdToTimelineId.TryGetValue(objectId, out var id)) return;
             if (!_items.TryGetValue(id, out var item)) return;
 
@@ -703,15 +757,30 @@ namespace BH.Services.GameEditor.Timelines
 
         private string GetObjectText(ObjectId objectId)
         {
-            return _gameData.Level.Game.Objects.TryGetValue(objectId, out var obj)
-                ? $"{obj.Name} ({obj.ObjectId.value})" : $"Object {objectId.value}";
+            if (!_gameData.Level.Game.Objects.TryGetValue(objectId, out var obj))
+                return $"Object {objectId.value}";
+
+            return $"{TimelineFoldGlyph.For(_parentIds, _expansions.Timeline, objectId)}"
+                   + $"{obj.Name} ({obj.ObjectId.value})";
         }
 
+        // FOUR ANSWERS, AND THE FOLD IS THE LOUDER HALF OF TWO OF THEM: a row hiding content
+        // says so first and says "and it is prefab content" second, since what the author is
+        // looking for is where the rows went. See TimelineCollapseTint on why the prefab case
+        // lerps FROM amber rather than towards it.
         Color? ITimelineItemsSource.GetItemTint(int id)
         {
-            return _bindings.TryGet(id, out var objectId) && _prefabTaggedIds.Contains(objectId)
-                ? _editorSettings.Timeline.PrefabItemTintColor
-                : null;
+            if (!_bindings.TryGet(id, out var objectId)) return null;
+
+            var prefab = _prefabTaggedIds.Contains(objectId);
+            var folded = _parentIds.Contains(objectId) && !_expansions.Timeline.IsExpanded(objectId);
+
+            if (folded)
+                return prefab
+                    ? TimelineCollapseTint.ForCollapsedPrefab(_editorSettings.Timeline.PrefabItemTintColor)
+                    : TimelineCollapseTint.ForCollapsed();
+
+            return prefab ? _editorSettings.Timeline.PrefabItemTintColor : null;
         }
 
         // ==================== ITimelineLaneSource ====================

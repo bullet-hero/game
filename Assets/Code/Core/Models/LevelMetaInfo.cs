@@ -68,7 +68,7 @@ namespace BH.Core.Models
         //
         // The flip side, and the thing worth knowing before touching this: a null LevelDirectory is
         // what makes "the editor cannot open a builtin level" STRUCTURAL rather than remembered.
-        // EditorService, AutosaveService, LevelResourcesService and LevelPackageService all reach
+        // EditorService, AutosaveService, LevelResourcesService and LevelArchiveService all reach
         // for it - and they are all behind EditorService.LoadLevelAsync, which a builtin level never
         // reaches because EditorLevelsView offers to copy it instead.
         public bool IsValid() => Meta != null && !string.IsNullOrEmpty(BaseLocation);

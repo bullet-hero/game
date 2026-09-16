@@ -110,10 +110,10 @@ namespace BH.Services.Shared.Tests
         [Category(Metadata.Category.Easy)]
         public void APath_OpensAsADirectoryStore()
         {
-            var store = PickedLocationStores.OpenFolderStore(_temp.FullName, "package");
+            var store = PickedLocationStores.OpenFolderStore(_temp.FullName, "archive");
 
             Assert.That(store, Is.InstanceOf<DirectoryContentStore>());
-            Assert.That(store.Name, Is.EqualTo("package"));
+            Assert.That(store.Name, Is.EqualTo("archive"));
         }
 
         [Test]
@@ -126,7 +126,7 @@ namespace BH.Services.Shared.Tests
                 "no desktop build installs one, which is what the null branches below are for");
 
             const string uri = "content://authority/tree/primary%3ALevels";
-            Assert.That(PickedLocationStores.OpenFolderStore(uri, "package"), Is.Null);
+            Assert.That(PickedLocationStores.OpenFolderStore(uri, "archive"), Is.Null);
             Assert.That(PickedLocationStores.OpenReadStream(uri), Is.Null);
             Assert.That(PickedLocationStores.OpenWriteStream(uri), Is.Null);
             Assert.That(PickedLocationStores.IsFolder(uri), Is.False);

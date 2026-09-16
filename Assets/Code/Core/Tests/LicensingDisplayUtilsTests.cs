@@ -75,16 +75,5 @@ namespace BH.Core.Tests
             Assert.AreEqual("12+", LicensingDisplayUtils.GetAgeRatingLabel(AgeRating.Age12));
             Assert.AreEqual("3+", LicensingDisplayUtils.GetAgeRatingLabel(AgeRating.Everyone));
         }
-
-        [Test]
-        [Author(Metadata.Author.Vertoker)]
-        [Category(Metadata.Category.Self)]
-        [Category(Metadata.Category.VeryEasy)]
-        public void TestDescriptorsSummary()
-        {
-            Assert.AreEqual(string.Empty, LicensingDisplayUtils.GetDescriptorsSummary(ContentDescriptor.None));
-            Assert.AreEqual("Violence, Flashing Lights", LicensingDisplayUtils.GetDescriptorsSummary(
-                ContentDescriptor.Violence | ContentDescriptor.FlashingLights));
-        }
     }
 }

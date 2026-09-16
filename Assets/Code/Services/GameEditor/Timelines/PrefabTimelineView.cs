@@ -110,6 +110,13 @@ namespace BH.Services.GameEditor.Timelines
         // between the two timelines (only genuinely prefab-sourced rows get tinted, not everything).
         private readonly HashSet<ObjectId> _prefabTaggedIds = new();
 
+        // Folding, in LevelTimelineView's own two sets and filled by the same rules - see there.
+        // The template's ROOT is a parent like any other here (everything hangs off it), so
+        // folding it hides the whole template, which is legal and occasionally what an author
+        // wants while looking at a nested placement.
+        private readonly HashSet<ObjectId> _hiddenIds = new();
+        private readonly HashSet<ObjectId> _parentIds = new();
+
         // The root's row. It stands for a REAL object - Prefab.Root, addressed by
         // ObjectId.PrefabRoot - and is selectable like any other row; what it is not is editable as
         // a clip, which is why it is mapped in _objectIdToTimelineId and never bound in _bindings.
@@ -133,6 +140,8 @@ namespace BH.Services.GameEditor.Timelines
 
         private readonly EditorCommandRegistry _commands;
 
+        private readonly ExpansionService _expansions;
+
         // Rebuilt per opening, like every other context menu here (see ContextMenuItem's header).
         private readonly List<ContextMenuItem> _addMenuItems = new(5);
 
@@ -140,7 +149,8 @@ namespace BH.Services.GameEditor.Timelines
             TimelineToolModeService toolMode, PrefabModeService prefabModeService, LevelEditor levelEditor,
             OperationPool operationPool, InspectorView inspectorView, LocalTimelineView localTimeline,
             EditorPanelsService panels, ContextMenuView contextMenu, EditorAvatarService avatar,
-            ILocalizedText text, EditorCommandRegistry commands, VisualElement root)
+            ILocalizedText text, EditorCommandRegistry commands, ExpansionService expansions,
+            VisualElement root)
             : base(keybindings, toolMode, contextMenu, avatar, settings.Timeline.Config,
                 gameData.Settings.GameEditor.Timeline.SnapThresholdPx,
                 gameData.Settings.GameEditor.Selection.LongPressMoveThreshold, root)
@@ -155,6 +165,7 @@ namespace BH.Services.GameEditor.Timelines
             _localTimeline = localTimeline;
             _panels = panels;
             _commands = commands;
+            _expansions = expansions;
 
             _title = root.Q<Label>("prefab-timeline-title");
             _close = root.Q<Button>("prefab-timeline-close");
@@ -177,6 +188,8 @@ namespace BH.Services.GameEditor.Timelines
         }
 
         protected override ITimelineTimeFormatSource TimeFormat => _timeFormat;
+
+        protected override ExpansionService Expansions => _expansions;
 
         protected override void InitializeImpl()
         {
@@ -203,6 +216,12 @@ namespace BH.Services.GameEditor.Timelines
             _prefabModeService.HighlightClearRequested.Subscribe(_ => ClearHighlight()).AddTo(Disposables);
             _prefabModeService.HighlightRequested.Subscribe(HighlightObject).AddTo(Disposables);
             _levelEditor.AnyApplied.Subscribe(_ =>
+            {
+                if (_prefabModeService.IsActive) Rebuild();
+            }).AddTo(Disposables);
+            // A fold changes which objects get a row at all - a full rebuild, like every
+            // applied operation.
+            _expansions.Changed.Subscribe(_ =>
             {
                 if (_prefabModeService.IsActive) Rebuild();
             }).AddTo(Disposables);
@@ -241,6 +260,8 @@ namespace BH.Services.GameEditor.Timelines
             _bindings.Clear();
             _objectIdToTimelineId.Clear();
             _prefabTaggedIds.Clear();
+            _hiddenIds.Clear();
+            _parentIds.Clear();
             _title.text = string.Empty;
             unchecked
             {
@@ -269,6 +290,11 @@ namespace BH.Services.GameEditor.Timelines
             // "prefab inside a prefab" needs nothing of its own here.
             PrefabTintRules.CollectPrefabSourced(prefab, _prefabTaggedIds);
 
+            // Its own two passes over the template, for CollectPrefabSourced's reason: a parent
+            // can be reached before or after its children in dictionary order.
+            TimelineCollapseRules.CollectHidden(prefab, _expansions.Timeline, _hiddenIds);
+            TimelineCollapseRules.CollectParents(prefab, _parentIds);
+
             var minLane = _editorSettings.Timeline.DefaultMinLayer;
             var maxLane = _editorSettings.Timeline.DefaultMaxLayer;
 
@@ -278,6 +304,9 @@ namespace BH.Services.GameEditor.Timelines
             {
                 var obj = pair.Value;
                 if (!obj.ObjectId.IsValid()) continue;
+
+                // Folded away by an ancestor - no row, exactly as on the level timeline.
+                if (_hiddenIds.Contains(obj.ObjectId)) continue;
 
                 // WHAT IT PLAYS AS, not what it says - exactly LevelTimelineView's own pass, and
                 // for the same reason: an anchored edge follows its parent's and an authored span
@@ -354,6 +383,7 @@ namespace BH.Services.GameEditor.Timelines
         private void SetupInteraction()
         {
             _itemsDrawer.ItemClicked.Subscribe(OnTimelineItemClicked).AddTo(Disposables);
+            _itemsDrawer.ItemDoubleClicked.Subscribe(OnTimelineItemDoubleClicked).AddTo(Disposables);
             _itemsDrawer.EmptyAreaClicked.Subscribe(_ => ClearHighlight()).AddTo(Disposables);
             _itemsDrawer.ItemsDragged.Subscribe(OnItemsDragged).AddTo(Disposables);
 
@@ -435,6 +465,32 @@ namespace BH.Services.GameEditor.Timelines
             var operation = _operationPool.Get<OpLevelObjectSplit>();
             operation.Init(objectId, cut.frame);
             _levelEditor.Execute(operation, _gameData);
+        }
+
+        // The root's row folds like any other, by the id it stands for - it is the one row here
+        // whose object is a FIELD rather than an entry in Objects, so it is addressed through
+        // ResolveFoldId rather than through _bindings, which it is deliberately absent from.
+        private void OnTimelineItemDoubleClicked(int id)
+        {
+            if (_prefabModeService.ActivePrefab == null) return;
+            if (!TryResolveFoldId(id, out var objectId)) return;
+            if (!_parentIds.Contains(objectId)) return;
+
+            var expansion = _expansions.Timeline;
+            expansion.Set(objectId, !expansion.IsExpanded(objectId));
+            _expansions.Notify();
+        }
+
+        // The root row stands for ObjectId.PrefabRoot; every other row is an ordinary binding.
+        private bool TryResolveFoldId(int id, out ObjectId objectId)
+        {
+            if (id == PlacementRowId)
+            {
+                objectId = ObjectId.PrefabRoot;
+                return true;
+            }
+
+            return _bindings.TryGet(id, out objectId);
         }
 
         private void OnTimelineItemClicked(int id)
@@ -682,22 +738,39 @@ namespace BH.Services.GameEditor.Timelines
             if (id == PlacementRowId)
             {
                 var rootName = _prefabModeService.ActivePrefab?.Root?.Name;
-                return string.IsNullOrEmpty(rootName) ? "[root]" : rootName;
+                return FoldGlyph(ObjectId.PrefabRoot)
+                       + (string.IsNullOrEmpty(rootName) ? "[root]" : rootName);
             }
 
             return _bindings.TryGet(id, out var objectId) && _prefabModeService.ActivePrefab is { } prefab
                                                           && prefab.Objects.TryGetValue(objectId, out var obj)
-                ? $"{obj.Name} ({obj.ObjectId.value})"
+                ? $"{FoldGlyph(objectId)}{obj.Name} ({obj.ObjectId.value})"
                 : id.ToString();
         }
 
         // Only nested-prefab-sourced rows get tinted (mirrors LevelTimelineView.GetItemTint exactly
         // - see _prefabTaggedIds above), not every row unconditionally - the root anchor is never in
         // _bindings so it naturally falls through to null (no tint) here too.
-        Color? ITimelineItemsSource.GetItemTint(int id) =>
-            _bindings.TryGet(id, out var objectId) && _prefabTaggedIds.Contains(objectId)
-                ? _editorSettings.Timeline.PrefabItemTintColor
-                : null;
+        Color? ITimelineItemsSource.GetItemTint(int id)
+        {
+            // The root row reaches this too, unlike before: it is not in _bindings, but it does
+            // fold, and a folded row that did not say so would be a template drawing as one
+            // empty clip with no explanation. It is never prefab-sourced.
+            if (!TryResolveFoldId(id, out var objectId)) return null;
+
+            var prefab = _prefabTaggedIds.Contains(objectId);
+            var folded = _parentIds.Contains(objectId) && !_expansions.Timeline.IsExpanded(objectId);
+
+            if (folded)
+                return prefab
+                    ? TimelineCollapseTint.ForCollapsedPrefab(_editorSettings.Timeline.PrefabItemTintColor)
+                    : TimelineCollapseTint.ForCollapsed();
+
+            return prefab ? _editorSettings.Timeline.PrefabItemTintColor : null;
+        }
+
+        private string FoldGlyph(ObjectId objectId)
+            => TimelineFoldGlyph.For(_parentIds, _expansions.Timeline, objectId);
 
         // ==================== ITimelineLaneSource ====================
 

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Threading;
 using BH.Core;
 using BH.Core.Models;
@@ -472,10 +472,12 @@ namespace BH.Services.Root.Services
         /// <summary> Level length in seconds, i.e. the time of its end boundary. </summary>
         public float SecondsDuration => FrameUtils.ToSecondsCount(FrameDuration, Framerate);
 
-        // Progress is how much of the level has ELAPSED at the start of a frame, so it measures from
-        // the first frame rather than from the frame number itself - on frame one nothing has played
-        // yet, which is the same thing the old zero-based frame number said by accident.
-        public float GetLevelProgress(int frame) => (frame - FrameRules.MinFrame) / (float)FrameDuration;
+        // Progress measures from the first frame rather than from the frame number itself - on frame
+        // one nothing has played yet, which is the same thing the old zero-based frame number said by
+        // accident - and it divides by the span between the first frame and the LAST, so the end of
+        // the level reads as 1 rather than as (N-1)/N. Both halves of that live in FrameRules; this
+        // used to spell the division out and was the reason a completed level reported 99.9%.
+        public float GetLevelProgress(int frame) => FrameRules.ProgressOf(frame, FrameDuration);
         public float GetLevelProgress() => GetLevelProgress(_data.frameLevel);
         public float GetLevelPercent(int frame) => GetLevelProgress(frame) * 100f;
         public float GetLevelPercent() => GetLevelProgress() * 100f;

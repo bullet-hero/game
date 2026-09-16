@@ -1,5 +1,8 @@
 # MODEL_CODEGEN_HISTORY
 
+> **Status:** built and shipped; recorded 2026-09-09. Supersedes `ROSLYN_PLAN.md`, which is deleted
+> and was wrong about almost every fact it stated.
+
 The record of how the SDK's models came to write themselves, and how `.blob` replaced BSON and the
 level cache. It supersedes `ROSLYN_PLAN.md`, which was the context gathered before the work and is
 now wrong about almost every fact it states.
@@ -69,6 +72,10 @@ reflection plus a converter dispatch per value. `.blob` removes both rather than
 ---
 
 ## 3. Hypotheses that were falsified, and must not be retried
+
+**Scope:** measured as section 2 describes - the real corpus (`TestLevels/BotCorpus`, not in git),
+minimum of three passes, through `SerializationService`, verified `Level.Equals`-identical each way.
+That is also the point of the third bullet: micro-benchmarks predicted two of these wrong.
 
 - **BSON was never the fast format.** ~5% faster to read than JSON while writing files ~30% LARGER.
   Both pay the same reflection; only tokenizing differs, and tokenizing is not the cost.

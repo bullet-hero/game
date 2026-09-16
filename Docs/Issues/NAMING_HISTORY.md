@@ -1,5 +1,8 @@
 # Naming audit: JSON keys and the members behind them
 
+> **Status:** built and shipped; recorded 2026-09-08. The standing policy it produced is
+> `Docs/NAMING.md` - read that one before naming a key.
+
 The design record for the one deliberate break of the on-disk key names. It exists because the
 format's keys were never audited as a **set** — each was chosen where it was written, against the
 model it sat on, and the drift only becomes visible when all of them are listed side by side.

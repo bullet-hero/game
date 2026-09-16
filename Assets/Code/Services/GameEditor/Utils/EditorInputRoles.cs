@@ -70,6 +70,7 @@ namespace BH.Services.GameEditor.Utils
         Paste,
         Duplicate,
         PackPrefab,
+        Fold,
         ContextMenu,
         BeatTap,
         BeatWindow,

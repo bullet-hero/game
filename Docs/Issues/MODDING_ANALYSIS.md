@@ -1,5 +1,7 @@
 # Official mod support — feasibility analysis
 
+> **Status:** feasibility; NOT built and no decision taken. No code exists.
+
 Question asked: how far can Bullet Hero go towards *official* mod support, given IL2CPP is
 non-negotiable and cross-platform parity is not required for this feature.
 

@@ -1,5 +1,7 @@
 # Colour curves — design record
 
+> **Status:** built and shipped, 2026-09-07.
+
 What `ColorCurves` was, what it is, and which of the things that look like choices here are
 actually forced. The consumer-facing summary lives in `Assets/Code/Core/CLAUDE.md` and in the SDK's
 own; this file is the reasoning that did not fit beside the code.

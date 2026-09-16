@@ -1,5 +1,8 @@
 ﻿# Afterbeat interop — the mapping standard
 
+> **Status:** reference, kept current. Not the record of one investigation - the interop mapping
+> standard the converter is written against, cited from the SDK's `Interop/AfterBeat`.
+
 How this project's level format and **Afterbeat**'s (formerly *Project Arrhythmia*, by Vitamin Games)
 were tied together: every number, every rule, and — deliberately given the same weight — every place
 where one side has something the other does not.
@@ -611,8 +614,8 @@ Dropped: `beatmap.workshop_id`, `beatmap.visibility`, `beatmap.changelog`, `beat
 `beatmap.game_version`, `song.difficulty`, `song.cam_jiggle`, `references.game`
 (codes `meta_workshop`, `meta_changelog`, `meta_difficulty`).
 
-Left **unset rather than guessed** (`meta_licensing_unset`): licence, age rating, content descriptors,
-per-resource attribution. Nobody can infer a licence from a level file.
+Left **unset rather than guessed** (`meta_licensing_unset`): licence, age rating, per-resource
+attribution. Nobody can infer a licence from a level file.
 
 ### 5.6 Structural gaps worth naming
 
@@ -668,7 +671,7 @@ owes the author is therefore not fidelity but honesty, so every one of these is 
 | **Textures** — Afterbeat objects carry no image | `texture_resources` |
 | **Anchors** — `AnchorsMin`/`AnchorsMax` | `anchors` |
 | **Per-character text effects** — `Fillments`, `Appearings` | `text_effects` |
-| **Licensing** — licence, age rating, content descriptors, per-resource attribution. Worth naming separately: an exported level arrives elsewhere with its attribution stripped, which is a licensing problem rather than a rendering one | `meta_licensing` |
+| **Licensing** — licence, age rating, per-resource attribution. Worth naming separately: an exported level arrives elsewhere with its attribution stripped, which is a licensing problem rather than a rendering one | `meta_licensing` |
 
 ### 6.2 Reduced to something smaller
 

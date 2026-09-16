@@ -58,7 +58,25 @@ namespace BH.Services.Shared.Tests
             var snapshot = accumulator.Close(RunOutcome.Ended);
 
             Assert.AreEqual(F(500), snapshot.BestFrame);
-            Assert.AreEqual(500f / Duration, snapshot.BestProgress, 0.0001f);
+            Assert.AreEqual(500f / (Duration - 1), snapshot.BestProgress, 0.0001f);
+        }
+
+        // CLEARED IS 100%, WHATEVER THE ARITHMETIC LANDS ON. The two facts are independent - what a
+        // run reached, and what ended it - and only the second one is what the result screen claims,
+        // so a clear may never be shown beside a number short of the whole level.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Close_AClearedRunIsTheWholeLevel()
+        {
+            var accumulator = Started();
+            accumulator.SampleFrame(FrameRules.LastFrameOf(Duration));
+
+            var snapshot = accumulator.Close(RunOutcome.Cleared);
+
+            Assert.AreEqual(1f, snapshot.BestProgress, 0.0001f);
+            Assert.AreEqual("100.0%", StatisticsMath.FormatProgress(snapshot.BestProgress));
         }
 
         // The same trap from the other side: a death does not end the run, so several of them have

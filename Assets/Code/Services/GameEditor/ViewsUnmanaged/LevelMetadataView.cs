@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using BH.Core.Utils;
 using BH.GameEditor;
 using BH.GameEditor.Base;
 using BH.GameEditor.Composites.Values;
@@ -54,8 +53,6 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         private readonly DropdownField _ageRating;
         private readonly LocalizedEnumDropdown<AgeRating> _ageRatingChoices;
-        private readonly VisualElement _descriptors;
-        private readonly Dictionary<ContentDescriptor, Toggle> _descriptorToggles = new();
 
         private readonly LevelLogoService _logoService;
         private readonly BusyGateService _busy;
@@ -95,7 +92,6 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             _tags = root.Q<TextField>("metadata-level-tags-value");
             _ageRating = root.Q<DropdownField>("metadata-level-age-rating");
-            _descriptors = root.Q<VisualElement>("metadata-level-descriptors");
             _ageRatingChoices = new LocalizedEnumDropdown<AgeRating>(_ageRating, text);
 
             _disposables = new CompositeDisposable(16);
@@ -119,8 +115,6 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _logoBrowse.SetEnabled(_logoService.CanBrowse);
             _logoService.Changed.Subscribe(LogoChanged).AddTo(_disposables);
 
-            BuildDescriptorToggles();
-
             _tags.SubscribeCallbackValue(ApplyTags).AddTo(_disposables);
             _levelEditor.AnyApplied.Subscribe(AnyApplied).AddTo(_disposables);
 
@@ -143,27 +137,6 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             base.ShowImpl();
             RefreshFields();
-        }
-
-        // Toggles are generated from the enum rather than spelled out in UXML, so a new descriptor
-        // is one enum member and nothing else.
-        private void BuildDescriptorToggles()
-        {
-            foreach (ContentDescriptor descriptor in Enum.GetValues(typeof(ContentDescriptor)))
-            {
-                if (descriptor == ContentDescriptor.None) continue;
-
-                // The caption is the descriptor's own enum key, so a new descriptor is one enum
-                // member and one table row - the toggle names itself either way, falling back to the
-                // humanized member name when nobody has written the row yet.
-                var toggle = new Toggle(_text.GetOr(EnumKeys.Key(descriptor),
-                    LicensingDisplayUtils.GetDescriptorLabel(descriptor)));
-                toggle.AddToClassList("toggle1");
-                _descriptors.Add(toggle);
-                _descriptorToggles.Add(descriptor, toggle);
-
-                toggle.SubscribeCallbackValue(_ => OnDescriptorsChanged()).AddTo(_disposables);
-            }
         }
 
         private static string JoinTags(List<string> tags)
@@ -224,8 +197,6 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             _tags.SetValueWithoutNotify(JoinTags(meta.LevelTags));
             _ageRatingChoices.SetValueWithoutNotify(meta.LevelAgeRating);
-            foreach (var (descriptor, toggle) in _descriptorToggles)
-                toggle.SetValueWithoutNotify((meta.LevelContentDescriptors & descriptor) != 0);
 
             RefreshLogo();
         }
@@ -307,21 +278,6 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             operation.Init(rating);
             _levelEditor.Execute(operation, _gameData);
         }
-        private void OnDescriptorsChanged()
-        {
-            if (!_gameData.ValidLevel) return;
-
-            var descriptors = ContentDescriptor.None;
-            foreach (var (descriptor, toggle) in _descriptorToggles)
-            {
-                if (toggle.value) descriptors |= descriptor;
-            }
-
-            var operation = _operationPool.Get<OpMetaLevelContentDescriptors>();
-            operation.Init(descriptors);
-            _levelEditor.Execute(operation, _gameData);
-        }
-
         private void OnEditLocalizedNameRequested()
         {
             _localizedEditor.Open(_gameData.MetaInfo.Meta.LevelName, OnLevelNameChanged);

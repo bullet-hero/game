@@ -137,7 +137,6 @@ namespace BH.GameEditor.Tests
                 LevelDescription = new StringValue("description"),
                 LevelVersion = new Version(3, 7),
                 LevelAgeRating = AgeRating.Age16,
-                LevelContentDescriptors = ContentDescriptor.Violence | ContentDescriptor.FlashingLights,
             };
 
             LevelSnapshotUtils.Apply(target, source);
@@ -151,7 +150,6 @@ namespace BH.GameEditor.Tests
             CollectionAssert.AreEqual(source.LevelAuthors, target.LevelAuthors);
             CollectionAssert.AreEqual(source.ResourcesMeta, target.ResourcesMeta);
             Assert.AreEqual(source.LevelAgeRating, target.LevelAgeRating);
-            Assert.AreEqual(source.LevelContentDescriptors, target.LevelContentDescriptors);
         }
 
         [Test]

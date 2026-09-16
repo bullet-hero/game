@@ -8,15 +8,16 @@ using BH.Core.Utils;
 using BH.SDK.Interop;
 using BH.SDK.Models;
 using BH.SDK.Serialization;
+using BH.SDK.Services.Archive;
 using BH.SDK.Services.Content;
-using BH.SDK.Services.Package;
+using BH.SDK.Services.LevelArchive;
 using BH.Services.Shared.Storage;
 using BH.Shared.Logging;
 using Cysharp.Threading.Tasks;
 
 namespace BH.Services.GameEditor.Services
 {
-    // The host half of the level package: everything the SDK's pipeline deliberately refuses to
+    // The host half of the level archive: everything the SDK's pipeline deliberately refuses to
     // decide. Which folder or file the author picked, which thread the compression runs on, and what
     // to do when it fails - the SDK owns the FORMAT and nothing else, which is what lets the same
     // three classes serve this editor and a server that has neither a dialog nor a main thread.
@@ -30,13 +31,13 @@ namespace BH.Services.GameEditor.Services
     // A cancelled dialog is not a failure and must not read as one: Cancelled is its own outcome,
     // separate from a report with issues in it.
 
-    /// <summary> Exporting the open level as a package - folder or archive, protected or not. </summary>
-    public class LevelPackageService
+    /// <summary> Exporting the open level as an archive - folder or archive, protected or not. </summary>
+    public class LevelArchiveService
     {
         private readonly FileSystemService _fileSystem;
         private readonly SerializationService _serialization;
 
-        public LevelPackageService(FileSystemService fileSystem, SerializationService serialization)
+        public LevelArchiveService(FileSystemService fileSystem, SerializationService serialization)
         {
             _fileSystem = fileSystem;
             _serialization = serialization;
@@ -63,10 +64,12 @@ namespace BH.Services.GameEditor.Services
             // The formats the level is ALREADY written in, not a fresh choice: an export is a copy
             // of this level, and a Blob level arriving as Json would be a conversion nobody asked
             // for. The Dangerous Zone's own dropdowns are where that decision is made.
-            var options = new LevelPackageOptions
+            var options = new LevelArchiveOptions
             {
                 LevelFormat = info.LevelFormat,
                 MetaFormat = info.MetaFormat,
+                Format = mode.Format(),
+                Protection = mode.Protection(),
             };
 
             try
@@ -81,20 +84,24 @@ namespace BH.Services.GameEditor.Services
             }
             catch (Exception exception)
             {
-                BHLogger.LogError<LevelPackageService>($"Export to '{destination}' failed: {exception}");
+                BHLogger.LogError<LevelArchiveService>($"Export to '{destination}' failed: {exception}");
                 return LevelExportOutcome.Failed(destination, exception.Message);
             }
         }
 
         private async UniTask<LevelExportOutcome> WriteAsync(Level level, LevelMetaInfo info,
-            string destination, LevelExportMode mode, LevelPackageOptions options, char[] passphrase,
+            string destination, LevelExportMode mode, LevelArchiveOptions options, char[] passphrase,
             CancellationToken token)
         {
             var source = new DirectoryContentStore(info.LevelDirectory, "level");
-            var plan = await LevelPackageBuilder.BuildAsync(level, info.Meta, source, token);
+            var plan = await LevelArchiveBuilder.BuildAsync(level, info.Meta, source, token);
 
-            var documentPassphrase = mode == LevelExportMode.FolderProtectedLevel ? passphrase : null;
-            var archivePassphrase = mode == LevelExportMode.ArchiveProtected ? passphrase : null;
+            // Which of the two slots the passphrase lands in is the mode's own answer now: a folder
+            // protects its level DOCUMENT, an archive protects the whole file, and asking the mode
+            // keeps this line from growing a case per format.
+            var protectedMode = mode.IsProtected();
+            var documentPassphrase = protectedMode && !mode.IsArchive() ? passphrase : null;
+            var archivePassphrase = protectedMode && mode.IsArchive() ? passphrase : null;
 
             if (mode.IsArchive())
             {
@@ -102,37 +109,46 @@ namespace BH.Services.GameEditor.Services
                 if (file == null)
                     throw new IOException($"Could not write to '{destination}'.");
 
-                await LevelPackageWriter.WriteArchiveAsync(plan, source, file, _serialization, options,
+                await LevelArchiveWriter.WriteArchiveAsync(plan, source, file, _serialization, options,
                     archivePassphrase, token);
             }
             else
             {
-                var target = PickedLocationStores.OpenFolderStore(destination, "package");
+                var target = PickedLocationStores.OpenFolderStore(destination, "archive");
                 if (target == null)
                     throw new IOException($"Could not open '{destination}' as a folder.");
 
-                await LevelPackageWriter.WriteFolderAsync(plan, source, target, _serialization, options,
+                await LevelArchiveWriter.WriteFolderAsync(plan, source, target, _serialization, options,
                     documentPassphrase, token);
             }
 
             return LevelExportOutcome.Written(destination, plan.Report, plan.DroppedFileCount);
         }
 
-        // A ".tar.gz" is two extensions, and a save dialog filters on one - so the compound name is
+        // A ".tar.gz" is two extensions, and a save dialog filters on ONE - so the compound name is
         // built by offering "<level>.tar" and letting the dialog append the ".gz" it is filtering
-        // for. The protected form gets the same treatment one layer out.
+        // for. Every protected form is that same trick one layer out. A ".zip" is the one spelling
+        // here that needs no trick at all, which is a small part of why it was worth adding.
         private UniTask<string> PickAsync(LevelExportMode mode, LevelMetaInfo info)
         {
             var name = SuggestName(info);
 
             switch (mode)
             {
-                case LevelExportMode.Archive:
-                    return _fileSystem.SaveFileAsync("Export level package", name + ".tar", "gz");
+                case LevelExportMode.TarGz:
+                    return _fileSystem.SaveFileAsync("Export level archive", name + ".tar", "gz");
 
-                case LevelExportMode.ArchiveProtected:
-                    return _fileSystem.SaveFileAsync("Export protected level package",
-                        name + FileNames.PackageExtension, "gpg");
+                case LevelExportMode.TarGzProtected:
+                    return _fileSystem.SaveFileAsync("Export protected level archive",
+                        name + FileNames.TarGzExtension, "gpg");
+
+                case LevelExportMode.Zip:
+                case LevelExportMode.ZipEncrypted:
+                    return _fileSystem.SaveFileAsync("Export level archive", name, "zip");
+
+                case LevelExportMode.ZipProtected:
+                    return _fileSystem.SaveFileAsync("Export protected level archive",
+                        name + FileNames.ZipExtension, "gpg");
 
                 default:
                     return _fileSystem.PickFolderAsync("Select a folder to export the level into");
@@ -147,29 +163,33 @@ namespace BH.Services.GameEditor.Services
 
         #region Import
 
-        // WHAT A PACKAGE IS IS SNIFFED, NOT FILTERED BY EXTENSION - the picker offers the three
-        // spellings an export writes, but the reader decides from the bytes. A file somebody renamed
-        // still opens, and a .tar.gz that is really something else still refuses.
-        private const string PackageExtensions = "gz,gpg,tar";
+        // WHAT AN ARCHIVE IS IS SNIFFED, NOT FILTERED BY EXTENSION - the picker offers the spellings
+        // an export writes, but the reader decides from the bytes. A file somebody renamed still
+        // opens, and a .zip that is really something else still refuses.
+        //
+        // 7z IS IN THE LIST DELIBERATELY, although nothing here reads one. A player who cannot even
+        // SELECT their file learns nothing; one who selects it is told this build does not read 7z
+        // yet, which is a sentence they can act on. That is the entire purpose of detecting it.
+        private const string ArchiveExtensions = "zip,gz,gpg,tar,7z";
 
-        /// <summary> Picks a package and fills the generator's input from it. The whole package is
+        /// <summary> Picks an archive and fills the generator's input from it. The whole archive is
         /// read in one pass, and its payload travels in the outcome: the files are needed again
         /// later, once the level this import creates actually has a folder to put them in. </summary>
-        public async UniTask<LevelImportOutcome> PickAndReadAsync(ILevelPackageInput input,
+        public async UniTask<LevelImportOutcome> PickAndReadAsync(ILevelArchiveInput input,
             char[] passphrase, CancellationToken token = default)
         {
             if (input == null || !_fileSystem.CanPickFile) return LevelImportOutcome.Cancelled();
 
-            var path = await _fileSystem.OpenFileAsync("Select a level package", PackageExtensions);
+            var path = await _fileSystem.OpenFileAsync("Select a level archive", ArchiveExtensions);
             if (string.IsNullOrEmpty(path)) return LevelImportOutcome.Cancelled();
 
             return await ReadAsync(input, path, passphrase, token);
         }
 
-        /// <summary> Reads a package already chosen. Separate from the picker so that answering the
+        /// <summary> Reads an archive already chosen. Separate from the picker so that answering the
         /// passphrase prompt re-reads the same file - being asked to find it again is not a
         /// prompt. </summary>
-        public async UniTask<LevelImportOutcome> ReadAsync(ILevelPackageInput input, string path,
+        public async UniTask<LevelImportOutcome> ReadAsync(ILevelArchiveInput input, string path,
             char[] passphrase, CancellationToken token = default)
         {
             if (input == null || string.IsNullOrEmpty(path)) return LevelImportOutcome.Cancelled();
@@ -196,34 +216,34 @@ namespace BH.Services.GameEditor.Services
             }
             catch (Exception exception)
             {
-                BHLogger.LogError<LevelPackageService>($"Reading '{path}' failed: {exception}");
-                return LevelImportOutcome.Refused(path, LevelPackageOpenResult.NotAPackage);
+                BHLogger.LogError<LevelArchiveService>($"Reading '{path}' failed: {exception}");
+                return LevelImportOutcome.Refused(path, LevelArchiveOpenResult.NotAnArchive);
             }
         }
 
-        private static async UniTask<LevelPackageContent> OpenAsync(string path, char[] passphrase,
+        private static async UniTask<LevelArchiveContent> OpenAsync(string path, char[] passphrase,
             CancellationToken token)
         {
-            // A folder is a package too - it is exactly what the folder export writes - so a
+            // A folder is an archive too - it is exactly what the folder export writes - so a
             // location naming one is read as one rather than refused for not being an archive.
             if (PickedLocationStores.IsFolder(path))
             {
-                var folder = PickedLocationStores.OpenFolderStore(path, "package");
-                if (folder == null) return LevelPackageContent.Failed(LevelPackageOpenResult.NotAPackage);
+                var folder = PickedLocationStores.OpenFolderStore(path, "archive");
+                if (folder == null) return LevelArchiveContent.Failed(LevelArchiveOpenResult.NotAnArchive);
 
-                return await LevelPackageReader.ReadAsync(folder, passphrase, token);
+                return await LevelArchiveReader.ReadAsync(folder, passphrase, token);
             }
 
             // SEEKABLE is a hard requirement of the stream overload, and it is why a picked document
             // is staged into a real file rather than read through a content provider: those streams
             // are forward-only, and the reader sniffs the format before it types the payload.
             using var file = PickedLocationStores.OpenReadStream(path);
-            if (file == null) return LevelPackageContent.Failed(LevelPackageOpenResult.NotAPackage);
+            if (file == null) return LevelArchiveContent.Failed(LevelArchiveOpenResult.NotAnArchive);
 
-            return await LevelPackageReader.ReadAsync(file, passphrase, token: token);
+            return await LevelArchiveReader.ReadAsync(file, passphrase, token: token);
         }
 
-        /// <summary> Copies the package's own files into the level the import just created. Called
+        /// <summary> Copies the archive's own files into the level the import just created. Called
         /// after the level exists, since that is when its folder does, and before it is saved, since
         /// the level references those files by name. </summary>
         public async UniTask CopyResourcesAsync(LevelImportOutcome outcome, LevelMeta meta,
@@ -241,7 +261,7 @@ namespace BH.Services.GameEditor.Services
             {
                 token.ThrowIfCancellationRequested();
                 // The two documents are written by the level's own save path, out of the model the
-                // generator just built - copying the package's own copies over them would put the
+                // generator just built - copying the archive's own copies over them would put the
                 // pre-import ids back, and in the protected case would leave an encrypted
                 // level.json.gpg beside a plain one.
                 if (PathUtils.IsLevelDocument(path)) continue;
@@ -264,39 +284,46 @@ namespace BH.Services.GameEditor.Services
         #endregion
     }
 
-    /// <summary> What reading a package produced. </summary>
+    /// <summary> What reading an archive produced. </summary>
     public readonly struct LevelImportOutcome
     {
         public readonly bool WasCancelled;
         public readonly string SourcePath;
-        public readonly LevelPackageOpenResult Result;
+        public readonly LevelArchiveOpenResult Result;
         public readonly IContentStore Payload;
         public readonly int FileCount;
 
-        private LevelImportOutcome(bool cancelled, string sourcePath, LevelPackageOpenResult result,
-            IContentStore payload, int fileCount)
+        // Carried so a refusal can NAME the container. "This build does not read 7z yet" is a
+        // sentence a person acts on; "unsupported" is one they take as a fault in their file.
+        public readonly ArchiveFormat Format;
+
+        private LevelImportOutcome(bool cancelled, string sourcePath, LevelArchiveOpenResult result,
+            IContentStore payload, int fileCount, ArchiveFormat format)
         {
             WasCancelled = cancelled;
             SourcePath = sourcePath;
             Result = result;
             Payload = payload;
             FileCount = fileCount;
+            Format = format;
         }
 
-        public bool Succeeded => !WasCancelled && Result == LevelPackageOpenResult.Ok;
+        public bool Succeeded => !WasCancelled && Result == LevelArchiveOpenResult.Ok;
 
-        /// <summary> Whether the package is protected and nobody has typed a passphrase yet - the
+        /// <summary> Whether the archive is protected and nobody has typed a passphrase yet - the
         /// one refusal a host answers by asking rather than by reporting. </summary>
-        public bool NeedsPassphrase => Result == LevelPackageOpenResult.PassphraseRequired;
+        public bool NeedsPassphrase => Result == LevelArchiveOpenResult.PassphraseRequired;
 
         public static LevelImportOutcome Cancelled() =>
-            new(true, null, LevelPackageOpenResult.Ok, null, 0);
+            new(true, null, LevelArchiveOpenResult.Ok, null, 0, ArchiveFormat.Unknown);
 
-        public static LevelImportOutcome Read(string sourcePath, LevelPackageContent content) =>
-            new(false, sourcePath, content.Result, content.Payload, content.ResourceFileNames?.Count ?? 0);
+        public static LevelImportOutcome Read(string sourcePath, LevelArchiveContent content) =>
+            new(false, sourcePath, content.Result, content.Payload,
+                content.ResourceFileNames?.Count ?? 0, content.Format);
 
-        public static LevelImportOutcome Refused(string sourcePath, LevelPackageOpenResult result) =>
-            new(false, sourcePath, result, null, 0);
+        public static LevelImportOutcome Refused(string sourcePath, LevelArchiveOpenResult result,
+            ArchiveFormat format = ArchiveFormat.Unknown) =>
+            new(false, sourcePath, result, null, 0, format);
     }
 
     /// <summary> What an export did. </summary>

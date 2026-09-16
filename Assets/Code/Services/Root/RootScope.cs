@@ -28,6 +28,7 @@ using BH.Services.Shared.Audio;
 using BH.Services.Shared.Avatars;
 using BH.Services.Shared.Build;
 using BH.Services.Shared.Controls;
+using BH.Services.Shared.Elements;
 using BH.Services.Shared.Progress;
 using BH.Services.Shared.Steam;
 using BH.Services.Shared.ViewsUnmanaged;
@@ -541,6 +542,15 @@ namespace BH.Services.Root
             builder.RegisterViewUnmanaged<HintWindowView>(root, "hint-window-view");
             builder.RegisterViewUnmanaged<HintTooltipView>(root, "hint-tooltip-view");
             builder.Register<HintRouter>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+
+            // The same arrangement once more, for the `tooltip` every control already carries and
+            // UI Toolkit draws nowhere in a player build (TooltipView's own header). One router on
+            // the panel root covers every screen, every modal and every pooled row at once, and the
+            // registry is what lets a tooltip end in the shortcut that runs the same thing - filled
+            // by whichever screen owns those controls, empty everywhere else.
+            builder.Register<TooltipShortcutRegistry>(Lifetime.Singleton).AsSelf();
+            builder.RegisterViewUnmanaged<TooltipView>(root, "tooltip-view");
+            builder.Register<TooltipRouter>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
 
             // THE SAME TRICK AS HintRouter, FOR SOUND: one registration on the panel root, and every
             // button in the game is audible without a single view opting in. AppAudioService is what

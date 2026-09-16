@@ -26,7 +26,7 @@ namespace BH.Services.Menu.Views
 {
     // Everything on this screen comes from metadata.json alone - never level.json. That split is the
     // whole point of the metadata file: presenting a level has to stay cheap enough that a browser
-    // can list hundreds of them. The age rating and descriptors are LevelMeta fields; Authors is
+    // can list hundreds of them. The age rating is a LevelMeta field; Authors is
     // LevelMeta.LevelAuthors and Licenses is LevelMeta.ResourcesMeta plus the game's own licensing
     // assets - none of which needs the level's contents.
 
@@ -47,7 +47,6 @@ namespace BH.Services.Menu.Views
         private readonly Label _description;
 
         private readonly Label _ageRating;
-        private readonly Label _contentDescriptors;
 
         // WHO MADE IT, IN ONE LINE, beside the cover. The Authors modal is still there and still
         // holds the full list with each author's url - what it is bad at is being read while a
@@ -106,7 +105,6 @@ namespace BH.Services.Menu.Views
             _description = Root.Q<Label>("description");
 
             _ageRating = Root.Q<Label>("age-rating");
-            _contentDescriptors = Root.Q<Label>("content-descriptors");
             _authorsLine = Root.Q<Label>("authors-line");
             _identityLine = Root.Q<Label>("identity-line");
 
@@ -254,7 +252,6 @@ namespace BH.Services.Menu.Views
 
             _ageRating.text = _text.GetOr(EnumKeys.Key(meta.LevelAgeRating),
                 LicensingDisplayUtils.GetAgeRatingLabel(meta.LevelAgeRating));
-            _contentDescriptors.text = LicensingDisplayUtils.GetDescriptorsSummary(meta.LevelContentDescriptors);
             _authorsLine.text = BuildAuthorsLine(meta);
             _identityLine.text = BuildIdentityLine(_gameData.MetaInfo);
 
@@ -289,7 +286,6 @@ namespace BH.Services.Menu.Views
             _name.text = null;
             _description.text = null;
             _ageRating.text = null;
-            _contentDescriptors.text = null;
             _authorsLine.text = null;
             _identityLine.text = null;
 

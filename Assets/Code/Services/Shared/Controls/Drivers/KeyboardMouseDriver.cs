@@ -82,6 +82,7 @@ namespace BH.Services.Shared.Controls.Drivers
             // Minus whatever this screen claimed - the editor's Space is its play/pause shortcut and must
             // not also dash, without the player's own binding changing anywhere.
             var dash = ControlBindings.WasPressed(settings.DashKeys & ~context.ClaimedKeys);
+            dash |= ReadButtonDash(settings, mouse, context);
 
             var sample = settings.Mode switch
             {
@@ -158,6 +159,30 @@ namespace BH.Services.Shared.Controls.Drivers
         // button, or double-clicking to dash would land on a button that no longer steers.
         private static MouseButton HoldButton(KeyboardMouseControlsSettings settings,
             in ControlContextData context) => context.HoldButtonOverride ?? settings.HoldButton;
+
+        // The one binding that makes the mouse a complete controller: the left button steers and this
+        // one dashes, so a player needs no second hand at all. Read for EVERY mode rather than only
+        // for the two cursor ones - a WASD player with a hand on the mouse is still entitled to it,
+        // and the mouse is this device either way.
+        //
+        // A PURELY IN-GAME BINDING, and HoldButtonOverride is how that is known here. A screen that
+        // moved steering onto another button did so because it owns the mouse - the level editor's
+        // secondary button steers the preview avatar and opens the row menus - so a dash there would
+        // fire on presses meant for something else entirely. The driver has no notion of which screen
+        // is up and must not grow one; the override is already that fact, stated by the screen itself.
+        //
+        // Gated on the UI exactly like steering is, and for the same reason: a click that lands on the
+        // pause button belongs to that button, and dashing on it would spend a dash the player never
+        // asked for. The gate needs the pointer, which is why it is not folded into ControlBindings.
+        private static bool ReadButtonDash(KeyboardMouseControlsSettings settings, Mouse mouse,
+            in ControlContextData context)
+        {
+            if (mouse == null || settings.DashButton == MouseButton.None) return false;
+            if (context.HoldButtonOverride.HasValue) return false;
+            if (!ControlBindings.WasPressed(settings.DashButton, mouse)) return false;
+
+            return !context.IsOverUi((float2)mouse.position.ReadValue());
+        }
 
         private bool ConsumeDoubleClick(KeyboardMouseControlsSettings settings, Mouse mouse,
             in ControlContextData context)

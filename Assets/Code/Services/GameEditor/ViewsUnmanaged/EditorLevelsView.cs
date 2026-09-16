@@ -363,7 +363,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             // A RESCAN RATHER THAN A FETCH, and this is the one host that needs it: the levels in
             // this list are the ones being EDITED, so between two openings of this panel a level
-            // has been saved under a new name, copied, imported from a package or deleted from
+            // has been saved under a new name, copied, imported from an archive or deleted from
             // Level Settings > Dangerous Zone - none of which a fetch that only adds would show.
             // Doing it here rather than subscribing to each of those is what keeps one answer:
             // whatever happened while the panel was closed, what it opens with is what is on disk.

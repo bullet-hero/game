@@ -218,7 +218,7 @@ needs is already built for Play.
 ## 10. Status — what is done and what is left
 
 The running answer to "what is still left on licensing". Keep it current; the work list with the
-reasoning behind each item is `LICENSING-ENFORCEMENT-PLAN.md`.
+reasoning behind each item is `LICENSING_ENFORCEMENT_PLAN.md`.
 
 ### Done
 

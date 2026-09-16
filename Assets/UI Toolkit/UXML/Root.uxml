@@ -4,6 +4,7 @@
     <ui:Template name="StatsOverlay" src="project://database/Assets/UI%20Toolkit/UXML/Root/StatsOverlay.uxml"/>
     <ui:Template name="HintWindow" src="project://database/Assets/UI%20Toolkit/UXML/Root/HintWindow.uxml"/>
     <ui:Template name="HintTooltip" src="project://database/Assets/UI%20Toolkit/UXML/Root/HintTooltip.uxml"/>
+    <ui:Template name="Tooltip" src="project://database/Assets/UI%20Toolkit/UXML/Root/Tooltip.uxml"/>
     <ui:Template name="LoadingScreen" src="project://database/Assets/UI%20Toolkit/UXML/Root/LoadingScreen.uxml"/>
     <ui:Template name="FieldInputWindow" src="project://database/Assets/UI%20Toolkit/UXML/Root/FieldInputWindow.uxml"/>
     <ui:Template name="DangerousAction" src="project://database/Assets/UI%20Toolkit/UXML/Root/DangerousAction.uxml"/>
@@ -22,6 +23,11 @@
              both level browsers and from the editor's Dangerous Zone. -->
         <ui:Instance template="LevelDeleteWindow" name="level-delete-container" picking-mode="Ignore" class="safe-area-bleed" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
         <ui:Instance template="StorageConsent" name="storage-consent-container" picking-mode="Ignore" class="safe-area-bleed" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
+        <!-- UNDER both hint surfaces, because a `?` outranks a control tooltip: the author asked
+             for the hint and only rested the pointer on the control. TooltipRouter closes one
+             when the other opens, so the two never stack - the order is what settles the frame
+             in which both are still up. -->
+        <ui:Instance template="Tooltip" name="tooltip-container" picking-mode="Ignore" class="safe-area-ignore" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
         <ui:Instance template="HintWindow" name="hint-window-container" picking-mode="Ignore" class="safe-area-bleed" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
         <ui:Instance template="HintTooltip" name="hint-tooltip-container" picking-mode="Ignore" class="safe-area-ignore" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
         <!-- A menu is opened ON something, so it sits over every screen and over the modal above -

@@ -1,5 +1,13 @@
 # Три оси версий: gv / sv / mg + перевод формата моделей на generation
 
+> **Status:** completed, 2026-09-02, with ONE item outstanding: part 7 says to delete the `v0.1`
+> tag and it still exists, locally and on `origin` (`d04d7057`). Everything else is in the tree -
+> `ModelGeneration`/`ModelGenerations`, `SdkVersion` and the SDK `package.json`, `VersionText` and
+> the clickable version line in Settings, the corpus envelopes rewritten to `{"g":1,...}`, and
+> twenty `gv` tags. Deleting a published tag is the author's call, not this plan's.
+> **Written in Russian, which violates rule 3** - translating it is known debt, not an oversight.
+> Was `Docs/Issues/VERSIONS_HISTORY.md` until 2026-09-16; it is a plan that was executed, not a
+> record of what was tried.
 ## Context
 
 Проект несёт версии на нескольких уровнях, а записана из них одна. `ProjectSettings.asset` держит
@@ -315,7 +323,7 @@ SDK `CLAUDE.md:1140` про ссылку в `TODO.md` — её там нет.
 `BUILTIN_LEVELS_HISTORY.md:104,150,266`, `CONTROLS_HISTORY.md:12-13,78,443`,
 `KEYBINDINGS_HISTORY.md:194`, `MENU_BACKGROUND_HISTORY.md:20`, `MODDING_ANALYSIS.md:38`,
 `MODEL_CODEGEN_HISTORY.md:117,138`, `ORIENTATION_HISTORY.md:77`, `TEXTURES_HISTORY.md:79`,
-`STATISTICS_HISTORY.md:115`, `LICENSING-ENFORCEMENT-PLAN.md:20,42`, `LICENSING-STRATEGY.md:57`.
+`STATISTICS_HISTORY.md:115`, `LICENSING_ENFORCEMENT_PLAN.md:20,42`, `LICENSING-STRATEGY.md:57`.
 Отдельно: измеренные времена загрузки корпуса в `GLYPH_WARM_ANALYSIS.md:19`,
 `GLYPH_WARM_JUSTIFICATION.md:35,192`, `NAMING_HISTORY.md:23`, `MODEL_CODEGEN_HISTORY.md:32`
 станут неточными после пересохранения корпуса — это отмечается, а не подгоняется.

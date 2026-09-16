@@ -1,5 +1,7 @@
 # A prefab template owns its root
 
+> **Status:** built and shipped; recorded 2026-09-13.
+
 **BUILT.** `ObjectId.PrefabRoot` (-3) used to be a sentinel standing in for an object that did not
 exist: it meant "attach to this prefab's root" while pointing at nothing, and
 `PrefabMaterializer.RemapParents` translated it into the placement at materialization time. It is an

@@ -7,6 +7,7 @@ using BH.Core.Models.Levels;
 using BH.Core.Services;
 using BH.Core.Utils;
 using BH.SDK.Models.Enums.Meta;
+using BH.SDK.Rules;
 using BH.Services.Shared.Search.Models;
 using BH.Services.Shared.Search.Utils;
 using BH.Services.Shared.Search.Views;
@@ -611,9 +612,22 @@ namespace BH.Services.Shared.Levels
             return buffer == null ? text : new string(buffer);
         }
 
+        // THE UPPER BOUND IS NOT DEFENSIVE TIDYING, it is the difference between "unknown" and a
+        // negative clock. A float past int.MaxValue lands on int.MinValue when cast, and the two
+        // divisions then print "-35791394:-08" - which is what a builtin level's metadata showed
+        // after a field was removed from LevelMeta and its blob read one member out of step. Junk
+        // reads as "no length" like every other unknown here, because a wrong number is the one
+        // thing a card must not state confidently.
+        //
+        // The bound is the longest level the format can describe - the most frames, at the slowest
+        // framerate - rather than a number chosen to look generous.
+        private const float MaxDurationSeconds =
+            (float)FrameRules.MaxFrameDuration / FrameRules.MinFramerate;
+
         public static string FormatDuration(float seconds)
         {
             if (seconds <= 0f || float.IsNaN(seconds) || float.IsInfinity(seconds)) return null;
+            if (seconds > MaxDurationSeconds) return null;
 
             var total = (int)Math.Floor(seconds);
             var minutes = total / 60;

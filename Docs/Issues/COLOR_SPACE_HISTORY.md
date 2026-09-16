@@ -1,5 +1,9 @@
 # Colour space
 
+> **Status:** decision in force, recorded 2026-09-11: the project renders in Gamma, deliberately.
+> Not a change that was made - a default that was examined and kept. Reversing it repaints every
+> existing level.
+
 **The project renders in Gamma, and that is a decision rather than a default.** It was a default
 until `PRE_RELEASE_STRUCTURAL_ANALYSIS.md` §5 asked the question: nothing in `Docs/` or
 `Assets/Code` mentioned colour space at all, Unity 6's URP templates ship Linear, and switching
