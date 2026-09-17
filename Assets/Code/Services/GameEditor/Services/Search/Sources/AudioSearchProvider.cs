@@ -134,7 +134,7 @@ namespace BH.Services.GameEditor.Services.Search.Sources
 
         private SearchEntry Build(AudioResourceId id, int order, SearchOrigin origin)
             => SearchEntry.Of(Domain, SearchPayload.Of(id),
-                SearchResourceTitles.ForAudio(_registryManager, _resourceManager, id),
+                SearchResourceTitles.ForAudio(_registryManager, _resourceManager, id, Text),
                 id.value.ToString(), order: order, origin: origin);
 
         public override void BindCell(SearchCell cell, in SearchEntry entry, in SearchMatchRanges ranges)

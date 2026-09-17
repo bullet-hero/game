@@ -299,7 +299,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _archiveExportBusy.Refresh();
             _archiveStatus.text = _archives.IsSupported
                 ? string.Empty
-                : "Not available on this platform";
+                : _loc.Get("editor_export_unsupported-platform");
 
             RefreshPassphraseRow();
             RefreshProtection();
@@ -525,8 +525,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 return;
             }
 
-            _userLogger.Warn($"{InteropTextService.Summary(report, ExportName)} The song is not copied - " +
-                             "put it in the exported folder by hand.");
+            // The conversion SUMMARY stays English - it is the Afterbeat interop report, which is
+            // read in bug reports (LOCALIZATION_HISTORY §6) - while the sentence this project adds
+            // after it is ours and takes a key.
+            _userLogger.Warn(InteropTextService.Summary(report, ExportName) + " " +
+                             _loc.Get("editor_export_song-not-copied"));
             _interopReport.Open(report, ExportName);
         }
 

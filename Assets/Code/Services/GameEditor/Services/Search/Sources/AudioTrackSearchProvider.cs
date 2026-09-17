@@ -21,7 +21,7 @@ namespace BH.Services.GameEditor.Services.Search.Sources
     /// <summary> The level's audio tracks. </summary>
     public class AudioTrackSearchProvider : BaseSearchProvider
     {
-        private const string Unnamed = "(unnamed track)";
+        private const string UnnamedKey = "editor_search_unnamed-track";
 
         private readonly GameData _gameData;
         private readonly SearchNavigationService _navigation;
@@ -52,7 +52,7 @@ namespace BH.Services.GameEditor.Services.Search.Sources
                 var track = pair.Value;
 
                 output.Add(SearchEntry.OfSpanned(Domain, SearchPayload.FromInt(pair.Key.value),
-                    string.IsNullOrEmpty(track.Name) ? Unnamed : track.Name,
+                    string.IsNullOrEmpty(track.Name) ? Text.Get(UnnamedKey) : track.Name,
                     track.Span, $"{track.Span.StartFrame}-{track.Span.LastFrame}",
                     order: order++, kind: SearchContentKind.AudioTrack));
             }

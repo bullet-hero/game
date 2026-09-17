@@ -11,7 +11,7 @@ using BH.Shared.Logging;
 
 namespace BH.GameEditor.Operations.Beat
 {
-    // The Blade tool's beat half. Everything about the two halves is the same segment except where
+    // The Scissors tool's beat half. Everything about the two halves is the same segment except where
     // the phase is measured from: Offset is relative to a segment's OWN start, so the right half
     // needs its own number for the grid to keep falling on the very same frames. Getting that wrong
     // is invisible until the author looks closely - the beats stay evenly spaced, they just no longer

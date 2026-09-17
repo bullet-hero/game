@@ -145,6 +145,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         {
             _shapeId = ShapeId.Null;
             _onSaved = onSaved;
+            // NOT LOCALIZED, and not an oversight: this lands in the shape's Name, which is saved
+            // into the level file. A default name is content the author then edits, not UI text -
+            // translating it would put a Russian name inside a level opened anywhere else.
             _nameField.SetValueWithoutNotify("New Shape");
             ClearGraph(recordUndo: false);
             SetMode(ShapeMeshCanvas.Mode.Points);
@@ -271,7 +274,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             {
                 _issuesLabel.text = _graph.PointCount == 0
                     ? _loc.Get("editor_shape-editor_place-points")
-                    : "No triangles yet — connect points until an outline closes.";
+                    : _loc.Get("editor_shape-editor_no-triangles");
                 _save.SetEnabled(false);
                 return;
             }

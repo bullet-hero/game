@@ -85,21 +85,21 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             var height = ValueRange.Of(ValueRules.MinAspectHeight, ValueRules.MaxAspectHeight);
 
             _panelFixed = new VisualElement();
-            _fixedWidth = new BoundedIntFieldRow("Width", width,
+            _fixedWidth = new BoundedIntFieldRow(loc.Get("field_common_width"), width,
                 settings.Inspector.MaxSliderSpan, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, "ScreenLimit.Fixed.Width");
-            _fixedHeight = new BoundedIntFieldRow("Height", height,
+            _fixedHeight = new BoundedIntFieldRow(loc.Get("field_common_height"), height,
                 settings.Inspector.MaxSliderSpan, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, "ScreenLimit.Fixed.Height");
             _panelFixed.Add(_fixedWidth);
             _panelFixed.Add(_fixedHeight);
 
             _panelBounds = new VisualElement();
-            _minWidth = new BoundedIntFieldRow("Min Width", width,
+            _minWidth = new BoundedIntFieldRow(loc.Get("field_common_min-width"), width,
                 settings.Inspector.MaxSliderSpan, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, "ScreenLimit.Bounds.MinWidth");
-            _minHeight = new BoundedIntFieldRow("Min Height", height,
+            _minHeight = new BoundedIntFieldRow(loc.Get("field_common_min-height"), height,
                 settings.Inspector.MaxSliderSpan, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, "ScreenLimit.Bounds.MinHeight");
-            _maxWidth = new BoundedIntFieldRow("Max Width", width,
+            _maxWidth = new BoundedIntFieldRow(loc.Get("field_common_max-width"), width,
                 settings.Inspector.MaxSliderSpan, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, "ScreenLimit.Bounds.MaxWidth");
-            _maxHeight = new BoundedIntFieldRow("Max Height", height,
+            _maxHeight = new BoundedIntFieldRow(loc.Get("field_common_max-height"), height,
                 settings.Inspector.MaxSliderSpan, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, "ScreenLimit.Bounds.MaxHeight");
             _panelBounds.Add(_minWidth);
             _panelBounds.Add(_minHeight);

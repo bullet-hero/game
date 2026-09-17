@@ -302,7 +302,16 @@ namespace BH.Services.Editor.Localization
                    // read. Some of those keys are shaped exactly like a localization key and start
                    // with a real scope word (`level_serialize_mode`), so without this every
                    // generation added here would report keys nobody can translate.
-                   || path.Contains("/BulletHeroSDK/Versions/");
+                   || path.Contains("/BulletHeroSDK/Versions/")
+                   // A TILDE FOLDER IS NOT SOURCE, and System.IO does not know that. Unity hides
+                   // `obj~`/`Tests~` from its importer, so 441 files here are never compiled - among
+                   // them the generated models under `obj~/generated/`, whose JSON WIRE NAMES
+                   // (`menu_seconds`, `level_id`, `game_editor`) are shaped exactly like a key of
+                   // ours. Names.cs COMPOSES every one of them (`Game + _ + Editor`) and so has no
+                   // literal to find; the generator is what materialises one. They were the whole of
+                   // this report's "8 malformed keys", none of them is in the table, and renaming
+                   // them would be an on-disk format change - so the scanner is what was wrong.
+                   || path.Contains("~/");
         }
 
         // Line comments only, and that is enough: a key literal appears in a comment as prose ("the

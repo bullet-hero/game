@@ -60,6 +60,8 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         private readonly IntegerField _particleCount;
         private readonly Vector2ValueView _lifetimeBounds;
         private readonly Vector2ValueView _particlePivot;
+        private readonly ILocalizedText _text;
+
         private readonly Button _shapeId;
         private readonly ShapePreviewCanvas _shapePreview;
         private readonly Button _textureId;
@@ -80,6 +82,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             SearchPickerView picker, ReferenceNameService names, LevelEditor editor,
             OperationPool operationPool, GameData gameData, GameResources gameResources, ILocalizedText text)
         {
+            _text = text;
             _gameData = gameData;
             _gameResources = gameResources;
             _registryManager = registryManager;
@@ -185,10 +188,10 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             _lifetimeBounds.Bind(effectData.Core.LifetimeBounds);
             _particlePivot.Bind(effectData.Core.ParticlePivot.Value);
 
-            _shapeId.text = _names.Format("Shape", effectData.Core.ParticleShapeId);
+            _shapeId.text = _names.Format(_text.Get("field_common_shape"), effectData.Core.ParticleShapeId);
             _shapePreview.SetTriangles(ShapePreviewUtils.GetTriangles(_gameResources, _gameData, effectData.Core.ParticleShapeId));
 
-            _textureId.text = _names.Format("Texture", effectData.Core.TextureResourceId);
+            _textureId.text = _names.Format(_text.Get("field_common_texture"), effectData.Core.TextureResourceId);
             if (_registryManager.Textures.Indexes.TryGetValue(effectData.Core.TextureResourceId, out var entry))
             {
                 var uv = entry.UV;
@@ -258,7 +261,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
                 extraOptions: new[]
                 {
                     new SearchFixedOption("editor_search-option_none", SearchPayload.Of(ShapeId.Null),
-                        !effectData.Core.ParticleShapeId.IsEnabled(), "particles take no silhouette"),
+                        !effectData.Core.ParticleShapeId.IsEnabled(), "editor_search-option_no-silhouette"),
                 }));
         }
         private void OnShapePicked(ShapeId shapeId)
@@ -279,7 +282,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
                 extraOptions: new[]
                 {
                     new SearchFixedOption("editor_search-option_none", SearchPayload.Of(TextureResourceId.Null),
-                        !effectData.Core.TextureResourceId.IsValid(), "particles are drawn unpainted"),
+                        !effectData.Core.TextureResourceId.IsValid(), "editor_search-option_unpainted-particles"),
                 }));
         }
         private void OnTexturePicked(TextureResourceId textureResourceId)

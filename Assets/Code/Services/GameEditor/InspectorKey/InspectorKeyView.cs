@@ -66,6 +66,7 @@ namespace BH.Services.GameEditor.InspectorKey
 
         private readonly VisualElement _core;
         private readonly VisualElement _placeholder;
+        private readonly ILocalizedText _loc;
         private readonly BriefInfoView _brief;
         private readonly FrameKeyView _frameView;
         private readonly IntegerField _frameField;
@@ -112,6 +113,7 @@ namespace BH.Services.GameEditor.InspectorKey
             _core.style.display = DisplayStyle.None; // hidden until Bind() - nothing selected yet
             _placeholder = root.Q<VisualElement>("keyframe-placeholder");
             _placeholder.style.display = DisplayStyle.Flex;
+            _loc = loc;
             _brief = new BriefInfoView(root, loc);
             _delete = root.Q<Button>("keyframe-delete");
             _ease = root.Q<Button>("keyframe-ease");
@@ -171,8 +173,8 @@ namespace BH.Services.GameEditor.InspectorKey
                     KeyTrack.FontSize,
                     new InspectorKeyFontSizeView(root, settings, editor, operationPool, gameData, loc, binder)
                 },
-                { KeyTrack.Fillment, new InspectorKeyFillmentView(root, editor, operationPool, gameData) },
-                { KeyTrack.Appearing, new InspectorKeyAppearingView(root, editor, operationPool, gameData) },
+                { KeyTrack.Fillment, new InspectorKeyFillmentView(root, editor, operationPool, gameData, loc) },
+                { KeyTrack.Appearing, new InspectorKeyAppearingView(root, editor, operationPool, gameData, loc) },
             };
             _audioTrackViews = new Dictionary<KeyTrack, IInspectorAudioKeyTrackView>
             {
@@ -226,7 +228,7 @@ namespace BH.Services.GameEditor.InspectorKey
                 {
                     KeyTrack.Theme,
                     new InspectorEventKeyThemeView(root, settings, editor, operationPool, gameData, gameResources,
-                        picker)
+                        picker, loc)
                 },
 
                 {
@@ -597,12 +599,17 @@ namespace BH.Services.GameEditor.InspectorKey
 
         // Navigation replaces the selection with ONE neighbour, so it only makes sense from one
         // key - offering it for a multi-selection would silently throw the rest away.
+        // The ARROWS are not text: they say which way the button moves the playhead, and they read
+        // the same in every language. Only the word beside each one is translated.
+        private string PrevText => "◀ " + _loc.Get("editor_keyframe_prev");
+        private string NextText => _loc.Get("editor_keyframe_next") + " ▶";
+
         private void RefreshNavigation()
         {
             if (!TryGetSingleKey(out var key))
             {
-                SetNavButton(_prev, false, null, "◀ Prev");
-                SetNavButton(_next, false, null, "Next ▶");
+                SetNavButton(_prev, false, null, PrevText);
+                SetNavButton(_next, false, null, NextText);
                 return;
             }
 
@@ -611,8 +618,8 @@ namespace BH.Services.GameEditor.InspectorKey
             var hasPrev = timeline.TryGetNeighborKey(key, -1, out var prevKey);
             var hasNext = timeline.TryGetNeighborKey(key, 1, out var nextKey);
 
-            SetNavButton(_prev, hasPrev, hasPrev ? prevKey.Frame : null, "◀ Prev");
-            SetNavButton(_next, hasNext, hasNext ? nextKey.Frame : null, "Next ▶");
+            SetNavButton(_prev, hasPrev, hasPrev ? prevKey.Frame : null, PrevText);
+            SetNavButton(_next, hasNext, hasNext ? nextKey.Frame : null, NextText);
         }
 
         private static void SetNavButton(Button button, bool enabled, int? targetFrame, string baseText)

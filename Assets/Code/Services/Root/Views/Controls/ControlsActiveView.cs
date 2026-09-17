@@ -1,5 +1,6 @@
 using BH.Services.Shared;
 using BH.Services.Shared.Controls;
+using BH.Shared.Localization;
 using UnityEngine.UIElements;
 
 namespace BH.Services.Root.Views.Controls
@@ -20,8 +21,9 @@ namespace BH.Services.Root.Views.Controls
         private readonly Label _device;
         private readonly VisualElement _icon;
 
-        public ControlsActiveView(GameData gameData, ControlService controls, VisualElement root)
-            : base(gameData, controls, root)
+        public ControlsActiveView(GameData gameData, ControlService controls, ILocalizedText text,
+            VisualElement root)
+            : base(gameData, controls, text, root)
         {
             _device = Root.Q<Label>("controls-active-device");
             _icon = Root.Q<VisualElement>("controls-active-icon");
@@ -50,10 +52,10 @@ namespace BH.Services.Root.Views.Controls
         private string Describe()
         {
             var device = Controls.ActiveDevice();
-            if (!device.HasValue) return "-";
+            if (!device.HasValue) return "-"; // a dash, not a word: nothing is steering yet
 
             var mode = Settings.GetDevice(device.Value).GeneralMode;
-            return $"{Humanize(device.Value.ToString())} ({mode})";
+            return Localized(device.Value) + " (" + Localized(mode) + ")";
         }
     }
 }

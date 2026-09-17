@@ -14,7 +14,7 @@ using BH.Shared.Logging;
 
 namespace BH.GameEditor.Operations.Audio
 {
-    // The Blade tool's audio half. A track carries two independent positions - where it sits on the
+    // The Scissors tool's audio half. A track carries two independent positions - where it sits on the
     // level timeline (Span) and where its playhead sits inside the clip (OffsetTime) - so cutting
     // one means advancing the second by exactly the amount of clip the left half consumed.
     // Everything else (resource, Speed, lane, DSP effects) is carried over untouched: the two

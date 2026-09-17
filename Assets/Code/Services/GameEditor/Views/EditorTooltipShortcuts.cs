@@ -16,7 +16,7 @@ namespace BH.Services.GameEditor.Views
     //
     // KEYED BY ELEMENT NAME, so one row covers every copy of a control: the timeline toolbar is
     // authored five times in EditorScreen.uxml and once more for the beat window, so
-    // `timeline-tool-blade` is six elements with one meaning. That is also why BaseTimelineView
+    // `timeline-tool-scissors` is six elements with one meaning. That is also why BaseTimelineView
     // needs no part in this.
 
     /// <summary> The editor's control-name to shortcut-id table. </summary>
@@ -50,8 +50,9 @@ namespace BH.Services.GameEditor.Views
 
             // The timeline's three tools, on every tab that has them.
             { "timeline-tool-selection", ShortcutId.EditorToolSelection },
-            { "timeline-tool-trim", ShortcutId.EditorToolTrim },
-            { "timeline-tool-blade", ShortcutId.EditorToolBlade },
+            { "timeline-tool-edges", ShortcutId.EditorToolEdges },
+            { "timeline-tool-scissors", ShortcutId.EditorToolScissors },
+            { "timeline-tool-marquee", ShortcutId.EditorToolMarquee },
 
             // The beat window's tap button, which used to carry "(hotkey: T)" inside its own
             // localized text - in two languages, and wrong the moment the author rebound it.

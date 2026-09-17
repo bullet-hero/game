@@ -340,6 +340,15 @@ namespace BH.Services.GameEditor.Settings
             [SerializeField] private BeatGridDrawer.Config _beatGrid = BeatGridDrawer.Config.Default;
             public BeatGridDrawer.Config BeatGrid => _beatGrid;
 
+            // THE LOOK ONLY - every timeline asks for it WithGrid(its own pixelsPerFrame, its own
+            // laneHeight), since a box drawn on a different grid from the clips it catches is worse
+            // than no box (the Local tab's own history, above, is what that looks like). A WHOLE new
+            // Config field is absent from the already-serialized asset, so Unity keeps this
+            // initializer - which is the only reason a colour here is not read back as transparent
+            // black.
+            [SerializeField] private TimelineMarqueeDrawer.Config _marquee = TimelineMarqueeDrawer.Config.Default;
+            public TimelineMarqueeDrawer.Config Marquee => _marquee;
+
             // LevelTimelineView clip tint for an object that came from a placed PrefabObject instance
             // (the placement itself, or one of its materialized children) - see LevelTimelineView.
             // RebuildFromLevelState/ITimelineItemsSource.GetItemTint.

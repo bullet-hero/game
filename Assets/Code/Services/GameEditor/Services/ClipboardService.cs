@@ -18,6 +18,7 @@ using BH.Services.GameEditor.Utils;
 using BH.Services.Root.Models;
 using BH.Services.Root.Services;
 using BH.Services.Root.Utils;
+using BH.Shared.Localization;
 using BH.Services.Shared;
 using BH.Services.Shared.Keybindings;
 using BH.Services.Shared.Utils;
@@ -56,6 +57,7 @@ namespace BH.Services.GameEditor.Services
         private readonly OperationPool _operationPool;
         private readonly ScreenPanel _panel;
         private readonly UserLogger _logger;
+        private readonly ILocalizedText _text;
 
         private readonly ClipboardData _buffer = new();
         private readonly Subject<Unit> _changed = new();
@@ -91,7 +93,7 @@ namespace BH.Services.GameEditor.Services
             AudioSelectionService audioSelection, PrefabModeService prefabModeService,
             PrefabTimelineView prefabTimeline, PlayerService playerService, PlayData playData,
             GameData gameData, LevelEditor editor, OperationPool operationPool,
-            ScreenPanel panel, UserLogger logger)
+            ScreenPanel panel, UserLogger logger, ILocalizedText text)
         {
             _keybindings = keybindings;
             _panels = panels;
@@ -107,6 +109,7 @@ namespace BH.Services.GameEditor.Services
             _operationPool = operationPool;
             _panel = panel;
             _logger = logger;
+            _text = text;
         }
 
         public void Initialize()
@@ -206,13 +209,13 @@ namespace BH.Services.GameEditor.Services
             if (copied)
             {
                 _changed.OnNext(Unit.Default);
-                ReportOutcome($"Copied {ClipboardDomainPolicy.Describe(_buffer, domain)} from {Name(domain)}.", false);
+                ReportOutcome(_text.Get("editor_clipboard_copied", Describe(domain), Name(domain)), false);
             }
             else
             {
                 ReportOutcome(domain == ClipboardDomain.None
-                    ? "Nothing is selected to copy."
-                    : $"Nothing to copy on {Name(domain)}.", true);
+                    ? _text.Get("editor_clipboard_copy-nothing-selected")
+                    : _text.Get("editor_clipboard_copy-nothing", Name(domain)), true);
             }
 
             return copied;
@@ -232,21 +235,34 @@ namespace BH.Services.GameEditor.Services
                 _ => false,
             };
 
-            if (pasted) ReportOutcome($"Pasted into {Name(domain)}.", false);
-            else if (!CanPaste) ReportOutcome($"The {Name(domain)} buffer is empty.", true);
-            else ReportOutcome($"Nothing could be pasted into {Name(domain)}.", true);
+            if (pasted) ReportOutcome(_text.Get("editor_clipboard_pasted", Name(domain)), false);
+            else if (!CanPaste) ReportOutcome(_text.Get("editor_clipboard_buffer-empty", Name(domain)), true);
+            else ReportOutcome(_text.Get("editor_clipboard_paste-failed", Name(domain)), true);
             return pasted;
         }
 
-        private static string Name(ClipboardDomain domain) => domain switch
+        // The tab's own name, and the count phrase beside it, both come from the table: a report
+        // reads as one sentence, so half of it in English would be worse than none of it.
+        private string Name(ClipboardDomain domain) => _text.Get(domain switch
         {
-            ClipboardDomain.Objects => "Level",
-            ClipboardDomain.PrefabObjects => "Prefab",
-            ClipboardDomain.LocalKeys => "Local",
-            ClipboardDomain.AudioTracks => "Audio",
-            ClipboardDomain.EventKeys => "Events",
-            _ => "this timeline",
-        };
+            ClipboardDomain.Objects => "editor_clipboard_domain_level",
+            ClipboardDomain.PrefabObjects => "editor_clipboard_domain_prefab",
+            ClipboardDomain.LocalKeys => "editor_clipboard_domain_local",
+            ClipboardDomain.AudioTracks => "editor_clipboard_domain_audio",
+            ClipboardDomain.EventKeys => "editor_clipboard_domain_events",
+            _ => "editor_clipboard_domain_none",
+        });
+
+        // Counted through Smart Format rather than by "n" plus a noun: Russian needs three forms of
+        // every one of these nouns, which no amount of string concatenation gets right.
+        private string Describe(ClipboardDomain domain)
+            => _text.Get(domain switch
+            {
+                ClipboardDomain.Objects or ClipboardDomain.PrefabObjects
+                    => "editor_clipboard_count_object",
+                ClipboardDomain.AudioTracks => "editor_clipboard_count_track",
+                _ => "editor_clipboard_count_keyframe",
+            }, ClipboardDomainPolicy.CountOf(_buffer, domain));
 
         // Duplicate deliberately does NOT write to any buffer: it is a copy and a paste of the same
         // snapshot, and clobbering what the author copied earlier is exactly the surprise every
@@ -257,11 +273,11 @@ namespace BH.Services.GameEditor.Services
             var domain = CopyDomain;
             var duplicated = DuplicateImpl(domain);
 
-            if (duplicated) ReportOutcome($"Duplicated on {Name(domain)}.", false);
+            if (duplicated) ReportOutcome(_text.Get("editor_clipboard_duplicated", Name(domain)), false);
             else
                 ReportOutcome(domain == ClipboardDomain.None
-                    ? "Nothing is selected to duplicate."
-                    : $"Nothing to duplicate on {Name(domain)}.", true);
+                    ? _text.Get("editor_clipboard_duplicate-nothing-selected")
+                    : _text.Get("editor_clipboard_duplicate-nothing", Name(domain)), true);
             return duplicated;
         }
 
@@ -303,7 +319,9 @@ namespace BH.Services.GameEditor.Services
         {
             BeginOperation();
             var hadContent = ClearBuffers();
-            ReportOutcome(hadContent ? "Cleared every buffer." : "Every buffer is already empty.", false);
+            ReportOutcome(_text.Get(hadContent
+                ? "editor_clipboard_cleared"
+                : "editor_clipboard_already-empty"), false);
         }
 
         // The silent form, so the level-reload clear does not report an outcome nobody asked for.
@@ -800,10 +818,7 @@ namespace BH.Services.GameEditor.Services
         private void ReportSkipped(int skipped)
         {
             if (skipped <= 0) return;
-            Report(skipped == 1
-                    ? "1 keyframe skipped - its owner is gone, or the frame is out of range or taken."
-                    : $"{skipped} keyframes skipped - their owners are gone, or the frames are out of range or taken.",
-                true);
+            Report(_text.Get("editor_clipboard_keys-skipped", skipped), true);
         }
 
         #endregion

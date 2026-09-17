@@ -104,7 +104,7 @@ measured configuration, not an oversight, and the entries below say so where it 
 | `SwitchMargin` | 0.1 | how much better a challenger must be before the target changes |
 | `HoldRadius` / `ArriveRadius` | 1.5 / 1.2 | hysteresis, and where it slows down instead of overshooting |
 | `DashGainThreshold` | 0.5 | clearance a dash must buy to be worth spending |
-| `DashUrgency` | 0.75 | fraction of the time left it will spend walking before it dashes instead |
+| `DashUrgency` | **0.6** | fraction of the time left it will spend walking before it dashes instead. **Was 0.75, and the caution it bought has no target any more**: at 0.20 s of i-frames against a 0.30 s cooldown an early time dash left a real tenth of a second in which the avatar was touchable and the dash the escape wanted had not returned, so a dash spent early could cost a hit later. `AvatarRules.DashInvulnerabilityTime` is `DashCooldown` now (both 0.30) - `PickReflexTargetJob` deleted the guard built on that gap as a permanently false conjunct - so what a spent dash costs is the movement it forces and nothing else. Aimed at the `IT KNEW` half of the verdict census (five of eleven failures, §7), where the bot saw its own cell go lethal and walked out too slowly. **MEASURED AT SEED 1234, AND THE MECHANISM IS THE ONLY THING THAT ANSWERED**: time dashes rose on every level that dashes at all (maze 54 → 61, party 68 → 84, volcano 52 → 62, weathergirl 73 → 83) while escape dashes barely moved (128 → 126, 44 → 46, 61 → 56, 41 → 43), which is exactly the trade the number names. The corpus went 18 → 17, i.e. nothing outside the floor. **The verdict it targets is not in this seed** - all three seed-1234 failures report `NOWHERE TO GO`, and the `IT KNEW` half sits at the other two seeds, so the question it was changed for is still unmeasured. Kept on the mechanism, pending the seeds that carry the case |
 | `DashLanding` | on | a dash must land somewhere the collapsed window calls safe |
 | `RecoverySeconds` | 1 | after a hit the dash is spent freely — a second collision inside `AvatarRules.DamageTimeout` costs no life, so crossing a hazard to get clear is free. It is also exactly the walk-back: the knockback throws the avatar **10 world units** (`KnockoutSpeed` 50 u/s × `DamageTime` 0.2 s), a whole screen height, and covering that at `MoveSpeed` costs the entire second |
 | `SteeringResponse` / `DashSteeringResponse` | 0.04 / **0.03** | how long the heading takes to turn, walking and mid-dash. The dash value **was 0.01**, which is not "near zero" but zero: `SmoothingAlpha` is `1 - exp(-dt / response)`, so at 60 fps that is an alpha of **0.81 per frame** - a pass-through, not a limit. It measured worse as well as looking worse (at 0.02 maze's longest unbroken lethal run was 651 ticks against 180 at 0.03) |
@@ -310,7 +310,30 @@ shape most of the rules below share.
 
 ## 7. Where it stands
 
-`BotCorpusTests`, shipped settings, Burst off, **seed 1234** on the five-level corpus.
+`BotCorpusTests`, shipped settings, Burst off, on the five-level corpus.
+
+**THE CURRENT NUMBERS ARE THE THREE-SEED RUN OF 2026-09-17**, the first one under the avatar
+constants of that day (`CollisionScale` 0.3, `DashInvulnerabilityTime` 0.3, `KnockoutSpeed` 50 - see
+[README.md](README.md) §5). 45 cases, 2 h 41 min, 9 passed.
+
+| level | Reflex, 3 seeds | clean | ReflexNoPredict, 3 seeds | seed 1234 before |
+|---|---:|---|---:|---:|
+| maze | 10 / 12 / 10 | none | 34 / 37 / 49 | 54 |
+| party | 4 / 5 / 4 | none | 12 / 13 / 8 | 14 |
+| quaternions | 0 / 0 / 0 | **all three** | 3 / 3 / 4 | 3 |
+| volcano | 0 / 2 / 3 | seed 1234 | 20 / 31 / 18 | 27 |
+| weathergirl | 4 / 2 / 3 | none | 7 / 4 / 5 | 12 |
+| **total** | **59** over 15 cases | **4 / 15** | **248** over 15 cases | 110 |
+
+Seed order is `1234 / 8675309 / 20260826`. At seed 1234 alone that is Reflex **18** against the
+**30** in the table below and ReflexNoPredict **76** against **110** - a drop far outside the ±7
+floor, repeated on all three seeds, and **none of it is tuning**: the avatar's hitbox lost 44% of its
+area and its i-frames now cover the whole dash cooldown. The pre-change table is kept below because
+every tunable in this file was chosen against it.
+
+**The verdict census is what the run is actually read for**, and it did not move: of eleven Reflex
+failures, six report `NOWHERE TO GO` and five `IT KNEW`. The second is what `_dashUrgency` 0.75 ->
+0.6 answers - see §3 - and it is a mechanism claim awaiting its measurement, not a measured win.
 
 **THE CORPUS WAS RE-IMPORTED ON 2026-09-12, AND THE TWO SIDES OF THAT ARE NOT COMPARABLE.** Every
 level was brought in again from its source, which normalised the copy spans an older materializer had

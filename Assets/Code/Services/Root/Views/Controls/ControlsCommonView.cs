@@ -1,6 +1,7 @@
 using BH.SDK.Models.Enums.Controls;
 using BH.Services.Shared;
 using BH.Services.Shared.Controls;
+using BH.Shared.Localization;
 using BH.Shared.Extensions;
 using UniRx;
 using UnityEngine.UIElements;
@@ -19,8 +20,12 @@ namespace BH.Services.Root.Views.Controls
         private readonly Toggle _cursorRecenter;
         private readonly Toggle _cursorReturn;
 
-        public ControlsCommonView(GameData gameData, ControlService controls, VisualElement root)
-            : base(gameData, controls, root)
+        private LocalizedEnumDropdown<DeviceSelection> _selectionChoices;
+        private LocalizedEnumDropdown<ControlDevice> _manualDeviceChoices;
+
+        public ControlsCommonView(GameData gameData, ControlService controls, ILocalizedText text,
+            VisualElement root)
+            : base(gameData, controls, text, root)
         {
             _selection = Root.Q<DropdownField>("controls-selection");
             _manualDevice = Root.Q<DropdownField>("controls-manual-device");
@@ -32,18 +37,13 @@ namespace BH.Services.Root.Views.Controls
 
         protected override void RegisterImpl()
         {
-            FillEnumChoices<DeviceSelection>(_selection);
-            FillEnumChoices<ControlDevice>(_manualDevice);
-
-            _selection.SubscribeCallbackValue(_ => Write(() =>
+            _selectionChoices = LocalizedDropdown<DeviceSelection>(_selection, value =>
             {
-                Settings.Common.Selection = ParseEnum(_selection.value, DeviceSelection.Auto);
+                Settings.Common.Selection = value;
                 RefreshManualDevice();
-            })).AddTo(Disposables);
-
-            _manualDevice.SubscribeCallbackValue(_ => Write(() =>
-                Settings.Common.ManualDevice = ParseEnum(_manualDevice.value, ControlDevice.KeyboardMouse)))
-                .AddTo(Disposables);
+            });
+            _manualDeviceChoices = LocalizedDropdown<ControlDevice>(_manualDevice,
+                value => Settings.Common.ManualDevice = value);
 
             _cursorVisible.SubscribeCallbackValue(_ => Write(() =>
                 Settings.Common.CursorVisible = _cursorVisible.value)).AddTo(Disposables);
@@ -57,8 +57,8 @@ namespace BH.Services.Root.Views.Controls
 
         protected override void PushImpl()
         {
-            _selection.value = Settings.Common.Selection.ToString();
-            _manualDevice.value = Settings.Common.ManualDevice.ToString();
+            _selectionChoices.SetValueWithoutNotify(Settings.Common.Selection);
+            _manualDeviceChoices.SetValueWithoutNotify(Settings.Common.ManualDevice);
             _cursorVisible.SetValueWithoutNotify(Settings.Common.CursorVisible);
             _cursorScale.SetValueWithoutNotify(Settings.Common.CursorScale);
             _cursorRecenter.SetValueWithoutNotify(Settings.Common.CursorRecenter);

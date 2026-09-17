@@ -1348,11 +1348,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24195263475740672
-    m_Key: editor_timeline-tool-trim_tooltip
+    m_Key: editor_timeline-tool-edges_tooltip
     m_Metadata:
       m_Items: []
   - m_Id: 24195263479934976
-    m_Key: editor_timeline-tool-blade_tooltip
+    m_Key: editor_timeline-tool-scissors_tooltip
     m_Metadata:
       m_Items: []
   - m_Id: 24195263479934977
@@ -1396,11 +1396,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24195263496712192
-    m_Key: editor_timeline-tool-trim_tooltip-2
+    m_Key: editor_timeline-tool-edges_tooltip-2
     m_Metadata:
       m_Items: []
   - m_Id: 24195263496712193
-    m_Key: editor_timeline-tool-blade_tooltip-2
+    m_Key: editor_timeline-tool-scissors_tooltip-2
     m_Metadata:
       m_Items: []
   - m_Id: 24195263496712194
@@ -1424,11 +1424,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24195263505100802
-    m_Key: editor_timeline-tool-trim_tooltip-3
+    m_Key: editor_timeline-tool-edges_tooltip-3
     m_Metadata:
       m_Items: []
   - m_Id: 24195263505100803
-    m_Key: editor_timeline-tool-blade_tooltip-3
+    m_Key: editor_timeline-tool-scissors_tooltip-3
     m_Metadata:
       m_Items: []
   - m_Id: 24195263509295104
@@ -1452,11 +1452,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24195263517683714
-    m_Key: editor_timeline-tool-trim_tooltip-4
+    m_Key: editor_timeline-tool-edges_tooltip-4
     m_Metadata:
       m_Items: []
   - m_Id: 24195263517683715
-    m_Key: editor_timeline-tool-blade_tooltip-4
+    m_Key: editor_timeline-tool-scissors_tooltip-4
     m_Metadata:
       m_Items: []
   - m_Id: 24195263521878016
@@ -10613,6 +10613,1214 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 33030531523272704
     m_Key: settings_game-editor_interface-log-rules-tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33203235438190592
+    m_Key: editor_timeline-tool-marquee_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33203235601768448
+    m_Key: editor_timeline-tool-marquee_tooltip-2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33203235601768449
+    m_Key: editor_timeline-tool-marquee_tooltip-3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33203235614351360
+    m_Key: editor_timeline-tool-marquee_tooltip-4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33203235614351361
+    m_Key: editor_timeline-tool-marquee_tooltip-5
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33203235614351362
+    m_Key: editor_timeline-tool-selection_tooltip-5
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33214460691734528
+    m_Key: op_level_object_placement-offset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118727462912
+    m_Key: settings_keybindings_category_playback
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017344
+    m_Key: settings_keybindings_category_edit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017345
+    m_Key: settings_keybindings_category_selection
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017346
+    m_Key: settings_keybindings_category_view
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017347
+    m_Key: settings_keybindings_category_gizmos
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017348
+    m_Key: settings_keybindings_category_timeline
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017349
+    m_Key: settings_keybindings_category_navigation
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017350
+    m_Key: settings_keybindings_category_window
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017351
+    m_Key: settings_keybindings_editor_play_pause
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017352
+    m_Key: settings_keybindings_editor_undo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017353
+    m_Key: settings_keybindings_editor_redo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017354
+    m_Key: settings_keybindings_editor_save
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017355
+    m_Key: settings_keybindings_editor_copy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017356
+    m_Key: settings_keybindings_editor_paste
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017357
+    m_Key: settings_keybindings_editor_duplicate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017358
+    m_Key: settings_keybindings_editor_pack_prefab
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017359
+    m_Key: settings_keybindings_editor_delete
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017360
+    m_Key: settings_keybindings_editor_multi_select
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017361
+    m_Key: settings_keybindings_editor_search_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017362
+    m_Key: settings_keybindings_editor_search_commands
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017363
+    m_Key: settings_keybindings_editor_panel_left
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017364
+    m_Key: settings_keybindings_editor_panel_right
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017365
+    m_Key: settings_keybindings_editor_panel_bottom
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017366
+    m_Key: settings_keybindings_editor_viewport_tools
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017367
+    m_Key: settings_keybindings_editor_preview
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017368
+    m_Key: settings_keybindings_editor_tool_selection
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017369
+    m_Key: settings_keybindings_editor_tool_edges
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017370
+    m_Key: settings_keybindings_editor_tool_scissors
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017371
+    m_Key: settings_keybindings_editor_tool_marquee
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017372
+    m_Key: settings_keybindings_editor_fold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017373
+    m_Key: settings_keybindings_editor_beat_tap
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017374
+    m_Key: settings_keybindings_editor_beat_window
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017375
+    m_Key: settings_keybindings_timeline_pan_modifier
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017376
+    m_Key: settings_keybindings_timeline_zoom_modifier
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017377
+    m_Key: settings_keybindings_editor_gizmo_none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017378
+    m_Key: settings_keybindings_editor_gizmo_position
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017379
+    m_Key: settings_keybindings_editor_gizmo_rotation
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017380
+    m_Key: settings_keybindings_editor_gizmo_scale
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017381
+    m_Key: settings_keybindings_editor_gizmo_size
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017382
+    m_Key: settings_keybindings_editor_gizmo_anchors
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017383
+    m_Key: settings_keybindings_editor_gizmo_pivot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017384
+    m_Key: settings_keybindings_window_toggle_fullscreen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017385
+    m_Key: settings_keybindings_nav_up
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017386
+    m_Key: settings_keybindings_nav_down
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017387
+    m_Key: settings_keybindings_nav_left
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017388
+    m_Key: settings_keybindings_nav_right
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017389
+    m_Key: settings_controls_unsupported-note
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377472
+    m_Key: settings_general_language_system
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377473
+    m_Key: settings_graphics_resolution_native
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377474
+    m_Key: enum_platform-kind_desktop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377475
+    m_Key: enum_platform-kind_mobile
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377476
+    m_Key: enum_platform-kind_console
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377477
+    m_Key: enum_platform-kind_xr
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377478
+    m_Key: enum_control-mode_absolute
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377479
+    m_Key: enum_control-mode_relative
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377480
+    m_Key: enum_control-mode_direction
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377481
+    m_Key: enum_device-selection_auto
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377482
+    m_Key: enum_device-selection_manual
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377483
+    m_Key: enum_gyro-axis-mapping_yaw-pitch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377484
+    m_Key: enum_gyro-axis-mapping_roll-pitch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377485
+    m_Key: enum_gyro-dash-source_any-screen-tap
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377486
+    m_Key: enum_gyro-dash-source_screen-button
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377487
+    m_Key: enum_screen-anchor_bottom-left
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377488
+    m_Key: enum_screen-anchor_bottom-center
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377489
+    m_Key: enum_screen-anchor_bottom-right
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377490
+    m_Key: enum_screen-anchor_center-left
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377491
+    m_Key: enum_screen-anchor_center
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377492
+    m_Key: enum_screen-anchor_center-right
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377493
+    m_Key: enum_screen-anchor_top-left
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377494
+    m_Key: enum_screen-anchor_top-center
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377495
+    m_Key: enum_screen-anchor_top-right
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377496
+    m_Key: enum_motion-stick_both
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377497
+    m_Key: enum_motion-stick_left
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377498
+    m_Key: enum_motion-stick_right
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377499
+    m_Key: enum_mouse-button_left
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377500
+    m_Key: enum_mouse-button_right
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377501
+    m_Key: enum_mouse-button_middle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377502
+    m_Key: enum_mouse-button_any
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377503
+    m_Key: enum_mouse-button_none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377504
+    m_Key: enum_handedness_right
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377505
+    m_Key: enum_handedness_left
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377506
+    m_Key: level_licenses_level-resources
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377507
+    m_Key: level_licenses_game-resources
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377508
+    m_Key: level_licenses_game-resource
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377509
+    m_Key: level_licenses_no-license
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377510
+    m_Key: level_licenses_custom-license
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377511
+    m_Key: level_licenses_not-rated
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377512
+    m_Key: level_licenses_family_texture
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377513
+    m_Key: level_licenses_family_audio
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377514
+    m_Key: level_licenses_family_font
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225564774400
+    m_Key: level_licenses_family_text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225564774401
+    m_Key: level_licenses_family_bytes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225564774402
+    m_Key: level_authors_none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225564774403
+    m_Key: level_authors_unnamed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225564774404
+    m_Key: root_hint_missing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968704
+    m_Key: root_hint_missing-tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968705
+    m_Key: root_error_saved-to
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968706
+    m_Key: root_controls_defaults-restored
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968707
+    m_Key: root_controls_manual-unavailable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968708
+    m_Key: root_controls_no-eligible-device
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968709
+    m_Key: root_controls_no-device
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968710
+    m_Key: root_player_capacity-limit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968711
+    m_Key: enum_search-tag_in-frame
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968712
+    m_Key: enum_search-tag_inactive
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968713
+    m_Key: enum_search-tag_placement
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968714
+    m_Key: enum_search-tag_disabled
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968715
+    m_Key: editor_clipboard_count_object
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968716
+    m_Key: editor_clipboard_count_track
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968717
+    m_Key: editor_clipboard_count_keyframe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968718
+    m_Key: editor_clipboard_domain_level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968719
+    m_Key: editor_clipboard_domain_prefab
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968720
+    m_Key: editor_clipboard_domain_local
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968721
+    m_Key: editor_clipboard_domain_audio
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968722
+    m_Key: editor_clipboard_domain_events
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968723
+    m_Key: editor_clipboard_domain_none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968724
+    m_Key: editor_clipboard_copied
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968725
+    m_Key: editor_clipboard_copy-nothing-selected
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968726
+    m_Key: editor_clipboard_copy-nothing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968727
+    m_Key: editor_clipboard_pasted
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968728
+    m_Key: editor_clipboard_buffer-empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968729
+    m_Key: editor_clipboard_paste-failed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968730
+    m_Key: editor_clipboard_duplicated
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968731
+    m_Key: editor_clipboard_duplicate-nothing-selected
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968732
+    m_Key: editor_clipboard_duplicate-nothing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968733
+    m_Key: editor_clipboard_cleared
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968734
+    m_Key: editor_clipboard_already-empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968735
+    m_Key: editor_clipboard_keys-skipped
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968736
+    m_Key: editor_clipboard_system-copied
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968737
+    m_Key: editor_clipboard_serialize-failed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968738
+    m_Key: editor_clipboard_system-empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968739
+    m_Key: editor_clipboard_system-not-ours
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968740
+    m_Key: editor_clipboard_system-not-ours-detail
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968741
+    m_Key: editor_clipboard_deserialized
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968742
+    m_Key: editor_clipboard_deserialized-empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968743
+    m_Key: editor_resources_browse_texture
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968744
+    m_Key: editor_resources_browse_font
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968745
+    m_Key: editor_resources_browse_audio
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968746
+    m_Key: editor_logo_browse-title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968747
+    m_Key: editor_archive_export-title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968748
+    m_Key: editor_archive_export-protected-title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968749
+    m_Key: editor_archive_export-folder-title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968750
+    m_Key: editor_archive_import-title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968751
+    m_Key: editor_interop_pick-level-folder
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968752
+    m_Key: editor_interop_write-level-folder
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968753
+    m_Key: editor_interop_pick-prefab
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968754
+    m_Key: editor_interop_write-prefabs
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968755
+    m_Key: editor_interop_pick-theme
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968756
+    m_Key: editor_interop_write-themes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968757
+    m_Key: editor_events-timeline_group_game
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968758
+    m_Key: editor_events-timeline_group_camera
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968759
+    m_Key: editor_events-timeline_group_post-processing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968760
+    m_Key: editor_events-timeline_group_player
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968761
+    m_Key: editor_events-timeline_group_beat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968762
+    m_Key: editor_events-timeline_track_marker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968763
+    m_Key: editor_events-timeline_track_checkpoint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968764
+    m_Key: editor_events-timeline_track_screen-limit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968765
+    m_Key: editor_events-timeline_track_background
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968766
+    m_Key: editor_events-timeline_track_theme
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968767
+    m_Key: editor_events-timeline_track_camera-position
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968768
+    m_Key: editor_events-timeline_track_camera-rotation
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968769
+    m_Key: editor_events-timeline_track_camera-zoom
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968770
+    m_Key: editor_events-timeline_track_camera-pivot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968771
+    m_Key: editor_events-timeline_track_camera-shake
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968772
+    m_Key: editor_events-timeline_track_player-visible
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968773
+    m_Key: editor_events-timeline_track_player-control
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968774
+    m_Key: editor_events-timeline_track_player-collision
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968775
+    m_Key: editor_events-timeline_track_player-size
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968776
+    m_Key: editor_events-timeline_track_player-speed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968777
+    m_Key: editor_prefabs_library-missing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968778
+    m_Key: editor_prefabs_limit-reached
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968779
+    m_Key: editor_prefabs_pack-too-deep
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968780
+    m_Key: cmd_category_playback
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968781
+    m_Key: cmd_category_edit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968782
+    m_Key: cmd_category_create
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968783
+    m_Key: cmd_category_selection
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968784
+    m_Key: cmd_category_view
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968785
+    m_Key: cmd_category_gizmos
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968786
+    m_Key: cmd_category_level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968787
+    m_Key: editor_palette_hint-commands
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297728
+    m_Key: editor_palette_hint-content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297729
+    m_Key: editor_search_unnamed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297730
+    m_Key: editor_search_unnamed-track
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297731
+    m_Key: editor_search_not-loaded
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297732
+    m_Key: editor_search_object-id
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297733
+    m_Key: editor_search_prefab-objects
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297734
+    m_Key: editor_search-option_no-silhouette
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297735
+    m_Key: editor_search-option_unpainted-particles
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297736
+    m_Key: editor_search-option_unpainted-shape
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297737
+    m_Key: editor_search-option_no-collider
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297738
+    m_Key: editor_search-option_no-shape
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297739
+    m_Key: editor_search-option_camera-note
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297740
+    m_Key: editor_search-option_no-template
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297741
+    m_Key: editor_search-option_null-theme
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297742
+    m_Key: editor_search-option_prefab-root-note
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297743
+    m_Key: editor_search-option_object-span
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297744
+    m_Key: editor_reference_none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297745
+    m_Key: editor_picker_select-collider
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297746
+    m_Key: editor_picker_select-parent
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297747
+    m_Key: editor_picker_select-prefab-object
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297748
+    m_Key: editor_inspector_parent-id
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297749
+    m_Key: editor_curve_add-key
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297750
+    m_Key: editor_curve_remove-key
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297751
+    m_Key: field_common_texture
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297752
+    m_Key: field_common_shape
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297753
+    m_Key: field_common_collision
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297754
+    m_Key: field_common_prefab
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297755
+    m_Key: field_common_effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297756
+    m_Key: field_common_font
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686336
+    m_Key: field_common_audio
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686337
+    m_Key: enum_shader-type_auto
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686338
+    m_Key: enum_shader-type_opaque
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686339
+    m_Key: enum_shader-type_transparent
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686340
+    m_Key: field_common_override
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686341
+    m_Key: field_common_width
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686342
+    m_Key: field_common_height
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686343
+    m_Key: field_common_min-width
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686344
+    m_Key: field_common_min-height
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686345
+    m_Key: field_common_max-width
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686346
+    m_Key: field_common_max-height
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686347
+    m_Key: field_common_hidden
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686348
+    m_Key: field_common_written
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686349
+    m_Key: field_common_direction
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686350
+    m_Key: editor_theme_none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686351
+    m_Key: editor_theme_not-found
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686352
+    m_Key: enum_text-appearing-mode_random
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686353
+    m_Key: enum_text-appearing-mode_forward
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686354
+    m_Key: enum_text-appearing-mode_backward
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686355
+    m_Key: enum_text-fill-direction_forward
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686356
+    m_Key: enum_text-fill-direction_backward
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686357
+    m_Key: enum_text-fill-direction_from-center
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686358
+    m_Key: enum_text-fill-direction_to-center
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686359
+    m_Key: editor_generators_over-limit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686360
+    m_Key: editor_generators_estimate-from
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686361
+    m_Key: editor_generators_nothing-to-generate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686362
+    m_Key: editor_generators_no-input
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686363
+    m_Key: editor_generators_nothing-in-range
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686364
+    m_Key: editor_generators_needs-level-scope
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686365
+    m_Key: editor_generators_needs-selection
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686366
+    m_Key: editor_generators_dangerous-confirm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686367
+    m_Key: editor_generators_not-editable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686368
+    m_Key: editor_generators_input_peaks
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686369
+    m_Key: editor_generators_input_beats
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686370
+    m_Key: editor_generators_input_image
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686371
+    m_Key: editor_picker_select-object
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686372
+    m_Key: editor_search-option_no-clip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686373
+    m_Key: editor_shape-editor_no-triangles
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686374
+    m_Key: editor_shapes_row
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686375
+    m_Key: editor_prefabs_row
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686376
+    m_Key: editor_export_unsupported-platform
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686377
+    m_Key: editor_export_song-not-copied
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686378
+    m_Key: editor_create-level_audio-unreadable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686379
+    m_Key: editor_create-level_audio-move-failed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686380
+    m_Key: editor_font-cache_missing-font
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686381
+    m_Key: editor_font-cache_none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686382
+    m_Key: editor_font-cache_any-language
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686383
+    m_Key: editor_font-cache_unknown-string
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686384
+    m_Key: editor_prefab-mode-status_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686385
+    m_Key: editor_multi-select-status_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686386
+    m_Key: editor_search-picker-create_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686387
+    m_Key: settings_version_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523430998016
+    m_Key: field_common_enabled
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523472941056
+    m_Key: field_common_mix-level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523472941057
+    m_Key: field_common_radius
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523472941058
+    m_Key: field_common_thickness
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523472941059
+    m_Key: field_common_arc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523472941060
+    m_Key: field_common_end
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523472941061
+    m_Key: field_common_start
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523472941062
+    m_Key: field_common_aspect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523472941063
+    m_Key: field_common_top-radius
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523472941064
+    m_Key: field_common_base-radius
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523472941065
+    m_Key: field_common_radius-minor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523472941066
+    m_Key: field_common_radius-major
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523472941067
+    m_Key: field_common_value-1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523472941068
+    m_Key: field_common_value-2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523472941069
+    m_Key: field_common_angle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523472941070
+    m_Key: field_common_angle-a
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523472941071
+    m_Key: field_common_angle-b
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523472941072
+    m_Key: field_common_color-a
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523472941073
+    m_Key: field_common_color-b
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523472941074
+    m_Key: field_common_scale-a
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523472941075
+    m_Key: field_common_scale-b
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523472941076
+    m_Key: field_common_speed-range
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523472941077
+    m_Key: editor_effect_edit-curve
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523472941078
+    m_Key: editor_effect_edit-gradient
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523472941079
+    m_Key: editor_effect_curve-keys
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523502301184
+    m_Key: editor_effect_curve-x-keys
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523502301185
+    m_Key: editor_effect_curve-y-keys
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523502301186
+    m_Key: editor_shape-facet_any
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523502301187
+    m_Key: editor_shape-facet_form
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523502301188
+    m_Key: editor_shape-facet_sector
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523502301189
+    m_Key: editor_shape-facet_thickness
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523502301190
+    m_Key: editor_shape-facet_invert
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523502301191
+    m_Key: editor_shape-facet_no
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523502301192
+    m_Key: editor_shape-facet_yes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33244164366786560
+    m_Key: field_common_size
     m_Metadata:
       m_Items: []
   m_Metadata:

@@ -60,6 +60,7 @@ namespace BH.Services.GameEditor.Timelines
         private readonly TimeArrowDrawer _timeArrowDrawer;
         private readonly MarkersDrawer _markersDrawer;
         private readonly BeatGridDrawer _beatGridDrawer;
+        private readonly TimelineMarqueeDrawer _marqueeDrawer;
         private readonly TimelineBeatBinding _beats;
         private readonly TimelineBarIndex _barIndex;
         private readonly TimelineTimeFormatBinding _timeFormat;
@@ -122,6 +123,11 @@ namespace BH.Services.GameEditor.Timelines
             _markersDrawer = new MarkersDrawer(settings.Timeline.Markers, this);
 
             _beatGridDrawer = new BeatGridDrawer(settings.Timeline.BeatGrid, _beats);
+
+            // The AUDIO lane height, like every other config here: a box drawn at the shared 24
+            // would catch clips drawn at 64 on the wrong rows.
+            _marqueeDrawer = new TimelineMarqueeDrawer(settings.Timeline.Marquee
+                .WithGrid(settings.Timeline.Items.pixelsPerFrame, settings.Timeline.AudioLaneHeight));
         }
 
         // Audio lanes are taller than the shared Timeline section's default (EditorSettings.Timeline.AudioLaneHeight,
@@ -165,6 +171,8 @@ namespace BH.Services.GameEditor.Timelines
             RegisterDrawer(_frameTextDrawer);
             RegisterDrawer(_laneTextDrawer);
             RegisterDrawer(_timeArrowDrawer);
+            // Last, so the box draws over the clips and the playhead - see LevelTimelineView.
+            RegisterMarquee(_marqueeDrawer);
             SetTimeArrow(_timeArrowDrawer);
 
             _bindings.AddTo(Disposables);
@@ -246,7 +254,7 @@ namespace BH.Services.GameEditor.Timelines
             _selection.OnRemove.Subscribe(OnSelectionRemove).AddTo(Disposables);
         }
 
-        protected override void CancelPointerGestures() => _itemsDrawer.CancelGesture();
+        protected override void CancelItemGestures() => _itemsDrawer.CancelGesture();
 
         protected override bool IsOverItem(float2 contentPosition)
             => _itemsDrawer.TryGetItemAt(contentPosition, out _);
@@ -363,11 +371,27 @@ namespace BH.Services.GameEditor.Timelines
         // EditorView.OnAddObject), and CanExecute is honoured for free.
         protected override void OnAddClicked() => _commands.Execute(EditorCommandIds.AddAudio);
 
-        // ==================== Trim / Blade / snapping ====================
+        // ==================== Edges / Scissors / snapping ====================
 
         protected override TimelineToolModeMask SupportedModes => TimelineToolModeMask.All;
 
         protected override void OnToolChanged(TimelineToolMode tool) => _itemsDrawer.ToolMode = tool;
+
+        // Adds and never clears, same contract as every other timeline's - see
+        // LevelTimelineView.OnMarqueeSelected for why the sticky mode is entered.
+        protected override void OnMarqueeSelected(IReadOnlyList<int> ids)
+        {
+            for (var i = 0; i < ids.Count; i++)
+            {
+                if (!_bindings.TryGet(ids[i], out var audioId)) continue;
+                if (_selection.IsSelected(audioId)) continue;
+                _selection.Select(audioId);
+            }
+
+            if (_selection.SelectedCount > 1) _multiSelectMode.Enter();
+        }
+
+        protected override void ClearMarqueeSelection() => _selection.DeselectAll();
 
         protected override void OnBeatGridChanged()
         {
@@ -384,7 +408,7 @@ namespace BH.Services.GameEditor.Timelines
 
             _itemsDrawer.ItemEdgeDragged.Subscribe(OnItemEdgeDragged).AddTo(Disposables);
             _itemsDrawer.ItemsSlipped.Subscribe(OnItemsSlipped).AddTo(Disposables);
-            _itemsDrawer.ItemBladed.Subscribe(OnItemBladed).AddTo(Disposables);
+            _itemsDrawer.ItemCut.Subscribe(OnItemCut).AddTo(Disposables);
         }
 
         protected override void CollectSnapFrames(List<int> buffer)
@@ -455,7 +479,7 @@ namespace BH.Services.GameEditor.Timelines
             group.Commit();
         }
 
-        private void OnItemBladed((int id, int frame) cut)
+        private void OnItemCut((int id, int frame) cut)
         {
             if (_gameData.Level == null) return;
             if (!_bindings.TryGet(cut.id, out var audioId)) return;

@@ -20,6 +20,12 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.InspectorAudio
 {
+    // THE DSP CAPTIONS IN THIS FOLDER STAY ENGLISH, decided with the author rather than skipped.
+    // "Dry Mix", "Cutoff Freq", "Decay HF Ratio" and the effect titles beside them are the names
+    // every mixer, plugin and tutorial uses; a Russian calque of them names nothing an author can
+    // look up, and the words are what makes the parameter findable outside this editor. Everything
+    // this folder says in SENTENCES - the enabled toggle, the mix level - is translated as usual.
+
     /// <summary>
     /// Generic host for one LevelTrackEffects.Xxx group's Foldout (Lowpass..ParamEQ) - covers all
     /// 11 groups, which unlike EffectObject's Shape/Angle/Scale/Color are all plain-float models
@@ -162,11 +168,15 @@ namespace BH.Services.GameEditor.InspectorAudio
             if (groupReset != null)
                 groupReset.SubscribeCallback<ClickEvent>(_ => ResetGroup()).AddTo(_disposables);
 
-            _enabledToggle = CreateToggle(settings.Templates.AudioEffectToggle, "Enabled", _foldout);
+            // The two controls EVERY effect group has are prose and translate; the DSP parameters
+            // below them are the names listed in the file header and stay English.
+            _enabledToggle = CreateToggle(settings.Templates.AudioEffectToggle,
+                _loc.Get("field_common_enabled"), _foldout);
             _enabledToggle.SubscribeCallbackValue<bool>(OnEnabledToggled).AddTo(_disposables);
             _loc.LanguageChanged.Subscribe(_ => SetFoldoutText(_enabledShown)).AddTo(_disposables);
 
-            _mixLevelSlider = CreateSlider(settings.Templates.AudioEffectSlider, "Mix Level",
+            _mixLevelSlider = CreateSlider(settings.Templates.AudioEffectSlider,
+                _loc.Get("field_common_mix-level"),
                 AudioRules.MixLevel_Disabled, AudioRules.MixLevel_Enabled, _foldout,
                 MixLevelHintKey, ResetMixLevel);
             _mixLevelSlider.SubscribeCallbackValue<float>(_ => OnFieldChanged()).AddTo(_disposables);

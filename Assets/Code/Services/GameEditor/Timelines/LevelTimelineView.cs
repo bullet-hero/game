@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using BH.Core;
+using BH.Core.Services;
 using BH.Core.Utils;
 using BH.GameEditor;
 using BH.GameEditor.Operations;
@@ -60,6 +61,7 @@ namespace BH.Services.GameEditor.Timelines
         private readonly TimeArrowDrawer _timeArrowDrawer;
         private readonly MarkersDrawer _markersDrawer;
         private readonly BeatGridDrawer _beatGridDrawer;
+        private readonly TimelineMarqueeDrawer _marqueeDrawer;
         private readonly TimelineBeatBinding _beats;
         private readonly TimelineBarIndex _barIndex;
         private readonly TimelineTimeFormatBinding _timeFormat;
@@ -138,6 +140,11 @@ namespace BH.Services.GameEditor.Timelines
             _markersDrawer = new MarkersDrawer(settings.Timeline.Markers, this);
 
             _beatGridDrawer = new BeatGridDrawer(settings.Timeline.BeatGrid, _beats);
+
+            // WithGrid, not the settings' own two numbers: the box has to be drawn on the same grid
+            // as the clips it catches, and this timeline's grid is Timeline.Items'.
+            _marqueeDrawer = new TimelineMarqueeDrawer(settings.Timeline.Marquee
+                .WithGrid(settings.Timeline.Items.pixelsPerFrame, settings.Timeline.Items.laneHeight));
         }
 
         protected override ITimelineTimeFormatSource TimeFormat => _timeFormat;
@@ -164,6 +171,9 @@ namespace BH.Services.GameEditor.Timelines
             RegisterDrawer(_frameTextDrawer);
             RegisterDrawer(_laneTextDrawer);
             RegisterDrawer(_timeArrowDrawer);
+            // Last of all, so the box draws over the clips AND over the playhead - it is the only
+            // layer here that reports a gesture rather than the level's own content.
+            RegisterMarquee(_marqueeDrawer);
             SetTimeArrow(_timeArrowDrawer);
 
             _bindings.AddTo(Disposables);
@@ -302,11 +312,30 @@ namespace BH.Services.GameEditor.Timelines
             _selectionReveal.Revealed.Subscribe(OnSelectionRevealed).AddTo(Disposables);
         }
 
-        // ==================== Trim / Blade / snapping ====================
+        // ==================== Edges / Scissors / snapping ====================
 
         protected override TimelineToolModeMask SupportedModes => TimelineToolModeMask.All;
 
         protected override void OnToolChanged(TimelineToolMode tool) => _itemsDrawer.ToolMode = tool;
+
+        // A BOX ONLY EVER ADDS. Nothing is deselected here and DeselectAll is deliberately not
+        // called first: the author draws one box, then another, and the second must not throw away
+        // the first. Clearing is a click on empty space, Escape, or leaving the tool.
+        protected override void OnMarqueeSelected(IReadOnlyList<int> ids)
+        {
+            for (var i = 0; i < ids.Count; i++)
+            {
+                if (!_bindings.TryGet(ids[i], out var objectId)) continue;
+                if (_selection.IsSelected(objectId)) continue;
+                _selection.Select(objectId);
+            }
+
+            // The same Enter() a ctrl-click makes, and for the same reason: without the sticky mode
+            // the next plain click would replace everything the box just collected.
+            if (_selection.SelectedCount > 1) _multiSelectMode.Enter();
+        }
+
+        protected override void ClearMarqueeSelection() => _selection.DeselectAll();
 
         protected override void OnBeatGridChanged()
         {
@@ -323,7 +352,7 @@ namespace BH.Services.GameEditor.Timelines
 
             _itemsDrawer.ItemEdgeDragged.Subscribe(OnItemEdgeDragged).AddTo(Disposables);
             _itemsDrawer.ItemsSlipped.Subscribe(OnItemsSlipped).AddTo(Disposables);
-            _itemsDrawer.ItemBladed.Subscribe(OnItemBladed).AddTo(Disposables);
+            _itemsDrawer.ItemCut.Subscribe(OnItemCut).AddTo(Disposables);
         }
 
         // Every clip's own two edges, the level's markers, and - while beat snapping is on - the
@@ -352,45 +381,69 @@ namespace BH.Services.GameEditor.Timelines
             TimelineSnapMath.AddCandidate(buffer, _gameData.Level.Settings.FrameDuration);
         }
 
-        // Trim, grabbed by an edge: the span itself is resized, stored as authored and unfitted -
+        // Edges, grabbed by an edge: the span itself is resized, stored as authored and unfitted -
         // OpLevelObjectSpan is the same operation the inspector's own FrameSpanView commits, so a
         // drag and a typed number are one and the same edit.
         //
         // Dragging the START edge deliberately retimes the content: keyframe frames are stored
         // local to the span, so moving the in-point slides them against the clip. Compensating here
-        // would make Trim's two gestures redundant - slip exists precisely to move content inside a
+        // would make the Edges tool's two gestures redundant - slip exists precisely to move content inside a
         // fixed span.
+        //
+        // A PLACEMENT IS THE ONE EXCEPTION, and it is not an inconsistency: its content is the
+        // TEMPLATE's, shared with every other placement of it, so an author dragging this clip's
+        // start cannot mean "retime the template". The in-point moves by the same delta and the
+        // picture stands still - PlacementTrimMath.OffsetAfterStartTrim, proved there rather than
+        // here. One undo step and, because ResyncIfPrefabScoped de-dups by PrefabId across a
+        // composite, ONE resync - so the half-written state where the span moved and the in-point
+        // has not is never materialized.
         private void OnItemEdgeDragged((int id, TimelineItemEdge edge, int deltaFrame) drag)
         {
             if (_gameData.Level == null) return;
             if (!_bindings.TryGet(drag.id, out var objectId)) return;
             if (!_gameData.Level.Game.Objects.TryGetValue(objectId, out var obj)) return;
 
-            // A placement has no length of its own to resize (see OpLevelObjectSpan). Declined here
-            // as well as there so the gesture costs no undo step at all - the operation's own
-            // refusal is what covers the shortcut and the command palette.
-            if (obj is PrefabObject)
-            {
-                BHLogger.LogError(OpLevelObjectSpan.PlacementLengthRefusal);
-                return;
-            }
-
             var span = TimelineDragMath.ResizeSpan(obj.Span, drag.edge, drag.deltaFrame);
             if (span.Equals(obj.Span)) return;
+
+            if (obj is PrefabObject placement && drag.edge == TimelineItemEdge.Start)
+            {
+                var offset = PlacementTrimMath.OffsetAfterStartTrim(placement.PlacementOffset, obj.Span, span);
+
+                using var trim = _levelEditor.BeginGroup(_operationPool, _gameData, "op_level_object_span");
+                trim.Add<OpLevelObjectSpan>().Init(objectId, span);
+                trim.Add<OpLevelObjectPlacementOffset>().Init(objectId, offset);
+                trim.Commit();
+                return;
+            }
 
             var operation = _operationPool.Get<OpLevelObjectSpan>();
             operation.Init(objectId, span);
             _levelEditor.Execute(operation, _gameData);
         }
 
+        // A placement slips by its in-point rather than by its keyframes - see
+        // OpLevelObjectPlacementOffset. A materialized CHILD slips by neither and is dropped here
+        // rather than inside the operation, so the gesture costs no empty undo step.
         private void OnItemsSlipped((int[] ids, int deltaFrame) slip)
         {
             if (_gameData.Level == null) return;
+
+            var scope = _gameData.Level.Game;
 
             using var group = _levelEditor.BeginGroup(_operationPool, _gameData, "op_level_object_slip");
             for (var i = 0; i < slip.ids.Length; i++)
             {
                 if (!_bindings.TryGet(slip.ids[i], out var objectId)) continue;
+                if (!scope.Objects.TryGetValue(objectId, out var obj)) continue;
+                if (PrefabMaterializer.TryFindOwningPlacement(scope, objectId, out _)) continue;
+
+                if (obj is PrefabObject placement)
+                {
+                    group.Add<OpLevelObjectPlacementOffset>().Init(objectId,
+                        PlacementTrimMath.OffsetAfterSlip(placement.PlacementOffset, slip.deltaFrame, obj.Span));
+                    continue;
+                }
 
                 var operation = group.Add<OpLevelObjectSlip>();
                 operation.Init(objectId, slip.deltaFrame);
@@ -398,7 +451,7 @@ namespace BH.Services.GameEditor.Timelines
             group.Commit();
         }
 
-        private void OnItemBladed((int id, int frame) cut)
+        private void OnItemCut((int id, int frame) cut)
         {
             if (_gameData.Level == null) return;
             if (!_bindings.TryGet(cut.id, out var objectId)) return;
@@ -416,7 +469,7 @@ namespace BH.Services.GameEditor.Timelines
             _levelEditor.Execute(operation, _gameData);
         }
 
-        protected override void CancelPointerGestures() => _itemsDrawer.CancelGesture();
+        protected override void CancelItemGestures() => _itemsDrawer.CancelGesture();
 
         protected override bool IsOverItem(float2 contentPosition)
             => _itemsDrawer.TryGetItemAt(contentPosition, out _);
@@ -757,6 +810,9 @@ namespace BH.Services.GameEditor.Timelines
 
         private string GetObjectText(ObjectId objectId)
         {
+            // An id and nothing else: this row belongs to an object the level no longer holds, so
+            // there is no name to show and the number is the only thing that identifies it. Left
+            // untranslated for the reason every other bare id is - it is not a sentence.
             if (!_gameData.Level.Game.Objects.TryGetValue(objectId, out var obj))
                 return $"Object {objectId.value}";
 
@@ -764,10 +820,10 @@ namespace BH.Services.GameEditor.Timelines
                    + $"{obj.Name} ({obj.ObjectId.value})";
         }
 
-        // FOUR ANSWERS, AND THE FOLD IS THE LOUDER HALF OF TWO OF THEM: a row hiding content
-        // says so first and says "and it is prefab content" second, since what the author is
-        // looking for is where the rows went. See TimelineCollapseTint on why the prefab case
-        // lerps FROM amber rather than towards it.
+        // FOUR ANSWERS, AND A FOLD WARMS THE ROW'S OWN COLOUR RATHER THAN REPLACING IT: what kind
+        // of row it is stays readable while it is folded, and the warm cast on top is what says
+        // content is hidden under it. See TimelineCollapseTint for the two biases and why an
+        // ordinary row takes more of the cast than a placement does.
         Color? ITimelineItemsSource.GetItemTint(int id)
         {
             if (!_bindings.TryGet(id, out var objectId)) return null;

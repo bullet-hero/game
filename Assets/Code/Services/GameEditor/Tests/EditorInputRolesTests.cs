@@ -258,6 +258,61 @@ namespace BH.Services.GameEditor.Tests
 
         #endregion
 
+        #region Timeline drag
+
+        private static TimelineDragRole Drag(string pointerType, int button = EditorInputRoles.LeftButton,
+            bool marqueeToolActive = true, bool isMainArea = true)
+            => EditorInputRoles.ResolveTimelineDrag(pointerType, button, marqueeToolActive, isMainArea);
+
+        // A FINGER IS TRUSTED HERE AND IS NOT IN THE VIEWPORT, which is the one row of this table
+        // worth stating twice: a timeline keeps pinch-zoom, the finger that survives a pinch and two
+        // scrollbars while the tool is on, so nothing has to take turns for the box to be drawable.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ResolveTimelineDrag_PrimaryPressWithTheToolOn_DrawsABox()
+        {
+            Assert.AreEqual(TimelineDragRole.Marquee, Drag(PointerType.mouse));
+            Assert.AreEqual(TimelineDragRole.Marquee, Drag(PointerType.touch));
+            Assert.AreEqual(TimelineDragRole.Marquee, Drag(PointerType.pen));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ResolveTimelineDrag_WithoutTheTool_Pans()
+        {
+            Assert.AreEqual(TimelineDragRole.Pan, Drag(PointerType.mouse, marqueeToolActive: false));
+            Assert.AreEqual(TimelineDragRole.Pan, Drag(PointerType.touch, marqueeToolActive: false));
+        }
+
+        // The desktop escape hatch: the middle button still pans WITH the tool on, so the view can be
+        // moved without leaving the tool the author picked.
+        [TestCase(EditorInputRoles.MiddleButton)]
+        [TestCase(EditorInputRoles.RightButton)]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ResolveTimelineDrag_NonPrimaryButton_PansEvenWithTheTool(int button)
+        {
+            Assert.AreEqual(TimelineDragRole.Pan, Drag(PointerType.mouse, button));
+        }
+
+        // The ruler scrubs the playhead and the lane gutter scrolls; neither has a grid to box.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ResolveTimelineDrag_OutsideTheContent_Pans()
+        {
+            Assert.AreEqual(TimelineDragRole.Pan, Drag(PointerType.mouse, isMainArea: false));
+            Assert.AreEqual(TimelineDragRole.Pan, Drag(PointerType.touch, isMainArea: false));
+        }
+
+        #endregion
+
         #region Selection click
 
         [Test]

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using BH.SDK.Services.Shapes;
 using BH.Services.Shared.Search.Models;
 using UnityEngine.UIElements;
+using BH.Shared.Localization;
 
 namespace BH.Services.Shared.Search.Views
 {
@@ -35,7 +36,18 @@ namespace BH.Services.Shared.Search.Views
         public const string ActiveUssClassName = "search-filter--require";
         public const string GroupUssClassName = "search-filter-group";
 
-        private const string AnyLabel = "Any";
+        // THE SHAPE VOCABULARY IS HALF TRANSLATED, and the split is the same one the shape titles
+        // make: an AXIS is prose ("Form", "Thickness") and takes a key, while a VALUE is the word a
+        // generated shape is already named with ("Hexagon", "Quarter 2") and stays as the catalogue
+        // spells it - the button has to say the same word the rows under it do.
+        private const string AnyFallback = "Any";
+
+        private ILocalizedText _text;
+
+        private string AnyLabel => _text == null ? AnyFallback : _text.GetOr("editor_shape-facet_any", AnyFallback);
+
+        private string Localized(string key, string fallback)
+            => _text == null ? fallback : _text.GetOr(key, fallback);
 
         // One axis: what it is called, the values it steps through (index 0 is always "Any"), where it
         // currently stands, and how to write that value into the filter. Keeping the write as a
@@ -79,6 +91,17 @@ namespace BH.Services.Shared.Search.Views
             Refresh();
         }
 
+        /// <summary> Hands the bar the text contract and relabels every axis. Called by the picker,
+        /// which is what holds it - the same shape SearchFilterBar has. </summary>
+        public void SetLocalization(ILocalizedText text)
+        {
+            _text = text;
+            _axes.Clear();
+            _group.Clear();
+            BuildAxes();
+            Refresh();
+        }
+
         private void CollectOptions()
         {
             foreach (var form in ShapeCatalogService.EnumerateForms()) _forms.Add(form);
@@ -95,22 +118,25 @@ namespace BH.Services.Shared.Search.Views
 
         private void BuildAxes()
         {
-            AddAxis("Form", BuildLabels(_forms.Count, i => _forms[i].Name),
+            AddAxis(Localized("editor_shape-facet_form", "Form"), BuildLabels(_forms.Count, i => _forms[i].Name),
                 index => _filter = _filter.WithForm(index == 0 ? null : _forms[index - 1]));
 
-            AddAxis("Sector", BuildLabels(_sectors.Count, i => SectorLabel(_sectors[i])),
+            AddAxis(Localized("editor_shape-facet_sector", "Sector"),
+                BuildLabels(_sectors.Count, i => SectorLabel(_sectors[i])),
                 index => _filter = index == 0
                     ? _filter.WithSector(null, null)
                     : _filter.WithSector(_sectors[index - 1].Slice, _sectors[index - 1].Variant));
 
-            AddAxis("Thickness", BuildLabels(_thicknesses.Count, i => ThicknessLabel(_thicknesses[i])),
+            AddAxis(Localized("editor_shape-facet_thickness", "Thickness"),
+                BuildLabels(_thicknesses.Count, i => ThicknessLabel(_thicknesses[i])),
                 index => _filter = _filter.WithThickness(index == 0 ? null : _thicknesses[index - 1]));
 
-            AddAxis("Invert", new[] { AnyLabel, "No", "Yes" },
+            AddAxis(Localized("editor_shape-facet_invert", "Invert"),
+                new[] { AnyLabel, Localized("editor_shape-facet_no", "No"), Localized("editor_shape-facet_yes", "Yes") },
                 index => _filter = _filter.WithInvert(index == 0 ? null : index == 2));
         }
 
-        private static string[] BuildLabels(int count, Func<int, string> label)
+        private string[] BuildLabels(int count, Func<int, string> label)
         {
             var labels = new string[count + 1];
             labels[0] = AnyLabel;

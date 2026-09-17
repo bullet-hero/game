@@ -164,9 +164,15 @@ namespace BH.GameEditor.Operations.Objects
                 // template's frames are local to its placement, so any other value here moves what
                 // the placement now owns. A promotion hands back the node's layer, an ordinary pack
                 // ValueRules.DefaultLayer.
+                //
+                // The in-point is ZERO and is written rather than left to the constructor, because
+                // it is the one field here whose default is a decision: PrefabPackUtils.Pack rebases
+                // every packed span onto the template's own first frame, so a fresh template is
+                // played from its beginning by definition.
                 Layer = layer,
                 Span = new FrameSpan(startFrame, prefab.Root.Span.FrameDuration),
                 PrefabId = prefab.PrefabId,
+                PlacementOffset = 0,
             });
             return true;
         }

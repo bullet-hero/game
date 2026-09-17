@@ -7,12 +7,12 @@ using NUnit.Framework;
 
 namespace BH.GameEditor.Tests
 {
-    // THE BLADE AND PREFAB CONTENT DO NOT MIX, from either end. A materialized child is rebuilt from
-    // its template on the next Resync and an override is keyed by the TEMPLATE-inner id, which a
-    // brand-new second half can never have; a PLACEMENT is that template's root standing in the
-    // level, so cutting it would have to mean cutting the template - an edit to every other
-    // placement of it at once. Both are refused, and the rule is asked BEFORE the gesture is offered
-    // so a refusal never becomes an undo step that does nothing.
+    // WHAT SCISSORS MAY REACH, and the two answers differ. A MATERIALIZED CHILD is refused: it is
+    // rebuilt from its template on the next Resync and an override is keyed by the TEMPLATE-inner
+    // id, which a brand-new second half can never have. A PLACEMENT is allowed - its two halves are
+    // one template read from two in-points (PrefabObject.PlacementOffset), so the cut needs no
+    // template edit at all; PlacementSplitTests is where that half is pinned. The rule is asked
+    // BEFORE the gesture is offered, so a refusal never becomes an undo step that does nothing.
     public class OpLevelObjectSplitTests
     {
         private sealed class TestScope : IObjectScope
@@ -45,13 +45,13 @@ namespace BH.GameEditor.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Easy)]
-        public void CanCut_APlacement_IsRefused()
+        public void CanCut_APlacement_IsAllowed()
         {
             var scope = new TestScope();
             var placement = (PrefabObject)Add(scope, new PrefabObject(), 1);
             placement.PrefabId = PrefabId.NewGuid();
 
-            Assert.IsFalse(OpLevelObjectSplit.CanCut(scope, placement.ObjectId));
+            Assert.IsTrue(OpLevelObjectSplit.CanCut(scope, placement.ObjectId));
         }
 
         [Test]

@@ -18,6 +18,10 @@ namespace BH.Services.GameEditor.Utils
         /// one line and a whole serialized collection would push the path off screen. </summary>
         public const int MaxValueLength = 64;
 
+        // THE THREE VALUES BELOW STAY ENGLISH, deliberately. They sit in the Rules tab beside a
+        // model path like `Objects[3].Positions[0].Pos.X`, and they describe the MODEL rather than
+        // the level: "(null)" is the value a field holds, "Count = 12" is what a collection is. The
+        // same argument the Raw tab already makes for its own enums.
         public const string NullValue = "(null)";
 
         /// <summary> Shown when a trace no longer resolves - a repair that removed a collection

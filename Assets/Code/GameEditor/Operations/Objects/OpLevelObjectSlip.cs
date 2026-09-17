@@ -10,7 +10,7 @@ using BH.Shared.Logging;
 
 namespace BH.GameEditor.Operations.Objects
 {
-    // The Trim tool's "slip": the span stays exactly where it is and the CONTENT moves inside it.
+    // The Edges tool's "slip": the span stays exactly where it is and the CONTENT moves inside it.
     // Deliberately one operation rather than a group of KeyframeOperation Moves, and that is
     // correctness rather than economy - InitMove refuses a move onto an occupied frame
     // (MoveSkipped, because RuleCollectionUnique(Frame) forbids two keys on one frame), and
@@ -62,6 +62,18 @@ namespace BH.GameEditor.Operations.Objects
             if (BH.Core.Services.PrefabMaterializer.TryFindOwningPlacement(scope, ObjectId, out _))
             {
                 BHLogger.LogWarning("Cannot slip a materialized prefab child - edit its template instead.");
+                _appliedDelta = 0;
+                return;
+            }
+
+            // A PLACEMENT HAS ITS OWN SLIP AND IT IS NOT THIS ONE. Its seven tracks are copies of
+            // the template root's, so shifting them here is overwritten by the next ApplyRoot - the
+            // gesture used to run, look applied for a frame and leave an empty undo step behind.
+            // What moves a placement's content is its in-point: OpLevelObjectPlacementOffset.
+            if (obj is PrefabObject)
+            {
+                BHLogger.LogWarning("Cannot slip a prefab placement here - its in-point is what moves "
+                                    + "its content (OpLevelObjectPlacementOffset).");
                 _appliedDelta = 0;
                 return;
             }

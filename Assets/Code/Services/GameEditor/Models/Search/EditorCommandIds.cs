@@ -69,16 +69,21 @@ namespace BH.Services.GameEditor.Models.Search
         public const string GizmoPivot = "cmd_editor_gizmo-pivot";
         public const string GizmoMagnet = "cmd_editor_gizmo-magnet";
 
+        // LOCALIZATION KEYS, not captions - the palette prints a category under every result, so it
+        // was the one line of a translated row still reading English. A command's own LABEL resolves
+        // through EditorCommandRegistry.GetLabel against its id; a category has no id, so the key is
+        // the constant.
+
         /// <summary>Categories, which the palette groups and matches nothing against.</summary>
         public static class Category
         {
-            public const string Playback = "Playback";
-            public const string Edit = "Edit";
-            public const string Create = "Create";
-            public const string Selection = "Selection";
-            public const string View = "View";
-            public const string Gizmos = "Gizmos";
-            public const string Level = "Level";
+            public const string Playback = "cmd_category_playback";
+            public const string Edit = "cmd_category_edit";
+            public const string Create = "cmd_category_create";
+            public const string Selection = "cmd_category_selection";
+            public const string View = "cmd_category_view";
+            public const string Gizmos = "cmd_category_gizmos";
+            public const string Level = "cmd_category_level";
         }
     }
 }

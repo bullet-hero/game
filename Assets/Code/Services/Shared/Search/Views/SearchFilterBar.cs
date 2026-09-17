@@ -106,12 +106,15 @@ namespace BH.Services.Shared.Search.Views
 
         // Only tags a provider actually sets. Unused, HasOverrides, Opaque and Transparent are
         // declared facts nothing answers yet, and a chip for one is a button that empties the list.
-        private static readonly (SearchTag Tag, string Label)[] TagOrder =
+        // The ORDER, and only the order. A tag's caption is its own enum key, exactly like the kind
+        // and origin chips beside it - spelling one here as well is what left this row half English
+        // while its neighbours translated.
+        private static readonly SearchTag[] TagOrder =
         {
-            (SearchTag.InFrame, "In Frame"),
-            (SearchTag.Inactive, "Inactive"),
-            (SearchTag.Placement, "Placement"),
-            (SearchTag.Disabled, "Disabled"),
+            SearchTag.InFrame,
+            SearchTag.Inactive,
+            SearchTag.Placement,
+            SearchTag.Disabled,
         };
 
         private readonly List<KindChip> _kinds = new();
@@ -243,11 +246,10 @@ namespace BH.Services.Shared.Search.Views
 
             for (var i = 0; i < TagOrder.Length; i++)
             {
-                var entry = TagOrder[i];
-                if ((offered & entry.Tag) == SearchTag.None) continue;
+                var tag = TagOrder[i];
+                if ((offered & tag) == SearchTag.None) continue;
 
-                var tag = entry.Tag;
-                var button = NewChip(entry.Label);
+                var button = NewChip(NameOf(tag));
                 button.clicked += () => CycleTag(tag);
 
                 _tags.Add(new TagChip(tag, button));

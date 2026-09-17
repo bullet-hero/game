@@ -87,7 +87,7 @@ PROVIDER (`SelectionSummaryService`'s "Select (3)") names itself and is never tr
 
 ## A shortcut may decline instead of acting
 
-The three timeline tools (`v` / `n` / `c` — Selection, Trim, Blade) are the case that makes the rule
+The three timeline tools (`v` / `n` / `c` — Selection, Edges, Scissors) are the case that makes the rule
 worth stating: the tool is ONE session-long choice shared by every timeline, and which tools exist is
 per timeline (the Local tab draws keyframe points, which have no span to trim or cut). A press the
 active tab cannot honour therefore does **nothing** — `TimelineToolShortcuts.CanApply` — rather than

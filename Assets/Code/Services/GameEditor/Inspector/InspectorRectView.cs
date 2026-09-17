@@ -81,7 +81,6 @@ namespace BH.Services.GameEditor.Inspector
         private readonly OverrideToggle _layerOverride;
 
         private readonly FrameSpanContextService _spanContext;
-        private readonly ILocalizedText _loc;
 
         private readonly AsyncRunner<ChangeEvent<string>> _nameChangedRunner;
         private readonly AsyncRunner<ChangeEvent<int>> _layerChangedRunner;
@@ -91,10 +90,9 @@ namespace BH.Services.GameEditor.Inspector
             GameData gameData, SelectionService selection, SearchPickerView picker,
             PrefabModeService prefabModeService, LevelPrefabsService levelPrefabs,
             FrameSpanContextService spanContext, ILocalizedText loc, VisualElement root)
-            : base(editor, operationPool, editorSettings, gameData, root)
+            : base(editor, operationPool, editorSettings, gameData, loc, root)
         {
             _spanContext = spanContext;
-            _loc = loc;
             _selection = selection;
             _picker = picker;
             _prefabModeService = prefabModeService;
@@ -153,7 +151,13 @@ namespace BH.Services.GameEditor.Inspector
             // keeps every override dot in the inspector one identical control.
             var spanOverrideToggle = root.Q<Toggle>("inspector-span-override");
             if (spanOverrideToggle != null) _span.OverrideSlot?.Add(spanOverrideToggle);
-            _spanOverride = new OverrideToggle(editor, operationPool, gameData, spanOverrideToggle, ModificationFields.Span);
+            // TWO FIELDS ON ONE DOT, and they are the same row's two ways of diverging: Span is what
+            // a materialized CHILD's span override is keyed by, PlacementDuration what a PLACEMENT's
+            // own length is (its start and anchors stay its authored fields, so there is nothing
+            // else of this block to override). One dot either way - the author is looking at one
+            // span, not at two mechanisms.
+            _spanOverride = new OverrideToggle(editor, operationPool, gameData, spanOverrideToggle,
+                ModificationFields.Span, ModificationFields.PlacementDuration);
             _layerOverride = new OverrideToggle(editor, operationPool, gameData,
                 root.Q<Toggle>("inspector-layer-override"), ModificationFields.Layer);
         }
@@ -266,11 +270,12 @@ namespace BH.Services.GameEditor.Inspector
                     !MixedValue.AllEqual(objects, o => o.Span.IsAnchoredStart),
                     !MixedValue.AllEqual(objects, o => o.Span.IsAnchoredEnd));
 
-                // A placement's length is its template's and its start is still its own, so the two
-                // halves of this one block differ - see OpLevelObjectSpan, which refuses the same
-                // edit however it is reached. One placement in a multi-selection is enough: the
-                // operation declines that object either way.
-                _span.SetLengthEditable(!anyPrefabObject);
+                // EVERY OBJECT'S LENGTH IS TYPEABLE, placements included. A placement's length is
+                // its template's by DEFAULT and its own once it diverges: OpLevelObjectSpan records
+                // the written duration as a (PrefabRoot, PlacementDuration) override, which is what
+                // survives the ApplyRoot of the next resync - and removing that override in the
+                // Modifications list below is what puts the placement back on the template's length.
+                _span.SetLengthEditable(true);
             }
 
             // Both are pinned on a root and nothing reads either (RulePrefabRootFixed): Active is
@@ -382,23 +387,24 @@ namespace BH.Services.GameEditor.Inspector
                     SearchPayload.Of(ObjectId.PrefabRoot),
                     Object.ParentObjectId == ObjectId.PrefabRoot
                     || Object.ParentObjectId == ObjectId.Null,
-                    "the template's own root"));
+                    "editor_search-option_prefab-root-note"));
             }
             else
             {
                 options.Add(new SearchFixedOption("editor_inspector-parent_btn",
                     SearchPayload.Of(ObjectId.Null),
                     Object.ParentObjectId == ObjectId.Null,
-                    $"object is {Object.Span.StartFrame}-{Object.Span.LastFrame}"));
+                    "editor_search-option_object-span",
+                    Object.Span.StartFrame, Object.Span.LastFrame));
                 options.Add(new SearchFixedOption("editor_search-option_camera", SearchPayload.Of(ObjectId.Camera),
-                    Object.ParentObjectId == ObjectId.Camera, "the level-global camera object"));
+                    Object.ParentObjectId == ObjectId.Camera, "editor_search-option_camera-note"));
             }
 
             _picker.Open(new SearchPickerRequest(
                 SearchQuery.Locked(SearchDomain.Object).WithExcludedSubtree(Object.ObjectId),
                 SearchPayload.Of(Object.ParentObjectId),
                 payload => OnParentPicked(payload.AsObjectId()),
-                "Select Parent",
+                Loc.Get("editor_picker_select-parent"),
                 options));
         }
 
@@ -479,16 +485,17 @@ namespace BH.Services.GameEditor.Inspector
             if (parentId == ObjectId.Null && GameData.ActivePrefabId != null)
                 parentId = ObjectId.PrefabRoot;
 
-            if (parentId == ObjectId.Null) return _loc.Get("editor_inspector-parent_btn");
+            if (parentId == ObjectId.Null) return Loc.Get("editor_inspector-parent_btn");
             if (parentId == ObjectId.PrefabRoot) return Reserved("editor_search-option_prefab-root");
             if (parentId == ObjectId.Camera) return Reserved("editor_search-option_camera");
             if (parentId == ObjectId.LocalPlayer) return Reserved("editor_search-option_local-player");
 
             return GameData.ActiveObjectScope.Objects.TryGetValue(parentId, out var parentObj)
                 ? $"{parentObj.Name} ({parentObj.ObjectId})"
-                : $"Parent {parentId}";
+                // Not in this scope - the id is all there is to name it by.
+                : Loc.Get("editor_inspector_parent-id", parentId.ToString());
 
-            string Reserved(string key) => $"{_loc.Get(key)} ({parentId})";
+            string Reserved(string key) => $"{Loc.Get(key)} ({parentId})";
         }
 
         private void OnDeleteClicked(ClickEvent evt)

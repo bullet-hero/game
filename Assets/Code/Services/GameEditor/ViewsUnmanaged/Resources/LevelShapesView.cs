@@ -12,6 +12,7 @@ using BH.Shared.Extensions;
 using SimpleUITK;
 using UniRx;
 using UnityEngine.UIElements;
+using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 {
@@ -25,6 +26,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
     /// </summary>
     public class LevelShapesView : View
     {
+        private readonly ILocalizedText _text;
         private readonly GameData _gameData;
         private readonly LevelShapesService _shapesService;
         private readonly ShapeEditorView _editor;
@@ -46,9 +48,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         public LevelShapesView(GameData gameData, LevelShapesService shapesService,
             ShapeEditorView editor, ShapeLibraryBrowserView libraryBrowser, EditorSettings editorSettings,
-            UserLogger logger, BusyGateService busy, VisualElement root) : base(root)
+            UserLogger logger, BusyGateService busy, ILocalizedText text, VisualElement root)
+            : base(root)
         {
             _busy = busy;
+            _text = text;
             _gameData = gameData;
             _shapesService = shapesService;
             _editor = editor;
@@ -122,7 +126,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         {
             var shape = _shapes[index];
             var name = string.IsNullOrEmpty(shape.ShapeName) ? "(unnamed)" : shape.ShapeName;
-            element.Q<Label>("name").text = $"{name} ({shape.ShapeId.value}): {shape.TriangleCount} triangles";
+            element.Q<Label>("name").text = _text.Get("editor_shapes_row", name, shape.ShapeId.value,
+                shape.TriangleCount);
 
             var state = (ItemState)element.userData;
             state.OnEdit = () => _editor.OpenExisting(shape.ShapeId, shape.ShapeName,

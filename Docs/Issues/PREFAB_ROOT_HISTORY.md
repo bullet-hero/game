@@ -1,6 +1,7 @@
 # A prefab template owns its root
 
-> **Status:** built and shipped; recorded 2026-09-13.
+> **Status:** built and shipped; recorded 2026-09-13. Its "a placement has no length of its own"
+> section was reversed on 2026-09-17 — see the dated subsection inside it.
 
 **BUILT.** `ObjectId.PrefabRoot` (-3) used to be a sentinel standing in for an object that did not
 exist: it meant "attach to this prefab's root" while pointing at nothing, and
@@ -141,6 +142,57 @@ cached on the way in, which is what makes Undo pin the same number Redo did.
 
 `ModificationFields.Span` is deliberately NOT in `IsPrefabRootField`, so there is no override to
 lose and no second way to say it.
+
+### 2026-09-17 — shape 2 was built after all, and what asked for it
+
+**The divergence nobody had asked for turned out to be the level timeline's own two span tools.**
+Edges (the edge drag) and Scissors (the cut) both need a placement that can keep a length of its
+own, and Scissors additionally needs two placements to tile one span.
+
+Shape 1 stands unchanged: `ApplyRoot` still writes the template root's duration onto every placement
+on every materialize and every load, and changing a template's length still moves every placement
+that has not diverged. What shape 2 adds is the override that wins afterwards, since
+`ApplyModifications` runs after `ApplyRoot` in both consumers:
+
+- **`ModificationFields.PlacementDuration` (0x0502)**, root-keyed, carried by
+  `PrefabObject.PlacementDuration` — a DERIVED property (`Span.FrameDuration` in, `WithDuration`
+  out) marked `[JsonIgnore]` + `[GenerateModelIgnore]`, so neither codec writes it and the file still
+  holds the duration exactly once, in `sp`. Reverting it is an ordinary override removal, which is
+  what puts a placement back on its template's length.
+- `OpLevelObjectSpan` records it **only when the written duration actually differs** from the one the
+  object has. A move records nothing, which is what keeps the propagation in shape 1 alive for every
+  placement nobody has trimmed.
+- `ModificationFields.Span` stays out of `IsPrefabRootField`. A whole-span override would restate the
+  start and beat the next ordinary move, which is still the reason it was excluded.
+- The generator gate had to move with it: `ModificationTableGenerator.Unaddressable` refused a member
+  with no `[JsonProperty]`, and that test was never quite the right question — what has to be
+  saveable is the MODIFICATION, not the member. A `[GenerateModelIgnore]` property is admitted now;
+  the setter check did not relax.
+
+Beside it, and the reason the cut works at all, **`PrefabObject.PlacementOffset` (key `off`) opens
+band 0x05**: how many frames into its template a placement starts playing. It is a plain authored
+field, not an override — where the LENGTH is the template's with an override on top, the IN-POINT is
+the placement's own and always was, since there is nothing on the root to copy it from. It moves
+everything the template contributes: every materialized copy's span (both `ApplyPlacementFrameOffset`
+twins subtract it) and the placement's own instance origin (`PlacementTrimMath.InstanceSpan`, read by
+`RectInstance`), so the placement's root-copied tracks and the children it places stay in step.
+
+`Span.StartFrame - PlacementOffset` is therefore the number every frame a placement contributes is
+measured from, and it is what the two gestures preserve: a start-trim moves both by the same delta,
+and a cut gives the right half a deeper in-point in exchange for its later start. That is why
+neither writes a single per-child override, and why an anchored child needs no special case - an
+anchor moves a resolved edge and never an authored one. The bound is
+`PlacementOffset <= Span.StartFrame - MinFrame`, enforced in `PlacementTrimMath.ClampOffset` rather
+than by a property rule, because below it a copy's span start falls under frame 1 where `FrameSpan`
+clamps silently.
+
+One cost worth stating: **`PrefabFlattenUtils.Flatten` now rebases the flattened object's keys** by
+the in-point and drops what falls outside the span. A flatten of an untrimmed placement (offset 0) is
+untouched, but flattening one that was cut is the one lossy edge of this design.
+
+The rename that came with the work also dropped two shortcut ids (`editor.tool_trim` /
+`editor.tool_blade` became `editor.tool_edges` / `editor.tool_scissors`), so any rebinding of those
+two in a player's `settings.json` reads back as the default. Pre-release, per Rule 11.
 
 ## What making the root a real object then owed the rest of the editor
 

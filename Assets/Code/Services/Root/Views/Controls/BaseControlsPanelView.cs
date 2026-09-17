@@ -5,6 +5,7 @@ using BH.SDK.Models.SettingGroups;
 using BH.Services.Shared;
 using BH.Services.Shared.Controls;
 using BH.Shared.Extensions;
+using BH.Shared.Localization;
 using SimpleUITK;
 using UniRx;
 using UnityEngine.UIElements;
@@ -37,6 +38,10 @@ namespace BH.Services.Root.Views.Controls
         protected readonly GameData GameData;
         protected readonly ControlService Controls;
 
+        /// <summary>Every panel here draws enum values a player reads, so the contract is taken by the
+        /// base rather than by each of the eight.</summary>
+        protected readonly ILocalizedText Text;
+
         protected readonly CompositeDisposable Disposables = new();
 
         private readonly Subject<Unit> _onAnyChanged = new();
@@ -50,11 +55,37 @@ namespace BH.Services.Root.Views.Controls
         protected ControlsSettings Settings => GameData.Settings.Controls;
         protected bool IsPushing => _pushing;
 
-        protected BaseControlsPanelView(GameData gameData, ControlService controls, VisualElement root)
+        protected BaseControlsPanelView(GameData gameData, ControlService controls,
+            ILocalizedText text, VisualElement root)
             : base(root)
         {
             GameData = gameData;
             Controls = controls;
+            Text = text;
+        }
+
+        /// <summary> An enum member as the player reads it, falling back to the humanized member name
+        /// for one the table has no entry for. </summary>
+        protected string Localized<TEnum>(TEnum value) where TEnum : struct, Enum
+            => Text == null
+                ? Humanize(value.ToString())
+                : Text.GetOr(EnumKeys.Key(value), Humanize(value.ToString()));
+
+        // REPLACES FillEnumChoices + ParseEnum, and the pair had to go together: the old one wrote
+        // member names into the list and the other parsed them back, which throws the moment a
+        // choice reads «Абсолютный». The wrapper reads by index instead, and rebuilds its own list
+        // on a language change - so a panel needs no subscription of its own.
+
+        /// <summary> A dropdown over an enum whose rows come from the table and whose value is read
+        /// back by index. Registered for this panel's lifetime; write through <paramref name="write"/>.
+        /// </summary>
+        protected LocalizedEnumDropdown<TEnum> LocalizedDropdown<TEnum>(DropdownField field,
+            Action<TEnum> write) where TEnum : struct, Enum
+        {
+            var dropdown = new LocalizedEnumDropdown<TEnum>(field, Text);
+            dropdown.Register().AddTo(Disposables);
+            dropdown.Value.Subscribe(value => Write(() => write(value))).AddTo(Disposables);
+            return dropdown;
         }
 
         protected override void InitializeImpl()
@@ -166,17 +197,11 @@ namespace BH.Services.Root.Views.Controls
         protected static void Display(VisualElement element, bool visible)
             => element.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
 
-        protected static void FillEnumChoices<TEnum>(DropdownField field) where TEnum : struct, Enum
-        {
-            var choices = new List<string>();
-            foreach (var value in Enum.GetValues(typeof(TEnum)))
-                choices.Add(value.ToString());
-
-            field.choices = choices;
-        }
-
-        protected static TEnum ParseEnum<TEnum>(string value, TEnum fallback) where TEnum : struct, Enum
-            => Enum.TryParse<TEnum>(value, out var parsed) ? parsed : fallback;
+        // FillEnumChoices/ParseEnum USED TO LIVE HERE and are deliberately gone rather than left
+        // unused: one wrote enum member names into a dropdown and the other parsed them back, so the
+        // pair worked only while the rows were English and threw in the language nobody develops in.
+        // LocalizedDropdown above is the replacement, and leaving these would let the next panel
+        // reintroduce the defect by reaching for the familiar name.
 
         // WHAT A DEVICE OR A MODE LOOKS LIKE IS A USS CLASS, never a texture this layer holds, and
         // the modifier is DERIVED from the enum member's own name - so a fifth ControlDevice gets
@@ -218,8 +243,13 @@ namespace BH.Services.Root.Views.Controls
             return builder.ToString();
         }
 
-        /// <summary> "KeyboardMouse" to "Keyboard Mouse" - the placeholder until these strings come from
-        /// the localization table the rest of the settings UI already uses. </summary>
+        // NOT A PLACEHOLDER ANY MORE, and what still reaches it is deliberate. Everything a player
+        // reads as prose goes through Localized/LocalizedDropdown; this is the fallback for a key
+        // with no entry, and the ONLY spelling of the mask toggles - a dash key or a pad button is
+        // the label printed on the hardware ("South", "Space"), which is the same word in every
+        // language and the one a player looks down at their device to check.
+
+        /// <summary> "KeyboardMouse" to "Keyboard Mouse". </summary>
         protected static string Humanize(string value)
         {
             if (string.IsNullOrEmpty(value)) return value;

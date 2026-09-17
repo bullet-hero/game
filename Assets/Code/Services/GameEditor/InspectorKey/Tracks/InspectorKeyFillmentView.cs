@@ -10,16 +10,18 @@ using BH.SDK.Models.Objects;
 using BH.SDK.Rules;
 using BH.Services.Shared;
 using UnityEngine.UIElements;
+using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.InspectorKey.Tracks
 {
     public class InspectorKeyFillmentView : InspectorKeyTextEffectTrackView<FillmentKey, TextFillDirection>
     {
         public InspectorKeyFillmentView(VisualElement root, LevelEditor editor,
-            OperationPool operationPool, GameData gameData)
-            : base(root, "keyframe-fillment-foldout", "Written", "Direction",
+            OperationPool operationPool, GameData gameData, ILocalizedText loc)
+            : base(root, "keyframe-fillment-foldout", "field_common_written", "field_common_direction",
                 TextRules.MinFillment, TextRules.MaxFillment,
-                typeof(OpKeyTextFillmentValue), editor, operationPool, gameData, ModificationFields.Fillments) { }
+                typeof(OpKeyTextFillmentValue), editor, operationPool, gameData,
+                ModificationFields.Fillments, loc) { }
 
         protected override List<FillmentKey> GetKeyframes(RectObject obj) => ((TextObject)obj).Fillments;
         protected override float ExtractValue(FillmentKey keyframe) => keyframe.Value;

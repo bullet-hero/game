@@ -19,6 +19,7 @@ using Cysharp.Threading.Tasks;
 using UniRx;
 using UnityEngine;
 using VContainer.Unity;
+using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.Services
 {
@@ -38,10 +39,11 @@ namespace BH.Services.GameEditor.Services
     /// </summary>
     public class LevelLogoService : IInitializable, IDisposable
     {
-        private const string BrowseTitle = "Select Level Logo";
+        private const string BrowseTitleKey = "editor_logo_browse-title";
         private const string BrowseExtensions = "png,jpg,jpeg";
 
         private readonly GameData _gameData;
+        private readonly ILocalizedText _text;
         private readonly ResourceManager _resourceManager;
         private readonly LevelsCache _levelsCache;
         private readonly LevelEditor _levelEditor;
@@ -62,9 +64,11 @@ namespace BH.Services.GameEditor.Services
         public bool CanBrowse => _fileSystem.CanPickFile;
 
         public LevelLogoService(GameData gameData, ResourceManager resourceManager, LevelsCache levelsCache,
-            LevelEditor levelEditor, OperationPool operationPool, FileSystemService fileSystem)
+            LevelEditor levelEditor, OperationPool operationPool, FileSystemService fileSystem,
+            ILocalizedText text)
         {
             _gameData = gameData;
+            _text = text;
             _resourceManager = resourceManager;
             _levelsCache = levelsCache;
             _levelEditor = levelEditor;
@@ -84,7 +88,8 @@ namespace BH.Services.GameEditor.Services
 
         /// <summary> Opens the OS picker, returning the chosen location or null. On Android that
         /// is a document uri rather than a path - only <see cref="SetFromFile"/> may open it. </summary>
-        public UniTask<string> PickFileAsync() => _fileSystem.OpenFileAsync(BrowseTitle, BrowseExtensions);
+        public UniTask<string> PickFileAsync()
+            => _fileSystem.OpenFileAsync(_text.Get(BrowseTitleKey), BrowseExtensions);
 
         /// <summary> Copies <paramref name="sourcePath"/> into the level folder as logo.png, points
         /// the level's metadata at it, and reloads the preview texture. </summary>

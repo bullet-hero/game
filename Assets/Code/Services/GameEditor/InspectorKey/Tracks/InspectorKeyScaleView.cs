@@ -23,7 +23,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             LevelEditor editor, OperationPool operationPool, GameData gameData, ILocalizedText text)
             : base(root, "keyframe-scale-foldout",
                 new Vector2ValueView(settings.Templates.Vector2ValueView, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, text, ValueRange.Of(ValueRules.MinSca, ValueRules.MaxSca), "Scale"),
-                typeof(OpKeyScaleValue), editor, operationPool, gameData, ModificationFields.Scales) { }
+                typeof(OpKeyScaleValue), editor, operationPool, gameData, ModificationFields.Scales, text) { }
 
         protected override List<ScaKey> GetKeyframes(RectObject obj) => obj.Scales;
         protected override IVector2 ExtractValue(ScaKey keyframe) => keyframe.Scale;

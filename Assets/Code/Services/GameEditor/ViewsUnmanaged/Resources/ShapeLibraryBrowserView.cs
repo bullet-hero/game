@@ -9,6 +9,7 @@ using BH.Shared.Extensions;
 using SimpleUITK;
 using UniRx;
 using UnityEngine.UIElements;
+using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 {
@@ -21,6 +22,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
     /// </summary>
     public class ShapeLibraryBrowserView : View
     {
+        private readonly ILocalizedText _text;
         private readonly ShapeLibraryService _library;
         private readonly LevelShapesService _shapesService;
         private readonly GameData _gameData;
@@ -37,9 +39,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private Action _onImported;
 
         public ShapeLibraryBrowserView(ShapeLibraryService library, LevelShapesService shapesService, GameData gameData,
-            EditorSettings editorSettings, UserLogger logger, VisualElement root) : base(root)
+            EditorSettings editorSettings, UserLogger logger, ILocalizedText text,
+            VisualElement root) : base(root)
         {
             _library = library;
+            _text = text;
             _shapesService = shapesService;
             _gameData = gameData;
             _editorSettings = editorSettings;
@@ -114,7 +118,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         {
             var shape = _library.List[index];
             var name = string.IsNullOrEmpty(shape.ShapeName) ? "(unnamed)" : shape.ShapeName;
-            element.Q<Label>("name").text = $"{name} ({shape.ShapeId.value}): {shape.TriangleCount} triangles";
+            element.Q<Label>("name").text = _text.Get("editor_shapes_row", name, shape.ShapeId.value,
+                shape.TriangleCount);
 
             var inLevel = _gameData.ValidLevel && _gameData.Level.Resources.CompositeShapes.ContainsKey(shape.ShapeId);
             element.Q<Label>("in-level").style.display = inLevel ? DisplayStyle.Flex : DisplayStyle.None;

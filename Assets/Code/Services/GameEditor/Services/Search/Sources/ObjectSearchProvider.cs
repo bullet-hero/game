@@ -138,7 +138,7 @@ namespace BH.Services.GameEditor.Services.Search.Sources
         {
             cell.SetTitle(entry.Title, ranges);
             cell.SetType(entry.Subtitle);            // the object's own type, resolved while collecting
-            cell.SetSubtitle($"id {entry.Payload.Int}");
+            cell.SetSubtitle(Text.Get("editor_search_object-id", entry.Payload.Int));
             cell.SetBadge(null);
             cell.SetActionLabel(Text.Get(ActionLabelKey));
             cell.Preview.SetImage(TypeLogo(entry));

@@ -10,7 +10,7 @@ using VContainer.Unity;
 
 namespace BH.Services.GameEditor.Services
 {
-    // THE THREE TOOL KEYS, WIRED THE WAY Delete IS: polled against the keyboard rather than routed
+    // THE FOUR TOOL KEYS, WIRED THE WAY Delete IS: polled against the keyboard rather than routed
     // through UI Toolkit focus, so they answer wherever the author is looking - and therefore
     // refused outright while a text field has focus, since the bindings are bare letters and one of
     // them typed into a name field would otherwise swap the tool under the cursor
@@ -22,7 +22,8 @@ namespace BH.Services.GameEditor.Services
     // active tab cannot honour does NOTHING rather than falling back, or the Local tab (points, so
     // Selection only) would quietly overwrite the tool chosen for the Level tab.
 
-    /// <summary> Binds the Selection / Trim / Blade shortcuts to the active timeline's tool. </summary>
+    /// <summary> Binds the Selection / Edges / Scissors / Marquee shortcuts to the active
+    /// timeline's tool. </summary>
     public class TimelineToolShortcutService : IInitializable, IDisposable
     {
         private readonly KeybindingsService _keybindings;
@@ -30,7 +31,7 @@ namespace BH.Services.GameEditor.Services
         private readonly EditorPanelsService _panels;
         private readonly ScreenPanel _panel;
 
-        private readonly CompositeDisposable _disposables = new(3);
+        private readonly CompositeDisposable _disposables = new(4);
 
         public TimelineToolShortcutService(KeybindingsService keybindings, TimelineToolModeService toolMode,
             EditorPanelsService panels, ScreenPanel panel)
@@ -44,8 +45,9 @@ namespace BH.Services.GameEditor.Services
         public void Initialize()
         {
             Bind(ShortcutId.EditorToolSelection, TimelineToolMode.Selection);
-            Bind(ShortcutId.EditorToolTrim, TimelineToolMode.Trim);
-            Bind(ShortcutId.EditorToolBlade, TimelineToolMode.Blade);
+            Bind(ShortcutId.EditorToolEdges, TimelineToolMode.Edges);
+            Bind(ShortcutId.EditorToolScissors, TimelineToolMode.Scissors);
+            Bind(ShortcutId.EditorToolMarquee, TimelineToolMode.Marquee);
         }
 
         public void Dispose() => _disposables.Dispose();

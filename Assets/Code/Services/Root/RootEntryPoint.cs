@@ -135,8 +135,7 @@ namespace BH.Services.Root
             {
                 settings.Controls = InputPlatformRules.BuildDefaultControls(platform);
 
-                _logger.Log("Controls settings had no active device - platform defaults restored",
-                    UserLogger.Type.Warn);
+                _logger.WarnKey("root_controls_defaults-restored");
             }
 
             _gameData.PullSettings(settings);
@@ -154,16 +153,20 @@ namespace BH.Services.Root
 
         private void OnControlFallback(ControlFallbackReport report)
         {
-            var text = report.Reason switch
+            // Logged as a KEY rather than as resolved text: UserLogger resolves at render time, so
+            // a line already in the console follows a language change like everything else.
+            switch (report.Reason)
             {
-                ControlFallbackReason.ManualDeviceUnavailable =>
-                    $"Selected control device ({report.Device}) is unavailable - falling back",
-                ControlFallbackReason.NoEligibleDevice =>
-                    $"No active control device - falling back to {report.Device}",
-                _ => "No usable control device at all",
-            };
-
-            _logger.Log(text, UserLogger.Type.Warn);
+                case ControlFallbackReason.ManualDeviceUnavailable:
+                    _logger.WarnKey("root_controls_manual-unavailable", report.Device);
+                    break;
+                case ControlFallbackReason.NoEligibleDevice:
+                    _logger.WarnKey("root_controls_no-eligible-device", report.Device);
+                    break;
+                default:
+                    _logger.WarnKey("root_controls_no-device");
+                    break;
+            }
         }
     }
 }

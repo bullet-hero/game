@@ -27,6 +27,7 @@ using UniRx;
 using UnityEngine;
 using UnityEngine.UIElements;
 using BH.Services.Shared.Search.Models;
+using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.Inspector
 {
@@ -37,7 +38,7 @@ namespace BH.Services.GameEditor.Inspector
         // The shape picker answers two questions on two adjacent Inspector rows, so each names the
         // one it is asking - a collider row headed "Select Shape" reads as the wrong field being
         // edited. The constant lived on ShapeSelectorView before that view was replaced.
-        private const string ColliderTitle = "Select Collider";
+        private const string ColliderTitleKey = "editor_picker_select-collider";
 
         private readonly FileLoaderService _fileLoader;
         private readonly SearchPickerView _picker;
@@ -85,9 +86,9 @@ namespace BH.Services.GameEditor.Inspector
 
         public InspectorShapeView(LevelEditor editor, OperationPool operationPool, EditorSettings editorSettings,
             GameData gameData, RegistryManager registryManager, GameResources gameResources,
-            SearchPickerView picker, ReferenceNameService names, FileLoaderService fileLoader,
+            SearchPickerView picker, ReferenceNameService names, FileLoaderService fileLoader, ILocalizedText loc,
             VisualElement root)
-            : base(editor, operationPool, editorSettings, gameData, root)
+            : base(editor, operationPool, editorSettings, gameData, loc, root)
         {
             _registryManager = registryManager;
             _gameResources = gameResources;
@@ -176,7 +177,7 @@ namespace BH.Services.GameEditor.Inspector
 
             // "None" rather than an id: no image is the DEFAULT state of a shape now, so this row
             // reads as an ordinary value - and all three rows share one format (ReferenceNameService).
-            MixedValueUI.Write(_textureId, !textureAgrees, _names.Format("Texture", Object.TextureResourceId));
+            MixedValueUI.Write(_textureId, !textureAgrees, _names.Format(Loc.Get("field_common_texture"), Object.TextureResourceId));
 
             if (!textureAgrees)
             {
@@ -199,7 +200,7 @@ namespace BH.Services.GameEditor.Inspector
                 _texturePreview.image = null;
             }
 
-            MixedValueUI.Write(_shapeId, !shapeAgrees, _names.Format("Shape", Object.ShapeId));
+            MixedValueUI.Write(_shapeId, !shapeAgrees, _names.Format(Loc.Get("field_common_shape"), Object.ShapeId));
             _shapePreview.SetTriangles(shapeAgrees
                 ? ShapePreviewUtils.GetTriangles(_gameResources, GameData, Object.ShapeId)
                 : null);
@@ -216,7 +217,7 @@ namespace BH.Services.GameEditor.Inspector
             MixedValueUI.Set(_collisionActive,
                 !MixedValue.AllEqual(objects, o => o.ColliderId.IsEnabled()));
 
-            MixedValueUI.Write(_collisionId, !colliderAgrees, _names.Format("Collision", Object.ColliderId));
+            MixedValueUI.Write(_collisionId, !colliderAgrees, _names.Format(Loc.Get("field_common_collision"), Object.ColliderId));
             _collisionPreview.SetTriangles(colliderAgrees
                 ? ShapePreviewUtils.GetTriangles(_gameResources, GameData, Object.ColliderId)
                 : null);
@@ -247,14 +248,19 @@ namespace BH.Services.GameEditor.Inspector
 
         private string DescribeResolvedShader(ShapeObject obj)
         {
-            if (obj == null) return "Auto";
-            if (obj.ShaderType != ShaderType.Auto) return obj.ShaderType.ToString();
+            // The ARROW says "Auto resolved to this", so both halves are enum members and what
+            // sits between them is punctuation - which is why this composes two localized names
+            // rather than taking a phrase of its own.
+            var auto = Localized(ShaderType.Auto);
+            if (obj == null) return auto;
+            if (obj.ShaderType != ShaderType.Auto) return Localized(obj.ShaderType);
 
             ref var levelState = ref GameData.LevelState;
-            if (!levelState.Initialized) return "Auto";
-            if (!levelState.ShapeInstances.Shaders.TryGetValue(obj.ObjectId, out var isOpaque)) return "Auto";
+            if (!levelState.Initialized) return auto;
+            if (!levelState.ShapeInstances.Shaders.TryGetValue(obj.ObjectId, out var isOpaque))
+                return auto;
 
-            return isOpaque ? "Auto → Opaque" : "Auto → Transparent";
+            return auto + " → " + Localized(isOpaque ? ShaderType.Opaque : ShaderType.Transparent);
         }
 
         private void OnShaderTypeChanged(ChangeEvent<string> evt)
@@ -278,7 +284,7 @@ namespace BH.Services.GameEditor.Inspector
                 extraOptions: new[]
                 {
                     new SearchFixedOption("editor_search-option_none", SearchPayload.Of(TextureResourceId.Null),
-                        !Object.TextureResourceId.IsValid(), "the shape is drawn unpainted"),
+                        !Object.TextureResourceId.IsValid(), "editor_search-option_unpainted-shape"),
                 }));
         }
         private void OnTexturePicked(TextureResourceId textureResourceId)
@@ -317,11 +323,11 @@ namespace BH.Services.GameEditor.Inspector
             _picker.Open(SearchPickerRequest.For(SearchDomain.Shape,
                 SearchPayload.Of(Object.ColliderId),
                 payload => OnColliderPicked(payload.AsShapeId()),
-                ColliderTitle,
+                Loc.Get(ColliderTitleKey),
                 new[]
                 {
                     new SearchFixedOption("editor_search-option_none", SearchPayload.Of(ShapeId.Null),
-                        !Object.ColliderId.IsEnabled(), "drawn, never collided with"),
+                        !Object.ColliderId.IsEnabled(), "editor_search-option_no-collider"),
                 }));
         }
         private void OnColliderPicked(ShapeId colliderId)
@@ -370,7 +376,7 @@ namespace BH.Services.GameEditor.Inspector
                 extraOptions: new[]
                 {
                     new SearchFixedOption("editor_search-option_none", SearchPayload.Of(ShapeId.Null),
-                        !Object.ShapeId.IsEnabled(), "not drawn - an invisible hitbox"),
+                        !Object.ShapeId.IsEnabled(), "editor_search-option_no-shape"),
                 }));
         }
         // The one picker handler that builds its own group rather than going through

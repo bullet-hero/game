@@ -1386,9 +1386,9 @@ namespace BH.Services.GameEditor.Views
 
             using var builder = _editor.BeginGroup(_operationPool, _gameData, "op_game_create-prefab-object");
 
-            if (!_prefabs.TryStageFromLibrary(prefabId, builder, out var error))
+            if (!_prefabs.TryStageFromLibrary(prefabId, builder, out var errorKey, out var errorArgs))
             {
-                _logger.Error(error);
+                _logger.ErrorKey(errorKey, errorArgs);
                 return;
             }
 

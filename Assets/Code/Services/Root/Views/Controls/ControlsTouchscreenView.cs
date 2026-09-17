@@ -2,6 +2,7 @@ using BH.SDK.Models.Enums.Controls;
 using BH.SDK.Models.Enums.Controls.Modes;
 using BH.Services.Shared;
 using BH.Services.Shared.Controls;
+using BH.Shared.Localization;
 using BH.Shared.Extensions;
 using UniRx;
 using UnityEngine.UIElements;
@@ -30,10 +31,15 @@ namespace BH.Services.Root.Views.Controls
         private readonly DropdownField _dashAnchor;
         private readonly Slider _dashSize;
 
+        private LocalizedEnumDropdown<Handedness> _handednessChoices;
+        private LocalizedEnumDropdown<ScreenAnchor> _joystickAnchorChoices;
+        private LocalizedEnumDropdown<ScreenAnchor> _dashAnchorChoices;
+
         public override ControlDevice Device => ControlDevice.Touchscreen;
 
-        public ControlsTouchscreenView(GameData gameData, ControlService controls, VisualElement root)
-            : base(gameData, controls, root)
+        public ControlsTouchscreenView(GameData gameData, ControlService controls, ILocalizedText text,
+            VisualElement root)
+            : base(gameData, controls, text, root)
         {
             _offsetX = Root.Q<Slider>("controls-touch-finger-offset-x");
             _offsetY = Root.Q<Slider>("controls-touch-finger-offset-y");
@@ -54,9 +60,12 @@ namespace BH.Services.Root.Views.Controls
 
         protected override void RegisterImpl()
         {
-            FillEnumChoices<Handedness>(_handedness);
-            FillEnumChoices<ScreenAnchor>(_joystickAnchor);
-            FillEnumChoices<ScreenAnchor>(_dashAnchor);
+            _handednessChoices = LocalizedDropdown<Handedness>(_handedness,
+                value => Settings.Touchscreen.Handedness = value);
+            _joystickAnchorChoices = LocalizedDropdown<ScreenAnchor>(_joystickAnchor,
+                value => Settings.Touchscreen.JoystickAnchor = value);
+            _dashAnchorChoices = LocalizedDropdown<ScreenAnchor>(_dashAnchor,
+                value => Settings.Touchscreen.DashButtonAnchor = value);
 
             _offsetX.SubscribeCallbackValue(_ => Write(() =>
                 Settings.Touchscreen.FingerOffsetX = _offsetX.value)).AddTo(Disposables);
@@ -70,19 +79,13 @@ namespace BH.Services.Root.Views.Controls
                 Settings.Touchscreen.DoubleTapTime = _doubleTapTime.value)).AddTo(Disposables);
             _tapTravel.SubscribeCallbackValue(_ => Write(() =>
                 Settings.Touchscreen.TapMaxTravel = _tapTravel.value)).AddTo(Disposables);
-            _handedness.SubscribeCallbackValue(_ => Write(() =>
-                Settings.Touchscreen.Handedness = ParseEnum(_handedness.value, Handedness.Right))).AddTo(Disposables);
 
-            _joystickAnchor.SubscribeCallbackValue(_ => Write(() =>
-                Settings.Touchscreen.JoystickAnchor = ParseEnum(_joystickAnchor.value, ScreenAnchor.BottomLeft))).AddTo(Disposables);
             _joystickSize.SubscribeCallbackValue(_ => Write(() =>
                 Settings.Touchscreen.JoystickSize = _joystickSize.value)).AddTo(Disposables);
             _joystickTravel.SubscribeCallbackValue(_ => Write(() =>
                 Settings.Touchscreen.JoystickTravel = _joystickTravel.value)).AddTo(Disposables);
             _joystickDynamic.SubscribeCallbackValue(_ => Write(() =>
                 Settings.Touchscreen.JoystickDynamicOrigin = _joystickDynamic.value)).AddTo(Disposables);
-            _dashAnchor.SubscribeCallbackValue(_ => Write(() =>
-                Settings.Touchscreen.DashButtonAnchor = ParseEnum(_dashAnchor.value, ScreenAnchor.BottomRight))).AddTo(Disposables);
             _dashSize.SubscribeCallbackValue(_ => Write(() =>
                 Settings.Touchscreen.DashButtonSize = _dashSize.value)).AddTo(Disposables);
         }
@@ -97,13 +100,13 @@ namespace BH.Services.Root.Views.Controls
             _dashDoubleTap.SetValueWithoutNotify(settings.DashOnDoubleTap);
             _doubleTapTime.SetValueWithoutNotify(settings.DoubleTapTime);
             _tapTravel.SetValueWithoutNotify(settings.TapMaxTravel);
-            _handedness.value = settings.Handedness.ToString();
+            _handednessChoices.SetValueWithoutNotify(settings.Handedness);
 
-            _joystickAnchor.value = settings.JoystickAnchor.ToString();
+            _joystickAnchorChoices.SetValueWithoutNotify(settings.JoystickAnchor);
             _joystickSize.SetValueWithoutNotify(settings.JoystickSize);
             _joystickTravel.SetValueWithoutNotify(settings.JoystickTravel);
             _joystickDynamic.SetValueWithoutNotify(settings.JoystickDynamicOrigin);
-            _dashAnchor.value = settings.DashButtonAnchor.ToString();
+            _dashAnchorChoices.SetValueWithoutNotify(settings.DashButtonAnchor);
             _dashSize.SetValueWithoutNotify(settings.DashButtonSize);
 
             // The offset keeps the thumb off the avatar, which only matters when the finger IS the cursor;

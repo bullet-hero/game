@@ -28,7 +28,9 @@ namespace BH.Services.Root.ViewsUnmanaged
         {
             // Shown rather than swallowed, same call HintWindowView makes: an empty tooltip says
             // nothing about which hint is missing. HintService has already warned, once.
-            var body = _hints.TryResolveTooltip(key, out var resolved) ? resolved : $"Missing hint: {key}";
+            var body = _hints.TryResolveTooltip(key, out var resolved)
+                ? resolved
+                : _hints.DescribeMissing(key);
             OpenText(body, anchorPanelRect);
         }
     }

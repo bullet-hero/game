@@ -38,7 +38,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
                 new FloatValueView(settings.Templates.FloatValueView,
                     gameData.Settings.GameEditor.Interface.DirtyFieldDelay, text,
                     AngleUnits.DisplayRange(gameData.Settings.GameEditor.Interface), "Rotation"),
-                typeof(OpKeyRotationValue), editor, operationPool, gameData, ModificationFields.Rotations)
+                typeof(OpKeyRotationValue), editor, operationPool, gameData, ModificationFields.Rotations, text)
         {
             _settings = gameData.Settings.GameEditor.Interface;
 

@@ -465,3 +465,73 @@ A lock nobody has watched fail is a lock nobody knows the shape of.
 Orphan entries and retired term spellings stay reports, deliberately: an entry can be used from
 somewhere no scanner looks, and a wording call is not a defect. A red build on either would teach
 people to switch it off.
+
+## 15. The final sweep: what the four locks could not see
+
+The four tests were green and the localization was still incomplete, which is the whole finding of
+this section. They read five `.uxml` attributes and they check that a key DECLARED in code has an
+entry - neither of which says anything about a string BUILT in code. An audit of every `.cs` under
+`Services/**`, `Specifics/**`, `Core/**` and `GameEditor/**` found around 400 user-visible literals
+that never reached the table, almost all of them in the surfaces nobody harvested because they were
+never markup: keybindings, the effect inspectors, the clipboard, file-picker captions, generator
+status lines, search subtitles, resource rows, refusal messages.
+
+**297 entries were added**, in both locales, taking the table from 2657 to 2952.
+
+### Three defects the sweep exposed, each bigger than the strings it hid
+
+**`Enum.Parse(dropdown.value)` had spread back into Settings > Controls.** Twelve dropdowns there
+filled themselves with `Enum.GetNames` and read the value back by parsing the row - the exact defect
+`LocalizedEnumDropdown<T>` was built to end, reintroduced because `BaseControlsPanelView` had its own
+`FillEnumChoices`/`ParseEnum` pair that looked like the local idiom. Both helpers are DELETED rather
+than left unused: leaving them is what lets the next panel reach for the familiar name. The device
+MODE dropdown could not become a `LocalizedEnumDropdown` (its rows are per-device, from
+`ControlDeviceCatalog`) so it keeps a parallel `List<ControlMode>` and reads by index.
+
+**`ShortcutEntry.LabelKey` had been computed since day one and read by nothing.** Every row and
+section header in Settings > Keybindings drew raw English from the catalog. The keys were already
+correct; the view simply never asked for them. Categories got literal keys instead of derived ones,
+because 37 derived row keys are a price paid once for ids that already name their shortcuts, and
+eight headers have no such excuse - a literal is what lets `Audit Keys` fail on a header nobody
+wrote text for.
+
+**The grammar test and `LocalizationKeyAudit` were scanning different worlds.** The test's root was
+`Assets/Code` alone, its skip list still carried the pre-fix `/Interop/`, and its scope list had
+neither `guide_` nor `editor-settings_` - so 37 guide keys and 91 SDK keys were never grammar-checked.
+Aligning it needed one other fix first: the audit walked `obj~/generated`, because `System.IO` does
+not honour Unity's tilde convention, and the generated models' JSON WIRE NAMES (`menu_seconds`,
+`level_id`, `game_editor`) are shaped exactly like keys of ours. Those eight were the whole of the
+report's long-standing "8 malformed keys" - not keys at all, and renaming them would have been an
+on-disk format change. `IsSkipped` gained `path.Contains("~/")`; the count went to zero.
+
+### What stays English, and why it is written down
+
+The author decided each of these; the reason lives in a comment at the site, so the next audit does
+not re-find them:
+
+| Cluster | Reason |
+|---|---|
+| DSP parameters and audio effect titles (`Dry Mix`, `Cutoff Freq`, `Chorus`, `Param EQ`, …) | the names every mixer and tutorial uses; a calque names nothing an author can look up |
+| The twelve post-processing lane names | they match URP and Afterbeat, which is how an author finds the lane they mean |
+| Key and button names in the control masks | the label printed on the hardware |
+| `StatsOverlayView` | a diagnostics HUD, pasted into bug reports where English makes two reports comparable |
+| `ErrorReportService` body | read beside a stack trace that is English regardless |
+| `InteropTextService` / the Afterbeat report | already §6; the code and its sentence are the converter's own |
+| The Raw tab and `RuleIssueFormatter` | they name the MODEL - `(null)`, `Count = 12` - beside a model path |
+| `LaunchArgsParser` | log-only, and the argument it describes is typed in English |
+| Default content names (`New Shape`, `New Theme`, `New Effect`) | they are saved INTO the level, so they are content an author edits, not UI |
+
+**One translation is deliberately not a translation**: `Rect` reads «Пустой» in Russian. The type is
+what an author reaches for as an empty group node, and «Прямоугольник» describes a shape it does not
+draw. The English stays `Rect` - the term is wired into `Terms.tsv`, the key grammar and the SDK.
+
+### The four tooltips that proved `runtime-text` is too wide
+
+`runtime-text` exempts an ELEMENT, and it means "the view fills this element's TEXT". Four elements
+carried a static English `tooltip` and no binding behind it - `prefab-mode-status`,
+`multi-select-status`, `search-picker-create` and Settings' `version` label. They are bound now, and
+the class stays: removing it would make the coverage test demand a binding for the design-time dummy
+text, which is the defect §11 exists to name. `SettingsScreen.uxml`'s `graphics-resolution` already
+ships that exact combination. The cost is stated rather than fixed: the coverage test cannot protect
+those four bindings, and narrowing the marker from the element to the ATTRIBUTE is what would - three
+more findings, measured, if anyone takes it.

@@ -18,6 +18,7 @@ using BH.Services.Root.Services;
 using UniRx;
 using UnityEngine.UIElements;
 using BH.Services.Shared.Search.Models;
+using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.Inspector
 {
@@ -52,9 +53,9 @@ namespace BH.Services.GameEditor.Inspector
         public InspectorPrefabView(LevelEditor editor, OperationPool operationPool, EditorSettings editorSettings,
             GameData gameData, SearchPickerView picker, PrefabModeService prefabModeService,
             SelectionService selection, ReferenceNameService names,
-            LevelPrefabsService prefabs, PrefabFlattenService prefabFlatten, UserLogger logger,
+            LevelPrefabsService prefabs, PrefabFlattenService prefabFlatten, UserLogger logger, ILocalizedText loc,
             VisualElement root)
-            : base(editor, operationPool, editorSettings, gameData, root)
+            : base(editor, operationPool, editorSettings, gameData, loc, root)
         {
             _picker = picker;
             _prefabs = prefabs;
@@ -110,8 +111,8 @@ namespace BH.Services.GameEditor.Inspector
             // same thing to fix.
             var templateAgrees = MixedValue.AllEqual(objects, o => o.PrefabId);
             MixedValueUI.Write(_prefabId, !templateAgrees, Object.PrefabId.IsEnabled()
-                ? _names.Format("Prefab", Object.PrefabId)
-                : "Select prefab object");
+                ? _names.Format(Loc.Get("field_common_prefab"), Object.PrefabId)
+                : Loc.Get("editor_picker_select-prefab-object"));
 
             // Only one of the two is ever shown: "Edit Prefab" enters Prefab Mode for THIS
             // placement; "Save & Close Prefab" exits it - showing while editing THIS placement
@@ -288,9 +289,9 @@ namespace BH.Services.GameEditor.Inspector
 
             using var builder = Editor.BeginGroup(OperationPool, GameData);
 
-            if (!_prefabs.TryStageFromLibrary(prefabId, builder, out var error))
+            if (!_prefabs.TryStageFromLibrary(prefabId, builder, out var errorKey, out var errorArgs))
             {
-                _logger.Error(error);
+                _logger.ErrorKey(errorKey, errorArgs);
                 return;
             }
 

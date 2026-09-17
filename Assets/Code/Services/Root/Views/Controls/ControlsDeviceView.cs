@@ -40,15 +40,18 @@ namespace BH.Services.Root.Views.Controls
 
         private ControlDevice? _selected;
 
-        private readonly ILocalizedText _text;
+        // WHICH MODES A DEVICE OFFERS IS NOT THE ENUM, so this cannot be a LocalizedEnumDropdown:
+        // the list is rebuilt per selection from ControlDeviceCatalog. The contract it borrows is
+        // the one that matters - the row is written from a key and read back by INDEX into this
+        // list, never by parsing the text, which stops meaning anything the moment it is translated.
+        private readonly List<ControlMode> _modeValues = new();
 
         public ControlsDeviceView(GameData gameData, ControlService controls,
             ControlsKeyboardMouseView keyboardMouse, ControlsTouchscreenView touchscreen,
             ControlsGamepadView gamepad, ControlsDeviceGyroView deviceGyro, ILocalizedText text,
             VisualElement root)
-            : base(gameData, controls, root)
+            : base(gameData, controls, text, root)
         {
-            _text = text;
             _title = Root.Q<Label>("controls-device-title");
             _icon = Root.Q<VisualElement>("controls-device-icon");
             _modeIcon = Root.Q<VisualElement>("controls-mode-icon");
@@ -96,13 +99,20 @@ namespace BH.Services.Root.Views.Controls
             _mode.SubscribeCallbackValue(_ => Write(() =>
             {
                 if (!_selected.HasValue) return;
-                if (!Enum.TryParse<ControlMode>(_mode.value, out var mode)) return;
 
-                SetMode(_selected.Value, mode);
+                var index = _mode.index;
+                if (index < 0 || index >= _modeValues.Count) return;
+
+                SetMode(_selected.Value, _modeValues[index]);
                 Push();
             })).AddTo(Disposables);
 
-            _sensitivity.SubscribeCallbackValue(_ => Write(() => Group.Sensitivity = _sensitivity.value)).AddTo(Disposables);
+            // A language change rewrites the rows, and the row IS the value here - pushing is what
+            // rebuilds the list, so it has to happen rather than a repaint of the label.
+            if (Text != null) Text.LanguageChanged.Subscribe(_ => Push()).AddTo(Disposables);
+
+            _sensitivity.SubscribeCallbackValue(_ => Write(() => Group.Sensitivity = _sensitivity.value))
+                .AddTo(Disposables);
             _deadZone.SubscribeCallbackValue(_ => Write(() => Group.DeadZone = _deadZone.value)).AddTo(Disposables);
             _smoothing.SubscribeCallbackValue(_ => Write(() => Group.Smoothing = _smoothing.value)).AddTo(Disposables);
             _invertX.SubscribeCallbackValue(_ => Write(() => Group.InvertX = _invertX.value)).AddTo(Disposables);
@@ -119,14 +129,19 @@ namespace BH.Services.Root.Views.Controls
             var group = Group;
             var mode = group.GeneralMode;
 
-            _title.text = _text.GetOr(EnumKeys.Key(_selected.Value),
+            _title.text = Text.GetOr(EnumKeys.Key(_selected.Value),
                 Humanize(_selected.Value.ToString()));
 
             ApplyIconClass(_icon, "controls-device-icon", _selected.Value);
             ApplyIconClass(_modeIcon, "controls-mode-icon", mode);
 
             _mode.choices = ModeChoices(_selected.Value);
-            _mode.value = mode.ToString();
+            var modeIndex = _modeValues.IndexOf(mode);
+            if (modeIndex >= 0)
+            {
+                _mode.SetValueWithoutNotify(_mode.choices[modeIndex]);
+                _mode.index = modeIndex;
+            }
 
             _sensitivity.SetValueWithoutNotify(group.Sensitivity);
             _deadZone.SetValueWithoutNotify(group.DeadZone);
@@ -148,14 +163,22 @@ namespace BH.Services.Root.Views.Controls
             }
         }
 
-        private static List<string> ModeChoices(ControlDevice device)
+        // Fills _modeValues alongside the captions, and that pairing is the whole contract: the row a
+        // player picks is looked up in this list by its index, so the two must be built together and
+        // in the same order.
+        private List<string> ModeChoices(ControlDevice device)
         {
             var supported = ControlDeviceCatalog.GetSupportedModes(device);
             var choices = new List<string>();
 
+            _modeValues.Clear();
             foreach (ControlMode mode in Enum.GetValues(typeof(ControlMode)))
-                if ((supported & ControlDeviceInfo.ToMask(mode)) != 0)
-                    choices.Add(mode.ToString());
+            {
+                if ((supported & ControlDeviceInfo.ToMask(mode)) == 0) continue;
+
+                _modeValues.Add(mode);
+                choices.Add(Localized(mode));
+            }
 
             return choices;
         }

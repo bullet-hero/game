@@ -67,7 +67,7 @@ namespace BH.Services.GameEditor.Services.Search.Sources
 
             cell.SetTitle(_commands.GetLabel(command), ranges);
             cell.SetType(Text.Get(TypeLabelKey));
-            cell.SetSubtitle(command.Category);
+            cell.SetSubtitle(Text.Get(command.Category));
             cell.SetBadge(_commands.GetShortcutDisplay(command.ShortcutId));
             cell.SetActionLabel(Text.Get(ActionLabelKey));
             cell.SetEnabled(command.CanExecute);

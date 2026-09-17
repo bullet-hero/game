@@ -29,6 +29,7 @@ using UniRx;
 using UnityEngine;
 using UnityEngine.UIElements;
 using BH.Services.Shared.Search.Models;
+using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.Inspector
 {
@@ -77,8 +78,8 @@ namespace BH.Services.GameEditor.Inspector
         public InspectorObjectEffectView(LevelEditor editor, OperationPool operationPool,
             EditorSettings editorSettings, GameData gameData, RegistryManager registryManager,
             GameResources gameResources, SearchPickerView picker, LevelEffectsService effects,
-            EditorPanelsService panels, ReferenceNameService names, VisualElement root)
-            : base(editor, operationPool, editorSettings, gameData, root)
+            EditorPanelsService panels, ReferenceNameService names, ILocalizedText loc, VisualElement root)
+            : base(editor, operationPool, editorSettings, gameData, loc, root)
         {
             _gameResources = gameResources;
             _effects = effects;
@@ -182,7 +183,7 @@ namespace BH.Services.GameEditor.Inspector
             if (objects.Count == 0) return;
 
             MixedValueUI.Write(_effectId, !MixedValue.AllEqual(objects, o => o.EffectId),
-                _names.Format("Effect", Object.EffectId));
+                _names.Format(Loc.Get("field_common_effect"), Object.EffectId));
             _effectIdOverride.Refresh(ObjectIds);
 
             var datas = DistinctEffectDatas();
@@ -218,13 +219,13 @@ namespace BH.Services.GameEditor.Inspector
                 (int)effectData.Core.ParticleCount);
 
             var shapeAgrees = MixedValue.AllEqual(datas, d => d.Core.ParticleShapeId);
-            MixedValueUI.Write(_shapeId, !shapeAgrees, _names.Format("Shape", effectData.Core.ParticleShapeId));
+            MixedValueUI.Write(_shapeId, !shapeAgrees, _names.Format(Loc.Get("field_common_shape"), effectData.Core.ParticleShapeId));
             _shapePreview.SetTriangles(shapeAgrees
                 ? ShapePreviewUtils.GetTriangles(_gameResources, GameData, effectData.Core.ParticleShapeId)
                 : null);
 
             var textureAgrees = MixedValue.AllEqual(datas, d => d.Core.TextureResourceId);
-            MixedValueUI.Write(_textureId, !textureAgrees, _names.Format("Texture", effectData.Core.TextureResourceId));
+            MixedValueUI.Write(_textureId, !textureAgrees, _names.Format(Loc.Get("field_common_texture"), effectData.Core.TextureResourceId));
             if (!textureAgrees)
             {
                 _texturePreview.image = null;
@@ -335,7 +336,7 @@ namespace BH.Services.GameEditor.Inspector
                 extraOptions: new[]
                 {
                     new SearchFixedOption("editor_search-option_none", SearchPayload.Of(ShapeId.Null),
-                        !effectData.Core.ParticleShapeId.IsEnabled(), "particles take no silhouette"),
+                        !effectData.Core.ParticleShapeId.IsEnabled(), "editor_search-option_no-silhouette"),
                 }));
         }
         private void OnShapePicked(ShapeId shapeId)
@@ -357,7 +358,7 @@ namespace BH.Services.GameEditor.Inspector
                 extraOptions: new[]
                 {
                     new SearchFixedOption("editor_search-option_none", SearchPayload.Of(TextureResourceId.Null),
-                        !effectData.Core.TextureResourceId.IsValid(), "particles are drawn unpainted"),
+                        !effectData.Core.TextureResourceId.IsValid(), "editor_search-option_unpainted-particles"),
                 }));
         }
         private void OnTexturePicked(TextureResourceId textureResourceId)

@@ -109,7 +109,7 @@ namespace BH.Services.GameEditor.Services.Search.Sources
         public override void CollectFixedOptions(List<SearchFixedOption> output, SearchPayload current)
         {
             output.Add(new SearchFixedOption("editor_search-option_null", SearchPayload.Of(ThemeId.Null),
-                current.Guid == ThemeId.NullValue, "renders as ThemeMatrix.Default - plain white"));
+                current.Guid == ThemeId.NullValue, "editor_search-option_null-theme"));
         }
 
         public override void Activate(in SearchEntry entry) => _navigation.GoToResource(SearchDomain.Theme);

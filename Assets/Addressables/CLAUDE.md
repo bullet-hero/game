@@ -510,6 +510,33 @@ what moves. `RuleMinAttribute`/`RuleMaxAttribute`/`RuleFiniteAttribute` became
 `RuleMinValueAttribute`/`RuleMaxValueAttribute`/`RuleFiniteNumberAttribute` for that reason, which is
 also what got their keys to three segments.
 
+## 9a. What is deliberately NOT translated
+
+Decided with the author and recorded here so an audit does not re-open each one. Every site carries
+the same reason as a comment; `Docs/Issues/LOCALIZATION_HISTORY.md` §15 has the long form.
+
+- **DSP parameters and audio effect titles** (`Dry Mix`, `Cutoff Freq`, `FFT Size`, `Chorus`,
+  `Param EQ`) - the names every mixer and tutorial uses. What those groups say in SENTENCES (the
+  enabled toggle, the mix level) is translated.
+- **The twelve post-processing lane names** (`Chromatic Aberration`, `Lift Gamma Gain`, …) - they
+  match URP and Afterbeat. The four GROUP headers above them are prose and are translated.
+- **Key and button names** in the control masks - the label printed on the hardware.
+- **Diagnostics**: `StatsOverlayView`, `ErrorReportService`'s report body, the Afterbeat conversion
+  report, the Raw tab, `RuleIssueFormatter`'s `(null)`/`Count = n`, `LaunchArgsParser`.
+- **Default content names** (`New Shape`, `New Theme`, `New Effect`) - they are saved INTO the level,
+  so they are content the author then edits rather than UI text.
+- **Glyphs, units, ids and type names** - `BPM`, `ms`, `MB`, `◀`, `Object 42`, `Texture 7`.
+
+**`Rect` reads «Пустой» in Russian**, which is not a translation of the word and is the point: the
+type is what an author reaches for as an empty group node. The English stays `Rect` - `Terms.tsv`,
+the key grammar and the SDK all spell it that way.
+
+**A dropdown over an enum NEVER reads its value back as text.** `LocalizedEnumDropdown<T>` (or, where
+the offered values are dynamic, a parallel `List<T>` read by index) is the only shape allowed;
+`Enum.Parse(dropdown.value)` throws the moment a row is translated, and only in the language nobody
+develops in. `BaseControlsPanelView`'s own `FillEnumChoices`/`ParseEnum` pair was deleted rather than
+left unused for exactly that reason.
+
 ## 10. Terms are data, and `Terms.tsv` is the one place
 
 `Assets/Code/Services/Editor/Localization/Terms.tsv` holds one row per term the project uses: its

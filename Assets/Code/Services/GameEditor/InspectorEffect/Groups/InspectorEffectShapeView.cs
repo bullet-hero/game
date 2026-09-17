@@ -147,27 +147,27 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             InspectorRowActions.Wrap(_typeDropdown, _foldout,
                 "hint_editor_inspector-effect_shape-type", null, _disposables);
 
-            var value1Row = CreateFloatRow("Radius", settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _foldout, _loc);
+            var value1Row = CreateFloatRow(_loc.Get("field_common_radius"), settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _foldout, _loc);
             _value1Row = value1Row.row; _value1Label = value1Row.label; _value1View = value1Row.view;
             _value1Hint = InspectorRowActions.AttachTo(_value1Row,
                 "hint_editor_inspector-effect_shape-circle-radius", ResetValue1, _disposables);
-            var value2Row = CreateFloatRow("Thickness", settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _foldout, _loc);
+            var value2Row = CreateFloatRow(_loc.Get("field_common_thickness"), settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _foldout, _loc);
             _value2Row = value2Row.row; _value2Label = value2Row.label; _value2View = value2Row.view;
             _value2Hint = InspectorRowActions.AttachTo(_value2Row,
                 "hint_editor_inspector-effect_shape-circle-thickness", ResetValue2, _disposables);
-            var arcRow = CreateFloatRow("Arc", settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _foldout, _loc);
+            var arcRow = CreateFloatRow(_loc.Get("field_common_arc"), settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _foldout, _loc);
             _arcRow = arcRow.row; _arcView = arcRow.view;
             InspectorRowActions.AttachTo(_arcRow,
                 "hint_editor_inspector-effect_shape-arc", ResetArc, _disposables);
-            var heightRow = CreateFloatRow("Height", settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _foldout, _loc);
+            var heightRow = CreateFloatRow(_loc.Get("field_common_height"), settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _foldout, _loc);
             _heightRow = heightRow.row; _heightLabel = heightRow.label; _heightView = heightRow.view;
             _heightHint = InspectorRowActions.AttachTo(_heightRow,
                 "hint_editor_inspector-effect_shape-cone-height", ResetHeight, _disposables);
-            var vector1Row = CreateVector2Row("Size", settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _foldout, _loc);
+            var vector1Row = CreateVector2Row(_loc.Get("field_common_size"), settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _foldout, _loc);
             _vector1Row = vector1Row.row; _vector1Label = vector1Row.label; _vector1View = vector1Row.view;
             _vector1Hint = InspectorRowActions.AttachTo(_vector1Row,
                 "hint_editor_inspector-effect_shape-box-size", ResetVector1, _disposables);
-            var vector2Row = CreateVector2Row("End", settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _foldout, _loc);
+            var vector2Row = CreateVector2Row(_loc.Get("field_common_end"), settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _foldout, _loc);
             _vector2Row = vector2Row.row; _vector2View = vector2Row.view;
             InspectorRowActions.AttachTo(_vector2Row,
                 "hint_editor_inspector-effect_shape-line-end", ResetVector2, _disposables);
@@ -185,11 +185,11 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             _spreadTypeDropdown.StretchWidth();
             InspectorRowActions.Wrap(_spreadTypeDropdown, _spreadPanel,
                 "hint_editor_inspector-effect_shape-spread-type", null, _disposables);
-            var spreadRow = CreateFloatRow("Spread", settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _spreadPanel, _loc);
+            var spreadRow = CreateFloatRow(_loc.Get("field_common_spread"), settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _spreadPanel, _loc);
             _spreadRow = spreadRow.row; _spreadView = spreadRow.view;
             InspectorRowActions.AttachTo(_spreadRow,
                 "hint_editor_inspector-effect_shape-spread", ResetSpread, _disposables);
-            var speedRow = CreateFloatRow("Speed", settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _spreadPanel, _loc);
+            var speedRow = CreateFloatRow(_loc.Get("field_common_speed"), settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _spreadPanel, _loc);
             _speedRow = speedRow.row; _speedView = speedRow.view;
             InspectorRowActions.AttachTo(_speedRow,
                 "hint_editor_inspector-effect_shape-spread-speed", ResetSpreadSpeed, _disposables);
@@ -331,26 +331,28 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
 
         private void UpdateLabels()
         {
-            _value1Label.text = _currentType switch
+            _value1Label.text = _loc.Get(_currentType switch
             {
-                EffectShapeType.Circle => "Radius",
-                EffectShapeType.Cone => "Top Radius",
-                EffectShapeType.Torus => "Radius Minor",
-                _ => "Value 1",
-            };
-            _value2Label.text = _currentType switch
+                EffectShapeType.Circle => "field_common_radius",
+                EffectShapeType.Cone => "field_common_top-radius",
+                EffectShapeType.Torus => "field_common_radius-minor",
+                _ => "field_common_value-1",
+            });
+            _value2Label.text = _loc.Get(_currentType switch
             {
-                EffectShapeType.Circle => "Thickness",
-                EffectShapeType.Cone => "Base Radius",
-                EffectShapeType.Torus => "Radius Major",
-                _ => "Value 2",
-            };
-            _heightLabel.text = _currentType switch
+                EffectShapeType.Circle => "field_common_thickness",
+                EffectShapeType.Cone => "field_common_base-radius",
+                EffectShapeType.Torus => "field_common_radius-major",
+                _ => "field_common_value-2",
+            });
+            _heightLabel.text = _loc.Get(_currentType switch
             {
-                EffectShapeType.Circle => "Aspect",
-                _ => "Height",
-            };
-            _vector1Label.text = _currentType == EffectShapeType.Rectangle ? "Size" : "Start";
+                EffectShapeType.Circle => "field_common_aspect",
+                _ => "field_common_height",
+            });
+            _vector1Label.text = _loc.Get(_currentType == EffectShapeType.Rectangle
+                ? "field_common_size"
+                : "field_common_start");
 
             // Four of these rows are REUSED slots - value1 is a circle's radius, a cone's top
             // radius or a torus' minor radius - so the `?` beside them has to say which one it

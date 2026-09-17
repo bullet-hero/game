@@ -10,16 +10,18 @@ using BH.SDK.Models.Objects;
 using BH.SDK.Rules;
 using BH.Services.Shared;
 using UnityEngine.UIElements;
+using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.InspectorKey.Tracks
 {
     public class InspectorKeyAppearingView : InspectorKeyTextEffectTrackView<AppearingKey, TextAppearingMode>
     {
         public InspectorKeyAppearingView(VisualElement root, LevelEditor editor,
-            OperationPool operationPool, GameData gameData)
-            : base(root, "keyframe-appearing-foldout", "Hidden", "Mode",
+            OperationPool operationPool, GameData gameData, ILocalizedText loc)
+            : base(root, "keyframe-appearing-foldout", "field_common_hidden", "field_common_mode",
                 TextRules.MinAppearing, TextRules.MaxAppearing,
-                typeof(OpKeyTextAppearingValue), editor, operationPool, gameData, ModificationFields.Appearings) { }
+                typeof(OpKeyTextAppearingValue), editor, operationPool, gameData,
+                ModificationFields.Appearings, loc) { }
 
         protected override List<AppearingKey> GetKeyframes(RectObject obj) => ((TextObject)obj).Appearings;
         protected override float ExtractValue(AppearingKey keyframe) => keyframe.Value;

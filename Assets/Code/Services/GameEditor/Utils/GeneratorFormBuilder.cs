@@ -258,7 +258,7 @@ namespace BH.Services.GameEditor.Utils
                         {
                             new SearchFixedOption("editor_search-option_none", SearchPayload.Of(AudioResourceId.Null),
                                 !((AudioResourceId)field.GetValue(form.Parameters)).IsValid(),
-                                "the generator runs without a clip"),
+                                "editor_search-option_no-clip"),
                         })));
 
             if (type == typeof(PrefabId))
@@ -303,7 +303,7 @@ namespace BH.Services.GameEditor.Utils
                             var picked = payload.AsObjectId();
                             Assign(field, form, button, picked, Label(picked));
                         },
-                        "Select Object")));
+                        _loc.Get("editor_picker_select-object"))));
 
             // The SDK's polymorphic value interfaces already have full editors - reuse them rather
             // than flattening a themeable color or a random-range float down to a plain number.
@@ -572,12 +572,12 @@ namespace BH.Services.GameEditor.Utils
                         Assign(field, form, picker, picked, Label(picked));
                         ApplyColliderPreview(preview, picked);
                     },
-                    "Select Collider",
+                    _loc.Get("editor_picker_select-collider"),
                     new[]
                     {
                         new SearchFixedOption("editor_search-option_none", SearchPayload.Of(ShapeId.Null),
                             !((ShapeId)field.GetValue(form.Parameters)).IsEnabled(),
-                            "drawn, never collided with"),
+                            "editor_search-option_no-collider"),
                     })));
             container.Add(button);
 
@@ -621,9 +621,11 @@ namespace BH.Services.GameEditor.Utils
             button.text = text;
         }
 
-        private static VisualElement CreatePlaceholder(Type type)
+        // The TYPE NAME is the point of this line - it names the parameter shape nothing here can
+        // draw yet, which is a developer-facing fact even though a player can read it.
+        private VisualElement CreatePlaceholder(Type type)
         {
-            var placeholder = new Label($"({type.Name} is not editable here)");
+            var placeholder = new Label(_loc.Get("editor_generators_not-editable", type.Name));
             placeholder.AddToClassList("text1");
             placeholder.style.flexGrow = 1;
             placeholder.SetEnabled(false);

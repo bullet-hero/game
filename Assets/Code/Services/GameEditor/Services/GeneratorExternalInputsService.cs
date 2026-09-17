@@ -11,6 +11,7 @@ using BH.Services.GameEditor.Timelines.Utils;
 using BH.Services.Shared;
 using BH.Shared.Logging;
 using UnityEngine;
+using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.Services
 {
@@ -29,14 +30,17 @@ namespace BH.Services.GameEditor.Services
     public class GeneratorExternalInputsService
     {
         private readonly GameData _gameData;
+        private readonly ILocalizedText _text;
         private readonly RegistryManager _registryManager;
         private readonly AudioWaveformCache _waveformCache = new();
         private readonly List<int> _beatBuffer = new();
 
-        public GeneratorExternalInputsService(GameData gameData, RegistryManager registryManager)
+        public GeneratorExternalInputsService(GameData gameData, RegistryManager registryManager,
+            ILocalizedText text)
         {
             _gameData = gameData;
             _registryManager = registryManager;
+            _text = text;
         }
 
         /// <summary> True when this generator needs anything filled in at all - a caller uses it to
@@ -60,13 +64,14 @@ namespace BH.Services.GameEditor.Services
                 framerate.CurrentFramerate = _gameData.Level.Settings.Fps;
 
             if (parameters is IWaveformInput waveform && TryFillPeaks(waveform))
-                supplied.Add($"{waveform.Peaks.Length} waveform peaks");
+                supplied.Add(_text.Get("editor_generators_input_peaks", waveform.Peaks.Length));
 
             if (parameters is IBeatFramesInput beats && TryFillBeats(beats))
-                supplied.Add($"{beats.BeatFrames.Length} beat frames");
+                supplied.Add(_text.Get("editor_generators_input_beats", beats.BeatFrames.Length));
 
             if (parameters is IPixelTextureInput image && TryFillTexture(image))
-                supplied.Add($"{image.Texture.Width}x{image.Texture.Height} image");
+                supplied.Add(_text.Get("editor_generators_input_image",
+                    image.Texture.Width, image.Texture.Height));
 
             return supplied.Count == 0 ? null : string.Join(", ", supplied);
         }

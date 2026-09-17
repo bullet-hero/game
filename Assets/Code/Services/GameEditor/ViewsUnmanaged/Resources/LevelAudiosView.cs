@@ -67,7 +67,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         protected override ResourceType MetaResourceType => ResourceType.Audio;
 
-        protected override string BrowseTitle => "Select Audio";
+        protected override string BrowseTitle => Text.Get("editor_resources_browse_audio");
         protected override string BrowseExtensions => "wav,mp3,ogg";
 
         protected override IList GetResources()

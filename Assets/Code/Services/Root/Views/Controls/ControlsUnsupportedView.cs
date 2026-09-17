@@ -2,6 +2,7 @@ using BH.Core.Models.Controls;
 using BH.SDK.Models.Enums.Controls;
 using BH.Services.Shared;
 using BH.Services.Shared.Controls;
+using BH.Shared.Localization;
 using UnityEngine.UIElements;
 
 namespace BH.Services.Root.Views.Controls
@@ -21,12 +22,15 @@ namespace BH.Services.Root.Views.Controls
     /// </summary>
     public class ControlsUnsupportedView : BaseControlsPanelView
     {
+        private const string UnsupportedKey = "settings_controls_unsupported-note";
+
         private readonly Label _text;
 
         private ControlDevice? _selected;
 
-        public ControlsUnsupportedView(GameData gameData, ControlService controls, VisualElement root)
-            : base(gameData, controls, root)
+        public ControlsUnsupportedView(GameData gameData, ControlService controls, ILocalizedText text,
+            VisualElement root)
+            : base(gameData, controls, text, root)
         {
             _text = Root.Q<Label>("controls-unsupported-text");
         }
@@ -48,9 +52,10 @@ namespace BH.Services.Root.Views.Controls
             Display(Root, !supported);
             if (supported) return;
 
-            _text.text = $"{Humanize(Controls.Platform.ToString())} does not support " +
-                         $"{Humanize(_selected.Value.ToString())}, so its settings below have no effect " +
-                         "here.";
+            // Smart Format, so the two names can swap order in a language that needs them the
+            // other way round - which Russian does for this sentence.
+            _text.text = Text.Get(UnsupportedKey, Localized(Controls.Platform),
+                Localized(_selected.Value));
         }
     }
 }

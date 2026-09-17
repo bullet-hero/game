@@ -55,6 +55,7 @@ namespace BH.Services.GameEditor.InspectorAudio
         private readonly AppAudioService _editorAudio;
         private readonly EditorSettings _editorSettings;
         private readonly FrameSpanContextService _spanContext;
+        private readonly ILocalizedText _loc;
 
         private readonly VisualElement _core;
         private readonly VisualElement _placeholder;
@@ -113,6 +114,7 @@ namespace BH.Services.GameEditor.InspectorAudio
         {
             _names = names;
             _spanContext = spanContext;
+            _loc = loc;
             _gameData = gameData;
             _selection = selection;
             _editor = editor;
@@ -331,7 +333,7 @@ namespace BH.Services.GameEditor.InspectorAudio
             _spanFit.SetEnabled(anyFittable);
 
             MixedValueUI.Write(_audioId, !MixedValue.AllEqual(_tracks, t => t.AudioResourceId),
-                _names.Format("Audio", track.AudioResourceId));
+                _names.Format(_loc.Get("field_common_audio"), track.AudioResourceId));
             MixedValueUI.Write(_effectsActive, !MixedValue.AllEqual(_tracks, t => t.Effects.Active),
                 track.Effects.Active);
         }

@@ -9,7 +9,7 @@ using BH.SDK.Rules;
 namespace BH.GameEditor.Tests
 {
     /// <summary>
-    /// OpLevelObjectSlip.ClampDelta - how far the Trim tool may push an object's content inside its
+    /// OpLevelObjectSlip.ClampDelta - how far the Edges tool may push an object's content inside its
     /// own span. The span never moves, so what limits the gesture is the content itself: no keyframe
     /// may be pushed out of the span it is stored local to.
     /// </summary>

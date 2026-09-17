@@ -1,6 +1,6 @@
 ﻿.timeline-item {
-    background-color: var(--color-background2);
-    border-color: var(--color-background3);
+    background-color: var(--color-background3);
+    border-color: var(--color-background-hovered);
     border-radius: var(--radius-small);
 }
 .timeline-item:hover {
@@ -49,5 +49,5 @@
    is attached to the screen as well: EditorScreen.uxml references it for that reason, the same way
    FrameHierarchyStyle.uss is attached to both a row template and the screen. */
 .timeline-items-mesh {
-    --item-fill: var(--color-background2);
+    --item-fill: var(--color-background3);
 }

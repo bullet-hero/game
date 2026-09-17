@@ -178,14 +178,16 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             try
             {
                 GUIUtility.systemCopyBuffer = _serialization.SerializeData(_clipboard.Buffer);
-                ShowResult("Copied every buffer to the system clipboard.", false);
+                ShowResult(_text.Get("editor_clipboard_system-copied"), false);
             }
             catch (Exception exception)
             {
                 // Serializing the clipboard is the one thing here that should never fail, so a
                 // failure is worth the console as well as the line above.
                 _logger.Error($"Clipboard: could not serialize the buffers - {exception.Message}");
-                ShowResult($"Could not serialize the buffers - {exception.Message}", true);
+                // The exception's own message stays English - it comes from the serializer, not
+                // from us, and it is what a bug report has to carry verbatim.
+                ShowResult(_text.Get("editor_clipboard_serialize-failed", exception.Message), true);
             }
         }
 
@@ -204,7 +206,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             var json = GUIUtility.systemCopyBuffer;
             if (string.IsNullOrWhiteSpace(json))
             {
-                ShowResult("The system clipboard is empty.", true);
+                ShowResult(_text.Get("editor_clipboard_system-empty"), true);
                 return;
             }
 
@@ -215,21 +217,21 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             }
             catch (Exception exception)
             {
-                ShowResult($"The system clipboard does not hold clipboard data - {exception.Message}", true);
+                ShowResult(_text.Get("editor_clipboard_system-not-ours-detail", exception.Message), true);
                 return;
             }
 
             if (imported == null)
             {
-                ShowResult("The system clipboard does not hold clipboard data.", true);
+                ShowResult(_text.Get("editor_clipboard_system-not-ours"), true);
                 return;
             }
 
             _clipboard.ReplaceAll(imported);
             Refresh();
-            ShowResult(_clipboard.HasAnyContent
-                ? "Deserialized into the buffers - paste on a timeline to place it."
-                : "Deserialized, but every buffer in it was empty.", !_clipboard.HasAnyContent);
+            ShowResult(_text.Get(_clipboard.HasAnyContent
+                ? "editor_clipboard_deserialized"
+                : "editor_clipboard_deserialized-empty"), !_clipboard.HasAnyContent);
         }
     }
 }

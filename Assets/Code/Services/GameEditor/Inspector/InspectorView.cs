@@ -81,13 +81,13 @@ namespace BH.Services.GameEditor.Inspector
             _rectView = new InspectorRectView(editor, operationPool, editorSettings, gameData, selection, picker,
                 prefabModeService, prefabs, spanContext, text, root);
             _shapeView = new InspectorShapeView(editor, operationPool, editorSettings, gameData, registryManager,
-                gameResources, picker, names, fileLoader, root);
+                gameResources, picker, names, fileLoader, text, root);
             _effectView = new InspectorObjectEffectView(editor, operationPool, editorSettings, gameData,
-                registryManager, gameResources, picker, effects, panels, names, root);
+                registryManager, gameResources, picker, effects, panels, names, text, root);
             _textView = new InspectorTextView(editor, operationPool, editorSettings, gameData,
                 stringLocalizedEditorView, picker, names, root, text);
             _prefabView = new InspectorPrefabView(editor, operationPool, editorSettings, gameData,
-                picker, prefabModeService, selection, names, prefabs, prefabFlatten, logger, root);
+                picker, prefabModeService, selection, names, prefabs, prefabFlatten, logger, text, root);
             _resolvedView = new InspectorResolvedView(editor, operationPool, editorSettings, gameData,
                 playData, playerService, player, keySelection, navigation, panels, prefabModeService,
                 text, root);

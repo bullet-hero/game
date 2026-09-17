@@ -27,6 +27,15 @@ namespace BH.GameEditor.Base
         // model never declared, so the override was recorded, saved and never applied.
         protected virtual int ModificationField => ModificationFields.None;
 
+        // WHAT GETS RECORDED, for the one case where it is not this operation's own Value. A field
+        // id and the value stored under it must have the same TYPE - ModificationValues.TryConvert
+        // answers false otherwise, silently, and the override is then written, saved, listed as
+        // present and never applied. OpLevelObjectSpan is the only overrider so far: it writes a
+        // whole FrameSpan but records a placement's DURATION, which is an int.
+
+        /// <summary> The value recorded under <see cref="ModificationField"/>. </summary>
+        protected virtual object ModificationValue => Value;
+
         // Opt-in exactly like ModificationField above: a field whose value can move a ShapeObject's
         // Auto shader verdict says so here and the base keeps LevelState in step. Declared on the
         // base rather than left to each leaf's Redo/Undo because forgetting it is silent - see
@@ -127,7 +136,7 @@ namespace BH.GameEditor.Base
                 _modifiedPlacement = null;
                 return;
             }
-            ModificationRecorder.Record(TargetScope ?? level.Game, ObjectId, ModificationField, Value,
+            ModificationRecorder.Record(TargetScope ?? level.Game, ObjectId, ModificationField, ModificationValue,
                 out _modifiedPlacement, out _modifiedKey, out _cachedModification);
         }
         private void RevertModification() => ModificationRecorder.Revert(_modifiedPlacement, _modifiedKey, _cachedModification);

@@ -90,6 +90,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         {
             _text = text;
             _filters.SetLocalization(text);
+            _shapeFacets.SetLocalization(text);
             _searchService = searchService;
             _sources = sources;
             _editorSettings = editorSettings;
@@ -476,7 +477,11 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         {
             cell.ClearCell();
             cell.SetTitle(_text.Get(option.LabelKey), SearchMatchRanges.None);
-            cell.SetSubtitle(option.Subtitle);
+            cell.SetSubtitle(string.IsNullOrEmpty(option.SubtitleKey)
+                ? null
+                : option.SubtitleArgs == null
+                    ? _text.Get(option.SubtitleKey)
+                    : _text.Get(option.SubtitleKey, option.SubtitleArgs));
             cell.SetBadge(null);
             cell.SetCurrent(option.IsCurrent);
             cell.tooltip = _text.Get(option.LabelKey);

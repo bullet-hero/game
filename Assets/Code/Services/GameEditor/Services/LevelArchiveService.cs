@@ -14,6 +14,7 @@ using BH.SDK.Services.LevelArchive;
 using BH.Services.Shared.Storage;
 using BH.Shared.Logging;
 using Cysharp.Threading.Tasks;
+using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.Services
 {
@@ -35,12 +36,15 @@ namespace BH.Services.GameEditor.Services
     public class LevelArchiveService
     {
         private readonly FileSystemService _fileSystem;
+        private readonly ILocalizedText _text;
         private readonly SerializationService _serialization;
 
-        public LevelArchiveService(FileSystemService fileSystem, SerializationService serialization)
+        public LevelArchiveService(FileSystemService fileSystem, SerializationService serialization,
+            ILocalizedText text)
         {
             _fileSystem = fileSystem;
             _serialization = serialization;
+            _text = text;
         }
 
         // WHAT GATES AN EXPORT IS THE PICKER, NOT A REAL PATH. Everything below writes through
@@ -136,22 +140,22 @@ namespace BH.Services.GameEditor.Services
             switch (mode)
             {
                 case LevelExportMode.TarGz:
-                    return _fileSystem.SaveFileAsync("Export level archive", name + ".tar", "gz");
+                    return _fileSystem.SaveFileAsync(_text.Get("editor_archive_export-title"), name + ".tar", "gz");
 
                 case LevelExportMode.TarGzProtected:
-                    return _fileSystem.SaveFileAsync("Export protected level archive",
+                    return _fileSystem.SaveFileAsync(_text.Get("editor_archive_export-protected-title"),
                         name + FileNames.TarGzExtension, "gpg");
 
                 case LevelExportMode.Zip:
                 case LevelExportMode.ZipEncrypted:
-                    return _fileSystem.SaveFileAsync("Export level archive", name, "zip");
+                    return _fileSystem.SaveFileAsync(_text.Get("editor_archive_export-title"), name, "zip");
 
                 case LevelExportMode.ZipProtected:
-                    return _fileSystem.SaveFileAsync("Export protected level archive",
+                    return _fileSystem.SaveFileAsync(_text.Get("editor_archive_export-protected-title"),
                         name + FileNames.ZipExtension, "gpg");
 
                 default:
-                    return _fileSystem.PickFolderAsync("Select a folder to export the level into");
+                    return _fileSystem.PickFolderAsync(_text.Get("editor_archive_export-folder-title"));
             }
         }
 
@@ -180,7 +184,7 @@ namespace BH.Services.GameEditor.Services
         {
             if (input == null || !_fileSystem.CanPickFile) return LevelImportOutcome.Cancelled();
 
-            var path = await _fileSystem.OpenFileAsync("Select a level archive", ArchiveExtensions);
+            var path = await _fileSystem.OpenFileAsync(_text.Get("editor_archive_import-title"), ArchiveExtensions);
             if (string.IsNullOrEmpty(path)) return LevelImportOutcome.Cancelled();
 
             return await ReadAsync(input, path, passphrase, token);

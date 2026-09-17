@@ -470,7 +470,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             var total = _gameData.Level.Game.Objects.Count + cost.Objects;
             if (total > LevelRules.MaxObjects)
             {
-                _estimate.text = $"{cost} - over the {LevelRules.MaxObjects} object limit";
+                _estimate.text = _loc.Get("editor_generators_over-limit", cost.ToString(),
+                    LevelRules.MaxObjects);
                 _run.SetEnabled(false);
                 return;
             }
@@ -494,18 +495,20 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 return;
             }
 
-            _estimate.text = _externalSummary == null ? cost.ToString() : $"{cost} - from {_externalSummary}";
+            _estimate.text = _externalSummary == null
+                ? cost.ToString()
+                : _loc.Get("editor_generators_estimate-from", cost.ToString(), _externalSummary);
             _run.SetEnabled(true);
         }
 
         private string EmptyRunReason()
         {
             if (!GeneratorExternalInputsService.NeedsExternalInput(_current))
-                return "Nothing to generate with these parameters";
+                return _loc.Get("editor_generators_nothing-to-generate");
 
             return _externalSummary == null
-                ? "No input data - pick a texture/track, or place markers on the beat"
-                : $"Nothing inside this frame range - from {_externalSummary}";
+                ? _loc.Get("editor_generators_no-input")
+                : _loc.Get("editor_generators_nothing-in-range", _externalSummary);
         }
 
         /// <summary> False plus a human-readable reason when the current generator can't run. </summary>
@@ -515,13 +518,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             if (_current.Requirements.HasFlag(GeneratorRequirements.LevelScope) && _gameData.ActivePrefabId != null)
             {
-                reason = "Needs level scope - not available in Prefab Mode";
+                reason = _loc.Get("editor_generators_needs-level-scope");
                 return false;
             }
 
             if (_current.Requirements.HasFlag(GeneratorRequirements.Selection) && _selection.SelectedCount == 0)
             {
-                reason = "Needs a selection";
+                reason = _loc.Get("editor_generators_needs-selection");
                 return false;
             }
 
@@ -580,10 +583,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             RunConfirmed();
         }
 
+        // One sentence with the generator NAME inside it, so the whole thing is one entry: a
+        // translator needs the sentence, not three fragments to reassemble.
         private string DangerousMessage()
-            => $"\"{GeneratorTextService.GeneratorLabel(_current, _loc)}\" is configured to delete or rewrite "
-               + "existing content beyond the frame window shown here.\n\n"
-               + "It is one undo step, but nothing is previewed. Continue?";
+            => _loc.Get("editor_generators_dangerous-confirm",
+                GeneratorTextService.GeneratorLabel(_current, _loc));
 
         // Split off Run so the confirmation path and the plain path can't drift: everything below
         // happens identically whether or not a confirmation was shown.

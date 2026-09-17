@@ -32,7 +32,7 @@ Three separate things every timeline here gets wrong in the same way if they are
   the main scroller back after writing it, which makes it the only thing that decides where the end
   is.
 
-## Timeline tools (Selection / Trim / Blade + snapping)
+## Timeline tools (Selection / Edges / Scissors / Marquee + snapping)
 
 Every timeline tab carries its own copy of one button row (`timeline-buttons`) and one frame readout
 (`timeline-time`). Both are wired in `BaseTimelineView`, so a concrete timeline only says what it
@@ -65,12 +65,34 @@ supports.
   them for `.tabview1` and a real ScrollView wrapping the header container replaces them. Unity's own
   scrolling is not fought for it - with the pair never clicked, the transform it animates stays at
   zero (measured). The left and right panels take the scrolling half and name no overlay.
-- **A tab that supports only Selection carries no tool buttons at all** (Local) — a radio group of
-  one explains nothing and costs a slot. `SupportedModes` is what actually makes such a timeline
-  ignore a global Trim/Blade; the missing buttons only follow from it.
+- **A tab carries only the tools it can honour, and the rest are absent ENTIRELY** — Local has two
+  buttons (Selection and Marquee), Prefab three, everyone else four. `SupportedModes` is what makes a
+  timeline ignore a global tool it cannot answer; the missing buttons only follow from it. Local used
+  to carry NONE, on the grounds that a radio group of one explains nothing - which stopped being true
+  the moment it had a second tool.
+- **Marquee is the one tool acting on empty space rather than on an item**, which is why it needed
+  none of the machinery the other three share. A drag over the content draws a box quantized onto the
+  frame/lane grid and, on release, ADDS everything it touched to that timeline's selection -
+  `TimelineSegmentTree.Query` answers by intersection, so a clip merely grazed is caught. It never
+  clears: a click on empty space, Escape, or leaving the tool does that (three rungs, in that order,
+  and `Root.IsDisplayedInHierarchy()` gates the third so one tool switch cannot empty all five
+  selections at once). A box catching more than one item enters the sticky multi-select mode, exactly
+  as a ctrl-click does, or the next plain click would throw the box away. The pieces:
+  `Timelines/Utils/TimelineMarqueeMath` (pure, `Tests/TimelineMarqueeMathTests`),
+  `Drawers/TimelineMarqueeDrawer` + `TimelineMarqueeMesh` (the dashes),
+  `BaseTimelineView`'s `OnMarqueeSelected`/`ClearMarqueeSelection` hooks, and
+  `EditorInputRoles.ResolveTimelineDrag` for who owns the press. **Prefab does not get it**: that
+  timeline highlights ONE object, so a box over ten has no result to state. **Events picks one of its
+  two selections** (`ResolveMixedTarget` - keys win, 27 key lanes against one beat lane) and clears
+  the loser, the same exclusivity a click there already enforces.
+- **A press on a clip belongs to the box while the tool is up**, and that is arranged by the items
+  drawer STANDING DOWN rather than by a second listener: `OnItemPointerDown` returns before it
+  captures the pointer, so the press bubbles to the view's own gesture. The early return has to stay
+  the first statement of that method - below the capture and the box only starts over empty space,
+  which reads as "the marquee sometimes does not start".
 - **Events is the exception, and it is why `TimelineItemsDrawer.SpanToolsAllowed` exists.** Its Beat
   lane holds real clips while its other 27 lanes hold keyframe points, so a per-TIMELINE mask cannot
-  answer whether Trim/Blade apply — the per-ITEM veto does, latched at pointer-down alongside the
+  answer whether Edges/Scissors apply — the per-ITEM veto does, latched at pointer-down alongside the
   mode itself, and a vetoed item degrades to Selection rather than refusing the gesture (the author
   keeps click-to-select on every lane whichever tool is active). Its sibling `ItemClass` is what lets
   one drawer render both kinds out of one template and one pool: beat items take
@@ -105,14 +127,15 @@ supports.
   Only one tab is visible at a time, so a per-tab mode would silently change under the cursor on a
   tab switch. What IS per-tab is `BaseTimelineView.SupportedModes` (`TimelineToolModeMask`), folded
   through `Resolve` into "unsupported behaves as Selection" — one tested rule instead of five
-  guards. Level/Audio/Prefab support all three; Local/Events are Selection-only (their items are
-  keyframe *points*, with no span to resize and no content to slip), and carry no tool buttons at
-  all to match — only Snapping and Reset.
+  guards. Level/Audio/Events/Beat support all four; Prefab takes every tool but Marquee (one
+  highlight, not a selection); Local takes Selection and Marquee alone, its items being keyframe
+  *points* with no span to resize and no content to slip - a box needs neither, since it selects
+  rather than edits, and frames-by-tracks is the grid it earns the most on.
 - **The drawer performs the gesture, the view commits it.** `TimelineItemsDrawer` latches the mode
   at pointer-down (`_dragMode` — a shortcut fired mid-drag must not retarget a running gesture),
   resolves the grab zone through `Utils/TimelineDragMath.ResolveEdge`, and emits one of
-  `ItemsDragged` (Selection), `ItemEdgeDragged` / `ItemsSlipped` (Trim) or `ItemBladed` (Blade).
-  Trim and Blade act on the clip **under the cursor**, not on the selection: a click has no second
+  `ItemsDragged` (Selection), `ItemEdgeDragged` / `ItemsSlipped` (Edges) or `ItemCut` (Scissors).
+  Edges and Scissors act on the clip **under the cursor**, not on the selection: a click has no second
   job in those modes. The edge preview is the one that writes `style.width` — a resize cannot be
   shown transform-only — and `ClearGesturePreview` restores it explicitly, because `Draw` only
   writes width when the scale or the data changed and `MarkDirty` would not undo it.
@@ -147,7 +170,7 @@ supports.
   cut → `OpLevelObjectSplit` / `OpLevelAudioTrackSplit` / `OpLevelBeatSplit`. See `GameEditor`'s CLAUDE.md for why slip and split are
   operations of their own rather than groups of keyframe moves.
 - **Trimming the start edge retimes the content, on purpose.** Keyframe frames are stored local to
-  the span, so moving the in-point slides them against the clip. Compensating would make Trim's two
+  the span, so moving the in-point slides them against the clip. Compensating would make the Edges tool's two
   gestures redundant — slip exists precisely to move content inside a span that stays put.
 - **The `timeline-time` label reads the playhead through `Redraw`, never through
   `TimeArrowDrawer.CurrentFrameChanged`.** That channel is the user-edit one and stays silent for
@@ -191,15 +214,19 @@ authored content among them was the complaint this exists to answer.
   of that offset. **A leaf gets nothing at all, not a blank of the same width** - a timeline row is
   not indented, so there is no arrow column for an empty slot to keep. That is the opposite call from
   a hierarchy row, where the arrow's slot IS the indent column.
-- **A folded row CHANGES COLOUR, and the fold is the louder half of the message**
-  (`Timelines/Utils/TimelineCollapseTint`): amber for an ordinary object, amber pulled a quarter of
-  the way towards the prefab violet for a placement. Both are derived in code rather than added as
-  fields on `EditorSettings`, because a new field on that asset reads back as `default` - a
-  transparent black clip - until somebody fills it in by hand. The prefab case lerps FROM amber and
-  not towards it: the two hues are near-complementary, so a 50/50 mix in RGB lands on a muddy grey
-  indistinguishable from an untinted clip.
+- **A folded row is its OWN colour WARMED, never a colour of its own**
+  (`Timelines/Utils/TimelineCollapseTint`): the near-black clip fill takes 40% of the fold's orange,
+  the prefab violet 30% of it, and each keeps its own alpha. One flat amber for both shipped first
+  and failed twice over - an ordinary row and a placement came out within a quarter-lerp of each
+  other, so the fold erased the one distinction the colour column already carried, and the fill was
+  bright enough that the clip's white label stopped being readable on it. A prefab takes the smaller
+  share because it is mixing into a saturated hue rather than into a near-black. Both are derived in
+  code rather than added as fields on `EditorSettings`, because a new field on that asset reads back
+  as `default` - a transparent black clip - until somebody fills it in by hand. The ordinary base is
+  a COPY of `--color-background3` (`TimelineStyle.uss`'s `.timeline-item`), since an unfolded
+  ordinary clip takes no inline tint at all; the two must move together.
 - **Four ways in, and only one of them is timeline-native.** A double click on a clip
-  (`TimelineItemsDrawer.ItemDoubleClicked`, Selection mode only - Trim and Blade already own a press
+  (`TimelineItemsDrawer.ItemDoubleClicked`, Selection mode only - Edges and Scissors already own a press
   on a clip); the `timeline-collapse-all` button in each tab's own button row, whose `:checked`
   reports the DEFAULT rather than "something is folded somewhere", since the latter is unpressable
   into an off state; the hierarchy row's menu; and `Ctrl+E` through
@@ -221,7 +248,9 @@ authored content among them was the complaint this exists to answer.
   `GameEditorSettings.Interface.SyncTimelineExpansion` on it is the same INSTANCE. The defaults
   disagree on purpose (the hierarchy opens collapsed, a timeline opens expanded), which is why
   synced also means "both collapsed" with no second set of defaults to keep in step. Session state:
-  a level load clears it and nothing is written to disk. `Tests/TimelineCollapseRulesTests` is what
+  a level load clears it, so does FLIPPING that setting (the swap is resolved on read and would
+  otherwise show up only at the next unrelated rebuild, with the timeline reading exceptions
+  collected against the other default), and nothing is written to disk. `Tests/TimelineCollapseRulesTests` is what
   pins the rule.
 
 ## The Beat window (`ViewsUnmanaged/BeatWindowView` + `Timelines/BeatTimelineView`)

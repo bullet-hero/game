@@ -29,18 +29,44 @@ namespace BH.Services.Shared.UI
     /// </summary>
     public sealed class ResolutionDropdown
     {
-        /// <summary> The row meaning "use whatever the display's own resolution is". </summary>
+        /// <summary> What the native row reads before anything localized it, and what it keeps
+        /// reading if the table carries no entry. </summary>
         public const string NativeChoice = "Native";
 
         private readonly DropdownField _field;
         private readonly List<Vector2Int> _sizes = new();
 
-        public ResolutionDropdown(DropdownField field)
+        // THE NATIVE ROW IS THE ONLY TRANSLATABLE ONE - every other row is "1920 x 1080", which is
+        // the same in both languages. It is passed in rather than resolved here, because this class
+        // sits below the localization contract and has no business asking for text.
+        //
+        // Translating it is safe for a reason worth stating: TryResolve matches a row against the
+        // formatted sizes and answers FALSE for anything else, so the native row is identified by
+        // not being a size rather than by its own spelling.
+        private string _nativeChoice;
+
+        public ResolutionDropdown(DropdownField field, string nativeChoice = NativeChoice)
         {
             _field = field;
+            _nativeChoice = string.IsNullOrEmpty(nativeChoice) ? NativeChoice : nativeChoice;
             if (_field == null) return;
 
             Rebuild();
+        }
+
+        /// <summary> Re-labels the native row, for a language change. Keeps the selected row.
+        /// </summary>
+        public void SetNativeChoice(string nativeChoice)
+        {
+            if (string.IsNullOrEmpty(nativeChoice) || nativeChoice == _nativeChoice) return;
+
+            _nativeChoice = nativeChoice;
+            if (_field == null) return;
+
+            var index = _field.index;
+            Rebuild();
+            if (index >= 0 && index < _field.choices.Count)
+                _field.SetValueWithoutNotify(_field.choices[index]);
         }
 
         /// <summary> Rebuilds the list from the display's current modes. </summary>
@@ -50,7 +76,7 @@ namespace BH.Services.Shared.UI
 
             _sizes.Clear();
 
-            var choices = new List<string> { NativeChoice };
+            var choices = new List<string> { _nativeChoice };
 
             foreach (var resolution in Screen.resolutions)
             {

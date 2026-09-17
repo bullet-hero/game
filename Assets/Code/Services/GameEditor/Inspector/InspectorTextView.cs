@@ -50,7 +50,8 @@ namespace BH.Services.GameEditor.Inspector
         public InspectorTextView(LevelEditor editor, OperationPool operationPool,
             EditorSettings editorSettings, GameData gameData, StringLocalizedEditorView localizedEditor,
             SearchPickerView picker, ReferenceNameService names,
-            VisualElement root, ILocalizedText text) : base(editor, operationPool, editorSettings, gameData, root)
+            VisualElement root, ILocalizedText text)
+            : base(editor, operationPool, editorSettings, gameData, text, root)
         {
             _localizedEditor = localizedEditor;
             _picker = picker;
@@ -130,7 +131,7 @@ namespace BH.Services.GameEditor.Inspector
             _text.SetMixed(!MixedValue.AllEqual(objects, o => o.Text?.ToString()));
 
             MixedValueUI.Write(_fontId, !MixedValue.AllEqual(objects, o => o.FontResourceId),
-                _names.Format("Font", Object.FontResourceId));
+                _names.Format(Loc.Get("field_common_font"), Object.FontResourceId));
 
             var wrapAgrees = MixedValue.TryGetCommon(objects, o => o.WordWrap, out var commonWrap);
             MixedValueUI.Write(_wordWrap, !wrapAgrees, commonWrap);

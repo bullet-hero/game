@@ -270,7 +270,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             var staged = Path.Combine(Application.temporaryCachePath, "import", fileName);
             if (!PickedLocationStores.CopyToFile(location, staged))
             {
-                _userLogger.Error($"Could not read the chosen audio file: {location}");
+                _userLogger.ErrorKey("editor_create-level_audio-unreadable", location);
                 return null;
             }
 
@@ -300,7 +300,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             }
             catch (System.IO.IOException exception)
             {
-                _userLogger.Error($"Could not move the imported song into the level folder: {exception.Message}");
+                _userLogger.ErrorKey("editor_create-level_audio-move-failed", exception.Message);
                 return;
             }
 

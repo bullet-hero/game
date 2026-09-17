@@ -10,6 +10,11 @@ using VContainer.Unity;
 
 namespace BH.Services.Root.Services
 {
+    // THE REPORT ITSELF IS ENGLISH, deliberately, and only the BUTTONS around it are translated
+    // (ErrorView). A crash report is read by whoever fixes the crash, next to a stack trace that is
+    // English whatever the player's language is - so the header lines this adds around it stay in
+    // the same language as the frames they describe.
+
     // Root-level, app-wide crash/error catcher - registered first in RootScope so it's hooked
     // before any other system has a chance to throw (see RootScope.Configure). Wires all three
     // exception sources a Unity game can actually produce:

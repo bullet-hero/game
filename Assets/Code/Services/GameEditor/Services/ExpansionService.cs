@@ -1,4 +1,5 @@
 using System;
+using BH.SDK.Models;
 using BH.SDK.Models.Primitives;
 using BH.Services.GameEditor.Models;
 using BH.Services.Root.Services;
@@ -30,6 +31,14 @@ namespace BH.Services.GameEditor.Services
     // It is SESSION state, like everything else of its kind here: nothing is written to a level, to
     // settings or to disk, and a level load clears it. An id whose object has been deleted keeps
     // its entry until then - it costs one hash entry and answers nobody.
+    //
+    // FLIPPING THE SETTING CLEARS EVERYTHING, and it has to. Which instance Timeline hands out is
+    // resolved on READ, so the swap itself is silent: the two surfaces went on drawing their old
+    // rows until some unrelated edit happened to rebuild them, and the timeline then inherited a
+    // set of exceptions collected against the OTHER default - the hierarchy opens collapsed and
+    // the timeline expanded, so the same exception set means the opposite thing on each side.
+    // Resetting both scopes to their own defaults is the only state in which the two agree, and
+    // the Notify that goes with it is what makes the change visible at the moment it is made.
     public sealed class ExpansionService : IDisposable
     {
         private readonly GameData _gameData;
@@ -43,6 +52,10 @@ namespace BH.Services.GameEditor.Services
         /// describe nothing yet. </summary>
         private PrefabId? _prefabScope;
 
+        /// <summary> What <see cref="Synced"/> answered last time the settings were saved - the
+        /// setting is a field rather than an event, so the flip is detected by comparing. </summary>
+        private bool _synced;
+
         private readonly Subject<Unit> _changed = new();
         private readonly CompositeDisposable _disposables = new(4);
 
@@ -53,8 +66,10 @@ namespace BH.Services.GameEditor.Services
         public ExpansionService(GameData gameData, PlayerService playerService)
         {
             _gameData = gameData;
+            _synced = Synced;
 
             playerService.LevelInitialized.Subscribe(_ => Clear()).AddTo(_disposables);
+            _gameData.OnSettingsChanged += OnSettingsChanged;
         }
 
         /// <summary> Whether the two surfaces share one answer. </summary>
@@ -99,8 +114,20 @@ namespace BH.Services.GameEditor.Services
 
         public void Dispose()
         {
+            _gameData.OnSettingsChanged -= OnSettingsChanged;
             _disposables.Dispose();
             _changed.Dispose();
+        }
+
+        // Every save reaches here, whatever it changed, so the flip is compared rather than
+        // assumed - Clear is a real reset of both surfaces and must not fire on a volume slider.
+        private void OnSettingsChanged(UserSettings settings)
+        {
+            var synced = settings.GameEditor.Interface.SyncTimelineExpansion;
+            if (synced == _synced) return;
+
+            _synced = synced;
+            Clear();
         }
 
         // Resolved on read rather than on a ModeChanged event, so nothing above this service has to

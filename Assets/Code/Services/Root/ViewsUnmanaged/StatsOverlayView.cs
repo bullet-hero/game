@@ -16,6 +16,12 @@ using VContainer.Unity;
 
 namespace BH.Services.Root.ViewsUnmanaged
 {
+    // EVERY STRING IN THIS FILE IS DELIBERATELY ENGLISH, and it is the one overlay that stays so.
+    // This is a diagnostics readout - frame times, instance counts, GC heap - read while reproducing
+    // a stutter and pasted into a bug report, where an English label is what makes the numbers
+    // comparable between the author, a tester and a device log. Nothing here is a sentence a player
+    // is meant to read, and translating it would make two reports of the same problem unmatchable.
+
     // Registered once, in RootChildLifetimeScope, so every screen gets it without each scope opting
     // in - a diagnostics readout that is missing from exactly the screen being diagnosed is worse
     // than useless. It is deliberately NOT a managed View: it belongs to no navigation stack, nothing

@@ -17,24 +17,43 @@ namespace BH.Services.GameEditor.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void CanApply_OnATimelineWithSpans_TakesEveryTool()
+        public void CanApply_OnATimelineWithSpans_TakesTheSpanTools()
         {
             Assert.IsTrue(TimelineToolShortcuts.CanApply(BottomPanelTab.Level, true, TimelineToolMode.Selection));
-            Assert.IsTrue(TimelineToolShortcuts.CanApply(BottomPanelTab.Level, true, TimelineToolMode.Trim));
-            Assert.IsTrue(TimelineToolShortcuts.CanApply(BottomPanelTab.Prefab, true, TimelineToolMode.Blade));
-            Assert.IsTrue(TimelineToolShortcuts.CanApply(BottomPanelTab.Audio, true, TimelineToolMode.Blade));
-            Assert.IsTrue(TimelineToolShortcuts.CanApply(BottomPanelTab.Events, true, TimelineToolMode.Trim));
+            Assert.IsTrue(TimelineToolShortcuts.CanApply(BottomPanelTab.Level, true, TimelineToolMode.Edges));
+            Assert.IsTrue(TimelineToolShortcuts.CanApply(BottomPanelTab.Prefab, true, TimelineToolMode.Scissors));
+            Assert.IsTrue(TimelineToolShortcuts.CanApply(BottomPanelTab.Audio, true, TimelineToolMode.Scissors));
+            Assert.IsTrue(TimelineToolShortcuts.CanApply(BottomPanelTab.Events, true, TimelineToolMode.Edges));
+        }
+
+        // A BOX SELECTS RATHER THAN EDITS, so it reaches the points timeline as well - and it is
+        // refused on the one tab that has no selection to add to. Prefab spells its own three flags
+        // out for exactly this case; were it still taking `All` it would have taken Marquee along
+        // with it, silently, the moment the flag was declared.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void CanApply_Marquee_ReachesEverySelectionTimelineButPrefab()
+        {
+            Assert.IsTrue(TimelineToolShortcuts.CanApply(BottomPanelTab.Level, true, TimelineToolMode.Marquee));
+            Assert.IsTrue(TimelineToolShortcuts.CanApply(BottomPanelTab.Audio, true, TimelineToolMode.Marquee));
+            Assert.IsTrue(TimelineToolShortcuts.CanApply(BottomPanelTab.Events, true, TimelineToolMode.Marquee));
+            Assert.IsTrue(TimelineToolShortcuts.CanApply(BottomPanelTab.Local, true, TimelineToolMode.Marquee));
+
+            Assert.IsFalse(TimelineToolShortcuts.CanApply(BottomPanelTab.Prefab, true, TimelineToolMode.Marquee));
+            Assert.IsFalse(TimelineToolShortcuts.CanApply(BottomPanelTab.Level, false, TimelineToolMode.Marquee));
         }
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void CanApply_OnThePointsTimeline_TakesOnlySelection()
+        public void CanApply_OnThePointsTimeline_RefusesTheSpanTools()
         {
             Assert.IsTrue(TimelineToolShortcuts.CanApply(BottomPanelTab.Local, true, TimelineToolMode.Selection));
-            Assert.IsFalse(TimelineToolShortcuts.CanApply(BottomPanelTab.Local, true, TimelineToolMode.Trim));
-            Assert.IsFalse(TimelineToolShortcuts.CanApply(BottomPanelTab.Local, true, TimelineToolMode.Blade));
+            Assert.IsFalse(TimelineToolShortcuts.CanApply(BottomPanelTab.Local, true, TimelineToolMode.Edges));
+            Assert.IsFalse(TimelineToolShortcuts.CanApply(BottomPanelTab.Local, true, TimelineToolMode.Scissors));
         }
 
         // Polled without focus, so with the panel down there is no timeline on screen to take the
@@ -46,7 +65,7 @@ namespace BH.Services.GameEditor.Tests
         public void CanApply_WithTheBottomPanelClosed_TakesNothing()
         {
             Assert.IsFalse(TimelineToolShortcuts.CanApply(BottomPanelTab.Level, false, TimelineToolMode.Selection));
-            Assert.IsFalse(TimelineToolShortcuts.CanApply(BottomPanelTab.Level, false, TimelineToolMode.Blade));
+            Assert.IsFalse(TimelineToolShortcuts.CanApply(BottomPanelTab.Level, false, TimelineToolMode.Scissors));
         }
 
         // The mask this answers in is the one TimelineToolModeService.Resolve reads, and the two
@@ -59,7 +78,11 @@ namespace BH.Services.GameEditor.Tests
         {
             using var service = new TimelineToolModeService();
 
-            foreach (var mode in new[] { TimelineToolMode.Selection, TimelineToolMode.Trim, TimelineToolMode.Blade })
+            foreach (var mode in new[]
+                     {
+                         TimelineToolMode.Selection, TimelineToolMode.Edges, TimelineToolMode.Scissors,
+                         TimelineToolMode.Marquee,
+                     })
             {
                 service.SetMode(mode);
                 Assert.AreEqual(mode, service.Resolve(TimelineToolShortcuts.MaskOf(mode)),

@@ -25,9 +25,15 @@ using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.UIElements;
 using BH.Services.Shared.ViewsUnmanaged;
+using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.Timelines
 {
+    // THE TWELVE POST-PROCESSING LANE NAMES STAY ENGLISH - see GetTrackDisplayName. They name URP
+    // effects an author already knows under those names, in Afterbeat and in every tutorial, and the
+    // lane is how they find the one they mean. The four GROUP headers above them are prose and are
+    // translated, as is every other lane.
+
     /// <summary>
     /// Level-wide overview/editor of every non-object keyframe timeline: all of GameEvents (Markers -
     /// read straight off the SDK Level, it's editor-only and never makes it into LevelState -
@@ -65,7 +71,9 @@ namespace BH.Services.GameEditor.Timelines
 
         private readonly struct GroupDef
         {
+            /// <summary>A localization KEY, resolved where the header is drawn.</summary>
             public readonly string Name;
+
             public readonly KeyTrack[] Tracks;
 
             public GroupDef(string name, KeyTrack[] tracks)
@@ -77,24 +85,24 @@ namespace BH.Services.GameEditor.Timelines
 
         private static readonly GroupDef[] Groups =
         {
-            new("Game Events", new[]
+            new("editor_events-timeline_group_game", new[]
             {
                 KeyTrack.Marker, KeyTrack.Checkpoint, KeyTrack.ScreenLimit,
                 KeyTrack.Background, KeyTrack.Theme,
             }),
-            new("Camera Events", new[]
+            new("editor_events-timeline_group_camera", new[]
             {
                 KeyTrack.CameraPosition, KeyTrack.CameraRotation, KeyTrack.CameraZoom,
                 KeyTrack.CameraPivot, KeyTrack.CameraShake,
             }),
-            new("Post Processing Events", new[]
+            new("editor_events-timeline_group_post-processing", new[]
             {
                 KeyTrack.Bloom, KeyTrack.Chromatic, KeyTrack.Vignette, KeyTrack.Lens,
                 KeyTrack.Grain, KeyTrack.MotionBlur, KeyTrack.ColorCurves,
                 KeyTrack.LiftGammaGain, KeyTrack.ShadowsMidtonesHighlights,
                 KeyTrack.WhiteBalance, KeyTrack.AnalogGlitch, KeyTrack.DigitalGlitch,
             }),
-            new("Player Events", new[]
+            new("editor_events-timeline_group_player", new[]
             {
                 KeyTrack.PlayerVisible, KeyTrack.PlayerControl, KeyTrack.PlayerCollision,
                 KeyTrack.PlayerSize, KeyTrack.PlayerSpeed,
@@ -121,6 +129,7 @@ namespace BH.Services.GameEditor.Timelines
         }
 
         private readonly GameData _gameData;
+        private readonly ILocalizedText _text;
         private readonly PlayData _playData;
         private readonly KeySelectionService _keySelection;
         private readonly LevelEditor _levelEditor;
@@ -137,6 +146,7 @@ namespace BH.Services.GameEditor.Timelines
         private readonly LaneTextDrawer _laneTextDrawer;
         private readonly TimeArrowDrawer _timeArrowDrawer;
         private readonly BeatGridDrawer _beatGridDrawer;
+        private readonly TimelineMarqueeDrawer _marqueeDrawer;
         private readonly TimelineBeatBinding _beats;
         private readonly TimelineBarIndex _barIndex;
         private readonly TimelineTimeFormatBinding _timeFormat;
@@ -169,12 +179,13 @@ namespace BH.Services.GameEditor.Timelines
             EditorSettings settings, KeybindingsService keybindings, MultiSelectModeService multiSelectMode,
             TimelineToolModeService toolMode, LevelEditor levelEditor,
             OperationPool operationPool, PlayerService playerService, ContextMenuView contextMenu,
-            EditorAvatarService avatar, VisualElement root)
+            EditorAvatarService avatar, ILocalizedText text, VisualElement root)
             : base(keybindings, toolMode, contextMenu, avatar, settings.Timeline.EventsConfig,
                 gameData.Settings.GameEditor.Timeline.SnapThresholdPx,
                 gameData.Settings.GameEditor.Selection.LongPressMoveThreshold, root)
         {
             _gameData = gameData;
+            _text = text;
             _playData = playData;
             _keySelection = keySelection;
             _levelEditor = levelEditor;
@@ -205,6 +216,11 @@ namespace BH.Services.GameEditor.Timelines
             _timeArrowDrawer = new TimeArrowDrawer(settings.Timeline.TimeArrow, FrameRules.MinFrame);
 
             _beatGridDrawer = new BeatGridDrawer(settings.Timeline.BeatGrid, _beats);
+
+            // This timeline's own grid (EventsItems), not the shared one - its lanes are 26 tall.
+            _marqueeDrawer = new TimelineMarqueeDrawer(settings.Timeline.Marquee
+                .WithGrid(settings.Timeline.EventsItems.pixelsPerFrame,
+                    settings.Timeline.EventsItems.laneHeight));
         }
 
         protected override ITimelineTimeFormatSource TimeFormat => _timeFormat;
@@ -226,6 +242,7 @@ namespace BH.Services.GameEditor.Timelines
             RegisterDrawer(_frameTextDrawer);
             RegisterDrawer(_laneTextDrawer);
             RegisterDrawer(_timeArrowDrawer);
+            RegisterMarquee(_marqueeDrawer);
             SetTimeArrow(_timeArrowDrawer);
 
             _bindings.AddTo(Disposables);
@@ -432,7 +449,16 @@ namespace BH.Services.GameEditor.Timelines
             _keyIdToTimelineId[keyId] = id;
         }
 
-        private static string GetTrackDisplayName(KeyTrack track) => track switch
+        // WHAT A TRACK IS CALLED IS HALF TRANSLATED ON PURPOSE. The post-processing lanes name URP
+        // effects an author already knows under those names - the same words Afterbeat and every
+        // tutorial use - so translating "Lift Gamma Gain" would hide what it is. Everything else
+        // here is ordinary prose and takes a key; the English below is the fallback for a key the
+        // table has not got yet.
+        private string GetTrackDisplayName(KeyTrack track)
+            => _text.GetOr("editor_events-timeline_track_" + EnumKeys.ToKebabCase(track.ToString()),
+                TrackFallback(track));
+
+        private static string TrackFallback(KeyTrack track) => track switch
         {
             KeyTrack.Marker => "Marker",
             KeyTrack.Checkpoint => "Checkpoint",
@@ -474,6 +500,69 @@ namespace BH.Services.GameEditor.Timelines
         protected override TimelineToolModeMask SupportedModes => TimelineToolModeMask.All;
 
         protected override void OnToolChanged(TimelineToolMode tool) => _itemsDrawer.ToolMode = tool;
+
+        // TWO SELECTIONS ON ONE TIMELINE, AND THE BOX HAS TO PICK - the inspector shows one of
+        // them, so a box grazing both cannot fill both. Keys win (TimelineMarqueeMath
+        // .ResolveMixedTarget): 27 keyframe lanes against one beat lane means a wide box almost
+        // certainly caught the beat lane by accident. The loser is cleared, which is the same
+        // exclusivity OnPointClicked enforces one item at a time.
+        protected override void OnMarqueeSelected(IReadOnlyList<int> ids)
+        {
+            var anyKeys = false;
+            var anyBeats = false;
+            for (var i = 0; i < ids.Count; i++)
+            {
+                if (IsBeatItem(ids[i])) anyBeats = true;
+                else anyKeys = true;
+            }
+
+            switch (TimelineMarqueeMath.ResolveMixedTarget(anyKeys, anyBeats))
+            {
+                case TimelineMarqueeMath.MarqueeTarget.Keys:
+                    _beatSelection.DeselectAll();
+                    for (var i = 0; i < ids.Count; i++)
+                    {
+                        if (IsBeatItem(ids[i])) continue;
+                        if (!_bindings.TryGet(ids[i], out var keyId)) continue;
+                        if (_keySelection.IsSelected(keyId)) continue;
+                        _keySelection.Select(keyId);
+                    }
+
+                    if (_keySelection.SelectedCount > 1) _multiSelectMode.Enter();
+
+                    // AFTER the selection, never before - see OnPointClicked for what asking first
+                    // costs (the Keyframe tab is hidden while its placeholder is up).
+                    if (_keySelection.SelectedCount > 0) _panels.SetRightPanelTab(RightPanelTab.Keyframe);
+                    break;
+
+                case TimelineMarqueeMath.MarqueeTarget.Beats:
+                    _keySelection.DeselectAll();
+                    for (var i = 0; i < ids.Count; i++)
+                    {
+                        if (!IsBeatItem(ids[i])) continue;
+
+                        var startFrame = BeatStartFrame(ids[i]);
+                        if (_beatSelection.IsSelected(startFrame)) continue;
+                        _beatSelection.Select(startFrame);
+                    }
+
+                    if (_beatSelection.SelectedCount > 1) _multiSelectMode.Enter();
+                    if (_beatSelection.SelectedCount > 0) _panels.SetRightPanelTab(RightPanelTab.Beat);
+                    break;
+
+                case TimelineMarqueeMath.MarqueeTarget.None:
+                default:
+                    break;
+            }
+        }
+
+        // Both, because both are this timeline's - and they are cleared together even though they
+        // are only ever filled apart.
+        protected override void ClearMarqueeSelection()
+        {
+            _keySelection.DeselectAll();
+            _beatSelection.DeselectAll();
+        }
 
         protected override void OnBeatGridChanged()
         {
@@ -580,7 +669,7 @@ namespace BH.Services.GameEditor.Timelines
             _itemsDrawer.EmptyAreaClicked.Subscribe(OnEmptyLaneClicked).AddTo(Disposables);
             _itemsDrawer.ItemsDragged.Subscribe(OnItemsDragged).AddTo(Disposables);
 
-            // Trim and Blade came back to this tab with the beat lane, and they act on THAT lane
+            // Edges and Scissors came back to this tab with the beat lane, and they act on THAT lane
             // alone: every other item here is a keyframe point, with no span to resize and nothing
             // to cut in half. SpanToolsAllowed is what makes the two tools degrade to Selection on
             // those, so the buttons stay honest instead of doing nothing on 25 of 26 lanes.
@@ -595,7 +684,7 @@ namespace BH.Services.GameEditor.Timelines
 
             _itemsDrawer.ItemEdgeDragged.Subscribe(OnItemEdgeDragged).AddTo(Disposables);
             _itemsDrawer.ItemsSlipped.Subscribe(OnItemsSlipped).AddTo(Disposables);
-            _itemsDrawer.ItemBladed.Subscribe(OnItemBladed).AddTo(Disposables);
+            _itemsDrawer.ItemCut.Subscribe(OnItemCut).AddTo(Disposables);
 
             _beatSelection.OnAdd.Subscribe(start => _itemsDrawer.SetItemSelected(BeatIdBase + start, true))
                 .AddTo(Disposables);
@@ -649,8 +738,8 @@ namespace BH.Services.GameEditor.Timelines
 
         // Neither a keyframe nor a beat segment carries a menu of its own - see
         // BaseTimelineView.OpenContextMenu. Both are drag targets, and the segments additionally take
-        // Trim and Blade, so a press competing for them competes with the gesture.
-        protected override void CancelPointerGestures() => _itemsDrawer.CancelGesture();
+        // Edges and Scissors, so a press competing for them competes with the gesture.
+        protected override void CancelItemGestures() => _itemsDrawer.CancelGesture();
 
         protected override bool IsOverItem(float2 contentPosition)
             => _itemsDrawer.TryGetItemAt(contentPosition, out _);
@@ -826,7 +915,7 @@ namespace BH.Services.GameEditor.Timelines
             return true;
         }
 
-        // Trim by an edge: the same operation a typed number in the inspector commits, so the two
+        // Edges by an edge: the same operation a typed number in the inspector commits, so the two
         // are one edit. The phase is deliberately left alone - Offset is measured from the segment's
         // own start, and slipping is the gesture that exists for moving it.
         private void OnItemEdgeDragged((int id, TimelineItemEdge edge, int deltaFrame) drag)
@@ -871,7 +960,7 @@ namespace BH.Services.GameEditor.Timelines
             if (any) group.Commit();
         }
 
-        private void OnItemBladed((int id, int frame) cut)
+        private void OnItemCut((int id, int frame) cut)
         {
             if (!TryGetBeatSegment(cut.id, out var segment)) return;
 
@@ -975,8 +1064,10 @@ namespace BH.Services.GameEditor.Timelines
             if (lane < 0 || lane >= _lanes.Count) return string.Empty;
 
             var info = _lanes[lane];
-            if (info.IsBeatLane) return "Beat";
-            return info.IsHeader ? Groups[info.GroupIndex].Name : GetTrackDisplayName(info.Track.Value);
+            if (info.IsBeatLane) return _text.Get("editor_events-timeline_group_beat");
+            return info.IsHeader
+                ? _text.Get(Groups[info.GroupIndex].Name)
+                : GetTrackDisplayName(info.Track.Value);
         }
 
         bool ITimelineLaneSource.IsHeaderLane(int lane) => lane >= 0 && lane < _lanes.Count && _lanes[lane].IsHeader;

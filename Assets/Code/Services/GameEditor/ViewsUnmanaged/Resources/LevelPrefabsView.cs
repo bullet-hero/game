@@ -16,6 +16,7 @@ using SimpleUITK;
 using UniRx;
 using UnityEngine.UIElements;
 using VContainer;
+using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 {
@@ -30,6 +31,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
     public class LevelPrefabsView : View
     {
         private readonly GameData _gameData;
+        private readonly ILocalizedText _text;
         private readonly LevelPrefabsService _prefabsService;
         private readonly PrefabLibraryBrowserView _libraryBrowser;
         private readonly PrefabPackService _prefabPack;
@@ -75,7 +77,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             IObjectResolver resolver,
             PrefabLibraryBrowserView libraryBrowser, EditorSettings editorSettings,
             UserLogger logger, ABFolderService afterBeatFolders, PrefabPackService prefabPack,
-            InteropReportView interopReport, BusyGateService busy, VisualElement root) : base(root)
+            InteropReportView interopReport, BusyGateService busy, ILocalizedText text,
+            VisualElement root) : base(root)
         {
             _busy = busy;
             _afterBeatFolders = afterBeatFolders;
@@ -87,6 +90,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _prefabPack = prefabPack;
             _editorSettings = editorSettings;
             _logger = logger;
+            _text = text;
 
             _list = Root.Q<ListView>("resources-prefabs-list");
             _newName = Root.Q<TextField>("resources-prefabs-name");
@@ -177,7 +181,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         {
             var prefab = _prefabs[index];
             var name = string.IsNullOrEmpty(prefab.Root.Name) ? "(unnamed)" : prefab.Root.Name;
-            element.Q<Label>("name").text = $"{name} ({prefab.Objects.Count} objects)";
+            element.Q<Label>("name").text = _text.Get("editor_prefabs_row", name,
+                prefab.Objects.Count);
 
             var state = (ItemState)element.userData;
             state.OnEdit = () => EditPrefab(prefab.PrefabId);
@@ -233,7 +238,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         {
             if (!_gameData.ValidLevel) return;
 
-            var json = await _afterBeatFolders.PickAndReadDocumentAsync("Select an Afterbeat prefab (.vgp)", "vgp");
+            var json = await _afterBeatFolders.PickAndReadDocumentAsync(_text.Get("editor_interop_pick-prefab"), "vgp");
             if (string.IsNullOrEmpty(json)) return;
 
             var report = new InteropReport();
@@ -275,7 +280,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
                 return;
             }
 
-            var folder = await _afterBeatFolders.PickFolderAsync("Choose where to write the .vgp files");
+            var folder = await _afterBeatFolders.PickFolderAsync(_text.Get("editor_interop_write-prefabs"));
             if (string.IsNullOrEmpty(folder)) return;
 
             var report = new InteropReport();

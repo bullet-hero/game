@@ -16,6 +16,7 @@ using BH.Shared.Extensions;
 using SimpleUITK;
 using UniRx;
 using UnityEngine.UIElements;
+using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 {
@@ -28,6 +29,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
     public class LevelThemesView : View
     {
         private readonly GameData _gameData;
+        private readonly ILocalizedText _text;
         private readonly LevelThemesService _themesService;
         private readonly ThemeEditorView _editor;
         private readonly ThemeLibraryBrowserView _libraryBrowser;
@@ -55,7 +57,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         public LevelThemesView(GameData gameData, LevelThemesService themesService,
             ThemeEditorView editor, ThemeLibraryBrowserView libraryBrowser, EditorSettings editorSettings,
             UserLogger logger, ABFolderService afterBeatFolders,
-            InteropReportView interopReport, BusyGateService busy, VisualElement root) : base(root)
+            InteropReportView interopReport, BusyGateService busy, ILocalizedText text,
+            VisualElement root) : base(root)
         {
             _busy = busy;
             _afterBeatFolders = afterBeatFolders;
@@ -66,6 +69,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _libraryBrowser = libraryBrowser;
             _editorSettings = editorSettings;
             _logger = logger;
+            _text = text;
 
             _list = Root.Q<ListView>("resources-themes-list");
             _add = Root.Q<Button>("resources-themes-add");
@@ -166,7 +170,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         {
             if (!_gameData.ValidLevel) return;
 
-            var json = await _afterBeatFolders.PickAndReadDocumentAsync("Select an Afterbeat theme (.vgt)", "vgt");
+            var json = await _afterBeatFolders.PickAndReadDocumentAsync(_text.Get("editor_interop_pick-theme"), "vgt");
             if (string.IsNullOrEmpty(json)) return;
 
             var report = new InteropReport();
@@ -194,7 +198,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
                 return;
             }
 
-            var folder = await _afterBeatFolders.PickFolderAsync("Choose where to write the .vgt files");
+            var folder = await _afterBeatFolders.PickFolderAsync(_text.Get("editor_interop_write-themes"));
             if (string.IsNullOrEmpty(folder)) return;
 
             var written = 0;

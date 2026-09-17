@@ -93,6 +93,7 @@ namespace BH.Services.GameEditor.Timelines
         private readonly TimeArrowDrawer _timeArrowDrawer;
         private readonly MarkersDrawer _markersDrawer;
         private readonly BeatGridDrawer _beatGridDrawer;
+        private readonly TimelineMarqueeDrawer _marqueeDrawer;
         private readonly TimelineBeatBinding _beats;
         private readonly TimelineBarIndex _barIndex;
         private readonly TimelineTimeFormatBinding _timeFormat;
@@ -201,6 +202,12 @@ namespace BH.Services.GameEditor.Timelines
 
             _beatGridDrawer = new BeatGridDrawer(settings.Timeline.BeatGrid, _beats);
 
+            // LocalItems, which is this tab's own config for the reason its header records - the
+            // shared one is 24 and these lanes are 26.
+            _marqueeDrawer = new TimelineMarqueeDrawer(settings.Timeline.Marquee
+                .WithGrid(settings.Timeline.LocalItems.pixelsPerFrame,
+                    settings.Timeline.LocalItems.laneHeight));
+
             _content = Root.Q<VisualElement>("local-timeline-content");
             _placeholder = Root.Q<VisualElement>("local-timeline-placeholder");
         }
@@ -225,6 +232,7 @@ namespace BH.Services.GameEditor.Timelines
             RegisterDrawer(_frameTextDrawer);
             RegisterDrawer(_laneTextDrawer);
             RegisterDrawer(_timeArrowDrawer);
+            RegisterMarquee(_marqueeDrawer);
             SetTimeArrow(_timeArrowDrawer);
 
             _bindings.AddTo(Disposables);
@@ -429,7 +437,7 @@ namespace BH.Services.GameEditor.Timelines
 
         // ==================== Snapping ====================
 
-        // Trim and Blade are unsupported here (and their buttons are display:none in this tab): a
+        // Edges and Scissors are unsupported here (and their buttons are display:none in this tab): a
         // clip on this timeline is one keyframe - a point with no span to resize and no content of
         // its own to slip. Snapping still applies, to the ordinary keyframe move drag.
         private void SetupSnapping()
@@ -755,7 +763,39 @@ namespace BH.Services.GameEditor.Timelines
 
         // A keyframe carries no menu of its own, for the reason a clip carries none - see
         // BaseTimelineView.OpenContextMenu. Deleting one is Delete, on the selection.
-        protected override void CancelPointerGestures() => _itemsDrawer.CancelGesture();
+        // SELECTION PLUS MARQUEE, which is the one place the points-have-no-span rule does not
+        // reach: a box selects rather than edits, so it needs no span at all - and this is the
+        // surface it is worth the most on, frames by tracks being a grid where taking forty
+        // keyframes costs forty clicks otherwise.
+
+        /// <summary> Selection and Marquee - a keyframe point has no span for Edges or Scissors. </summary>
+        protected override TimelineToolModeMask SupportedModes
+            => TimelineToolModeMask.Selection | TimelineToolModeMask.Marquee;
+
+        protected override void OnToolChanged(TimelineToolMode tool) => _itemsDrawer.ToolMode = tool;
+
+        // THE SURFACE THE BOX EARNS THE MOST ON: frames by tracks, where a phrase of animation is a
+        // rectangle of keyframes. Adds and never clears, like every other timeline's.
+        protected override void OnMarqueeSelected(IReadOnlyList<int> ids)
+        {
+            if (!IsBound) return;
+
+            for (var i = 0; i < ids.Count; i++)
+            {
+                if (!_bindings.TryGet(ids[i], out var keyId)) continue;
+                if (_keySelection.IsSelected(keyId)) continue;
+                _keySelection.Select(keyId);
+            }
+
+            if (_keySelection.SelectedCount > 1) _multiSelectMode.Enter();
+
+            // AFTER the selection, never before - see OnPointClicked for the whole of why.
+            if (_keySelection.SelectedCount > 0) _panels.SetRightPanelTab(RightPanelTab.Keyframe);
+        }
+
+        protected override void ClearMarqueeSelection() => _keySelection.DeselectAll();
+
+        protected override void CancelItemGestures() => _itemsDrawer.CancelGesture();
 
         protected override bool IsOverItem(float2 contentPosition)
             => _itemsDrawer.TryGetItemAt(contentPosition, out _);

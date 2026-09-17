@@ -115,7 +115,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             _curveRow.AddToClassList("inspector-fields");
             _curveSummary = new Label { style = { flexGrow = 1 } };
             _curveSummary.AddToClassList("text1");
-            _curveEdit = new Button(OnCurveEditClicked) { text = "Edit Curve..." };
+            _curveEdit = new Button(OnCurveEditClicked) { text = _loc.Get("editor_effect_edit-curve") };
             _curveEdit.AddToClassList("btn1");
             _curveRow.Add(_curveSummary);
             _curveRow.Add(_curveEdit);
@@ -123,15 +123,15 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             InspectorRowActions.AttachTo(_curveRow,
                 "hint_editor_inspector-effect_angle-curve", ResetCurve, _disposables);
 
-            var speedRangeRow = CreateVector2Row("Speed Range", settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _foldout, _loc);
+            var speedRangeRow = CreateVector2Row(_loc.Get("field_common_speed-range"), settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _foldout, _loc);
             _speedRangeRow = speedRangeRow.row; _speedRangeView = speedRangeRow.view;
             InspectorRowActions.AttachTo(_speedRangeRow,
                 "hint_editor_inspector-effect_angle-speed-range", ResetSpeedRange, _disposables);
-            var angleARow = CreateFloatRow("Angle", settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _foldout, _loc);
+            var angleARow = CreateFloatRow(_loc.Get("field_common_angle"), settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _foldout, _loc);
             _angleARow = angleARow.row; _angleALabel = angleARow.label; _angleAView = angleARow.view;
             InspectorRowActions.AttachTo(_angleARow,
                 "hint_editor_inspector-effect_angle-a", ResetAngleA, _disposables);
-            var angleBRow = CreateFloatRow("Angle B", settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _foldout, _loc);
+            var angleBRow = CreateFloatRow(_loc.Get("field_common_angle-b"), settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _foldout, _loc);
             _angleBRow = angleBRow.row; _angleBView = angleBRow.view;
             InspectorRowActions.AttachTo(_angleBRow,
                 "hint_editor_inspector-effect_angle-b", ResetAngleB, _disposables);
@@ -238,7 +238,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             _angleBView.Unbind();
         }
 
-        private void RefreshCurveSummary() => _curveSummary.text = $"{_curve.KeyFrames.Count} key(s)";
+        private void RefreshCurveSummary() => _curveSummary.text = _loc.Get("editor_effect_curve-keys", _curve.KeyFrames.Count);
 
         private static bool ShowCurve(EffectAngleType type) => type is EffectAngleType.CurvesOverLife or EffectAngleType.CurvesBySpeed;
         private static bool ShowSpeedRange(EffectAngleType type) => type == EffectAngleType.CurvesBySpeed;
@@ -247,7 +247,9 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
 
         private void UpdateLabels()
         {
-            _angleALabel.text = _currentType == EffectAngleType.Value ? "Angle" : "Angle A";
+            _angleALabel.text = _loc.Get(_currentType == EffectAngleType.Value
+                ? "field_common_angle"
+                : "field_common_angle-a");
         }
         private void UpdateVisibility()
         {

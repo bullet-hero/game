@@ -77,10 +77,25 @@ namespace BH.Services.Game.Tests
         //
         // A bot that clears a level at one drift phase and not at another cleared it by luck, and this
         // is the cheapest question that tells the two apart. It costs exactly what it says: the corpus
-        // is three times as long as its levels.
+        // is as long as its levels times this many seeds times the bots.
+
+        // NINE, AND THE NUMBER IS THE PREREQUISITE README.md §5 NAMES RATHER THAN A PREFERENCE. At
+        // three seeds a level's hit count moves by 1-3 under changes that are provably neutral and the
+        // total by about seven, which is the same size as the effects being tuned for - so every
+        // conclusion had to rest on a mechanism read out of a trace, and a parameter whose mechanism
+        // is not visible in one could not be settled at all. Eight to ten is what that section asks
+        // for before the next tuning pass, and nine is the middle of it.
+        //
+        // WHAT IT COSTS IS THREE TIMES THE WALL CLOCK: 45 cases took 2 h 41 min, so a full run is most
+        // of a working day and belongs in the ParrelSync clone overnight. Trimming it back is a
+        // decision about what the corpus is FOR - the levels are the axis to grow, the seeds are the
+        // axis that makes growing them mean anything.
 
         /// <summary> The seeds every level is played at. Any values; they only have to be fixed. </summary>
-        public static readonly int[] Seeds = { 1234, 8675309, 20260826 };
+        public static readonly int[] Seeds =
+        {
+            1234, 8675309, 20260826, 42, 31337, 271828, 999983, 5150, 20991,
+        };
 
         // THE BOT IS THE THIRD AXIS, AND ALL THREE RUN. The harness was never reflex-specific - a
         // case is a level, a seed and a bot, and the pass criterion is one hit - and all of them are

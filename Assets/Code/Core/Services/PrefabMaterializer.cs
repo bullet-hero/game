@@ -53,7 +53,7 @@ namespace BH.Core.Services
             {
                 var outerObj = innerObj.Copy();
                 outerObj.ObjectId = hostCounter.GetNextObjectId();
-                ApplyPlacementFrameOffset(outerObj, placement.Span);
+                ApplyPlacementFrameOffset(outerObj, placement);
                 hostScope.Objects.Add(outerObj.ObjectId, outerObj);
                 placement.ObjectIds[innerObj.ObjectId] = outerObj.ObjectId;
             }
@@ -222,7 +222,7 @@ namespace BH.Core.Services
                     // regardless of concrete object type), preserving the stable outer id.
                     var refreshed = innerObj.Copy();
                     refreshed.ObjectId = outerId;
-                    ApplyPlacementFrameOffset(refreshed, placement.Span);
+                    ApplyPlacementFrameOffset(refreshed, placement);
                     hostScope.Objects[outerId] = refreshed;
                     changedOuterIds.Add(outerId);
                 }
@@ -231,7 +231,7 @@ namespace BH.Core.Services
                     // New inner object - mint a fresh, permanent outer id.
                     var outerObj = innerObj.Copy();
                     outerObj.ObjectId = hostCounter.GetNextObjectId();
-                    ApplyPlacementFrameOffset(outerObj, placement.Span);
+                    ApplyPlacementFrameOffset(outerObj, placement);
                     hostScope.Objects.Add(outerObj.ObjectId, outerObj);
                     placement.ObjectIds[innerObj.ObjectId] = outerObj.ObjectId;
                     changedOuterIds.Add(outerObj.ObjectId);
@@ -317,9 +317,16 @@ namespace BH.Core.Services
         // unnoticed for as long as the copies lived in the FILE, where an old span simply stayed put.
         // They are rebuilt on every read now (BH.SDK.Utils.PrefabVirtualizationUtils), so the formula
         // is applied to every level every time it opens, and the two halves must agree.
-        private static void ApplyPlacementFrameOffset(RectObject outerObj, in FrameSpan placementSpan)
+        //
+        // THE OFFSET IS SUBTRACTED HERE AND NOWHERE ELSE for a copy, and the placement's own
+        // instance origin is moved by the same number in LevelStateBuilder. The two are one
+        // statement in two places: a placement plays its template from S - PlacementOffset, copies
+        // and root-copied tracks alike, and letting them disagree slides a placement's own animation
+        // against the content it places.
+        private static void ApplyPlacementFrameOffset(RectObject outerObj, PrefabObject placement)
         {
-            outerObj.Span = outerObj.Span.WithStart(placementSpan.ToGlobalFrame(outerObj.Span.StartFrame));
+            outerObj.Span = outerObj.Span.WithStart(
+                placement.Span.ToGlobalFrame(outerObj.Span.StartFrame) - placement.PlacementOffset);
         }
 
         // An inner object whose ParentObjectId is unset (Null) OR explicitly ObjectId.PrefabRoot both

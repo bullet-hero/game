@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Runtime.CompilerServices;
 using BH.Core.Models.Interfaces;
+using BH.Core.Utils;
 using BH.SDK.Models.Objects;
 using BH.SDK.Rules;
 using BH.Shared.Utils;
@@ -15,12 +16,19 @@ namespace BH.Core.Models.Instances
         public float startTime;
         public float endTime;
         
+        // NOT obj.Span, AND THE DIFFERENCE IS ONE OBJECT TYPE. A placement reads its keyframes from
+        // where it plays its TEMPLATE from, which its own in-point pulls back (PlacementTrimMath
+        // .InstanceSpan); everything else answers its own span, unchanged. Reading the span raw here
+        // slides a placement's own animation against the children it places, which is the half of
+        // the offset that has no other home - a copy's shift is baked into its span at materialize
+        // time, and this one cannot be.
         public RectInstance(RectObject obj, int framerate)
         {
-            startFrame = obj.Span.StartFrame;
-            endFrame = obj.Span.EndFrame;
-            startTime = FrameUtils.ToTime(obj.Span.StartFrame, framerate);
-            endTime = FrameUtils.ToTime(obj.Span.EndFrame, framerate);
+            var span = PlacementTrimMath.InstanceSpan(obj);
+            startFrame = span.StartFrame;
+            endFrame = span.EndFrame;
+            startTime = FrameUtils.ToTime(span.StartFrame, framerate);
+            endTime = FrameUtils.ToTime(span.EndFrame, framerate);
         }
         public RectInstance(int startFrame, int endFrame, float startTime, float endTime)
         {

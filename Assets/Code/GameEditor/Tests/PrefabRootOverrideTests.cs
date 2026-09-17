@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using BH.Core;
 using BH.Core.Services;
 using BH.GameEditor.Base;
@@ -9,7 +8,6 @@ using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using NUnit.Framework;
 using UnityEngine;
-using UnityEngine.TestTools;
 
 namespace BH.GameEditor.Tests
 {
@@ -23,8 +21,9 @@ namespace BH.GameEditor.Tests
     // The narrowing is the other half: the span's START, Active and Layer remain the placement's own
     // authored fields, nothing copies them off the root, and an override on one of them would
     // restate what the author already said directly - and win, ApplyModifications running last.
-    // The span's LENGTH is the exception in the other direction: it IS copied off the root and is
-    // refused as an edit outright, so it never becomes an override either.
+    // The span's LENGTH is the exception in the other direction: it IS copied off the root, so it
+    // is the one half of the span that has to be an override - ModificationFields.PlacementDuration,
+    // recorded by OpLevelObjectSpan only when the written duration actually differs.
 
     /// <summary> Recording an override onto a placement's own template-owned half. </summary>
     public class PrefabRootOverrideTests
@@ -180,27 +179,94 @@ namespace BH.GameEditor.Tests
             Assert.AreEqual(0, placement.Modifications.Count);
         }
 
-        // A PLACEMENT HAS NO LENGTH OF ITS OWN, so the one operation that writes a span refuses
-        // that half however it is reached - the timeline's resize gesture declines to build it at
-        // all, but a shortcut and the command palette do not go through that. Only the length is
-        // refused: the case below is the same edit with the length left alone, and it goes through.
+        // A PLACEMENT'S LENGTH IS ITS TEMPLATE'S BY DEFAULT AND ITS OWN ONCE IT DIVERGES. The write
+        // goes through now, and what makes it survive the ApplyRoot of the next resync is the
+        // override recorded beside it - keyed (PrefabRoot, PlacementDuration), the duration alone,
+        // never the whole span. This used to be a refusal; Docs/Issues/PREFAB_ROOT_HISTORY.md
+        // carries why it stopped being one.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Normal)]
-        public void Span_OnAPlacement_RefusesToChangeItsLength()
+        public void Span_OnAPlacement_RecordsItsLengthAsAnOverride()
         {
             var level = CreateLevel();
             var placement = Place(level, CreateTemplate(level));
-            var before = placement.Span;
 
             var operation = new OpLevelObjectSpan();
             operation.Init(placement.ObjectId, FrameSpan.FromBounds(100, 500));
-
-            LogAssert.Expect(LogType.Error, new Regex("takes its length from its template"));
             operation.Redo(level);
 
-            Assert.AreEqual(before, placement.Span, "nothing was written at all");
+            Assert.AreEqual(400, placement.Span.FrameDuration, "the length was written");
+
+            var key = new ModificationKey(ObjectId.PrefabRoot, ModificationFields.PlacementDuration);
+            Assert.IsTrue(placement.Modifications.ContainsKey(key), "and recorded as an override");
+            Assert.AreEqual(400L, placement.Modifications[key].Value);
+            Assert.IsFalse(
+                placement.Modifications.ContainsKey(new ModificationKey(ObjectId.PrefabRoot, ModificationFields.Span)),
+                "the whole span is never overridden - the start stays the placement's own field");
+        }
+
+        // The mechanism the override exists for, end to end: a resync copies the template's length
+        // back over the placement and the override puts the author's own back on top of it.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Span_OnAPlacement_SurvivesTheNextResync()
+        {
+            // Driven on a NESTED placement - one living inside another template rather than in
+            // level.Game - because that is the branch of Resync that writes no LevelState, and the
+            // claim being made is about the model. What it pins is the ordering every trimmed
+            // placement depends on: ApplyRoot copies the template's length back, ApplyModifications
+            // runs after it and puts the author's own length on top.
+            var level = CreateLevel();
+            var template = CreateTemplate(level);
+
+            var host = new Prefab { PrefabId = PrefabId.NewGuid(), ObjectIdCounter = 500 };
+            host.Root.Name = "host";
+            level.Resources.Prefabs.Add(host.PrefabId, host);
+
+            var placement = new PrefabObject
+            {
+                ObjectId = host.GetNextObjectId(),
+                PrefabId = template.PrefabId,
+                Span = FrameSpan.FromBounds(100, 160),
+            };
+            host.Objects.Add(placement.ObjectId, placement);
+
+            var levelState = default(LevelState);
+            Materializer().MaterializePlacement(placement, host, host, level, false, ref levelState);
+
+            var operation = new OpLevelObjectSpan { TargetScope = host };
+            operation.Init(placement.ObjectId, FrameSpan.FromBounds(100, 130));
+            operation.Redo(level);
+
+            Materializer().Resync(template.PrefabId, level, ref levelState);
+
+            Assert.AreEqual(30, placement.Span.FrameDuration);
+        }
+
+        // A MOVE RECORDS NOTHING, and that is what keeps the template's length propagating to every
+        // placement nobody has trimmed: an override written by an ordinary move would freeze the
+        // length at whatever it happened to be.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Span_MovingAPlacement_RecordsNoLengthOverride()
+        {
+            var level = CreateLevel();
+            var placement = Place(level, CreateTemplate(level));
+            var length = placement.Span.FrameDuration;
+
+            var operation = new OpLevelObjectSpan();
+            operation.Init(placement.ObjectId, new FrameSpan(200, length));
+            operation.Redo(level);
+
+            Assert.AreEqual(200, placement.Span.StartFrame);
+            Assert.IsFalse(placement.Modifications.ContainsKey(
+                new ModificationKey(ObjectId.PrefabRoot, ModificationFields.PlacementDuration)));
         }
 
         [Test]

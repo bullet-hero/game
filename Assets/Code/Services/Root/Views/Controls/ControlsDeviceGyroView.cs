@@ -1,6 +1,7 @@
 using BH.SDK.Models.Enums.Controls;
 using BH.Services.Shared;
 using BH.Services.Shared.Controls;
+using BH.Shared.Localization;
 using BH.Shared.Extensions;
 using UniRx;
 using UnityEngine.UIElements;
@@ -21,10 +22,15 @@ namespace BH.Services.Root.Views.Controls
         private readonly DropdownField _dashAnchor;
         private readonly Slider _dashSize;
 
+        private LocalizedEnumDropdown<GyroAxisMapping> _axisChoices;
+        private LocalizedEnumDropdown<GyroDashSource> _dashSourceChoices;
+        private LocalizedEnumDropdown<ScreenAnchor> _dashAnchorChoices;
+
         public override ControlDevice Device => ControlDevice.DeviceGyro;
 
-        public ControlsDeviceGyroView(GameData gameData, ControlService controls, VisualElement root)
-            : base(gameData, controls, root)
+        public ControlsDeviceGyroView(GameData gameData, ControlService controls, ILocalizedText text,
+            VisualElement root)
+            : base(gameData, controls, text, root)
         {
             _axis = Root.Q<DropdownField>("controls-gyro-axis");
             _calibrate = Root.Q<Toggle>("controls-gyro-calibrate");
@@ -38,12 +44,16 @@ namespace BH.Services.Root.Views.Controls
 
         protected override void RegisterImpl()
         {
-            FillEnumChoices<GyroAxisMapping>(_axis);
-            FillEnumChoices<GyroDashSource>(_dashSource);
-            FillEnumChoices<ScreenAnchor>(_dashAnchor);
+            _axisChoices = LocalizedDropdown<GyroAxisMapping>(_axis,
+                value => Settings.DeviceGyro.AxisMapping = value);
+            _dashSourceChoices = LocalizedDropdown<GyroDashSource>(_dashSource, value =>
+            {
+                Settings.DeviceGyro.DashSource = value;
+                RefreshDashButton();
+            });
+            _dashAnchorChoices = LocalizedDropdown<ScreenAnchor>(_dashAnchor,
+                value => Settings.DeviceGyro.DashButtonAnchor = value);
 
-            _axis.SubscribeCallbackValue(_ => Write(() =>
-                Settings.DeviceGyro.AxisMapping = ParseEnum(_axis.value, GyroAxisMapping.RollPitch))).AddTo(Disposables);
             _calibrate.SubscribeCallbackValue(_ => Write(() =>
                 Settings.DeviceGyro.CalibrateOnStart = _calibrate.value)).AddTo(Disposables);
             _centerX.SubscribeCallbackValue(_ => Write(() =>
@@ -52,13 +62,6 @@ namespace BH.Services.Root.Views.Controls
                 Settings.DeviceGyro.TiltCenterY = _centerY.value)).AddTo(Disposables);
             _tilt.SubscribeCallbackValue(_ => Write(() =>
                 Settings.DeviceGyro.MaxTiltAngle = _tilt.value)).AddTo(Disposables);
-            _dashSource.SubscribeCallbackValue(_ => Write(() =>
-            {
-                Settings.DeviceGyro.DashSource = ParseEnum(_dashSource.value, GyroDashSource.AnyScreenTap);
-                RefreshDashButton();
-            })).AddTo(Disposables);
-            _dashAnchor.SubscribeCallbackValue(_ => Write(() =>
-                Settings.DeviceGyro.DashButtonAnchor = ParseEnum(_dashAnchor.value, ScreenAnchor.BottomRight))).AddTo(Disposables);
             _dashSize.SubscribeCallbackValue(_ => Write(() =>
                 Settings.DeviceGyro.DashButtonSize = _dashSize.value)).AddTo(Disposables);
         }
@@ -67,13 +70,13 @@ namespace BH.Services.Root.Views.Controls
         {
             var settings = Settings.DeviceGyro;
 
-            _axis.value = settings.AxisMapping.ToString();
+            _axisChoices.SetValueWithoutNotify(settings.AxisMapping);
             _calibrate.SetValueWithoutNotify(settings.CalibrateOnStart);
             _centerX.SetValueWithoutNotify(settings.TiltCenterX);
             _centerY.SetValueWithoutNotify(settings.TiltCenterY);
             _tilt.SetValueWithoutNotify(settings.MaxTiltAngle);
-            _dashSource.value = settings.DashSource.ToString();
-            _dashAnchor.value = settings.DashButtonAnchor.ToString();
+            _dashSourceChoices.SetValueWithoutNotify(settings.DashSource);
+            _dashAnchorChoices.SetValueWithoutNotify(settings.DashButtonAnchor);
             _dashSize.SetValueWithoutNotify(settings.DashButtonSize);
 
             // The stored centre is what calibration would overwrite, so it is only editable while nothing

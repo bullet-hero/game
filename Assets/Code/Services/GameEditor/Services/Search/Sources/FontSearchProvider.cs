@@ -66,7 +66,7 @@ namespace BH.Services.GameEditor.Services.Search.Sources
 
         private SearchEntry Build(FontResourceId id, int order, SearchOrigin origin)
             => SearchEntry.Of(Domain, SearchPayload.Of(id),
-                SearchResourceTitles.ForFont(_registryManager, _resourceManager, id),
+                SearchResourceTitles.ForFont(_registryManager, _resourceManager, id, Text),
                 id.value.ToString(), order: order, origin: origin);
 
         public override void BindCell(SearchCell cell, in SearchEntry entry, in SearchMatchRanges ranges)

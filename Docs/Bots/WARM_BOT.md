@@ -408,7 +408,7 @@ hint window behind a `?` is not enough: the wait lands whether or not anyone ope
 | `UseTriangleDistance` | off | the OBB distance is a proven lower bound, so it errs towards caution |
 | `EdgeWeight` | 0.6 | how much the camera border counts. Not 1: the edge costs mobility, a bullet costs a life |
 | `SamplingMarginRadii` | 1 | inflates the avatar when a cell centre is read. **Was 12**, where the cap always bound at half a cell diagonal — 2.17 against the 0.2 radius that shipped when it was measured (0.15 today, and the cap no longer binds), which alone accounted for 7 of the plan's 12 predicted hits on volcano. 2 → 1 took the corpus 16 → 14 and the plan's own prediction down on three levels of four |
-| `ComfortRadii` | **8** | clearance that counts as enough, in avatar radii — the field's saturation point. **Was 9, which put comfort ABOVE the saturation and broke the ceiling entirely**: with an avatar radius of 0.4 (every corpus level authors Player Size 2) the sampling margin's cap binds at `1 x 0.4`, so `PlanRadius` is 0.8 and the obstacle term saturates at `InfluenceRadius(4) - 0.8 = 3.2` — while comfort was `9 x 0.4 = 3.6`. `CellCost` returns `max(comfort - clearance, 0)`, so no cell could ever reach zero and the plan was permanently in the state its own header warns about: "without the ceiling the plan spends the level migrating towards whatever the roomiest corner happens to be, and oscillates on the boundary wherever the migration is blocked". At 8 the ceiling lands exactly on the saturation, and on a level authoring Size 1 it lands below it, which is the safe direction. **Measured: the mechanism responded exactly as predicted and the hit count did not** - the plan's own prediction fell by one on every level that had one (maze 2 to 1, party 1 to 0, quaternions 6 to 5, volcano 5 to 4), which is the signature of a ceiling that binds where it used to bind nowhere, while the corpus went 14 to 15 and weathergirl held its PASS. Kept as a correctness fix with a confirmed mechanism and a neutral outcome, not as a win |
+| `ComfortRadii` | **11.33** | clearance that counts as enough, in avatar radii — the field's saturation point. **THE VALUE IS DERIVED, AND IT HAS TO BE RE-DERIVED WHENEVER THE AVATAR'S RADIUS MOVES**, because saturation is `InfluenceRadius - PlanRadius` and `PlanRadius` is `2r` while comfort is `C x r` — so `C = InfluenceRadius / r - 2`, which is NOT constant in `r`. `AvatarRules.CollisionScale` 0.4 → 0.3 on 2026-09-17 took the corpus radius (Player Size 2) from 0.4 to 0.3, saturation from 3.2 to 3.4, and left comfort at `8 x 0.3 = 2.4` — a whole world unit below the point the field stops distinguishing, i.e. a ceiling binding early rather than at the saturation. 11.33 is `4 / 0.3 - 2`. **MEASURED AT SEED 1234, AND THE OUTCOME IS MILDLY NEGATIVE**: the corpus went 8 → 10 (maze 3 → 4, quaternions 1 → 2, party and volcano unmoved, weathergirl held its PASS), which is inside the floor, and the pair says where it landed — **the plan did not move on any level** (0 / 2 / 5 / 4 before and after), while VERIFIED rose (maze 1 → 2, quaternions 1 → 3). A ceiling that binds later changes which cell the trace prefers without changing what the plan believes, so the route it produces is a different one and the verifier likes it slightly less. Kept as a correctness fix with a confirmed mechanism and a non-positive outcome — the same disposition 9 → 8 got — because the alternative is a ceiling knowingly parked a world unit below the saturation. Re-open it with seeds, not with this one number. **Was 9 before 8, which put comfort ABOVE the saturation and broke the ceiling entirely**: with an avatar radius of 0.4 (every corpus level authors Player Size 2) the sampling margin's cap binds at `1 x 0.4`, so `PlanRadius` is 0.8 and the obstacle term saturates at `InfluenceRadius(4) - 0.8 = 3.2` — while comfort was `9 x 0.4 = 3.6`. `CellCost` returns `max(comfort - clearance, 0)`, so no cell could ever reach zero and the plan was permanently in the state its own header warns about: "without the ceiling the plan spends the level migrating towards whatever the roomiest corner happens to be, and oscillates on the boundary wherever the migration is blocked". At 8 the ceiling lands exactly on the saturation, and on a level authoring Size 1 it lands below it, which is the safe direction. **Measured: the mechanism responded exactly as predicted and the hit count did not** - the plan's own prediction fell by one on every level that had one (maze 2 to 1, party 1 to 0, quaternions 6 to 5, volcano 5 to 4), which is the signature of a ceiling that binds where it used to bind nowhere, while the corpus went 14 to 15 and weathergirl held its PASS. Kept as a correctness fix with a confirmed mechanism and a neutral outcome, not as a win |
 | `HitPenalty` | 100000 | what one hit costs. Must dominate a whole level of discomfort — see below |
 | `OpennessWeight` | 0.02 | per world unit of clearance beyond comfort |
 | `CameraBiasWeight` / `SweetSpot` | 0.15 / 0.5 | where in the frame it would rather idle |
@@ -497,7 +497,28 @@ one comfort unit, which `WarmMathTests` asserts as an inequality rather than tru
 
 ## 10. Where it stands
 
-Measured at seed 1234, Burst off, on the corpus as re-imported on 2026-09-12. **One level is clean.**
+**THE CURRENT NUMBERS ARE THE THREE-SEED RUN OF 2026-09-17**, the first one under the avatar
+constants of that day and still at `ComfortRadii` 8 ([README.md](README.md) §5). **Five of fifteen
+cases are clean**, against one level of five before.
+
+| case | hits, seeds `1234 / 8675309 / 20260826` | seed 1234 before | plan / verified / actual, seed 1234 |
+|---|---|---:|---|
+| `weathergirl` | **0 / 0 / 0** | 0 | clean, all three |
+| `quaternions` | 1 / 1 / 1 | 3 | 5 / 1 / 1 |
+| `volcano` | 1 / 3 / **0** | not re-measured | 4 / 0 / 1 |
+| `maze` | 3 / 3 / 1 | 4 | 0 / 1 / 3 |
+| `party` | 3 / **0** / 1 | 6 | 2 / 3 / 3 |
+| **total** | **18** over 15 cases | 13+ | — |
+
+**The pair reads differently per level now, and the two halves have opposite fixes** (§10's own rule:
+verified below actual = the FOLLOWER drifted off a line the bake had flown clean; verified at or above
+it = the PLAN never had one). maze `0 / 1 / 3` and volcano `4 / 0 / 1` are follower drift;
+quaternions `5 / 1 / 1` is a plan predicting five hits on a route that takes one, i.e. repair windows
+spent on a line that was already good enough. That split is the next thing to chase, and it is a
+trace question rather than another corpus run.
+
+Below is the pre-change record. Measured at seed 1234, Burst off, on the corpus as re-imported on
+2026-09-12. **One level is clean.**
 
 **THE `before` COLUMN IS FROM THE PREVIOUS CORPUS AND IS NOT A BASELINE THIS ONE BEAT OR LOST TO.**
 Every level was re-imported from its source that day, which normalised the copy spans an older

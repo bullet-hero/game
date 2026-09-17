@@ -252,11 +252,23 @@ assembly). One question: **does the bot get through this level without being tou
 - **Run it in a ParrelSync clone**, not in the editor being worked in. Both instances resolve the
   same `levels/__bot_*` staging folder, so never run the corpus in both at once.
 
-**The noise floor is the limit on tuning.** With the three seeds currently in `BotCorpus.Seeds`, a
-level's hit count moves by 1-3 under changes that are provably neutral, and the total over five
-levels by up to about 7. **A count that moved is not a defect that was seen**: a conclusion stands
-when the trace shows a MECHANISM, not when a number improved once. Eight to ten seeds is the
-prerequisite for the next tuning pass.
+**The noise floor is the limit on tuning.** At the THREE seeds every number in this folder older than
+2026-09-17 was measured on, a level's hit count moves by 1-3 under changes that are provably neutral,
+and the total over five levels by up to about 7. **A count that moved is not a defect that was
+seen**: a conclusion stands when the trace shows a MECHANISM, not when a number improved once.
+`BotCorpus.Seeds` now carries **nine**, which is what that made the prerequisite for the next tuning
+pass; the cost is three times the wall clock, i.e. 135 cases and most of a working day, so a run
+belongs in the clone overnight. Every hit count in the two bot files predates the widening and is a
+three-seed number.
+
+**AN AVATAR CONSTANT MOVING RE-BASELINES EVERYTHING HERE, and four of them moved on 2026-09-17.**
+`AvatarRules.CollisionScale` 0.4 -> 0.3 (the hitbox loses 44% of its AREA), `DashInvulnerabilityTime`
+0.2 -> 0.3 (now exactly `DashCooldown`), `KnockoutSpeed` 30 -> 50, and `MinDashFraction` arrived. §1
+says changing any of them re-baselines the corpus and this is what that looks like: at seed 1234 the
+same build went Reflex 30 -> 18, ReflexNoPredict 110 -> 76 and Warm 13+ -> 8, consistently across all
+three seeds, i.e. far outside the floor above. **None of that is the bots getting better.** It is the
+avatar getting harder to touch, and it means a tuning number carried over from before that date is
+answering a question about a different game.
 
 ### A repeat IS reproducible - measured, at last - but four races are still in the code
 

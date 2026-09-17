@@ -3,6 +3,7 @@ using BH.SDK.Models.Enums.Controls.Modes;
 using BH.SDK.Models.SettingGroups.Controls;
 using BH.Services.Shared;
 using BH.Services.Shared.Controls;
+using BH.Shared.Localization;
 using UnityEngine.UIElements;
 
 namespace BH.Services.Root.Views.Controls
@@ -24,8 +25,9 @@ namespace BH.Services.Root.Views.Controls
         /// <summary> Which device this panel edits - what ControlsDeviceView shows it for. </summary>
         public abstract ControlDevice Device { get; }
 
-        protected BaseControlsDevicePanelView(GameData gameData, ControlService controls, VisualElement root)
-            : base(gameData, controls, root) { }
+        protected BaseControlsDevicePanelView(GameData gameData, ControlService controls, ILocalizedText text,
+            VisualElement root)
+            : base(gameData, controls, text, root) { }
 
         /// <summary> Re-reads the model for the given mode. Called every time the device is selected or
         /// its mode changes. </summary>

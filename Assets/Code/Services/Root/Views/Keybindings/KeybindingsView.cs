@@ -59,13 +59,21 @@ namespace BH.Services.Root.Views.Keybindings
         private int _capturingSlot;
 
         private readonly ILocalizedText _text;
+
+        // Rows are built once, in InitializeImpl, and never rebuilt - so a label placed here would
+        // stay in the language it was created in. The binder is what makes it follow a change, and
+        // it holds the elements weakly, so this view has nothing to unbind on teardown.
+        private readonly LocalizedBinder _binder;
+
         private readonly DangerousActionView _dangerousAction;
 
         public KeybindingsView(GameData gameData, KeybindingsService keybindings,
-            ILocalizedText text, DangerousActionView dangerousAction, VisualElement root)
+            ILocalizedText text, LocalizedBinder binder, DangerousActionView dangerousAction,
+            VisualElement root)
             : base(root)
         {
             _text = text;
+            _binder = binder;
             _gameData = gameData;
             _keybindings = keybindings;
             _dangerousAction = dangerousAction;
@@ -155,7 +163,8 @@ namespace BH.Services.Root.Views.Keybindings
             var section = new VisualElement();
             section.AddToClassList("keybindings-section");
 
-            var title = new Label(category);
+            var title = new Label();
+            _binder.BindText(title, ShortcutCatalog.CategoryKey(category));
             title.AddToClassList("text1");
             title.AddToClassList("keybindings-section-title");
             section.Add(title);
@@ -169,7 +178,8 @@ namespace BH.Services.Root.Views.Keybindings
             var element = new VisualElement();
             element.AddToClassList("keybindings-row");
 
-            var label = new Label(entry.Label);
+            var label = new Label();
+            _binder.BindText(label, entry.LabelKey);
             label.AddToClassList("text1");
             label.AddToClassList("keybindings-row-label");
             element.Add(label);
@@ -326,8 +336,12 @@ namespace BH.Services.Root.Views.Keybindings
             _onAnyChanged.OnNext(Unit.Default);
         }
 
-        private static string LabelOf(string shortcutId)
-            => ShortcutCatalog.TryGet(shortcutId, out var entry) ? entry.Label : shortcutId;
+        // Resolved rather than taken raw: this is the Smart Format argument of the capture overlay's
+        // own sentence, so an English Label here put an English action name inside a Russian line.
+        private string LabelOf(string shortcutId)
+            => ShortcutCatalog.TryGet(shortcutId, out var entry)
+                ? _text.GetOr(entry.LabelKey, entry.Label)
+                : shortcutId;
 
         #endregion
 

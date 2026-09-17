@@ -5,6 +5,7 @@ using BH.Core.Extensions;
 using BH.SDK.Models.Meta;
 using BH.SDK.Models.Values;
 using BH.Services.Shared;
+using BH.Shared.Localization;
 using BH.Shared.Extensions;
 using SimpleUITK;
 using UnityEngine.InputSystem;
@@ -25,6 +26,7 @@ namespace BH.Services.Menu.Views
     {
         private readonly GameData _gameData;
         private readonly LocalizationService _localization;
+        private readonly ILocalizedText _text;
         private readonly KeybindingsService _keybindings;
 
         private readonly ScrollView _list;
@@ -33,10 +35,11 @@ namespace BH.Services.Menu.Views
         private IDisposable _backdrop;
 
         public LevelAuthorsView(GameData gameData, KeybindingsService keybindings,
-            LocalizationService localization, VisualElement root)
+            LocalizationService localization, ILocalizedText text, VisualElement root)
             : base(root, ManagedMode.View)
         {
             _localization = localization;
+            _text = text;
             _gameData = gameData;
             _keybindings = keybindings;
 
@@ -79,7 +82,7 @@ namespace BH.Services.Menu.Views
             var authors = _gameData.MetaInfo.Meta.LevelAuthors;
             if (authors == null || authors.Count == 0)
             {
-                _list.Add(CreditRowFactory.CreateHeader("No authors credited", 20));
+                _list.Add(CreditRowFactory.CreateHeader(_text.Get("level_authors_none"), 20));
                 return;
             }
 
@@ -93,7 +96,7 @@ namespace BH.Services.Menu.Views
         private VisualElement CreateAuthorRow(Author author)
         {
             var name = _localization.Resolve(author.Name);
-            if (string.IsNullOrWhiteSpace(name)) name = "Unnamed author";
+            if (string.IsNullOrWhiteSpace(name)) name = _text.Get("level_authors_unnamed");
 
             // The credit leads the details line: what someone did is what a reader is looking for,
             // and the other spellings of their handle are a footnote to it.

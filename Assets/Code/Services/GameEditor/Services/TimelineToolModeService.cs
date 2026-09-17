@@ -85,8 +85,9 @@ namespace BH.Services.GameEditor.Services
         {
             var flag = ActiveMode switch
             {
-                TimelineToolMode.Trim => TimelineToolModeMask.Trim,
-                TimelineToolMode.Blade => TimelineToolModeMask.Blade,
+                TimelineToolMode.Edges => TimelineToolModeMask.Edges,
+                TimelineToolMode.Scissors => TimelineToolModeMask.Scissors,
+                TimelineToolMode.Marquee => TimelineToolModeMask.Marquee,
                 _ => TimelineToolModeMask.Selection,
             };
             return (supported & flag) != 0 ? ActiveMode : TimelineToolMode.Selection;

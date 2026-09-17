@@ -66,7 +66,7 @@ namespace BH.Services.GameEditor.Services.Search.Sources
                 var id = resource.TextureResourceId;
 
                 output.Add(SearchEntry.Of(Domain, SearchPayload.Of(id),
-                    SearchResourceTitles.ForTexture(_registryManager, _resourceManager, id),
+                    SearchResourceTitles.ForTexture(_registryManager, _resourceManager, id, Text),
                     id.value.ToString(), order: order++, origin: SearchOrigin.Level));
             }
 

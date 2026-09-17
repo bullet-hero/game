@@ -192,6 +192,11 @@ namespace BH.GameEditor.Tests
                 seeded = (RectObject)Activator.CreateInstance(objectType);
                 seeded.ObjectId = new ObjectId(ObjectIdValue);
                 seeded.Name = "seeded";
+                // NOT THE DEFAULT SPAN, which starts on the timeline's own first frame and is
+                // therefore a degenerate fixture: a field bounded by the distance to frame 1 - a
+                // placement's PlacementOffset is the one - has no room to move there, so every
+                // candidate clamps back and the sweep reports an operation that works.
+                seeded.Span = new FrameSpan(10, 20);
                 prefab.Objects.Add(seeded.ObjectId, seeded);
                 prefab.ObjectIdCounter = ObjectIdValue + 1;
             }

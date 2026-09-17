@@ -11,6 +11,7 @@ using BH.Services.Shared;
 using SimpleUITK;
 using UniRx;
 using UnityEngine.UIElements;
+using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.Inspector
 {
@@ -34,6 +35,13 @@ namespace BH.Services.GameEditor.Inspector
         protected readonly OperationPool OperationPool;
         protected readonly EditorSettings EditorSettings;
         protected readonly GameData GameData;
+
+        /// <summary>Every inspector draws captions and enum values a level author reads.</summary>
+        protected readonly ILocalizedText Loc;
+
+        /// <summary>An enum member as the author reads it, falling back to its own name.</summary>
+        protected string Localized<TEnum>(TEnum value) where TEnum : struct, System.Enum
+            => Loc == null ? value.ToString() : Loc.GetOr(EnumKeys.Key(value), value.ToString());
 
         protected readonly CompositeDisposable BindDisposables;
 
@@ -80,8 +88,10 @@ namespace BH.Services.GameEditor.Inspector
         public bool IsMulti => Objects.Count > 1;
 
         protected BaseInspectorObjectView(LevelEditor editor, OperationPool operationPool,
-            EditorSettings editorSettings, GameData gameData, VisualElement root) : base(root)
+            EditorSettings editorSettings, GameData gameData, ILocalizedText loc, VisualElement root)
+            : base(root)
         {
+            Loc = loc;
             Editor = editor;
             OperationPool = operationPool;
             EditorSettings = editorSettings;

@@ -201,6 +201,8 @@ namespace BH.Core.Utils
                 // A copied placement owns none of the originals' materialized children - the caller
                 // re-materializes it, which is what refills this map. Modifications survive: they
                 // are keyed by TEMPLATE-inner id and stay meaningful across any re-materialization.
+                // So does PlacementOffset, and for the plainer reason that it is the placement's own
+                // authored field, like the span the line above just shifted.
                 if (copy is PrefabObject placement) placement.ObjectIds.Clear();
 
                 host.Objects.Add(copy.ObjectId, copy);

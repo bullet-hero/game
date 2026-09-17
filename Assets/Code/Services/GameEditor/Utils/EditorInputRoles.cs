@@ -47,6 +47,16 @@ namespace BH.Services.GameEditor.Utils
         ContextMenu,
     }
 
+    /// <summary> What the primary drag over a timeline's content does. </summary>
+    public enum TimelineDragRole
+    {
+        /// <summary>Moves the viewport - what a timeline drag always did.</summary>
+        Pan,
+
+        /// <summary>Draws a selection box over the frame/lane grid.</summary>
+        Marquee,
+    }
+
     /// <summary> What one click on a selectable item does to the selection. </summary>
     public enum SelectionClickAction
     {
@@ -157,6 +167,35 @@ namespace BH.Services.GameEditor.Utils
                 pans: button is LeftButton or MiddleButton,
                 interacts: button == LeftButton,
                 selects: button == LeftButton);
+        }
+
+        // A LONE FINGER MAY DRAW A BOX HERE, WHICH THE VIEWPORT WOULD NEVER ALLOW, and pointerType
+        // stays in the signature so that difference is written down rather than implied. In the
+        // viewport a touch takes turns with the avatar because there is no second button to move
+        // steering onto; a timeline has no such competitor and keeps three other ways to move the
+        // view while the tool is on - pinch-zoom, the finger that survives a pinch, and its two
+        // scrollbars. A mouse keeps the middle button for the same job, which is the desktop escape
+        // hatch out of the tool without leaving it.
+        //
+        // Only the MAIN area answers Marquee: the frame ruler scrubs the playhead and the lane
+        // gutter scrolls, and neither has a grid to box.
+
+        /// <summary>
+        /// What the primary drag over a timeline does. <paramref name="pointerType"/> is
+        /// <see cref="PointerType"/>'s own string, <paramref name="marqueeToolActive"/> whether the
+        /// Marquee tool is the one this timeline resolved, and <paramref name="isMainArea"/> whether
+        /// the press landed on the content rather than on the ruler or the lane gutter.
+        /// </summary>
+        public static TimelineDragRole ResolveTimelineDrag(string pointerType, int button,
+            bool marqueeToolActive, bool isMainArea)
+        {
+            if (!isMainArea) return TimelineDragRole.Pan;
+            if (!marqueeToolActive) return TimelineDragRole.Pan;
+            if (button != LeftButton) return TimelineDragRole.Pan;
+
+            // Every pointer type answers the same from here, which is itself the record: a finger
+            // was considered and kept, rather than never asked about.
+            return TimelineDragRole.Marquee;
         }
 
         // The avatar reaches exactly one surface. Everywhere else the secondary button is free

@@ -16,7 +16,7 @@ namespace BH.Services.GameEditor.Services.Search.Sources
     /// <summary> Built-in effect presets and the level's own effects. </summary>
     public class EffectSearchProvider : BaseSearchProvider
     {
-        private const string Unnamed = "(unnamed)";
+        private const string UnnamedKey = "editor_search_unnamed";
 
         private readonly GameData _gameData;
         private readonly GameResources _gameResources;
@@ -56,7 +56,7 @@ namespace BH.Services.GameEditor.Services.Search.Sources
 
         private SearchEntry Build(EffectId id, string name, int order, SearchOrigin origin)
             => SearchEntry.Of(Domain, SearchPayload.Of(id),
-                string.IsNullOrEmpty(name) ? Unnamed : name, id.value.ToString(),
+                string.IsNullOrEmpty(name) ? Text.Get(UnnamedKey) : name, id.value.ToString(),
                 order: order, origin: origin);
 
         public override void Activate(in SearchEntry entry) => _navigation.GoToResource(SearchDomain.Effect);

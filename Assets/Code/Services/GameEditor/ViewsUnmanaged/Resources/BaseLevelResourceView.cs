@@ -44,6 +44,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private readonly LevelEditor _levelEditor;
         private readonly OperationPool _operationPool;
 
+        /// <summary>Held so a subclass can name its file-picker caption by key.</summary>
+        protected readonly ILocalizedText Text;
+
         private readonly ListView _list;
         private readonly LocalizedEnumDropdown<ResourceUriType> _uriType;
         private readonly TextField _uri;
@@ -75,6 +78,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _metaEditor = metaEditor;
             _levelEditor = levelEditor;
             _operationPool = operationPool;
+            Text = text;
 
             _list = Root.Q<ListView>(listName);
             // THE CHOICES ARE BUILT HERE, NOT AUTHORED IN THE UXML, and that is what makes them

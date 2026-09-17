@@ -16,6 +16,7 @@ using BH.Services.Shared;
 using BH.Shared.Extensions;
 using UniRx;
 using UnityEngine.UIElements;
+using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.InspectorKey.Tracks
 {
@@ -46,9 +47,12 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         private readonly GameData _gameData;
         private readonly Type _operationType;
         private readonly OverrideToggle _overrideToggle;
+        private readonly ILocalizedText _loc;
         private readonly CompositeDisposable _disposables = new(4);
 
-        private readonly string[] _modeNames = Enum.GetNames(typeof(TMode));
+        // THE MODE IS READ BACK BY INDEX, never by parsing the row: the captions come from the
+        // table, and Enum.TryParse over a translated one throws in the only language it matters in.
+        private readonly TMode[] _modeValues = (TMode[])Enum.GetValues(typeof(TMode));
 
         private readonly List<ObjectKeyTarget> _targets = new();
         private readonly List<TKeyframe> _keyframes = new();
@@ -64,25 +68,27 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         // them, and picking still applies the choice to every one.
         public EaseType? CurrentEase { get; private set; }
 
-        protected InspectorKeyTextEffectTrackView(VisualElement root, string foldoutName, string valueLabel,
-            string modeLabel, float min, float max, Type operationType,
-            LevelEditor editor, OperationPool operationPool, GameData gameData, int modificationField)
+        protected InspectorKeyTextEffectTrackView(VisualElement root, string foldoutName,
+            string valueLabelKey, string modeLabelKey, float min, float max, Type operationType,
+            LevelEditor editor, OperationPool operationPool, GameData gameData, int modificationField,
+            ILocalizedText loc)
         {
+            _loc = loc;
             Foldout = root.Q<Foldout>(foldoutName);
             Foldout.Clear(); // remove the placeholder dummy Label the author built EditorScreen.uxml with
             Foldout.style.display = DisplayStyle.None; // hidden until Bind() - only the selected key's track shows
 
-            var overrideToggle = new Toggle { label = "Override" };
+            var overrideToggle = new Toggle { label = loc.Get("field_common_override") };
             Foldout.Add(overrideToggle);
             _overrideToggle = new OverrideToggle(editor, operationPool, gameData, overrideToggle, modificationField);
 
             // Bounds come straight from TextRules rather than from the control: the slider is how the
             // author reaches the value, so it must not be able to produce one the format rejects.
-            _value = new Slider(valueLabel, min, max) { showInputField = true };
+            _value = new Slider(loc.Get(valueLabelKey), min, max) { showInputField = true };
             Stretch(_value, "slider1");
             Foldout.Add(_value);
 
-            _mode = new DropdownField(modeLabel) { choices = new List<string>(_modeNames) };
+            _mode = new DropdownField(loc.Get(modeLabelKey)) { choices = ModeChoices() };
             Stretch(_mode, "dropdown1");
             Foldout.Add(_mode);
 
@@ -114,7 +120,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             Foldout.style.display = DisplayStyle.Flex;
             MixedValueUI.Write(_value, !MixedValue.AllEqual(_keyframes, ExtractValue), _currentValue);
             MixedValueUI.Write(_mode, !MixedValue.AllEqual(_keyframes, ExtractMode),
-                _modeNames[Convert.ToInt32(_currentMode)]);
+                _mode.choices[Convert.ToInt32(_currentMode)]);
 
             _overrideIds.Clear();
             for (var i = 0; i < _targets.Count; i++) _overrideIds.Add(_targets[i].ObjectId);
@@ -142,12 +148,22 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _currentValue = evt.newValue;
             Execute();
         }
+        private List<string> ModeChoices()
+        {
+            var choices = new List<string>(_modeValues.Length);
+            foreach (var mode in _modeValues)
+                choices.Add(_loc.GetOr(EnumKeys.Key(mode), mode.ToString()));
+            return choices;
+        }
+
         private void OnModeChanged(ChangeEvent<string> evt)
         {
             if (!IsBind) return;
-            if (!Enum.TryParse<TMode>(evt.newValue, out var mode)) return;
 
-            _currentMode = mode;
+            var index = _mode.index;
+            if (index < 0 || index >= _modeValues.Length) return;
+
+            _currentMode = _modeValues[index];
             Execute();
         }
         private void Execute()

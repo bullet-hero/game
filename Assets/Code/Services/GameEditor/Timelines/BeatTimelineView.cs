@@ -90,6 +90,7 @@ namespace BH.Services.GameEditor.Timelines
         private readonly FrameTextDrawer _frameTextDrawer;
         private readonly LaneTextDrawer _laneTextDrawer;
         private readonly TimeArrowDrawer _timeArrowDrawer;
+        private readonly TimelineMarqueeDrawer _marqueeDrawer;
 
         private readonly TimelineBeatBinding _beats;
         private readonly BeatTapPreviewSource _preview;
@@ -146,6 +147,8 @@ namespace BH.Services.GameEditor.Timelines
             _frameTextDrawer = new FrameTextDrawer(settings.Timeline.FrameText, _timeFormat, _barIndex);
             _laneTextDrawer = new LaneTextDrawer(BuildLaneHeightConfig(settings.Timeline.LaneText, laneHeight), this);
             _timeArrowDrawer = new TimeArrowDrawer(settings.Timeline.TimeArrow, FrameRules.MinFrame);
+            _marqueeDrawer = new TimelineMarqueeDrawer(settings.Timeline.Marquee
+                .WithGrid(settings.Timeline.Items.pixelsPerFrame, laneHeight));
         }
 
         // Every laneHeight-bearing Config copied from one value, exactly as AudioTimelineView does -
@@ -194,6 +197,7 @@ namespace BH.Services.GameEditor.Timelines
             RegisterDrawer(_frameTextDrawer);
             RegisterDrawer(_laneTextDrawer);
             RegisterDrawer(_timeArrowDrawer);
+            RegisterMarquee(_marqueeDrawer);
             SetTimeArrow(_timeArrowDrawer);
 
             SetupItems();
@@ -306,7 +310,7 @@ namespace BH.Services.GameEditor.Timelines
             _itemsDrawer.ItemsDragged.Subscribe(OnItemsDragged).AddTo(Disposables);
             _itemsDrawer.ItemEdgeDragged.Subscribe(OnItemEdgeDragged).AddTo(Disposables);
             _itemsDrawer.ItemsSlipped.Subscribe(OnItemsSlipped).AddTo(Disposables);
-            _itemsDrawer.ItemBladed.Subscribe(OnItemBladed).AddTo(Disposables);
+            _itemsDrawer.ItemCut.Subscribe(OnItemCut).AddTo(Disposables);
 
             _itemsDrawer.SpanToolsAllowed = IsBeatItem;
             _itemsDrawer.ItemClass = id => IsBeatItem(id) ? BeatItemClass : null;
@@ -323,6 +327,25 @@ namespace BH.Services.GameEditor.Timelines
         }
 
         protected override void OnToolChanged(TimelineToolMode tool) => _itemsDrawer.ToolMode = tool;
+
+        // The audio lane is skipped exactly as OnItemClicked skips it: on this strip a track is
+        // context and only the segments are content. A box over both lanes therefore takes the
+        // segments and says nothing about the audio.
+        protected override void OnMarqueeSelected(IReadOnlyList<int> ids)
+        {
+            for (var i = 0; i < ids.Count; i++)
+            {
+                if (!IsBeatItem(ids[i])) continue;
+
+                var startFrame = BeatStartFrame(ids[i]);
+                if (_beatSelection.IsSelected(startFrame)) continue;
+                _beatSelection.Select(startFrame);
+            }
+
+            if (_beatSelection.SelectedCount > 1) _multiSelectMode.Enter();
+        }
+
+        protected override void ClearMarqueeSelection() => _beatSelection.DeselectAll();
 
         protected override void CollectSnapFrames(List<int> buffer)
         {
@@ -460,7 +483,7 @@ namespace BH.Services.GameEditor.Timelines
             if (any) group.Commit();
         }
 
-        private void OnItemBladed((int id, int frame) cut)
+        private void OnItemCut((int id, int frame) cut)
         {
             if (!TryGetBeatSegment(cut.id, out var segment)) return;
 

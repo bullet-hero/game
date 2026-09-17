@@ -9,6 +9,7 @@ using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Resources;
 using BH.Shared.Logging;
 using Cysharp.Threading.Tasks;
+using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.Services
 {
@@ -56,10 +57,12 @@ namespace BH.Services.GameEditor.Services
         private static readonly string[] AudioExtensions = { ".ogg", ".mp3", ".wav" };
 
         private readonly FileSystemService _fileSystem;
+        private readonly ILocalizedText _text;
 
-        public ABFolderService(FileSystemService fileSystem)
+        public ABFolderService(FileSystemService fileSystem, ILocalizedText text)
         {
             _fileSystem = fileSystem;
+            _text = text;
         }
 
         // `CanUseRawPaths`, NOT `CanPickFile`. Everything below reads and writes an Afterbeat
@@ -81,7 +84,7 @@ namespace BH.Services.GameEditor.Services
         {
             if (!IsSupported) return false;
 
-            var folder = await _fileSystem.PickFolderAsync("Select an Afterbeat level folder");
+            var folder = await _fileSystem.PickFolderAsync(_text.Get("editor_interop_pick-level-folder"));
             return !string.IsNullOrEmpty(folder) && TryRead(folder, input);
         }
 
@@ -172,7 +175,7 @@ namespace BH.Services.GameEditor.Services
         {
             if (!IsSupported) return default;
 
-            var folder = await _fileSystem.PickFolderAsync("Choose where to write the Afterbeat level folder");
+            var folder = await _fileSystem.PickFolderAsync(_text.Get("editor_interop_write-level-folder"));
             if (string.IsNullOrEmpty(folder)) return default;
 
             // An `out` parameter cannot cross an `await`, which is what turned this into a value:

@@ -70,12 +70,13 @@ short.
   because a disabled button says nothing to a shortcut or the command palette.
 - **The root IS a legal drop target** inside a template (`HierarchyDropRules`), the mirror of
   `Camera`/`LocalPlayer` being legal only outside one.
-- **The Blade does not cut prefab content, from either end** (`OpLevelObjectSplit.CanCut`). A
+- **Scissors cuts a PLACEMENT and refuses its materialized children** (`OpLevelObjectSplit.CanCut`). A
   materialized child is rebuilt from its template on the next resync and an override is keyed by the
-  template-inner id, which a brand-new second half can never have; a PLACEMENT is the template's root
-  standing in the level, so cutting it would have to mean cutting the template - an edit to every
-  other placement of it at once. The rule is asked by the timelines BEFORE the gesture is offered, so
-  a refusal never becomes an undo step that does nothing.
+  template-inner id, which a brand-new second half can never have - so cutting one piece of prefab
+  content stays a template edit, made in Prefab Mode. A PLACEMENT is cuttable, and what makes it so
+  is `PrefabObject.PlacementOffset`: the two halves are one template read from two in-points, so the
+  cut needs no template edit and writes no per-child override. The rule is asked by the timelines
+  BEFORE the gesture is offered, so a refusal never becomes an undo step that does nothing.
 - **A create inside Prefab Mode parents to the HIGHLIGHTED row**, the root included. The toolbar's
   own add button asked `SelectionService`, which is a no-op inside a template, so it always read
   "nothing selected" and dropped every new object at the top level; the Prefab timeline's own

@@ -91,8 +91,8 @@ namespace BH.Services.GameEditor.Services
         {
             if (_gameData.Level.Resources.Prefabs.ContainsKey(prefabId))
                 throw new InvalidOperationException($"Prefab {prefabId} already exists in this level's resources.");
-            if (!TryResolveLibraryImport(prefabId, out var prefab, out var error))
-                throw new InvalidOperationException(error);
+            if (!TryResolveLibraryImport(prefabId, out var prefab, out var errorKey, out _))
+                throw new InvalidOperationException(errorKey);
 
             var operation = _operationPool.Get<OpLevelAddPrefabResource>();
             operation.Init(prefab.Copy());
@@ -107,9 +107,11 @@ namespace BH.Services.GameEditor.Services
         /// <summary> Stages the import this level needs before it may reference <paramref name="prefabId"/>,
         /// into a group the caller also commits its own edit in. True with nothing staged means the
         /// level can already reference it. </summary>
-        public bool TryStageFromLibrary(PrefabId prefabId, GroupBuilder builder, out string error)
+        public bool TryStageFromLibrary(PrefabId prefabId, GroupBuilder builder,
+            out string errorKey, out object[] errorArgs)
         {
-            if (!TryResolveLibraryImport(prefabId, out var prefab, out error)) return false;
+            if (!TryResolveLibraryImport(prefabId, out var prefab, out errorKey, out errorArgs))
+                return false;
             if (prefab == null) return true;
 
             builder.Add<OpLevelAddPrefabResource>().Init(prefab.Copy());
@@ -125,22 +127,30 @@ namespace BH.Services.GameEditor.Services
         // surfaces in the Rules tab AFTER a level is already over it. It is checked here rather than
         // in the operation because refusing is a decision about an author's gesture, and an
         // operation that refuses to apply is one the undo tree still holds a node for.
-        private bool TryResolveLibraryImport(PrefabId prefabId, out Prefab prefab, out string error)
+        // A KEY AND ITS ARGUMENTS, not a sentence: both callers put this on screen through
+        // UserLogger, which resolves at render time so the line follows a language change. The one
+        // caller that throws instead spells the key into the exception, which is developer-facing
+        // and wants the identifier rather than a translation.
+        private bool TryResolveLibraryImport(PrefabId prefabId, out Prefab prefab,
+            out string errorKey, out object[] errorArgs)
         {
             prefab = null;
-            error = null;
+            errorKey = null;
+            errorArgs = null;
 
             if (!prefabId.IsEnabled()) return true;
             if (_gameData.Level.Resources.Prefabs.ContainsKey(prefabId)) return true;
 
             if (!_prefabLibrary.Prefabs.TryGetValue(prefabId, out var source))
             {
-                error = $"No prefab library file found for {prefabId}.";
+                errorKey = "editor_prefabs_library-missing";
+                errorArgs = new object[] { prefabId.ToString() };
                 return false;
             }
             if (_gameData.Level.Resources.Prefabs.Count >= LevelRules.MaxPrefabs)
             {
-                error = $"This level already holds {LevelRules.MaxPrefabs} prefabs, which is as many as one may have.";
+                errorKey = "editor_prefabs_limit-reached";
+                errorArgs = new object[] { LevelRules.MaxPrefabs };
                 return false;
             }
 

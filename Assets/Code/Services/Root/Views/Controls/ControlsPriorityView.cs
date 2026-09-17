@@ -5,6 +5,7 @@ using BH.SDK.Models.Enums.Controls;
 using BH.SDK.Services.Controls;
 using BH.Services.Shared;
 using BH.Services.Shared.Controls;
+using BH.Shared.Localization;
 using BH.Shared.Extensions;
 using UniRx;
 using UnityEngine.UIElements;
@@ -61,8 +62,9 @@ namespace BH.Services.Root.Views.Controls
         /// <summary> Null means no row is selected: the device block hides entirely. </summary>
         public ControlDevice? Selected { get; private set; }
 
-        public ControlsPriorityView(GameData gameData, ControlService controls, VisualElement root)
-            : base(gameData, controls, root)
+        public ControlsPriorityView(GameData gameData, ControlService controls, ILocalizedText text,
+            VisualElement root)
+            : base(gameData, controls, text, root)
         {
             _list = Root.Q<ListView>("controls-priority-list");
         }
@@ -176,7 +178,7 @@ namespace BH.Services.Root.Views.Controls
             var permitted = InputPlatformRules.IsPermitted(Controls.Platform, device);
 
             data.Device = device;
-            data.Name.text = Humanize(device.ToString());
+            data.Name.text = Localized(device);
             ApplyIconClass(data.Icon, "controls-device-icon", device);
             data.Active.SetValueWithoutNotify(group.Active);
 

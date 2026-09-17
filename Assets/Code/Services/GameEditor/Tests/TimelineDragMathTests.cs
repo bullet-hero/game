@@ -7,7 +7,7 @@ using BH.SDK.Rules;
 namespace BH.Services.GameEditor.Tests
 {
     /// <summary>
-    /// TimelineDragMath - where a Trim gesture grabbed a clip and what that does to its span. The
+    /// TimelineDragMath - where an Edges gesture grabbed a clip and what that does to its span. The
     /// case worth pinning is a clip narrower than two edge handles: the zones would meet and the
     /// body would be unreachable, so the handle shrinks with the clip instead of eating it.
     /// </summary>

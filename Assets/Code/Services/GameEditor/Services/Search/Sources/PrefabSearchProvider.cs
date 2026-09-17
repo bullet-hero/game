@@ -53,13 +53,13 @@ namespace BH.Services.GameEditor.Services.Search.Sources
 
             await _library.EnsureFetched(token);
 
-            PrefabSearchEntries.Collect(_gameData.Level.Resources.Prefabs, _library.Prefabs, output);
+            PrefabSearchEntries.Collect(_gameData.Level.Resources.Prefabs, _library.Prefabs, output, Text);
         }
 
         public override void CollectFixedOptions(List<SearchFixedOption> output, SearchPayload current)
         {
             output.Add(new SearchFixedOption("editor_search-option_none", SearchPayload.Of(PrefabId.Null),
-                current.Guid == PrefabId.NullValue, "the placement references no template"));
+                current.Guid == PrefabId.NullValue, "editor_search-option_no-template"));
         }
 
         public override void Activate(in SearchEntry entry) => _navigation.GoToResource(SearchDomain.Prefab);

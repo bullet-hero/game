@@ -9,6 +9,10 @@ using BH.Shared.Utils;
 
 namespace BH.Services.Shared.Launch
 {
+    // THE DIAGNOSTICS BELOW ARE LOG-ONLY AND STAY ENGLISH. A launch argument is typed by whoever
+    // starts the process - a developer, a store's launch options, a test harness - and what it says
+    // back about a malformed one belongs in the same language as the argument itself.
+
     // WE OWN `--` AND NOTHING ELSE. Unity's own switches are single-dashed (`-screen-width`,
     // `-batchmode`, `-force-vulkan`) and a launcher appends bare tokens of its own, starting with
     // the path of the executable; every one of those arrives on a perfectly ordinary launch. So a

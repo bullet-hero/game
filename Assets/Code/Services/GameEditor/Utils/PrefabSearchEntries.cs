@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.Services.Shared.Search.Models;
+using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.Utils
 {
@@ -21,10 +22,16 @@ namespace BH.Services.GameEditor.Utils
     /// <summary> Builds the prefab picker's entries from the level's templates and the device library. </summary>
     public static class PrefabSearchEntries
     {
+        /// <summary>English, and the fallback for a table with no entry - which is also what the
+        /// tests pin, since they build entries with no localization at all.</summary>
         public const string Unnamed = "(unnamed)";
 
+        private const string UnnamedKey = "editor_search_unnamed";
+        private const string ObjectsKey = "editor_search_prefab-objects";
+
         public static void Collect(IReadOnlyDictionary<PrefabId, Prefab> levelPrefabs,
-            IReadOnlyDictionary<PrefabId, Prefab> libraryPrefabs, List<SearchEntry> output)
+            IReadOnlyDictionary<PrefabId, Prefab> libraryPrefabs, List<SearchEntry> output,
+            ILocalizedText text = null)
         {
             var order = 0;
 
@@ -33,7 +40,7 @@ namespace BH.Services.GameEditor.Utils
                 foreach (var prefab in levelPrefabs.Values)
                 {
                     if (prefab == null) continue;
-                    output.Add(Entry(prefab, SearchOrigin.Level, order++));
+                    output.Add(Entry(prefab, SearchOrigin.Level, order++, text));
                 }
             }
 
@@ -43,13 +50,24 @@ namespace BH.Services.GameEditor.Utils
             {
                 if (pair.Value == null) continue;
                 if (levelPrefabs != null && levelPrefabs.ContainsKey(pair.Key)) continue;
-                output.Add(Entry(pair.Value, SearchOrigin.Library, order++));
+                output.Add(Entry(pair.Value, SearchOrigin.Library, order++, text));
             }
         }
 
-        private static SearchEntry Entry(Prefab prefab, SearchOrigin origin, int order)
-            => SearchEntry.Of(SearchDomain.Prefab, SearchPayload.Of(prefab.PrefabId),
-                string.IsNullOrEmpty(prefab.Root.Name) ? Unnamed : prefab.Root.Name,
-                $"{prefab.Objects.Count} objects", order: order, origin: origin);
+        private static SearchEntry Entry(Prefab prefab, SearchOrigin origin, int order,
+            ILocalizedText text)
+        {
+            var name = string.IsNullOrEmpty(prefab.Root.Name)
+                ? text == null ? Unnamed : text.GetOr(UnnamedKey, Unnamed)
+                : prefab.Root.Name;
+
+            // Counted through Smart Format: Russian needs three forms of "object", which a number
+            // glued to a noun cannot produce.
+            var count = prefab.Objects.Count;
+            var subtitle = text == null ? $"{count} objects" : text.Get(ObjectsKey, count);
+
+            return SearchEntry.Of(SearchDomain.Prefab, SearchPayload.Of(prefab.PrefabId), name,
+                subtitle, order: order, origin: origin);
+        }
     }
 }

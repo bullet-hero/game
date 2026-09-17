@@ -7,7 +7,8 @@ namespace BH.Services.GameEditor.Utils
     // itself is global (see TimelineToolModeService's header - only one tab is visible at a time, so
     // a per-tab tool would change silently under the cursor), but WHICH tools exist is per timeline:
     // the Local timeline draws keyframe POINTS, which have no span to trim and nothing to cut in
-    // half.
+    // half, and the Prefab timeline has one highlight rather than a selection, so a box over its
+    // clips has nothing to report.
     //
     // THE UNSUPPORTED PRESS DOES NOTHING - it does not fall back to Selection, which is the whole
     // point of asking here rather than letting TimelineToolModeService.SetMode take it. That
@@ -26,9 +27,15 @@ namespace BH.Services.GameEditor.Utils
         /// <summary> The tools the timeline on this tab offers. </summary>
         public static TimelineToolModeMask SupportedBy(BottomPanelTab tab) => tab switch
         {
-            // Keyframe points: no span, so neither Trim nor Blade has anything to act on. This
-            // mirrors LocalTimelineView taking BaseTimelineView's own default mask.
-            BottomPanelTab.Local => TimelineToolModeMask.Selection,
+            // Keyframe points: no span, so neither Edges nor Scissors has anything to act on. Marquee
+            // needs none - it SELECTS rather than edits - and this is the tab it earns the most on,
+            // frames by tracks being a grid where forty keys currently cost forty clicks.
+            BottomPanelTab.Local => TimelineToolModeMask.Selection | TimelineToolModeMask.Marquee,
+            // Spelled out rather than taking `All`: the Prefab timeline highlights exactly ONE
+            // object at a time, so a box catching ten has no result to report. Taking `All` would
+            // have handed it the tool the moment the flag existed.
+            BottomPanelTab.Prefab => TimelineToolModeMask.Selection | TimelineToolModeMask.Edges
+                | TimelineToolModeMask.Scissors,
             _ => TimelineToolModeMask.All,
         };
 
@@ -39,8 +46,9 @@ namespace BH.Services.GameEditor.Utils
         /// <summary> One mode as the flag the masks are written in. </summary>
         public static TimelineToolModeMask MaskOf(TimelineToolMode mode) => mode switch
         {
-            TimelineToolMode.Trim => TimelineToolModeMask.Trim,
-            TimelineToolMode.Blade => TimelineToolModeMask.Blade,
+            TimelineToolMode.Edges => TimelineToolModeMask.Edges,
+            TimelineToolMode.Scissors => TimelineToolModeMask.Scissors,
+            TimelineToolMode.Marquee => TimelineToolModeMask.Marquee,
             _ => TimelineToolModeMask.Selection,
         };
     }

@@ -84,7 +84,7 @@ namespace BH.Services.GameEditor.Inspector
             PlayerService playerService, LevelPlayer player, KeySelectionService keySelection,
             SearchNavigationService navigation, EditorPanelsService panels, PrefabModeService prefabMode,
             ILocalizedText text, VisualElement root)
-            : base(editor, operationPool, editorSettings, gameData, root)
+            : base(editor, operationPool, editorSettings, gameData, text, root)
         {
             _playData = playData;
             _playerService = playerService;

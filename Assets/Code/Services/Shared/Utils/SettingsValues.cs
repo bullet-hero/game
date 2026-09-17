@@ -34,6 +34,18 @@ namespace BH.Services.Shared.Utils
         // than being rejected.
         private const string SystemLanguageChoice = "System";
 
+        /// <summary>The localized "follow the device" row. The language CODES beside it stay as they
+        /// are - a BCP-47 code is not prose, and it is what the player picks the locale by.</summary>
+        private const string SystemLanguageKey = "settings_general_language_system";
+
+        private const string NativeResolutionKey = "settings_graphics_resolution_native";
+
+        // Resolved once and kept, because it is also the SENTINEL: an empty stored language means
+        // "follow the device", and the row standing for it is matched by this exact string. A
+        // language change re-resolves it and rebuilds both lists (RefreshLocalizedChoices), which is
+        // the one moment the two could disagree.
+        private string _systemLanguageChoice = SystemLanguageChoice;
+
         // The order the markup authored and every index in this file assumes, which is
         // AntiAliasingModeUtils.TypeToIndex's own - not the enum's declaration order.
         private static readonly AntiAliasingType[] AntiAliasingTypeOrder =
@@ -207,6 +219,9 @@ namespace BH.Services.Shared.Utils
         {
             _gameData = gameData;
             _text = text;
+            _systemLanguageChoice = text == null
+                ? SystemLanguageChoice
+                : text.GetOr(SystemLanguageKey, SystemLanguageChoice);
 
             General_ShowAllFoundContent = root.Q<Toggle>("general-show-all-found-content");
             General_ResourceParallelLoadCount = root.Q<IntegerField>("general-resource-parallel-load-count");
@@ -239,7 +254,10 @@ namespace BH.Services.Shared.Utils
             Graphics_WindowMode_Choices =
                 new LocalizedEnumDropdown<WindowMode>(Graphics_WindowMode, text);
             Graphics_Resolution = root.Q<DropdownField>("graphics-resolution");
-            Graphics_Resolution_Choices = new ResolutionDropdown(Graphics_Resolution);
+            Graphics_Resolution_Choices = new ResolutionDropdown(Graphics_Resolution,
+                text == null
+                    ? ResolutionDropdown.NativeChoice
+                    : text.GetOr(NativeResolutionKey, ResolutionDropdown.NativeChoice));
             Graphics_RenderScale = root.Q<Slider>("graphics-render-scale");
             Graphics_VSync = root.Q<DropdownField>("graphics-vsync");
             Graphics_VSync_Choices = new LocalizedEnumDropdown<VSyncMode>(Graphics_VSync, text);
@@ -401,6 +419,8 @@ namespace BH.Services.Shared.Utils
                 .AddTo(_disposables);
             General_ResourceWebTimeout.SubscribeCallbackValue(General_ResourceWebTimeout_Changed).AddTo(_disposables);
             General_Language.SubscribeCallbackValue(General_Language_Changed).AddTo(_disposables);
+            if (_text != null)
+                _text.LanguageChanged.Subscribe(_ => RefreshLocalizedChoices()).AddTo(_disposables);
 
             Audio_Volume.SubscribeCallbackValue(Audio_Volume_Changed).AddTo(_disposables);
             Audio_Game.SubscribeCallbackValue(Audio_Game_Changed).AddTo(_disposables);
@@ -632,7 +652,7 @@ namespace BH.Services.Shared.Utils
         private List<string> BuildLanguageChoices()
         {
             var languages = _text?.AvailableLanguages;
-            var choices = new List<string>((languages?.Count ?? 0) + 1) { SystemLanguageChoice };
+            var choices = new List<string>((languages?.Count ?? 0) + 1) { _systemLanguageChoice };
             if (languages == null) return choices;
 
             foreach (var code in languages)
@@ -641,11 +661,34 @@ namespace BH.Services.Shared.Utils
             return choices;
         }
 
-        private static string ChoiceOfCode(string code)
-            => string.IsNullOrEmpty(code) ? SystemLanguageChoice : code;
+        private string ChoiceOfCode(string code)
+            => string.IsNullOrEmpty(code) ? _systemLanguageChoice : code;
 
-        private static string CodeOfChoice(string choice)
-            => choice == SystemLanguageChoice ? string.Empty : choice;
+        // Matched against BOTH spellings on purpose: the row carries the localized one, while a
+        // settings file or a test written before this was translated carries the literal. Neither
+        // is a language code, so neither can be mistaken for one.
+        private string CodeOfChoice(string choice)
+            => choice == _systemLanguageChoice || choice == SystemLanguageChoice
+                ? string.Empty
+                : choice;
+
+        // The language dropdown is the one control that re-labels ITSELF: picking Russian in it is
+        // what makes its own first row read «Системный». The list is rebuilt rather than repainted
+        // because a DropdownField's value IS one of its choices - writing the row without rewriting
+        // the list would leave a value the list does not contain.
+        private void RefreshLocalizedChoices()
+        {
+            if (_text == null) return;
+
+            _systemLanguageChoice = _text.GetOr(SystemLanguageKey, SystemLanguageChoice);
+
+            var code = _gameData.Settings.General.Language;
+            General_Language.choices = BuildLanguageChoices();
+            General_Language.SetValueWithoutNotify(ChoiceOfCode(code));
+
+            Graphics_Resolution_Choices.SetNativeChoice(
+                _text.GetOr(NativeResolutionKey, ResolutionDropdown.NativeChoice));
+        }
 
         public void Dispose()
         {

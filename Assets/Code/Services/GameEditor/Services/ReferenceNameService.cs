@@ -5,6 +5,7 @@ using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Primitives.Resources;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
+using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.Services
 {
@@ -27,22 +28,30 @@ namespace BH.Services.GameEditor.Services
     public class ReferenceNameService
     {
         /// <summary> Shown when the field holds no reference - an ordinary authored state for most
-        /// of these fields, not an error. </summary>
-        public const string None = "None";
+        /// of these fields, not an error. English, and the fallback for the key below. </summary>
+        public const string NoneFallback = "None";
+
+        private const string NoneKey = "editor_reference_none";
 
         private readonly GameData _gameData;
+        private readonly ILocalizedText _text;
         private readonly GameResources _gameResources;
         private readonly RegistryManager _registries;
         private readonly ResourceManager _resources;
 
         public ReferenceNameService(GameData gameData, GameResources gameResources,
-            RegistryManager registries, ResourceManager resources)
+            RegistryManager registries, ResourceManager resources, ILocalizedText text)
         {
+            _text = text;
             _gameData = gameData;
             _gameResources = gameResources;
             _registries = registries;
             _resources = resources;
         }
+
+        // Resolved per call rather than cached: the button this lands on is repainted by its own
+        // view on a language change, and a cached field would hand it the previous language.
+        private string None => _text == null ? NoneFallback : _text.GetOr(NoneKey, NoneFallback);
 
         #region Labels
 
@@ -74,19 +83,19 @@ namespace BH.Services.GameEditor.Services
             => !id.IsValid() ? None
                 : _registries == null || _resources == null
                     ? IdText(id.value)
-                    : SearchResourceTitles.ForTexture(_registries, _resources, id);
+                    : SearchResourceTitles.ForTexture(_registries, _resources, id, _text);
 
         public string Name(FontResourceId id)
             => !id.IsValid() ? None
                 : _registries == null || _resources == null
                     ? IdText(id.value)
-                    : SearchResourceTitles.ForFont(_registries, _resources, id);
+                    : SearchResourceTitles.ForFont(_registries, _resources, id, _text);
 
         public string Name(AudioResourceId id)
             => !id.IsValid() ? None
                 : _registries == null || _resources == null
                     ? IdText(id.value)
-                    : SearchResourceTitles.ForAudio(_registries, _resources, id);
+                    : SearchResourceTitles.ForAudio(_registries, _resources, id, _text);
 
         public string Name(ThemeId id)
         {

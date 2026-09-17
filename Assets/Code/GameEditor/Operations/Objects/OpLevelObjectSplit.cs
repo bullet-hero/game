@@ -10,10 +10,11 @@ using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.Shared.Logging;
 using BH.SDK.Rules;
+using BH.SDK.Utils;
 
 namespace BH.GameEditor.Operations.Objects
 {
-    // The Blade tool. Cutting one clip cuts its whole subtree at the same GLOBAL frame, each object
+    // The Scissors tool. Cutting one clip cuts its whole subtree at the same GLOBAL frame, each object
     // judged on its own resolved span - a child that plays entirely on one side of the cut is not
     // split, it simply belongs to that half.
     //
@@ -33,7 +34,7 @@ namespace BH.GameEditor.Operations.Objects
     public class OpLevelObjectSplit : LevelEditorOperation, IObjectTargetedOperation
     {
         public const string PrefabRefusal =
-            "Prefab content cannot be cut - edit the template instead.";
+            "A prefab's own content cannot be cut here - cut the placement itself, or edit the template.";
 
         public ObjectId ObjectId;
         public int CutFrame;
@@ -132,22 +133,24 @@ namespace BH.GameEditor.Operations.Objects
             if (syncLevelState) SpanStateResync.Resync(scope, ObjectId, ref levelState);
         }
 
-        // NEITHER HALF OF A PREFAB IS CUTTABLE, and the two halves refuse for the same reason from
-        // opposite ends. A materialized child is rebuilt from its template on the next Resync and an
-        // override is keyed by the TEMPLATE-inner id, which a brand-new second half can never have;
-        // a PLACEMENT is that template's root standing in the level, so cutting it would have to
-        // mean cutting the template - which is an edit to every other placement of it too. Cutting
-        // prefab content is a template edit, made in Prefab Mode on the template's own objects.
+        // A PLACEMENT IS CUTTABLE AND A MATERIALIZED CHILD IS NOT, and the two used to refuse
+        // together. What changed is that a placement now has an in-point (PrefabObject
+        // .PlacementOffset): two halves of one placement are one template read from two points, so
+        // the cut needs no template edit and no per-child override at all. A materialized child
+        // still refuses, for the half of the old reason that still holds - it is rebuilt from its
+        // template on the next Resync and an override is keyed by the TEMPLATE-inner id, which a
+        // brand-new second half can never have. Cutting one piece of prefab content is a template
+        // edit, made in Prefab Mode on the template's own objects; cutting all of it at one frame
+        // is what cutting the placement now does.
         //
         // Public and static because the timelines ask it BEFORE offering the gesture: a refusal
         // inside Redo still leaves an operation on the undo stack that does nothing, which is a step
         // the author has to press past for no reason.
 
-        /// <summary> Whether the Blade may cut this object at all. </summary>
+        /// <summary> Whether Scissors may cut this object at all. </summary>
         public static bool CanCut(IObjectScope scope, ObjectId objectId)
         {
-            if (scope == null || !scope.Objects.TryGetValue(objectId, out var obj)) return false;
-            if (obj is PrefabObject) return false;
+            if (scope == null || !scope.Objects.TryGetValue(objectId, out _)) return false;
 
             return !BH.Core.Services.PrefabMaterializer.TryFindOwningPlacement(scope, objectId, out _);
         }
@@ -208,6 +211,19 @@ namespace BH.GameEditor.Operations.Objects
             var result = new Dictionary<ObjectId, SplitSide>();
             var cache = new Dictionary<ObjectId, FrameSpan>();
 
+            // A MATERIALIZED COPY IS NOT CLASSIFIED AT ALL, which is what keeps a cut placement's
+            // children out of both halves' hands. The copy walk above returns them - it knows only
+            // about parents - and shrinking one in place or lifting it out of the scope would leave
+            // its owning placement's ObjectIds naming an object that is gone, for a subtree the very
+            // next resync rewrites from the template anyway. Skipping them here is enough: absent
+            // from this dictionary, DropUncutSides drops them from the copy set and MakeLeftHalves
+            // never reaches them, both through paths that already existed.
+            //
+            // The sweep is scope-wide rather than per-placement because CanCut already refuses a cut
+            // rooted at a copy, so no copy inside this subtree can belong to a placement outside it.
+            var copies = new HashSet<ObjectId>();
+            PrefabVirtualizationUtils.CollectMaterializedChildIds(scope.Objects, copies);
+
             Add(root.ObjectId);
             var subtree = FrameSpanFitMath.GetSubtreeTopDown(scope, root.ObjectId);
             for (var i = 0; i < subtree.Count; i++) Add(subtree[i]);
@@ -216,7 +232,7 @@ namespace BH.GameEditor.Operations.Objects
 
             void Add(ObjectId id)
             {
-                if (result.ContainsKey(id)) return;
+                if (result.ContainsKey(id) || copies.Contains(id)) return;
                 result[id] = FrameSpanFitMath.TryResolve(scope, id, cache, out var resolved)
                     ? ObjectSplitMath.Classify(resolved, CutFrame)
                     : SplitSide.None;
@@ -242,11 +258,41 @@ namespace BH.GameEditor.Operations.Objects
 
         // ==================== The two halves ====================
 
+        // Written straight through ModificationRecorder rather than through an EditObjectOperation,
+        // because this operation is not one: it writes many objects, and the override belongs to
+        // whichever half it is called for. Undo needs nothing of its own - both halves' Modifications
+        // come back with the instances (_leftSnapshots for the left, the copy cache for the right).
+        private static void RecordPlacementLength(PrefabObject placement)
+        {
+            if (placement.PrefabId.IsEnabled() == false) return;
+
+            var key = new ModificationKey(ObjectId.PrefabRoot, ModificationFields.PlacementDuration);
+            placement.Modifications[key] = new Modification(key, (object)placement.Span.FrameDuration);
+        }
+
         private void MakeRightHalf(RectObject copy, SplitSide side)
         {
             if (side != SplitSide.Both) return; // RightOnly keeps everything it already had
 
             var authored = copy.Span;
+
+            // A PLACEMENT PAYS FOR ITS LATER START WITH A DEEPER IN-POINT, and that is the whole of
+            // the right half. Its seven tracks are the template root's copies, read from
+            // Span.StartFrame - PlacementOffset, so moving both by the same delta leaves every frame
+            // it contributes exactly where it was - the children included, since they are
+            // re-materialized against the same pair. Nothing here touches a keyframe: they are not
+            // this object's to renumber, and ApplyRoot would rewrite them on the next resync anyway.
+            if (copy is PrefabObject placement)
+            {
+                PlacementTrimMath.SplitPlacement(authored, placement.PlacementOffset, CutFrame,
+                    out _, out var rightSpan, out var rightOffset);
+
+                placement.Span = rightSpan;
+                placement.PlacementOffset = rightOffset;
+                RecordPlacementLength(placement);
+                return;
+            }
+
             ObjectSplitMath.SplitSpan(authored, CutFrame, out _, out var right);
             copy.Span = right;
 
@@ -287,6 +333,19 @@ namespace BH.GameEditor.Operations.Objects
                         var authored = obj.Span;
                         ObjectSplitMath.SplitSpan(authored, CutFrame, out var left, out _);
                         obj.Span = left;
+
+                        // The left half keeps its own start and its own in-point; only its length
+                        // moved, and a placement's length is an override or it is undone by the next
+                        // ApplyRoot. Its keyframes are the template's, so the loop below is skipped.
+                        if (obj is PrefabObject leftPlacement)
+                        {
+                            RecordPlacementLength(leftPlacement);
+
+                            if (!syncLevelState) break;
+                            StateBuilder.RemoveObject(pair.Key, ref levelState);
+                            StateBuilder.AddObject(obj, scope, ref levelState, framerate);
+                            break;
+                        }
 
                         foreach (var track in ObjectTracks.Of(obj, ObjectTrackMask.All))
                             for (var i = track.Count - 1; i >= 0; i--)

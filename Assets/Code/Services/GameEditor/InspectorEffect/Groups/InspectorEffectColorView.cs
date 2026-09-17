@@ -116,7 +116,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             _gradientRow.AddToClassList("inspector-fields");
             _gradientSummary = new Label { style = { flexGrow = 1 } };
             _gradientSummary.AddToClassList("text1");
-            var gradientEdit = new Button(OnGradientEditClicked) { text = "Edit Gradient..." };
+            var gradientEdit = new Button(OnGradientEditClicked) { text = _loc.Get("editor_effect_edit-gradient") };
             gradientEdit.AddToClassList("btn1");
             _gradientRow.Add(_gradientSummary);
             _gradientRow.Add(gradientEdit);
@@ -124,15 +124,15 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             InspectorRowActions.AttachTo(_gradientRow,
                 "hint_editor_inspector-effect_color-gradient", ResetGradient, _disposables);
 
-            var colorARow = CreateColorRow("Color", settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _foldout, themeRefPicker, _loc);
+            var colorARow = CreateColorRow(_loc.Get("field_common_color"), settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _foldout, themeRefPicker, _loc);
             _colorARow = colorARow.row; _colorALabel = colorARow.label; _colorAView = colorARow.view;
             InspectorRowActions.AttachTo(_colorARow,
                 "hint_editor_inspector-effect_color-a", ResetColorA, _disposables);
-            var colorBRow = CreateColorRow("Color B", settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _foldout, themeRefPicker, _loc);
+            var colorBRow = CreateColorRow(_loc.Get("field_common_color-b"), settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _foldout, themeRefPicker, _loc);
             _colorBRow = colorBRow.row; _colorBView = colorBRow.view;
             InspectorRowActions.AttachTo(_colorBRow,
                 "hint_editor_inspector-effect_color-b", ResetColorB, _disposables);
-            var speedRangeRow = CreateVector2Row("Speed Range", settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _foldout, _loc);
+            var speedRangeRow = CreateVector2Row(_loc.Get("field_common_speed-range"), settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _foldout, _loc);
             _speedRangeRow = speedRangeRow.row; _speedRangeView = speedRangeRow.view;
             InspectorRowActions.AttachTo(_speedRangeRow,
                 "hint_editor_inspector-effect_color-speed-range", ResetSpeedRange, _disposables);
@@ -254,7 +254,9 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
 
         private void UpdateLabels()
         {
-            _colorALabel.text = _currentType == EffectColorType.Value ? "Color" : "Color A";
+            _colorALabel.text = _loc.Get(_currentType == EffectColorType.Value
+                ? "field_common_color"
+                : "field_common_color-a");
         }
         private void UpdateVisibility()
         {

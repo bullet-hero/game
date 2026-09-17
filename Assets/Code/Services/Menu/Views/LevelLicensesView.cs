@@ -8,6 +8,7 @@ using BH.SDK.Models.Enums.Resources;
 using BH.SDK.Models.Meta;
 using BH.Services.Shared;
 using BH.Shared.Extensions;
+using BH.Shared.Localization;
 using SimpleUITK;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
@@ -37,6 +38,7 @@ namespace BH.Services.Menu.Views
 
         private readonly GameData _gameData;
         private readonly LocalizationService _localization;
+        private readonly ILocalizedText _text;
         private readonly GameResourceMetaRegistry _gameResourceMeta;
         private readonly KeybindingsService _keybindings;
 
@@ -46,10 +48,11 @@ namespace BH.Services.Menu.Views
         private IDisposable _backdrop;
 
         public LevelLicensesView(GameData gameData, GameResourceMetaRegistry gameResourceMeta,
-            KeybindingsService keybindings, LocalizationService localization,
+            KeybindingsService keybindings, LocalizationService localization, ILocalizedText text,
             VisualElement root) : base(root, ManagedMode.View)
         {
             _localization = localization;
+            _text = text;
             _gameData = gameData;
             _gameResourceMeta = gameResourceMeta;
             _keybindings = keybindings;
@@ -106,7 +109,7 @@ namespace BH.Services.Menu.Views
                 Bucket(byFamily, record.ResourceType, CreateRecordRow(record));
             }
 
-            AppendSection("Level Resources", byFamily);
+            AppendSection(_text.Get("level_licenses_level-resources"), byFamily);
         }
 
         private void AppendGameResources()
@@ -121,7 +124,7 @@ namespace BH.Services.Menu.Views
                 }
             }
 
-            AppendSection("Game Resources", byFamily);
+            AppendSection(_text.Get("level_licenses_game-resources"), byFamily);
         }
 
         private static void Bucket(Dictionary<ResourceType, List<VisualElement>> byFamily,
@@ -163,13 +166,18 @@ namespace BH.Services.Menu.Views
                 _list.Add(row);
         }
 
-        private static string GetFamilyTitle(ResourceType resourceType) => resourceType switch
-        {
-            ResourceType.Texture => "Textures",
-            ResourceType.Audio => "Audios",
-            ResourceType.Font => "Fonts",
-            _ => resourceType + "s",
-        };
+        // The family heading is the resource TYPE in the plural, and the fallback keeps the old
+        // English pluralization for a type the table has no entry for yet - a resource kind added
+        // later still gets a heading rather than a blank one.
+        private string GetFamilyTitle(ResourceType resourceType)
+            => _text.GetOr("level_licenses_family_" + EnumKeys.ToKebabCase(resourceType.ToString()),
+                resourceType switch
+                {
+                    ResourceType.Texture => "Textures",
+                    ResourceType.Audio => "Audios",
+                    ResourceType.Font => "Fonts",
+                    _ => resourceType + "s",
+                });
 
         private VisualElement CreateRecordRow(ResourceMeta record)
         {
@@ -180,11 +188,11 @@ namespace BH.Services.Menu.Views
             return CreditRowFactory.CreateRow(title, new[]
             {
                 JoinAuthors(record.ResourceAuthors),
-                LicensingDisplayUtils.GetShortName(record.ResourceLicense),
+                LicensingDisplayUtils.GetShortName(record.ResourceLicense, _text),
             }, record.ResourceUrl);
         }
 
-        private static VisualElement CreateGameResourceRow(GameResourceMetaScriptable entry)
+        private VisualElement CreateGameResourceRow(GameResourceMetaScriptable entry)
         {
             var authors = new List<string>();
             foreach (var author in entry.Authors)
@@ -194,8 +202,14 @@ namespace BH.Services.Menu.Views
             }
 
             return CreditRowFactory.CreateRow(
-                string.IsNullOrWhiteSpace(entry.Title) ? "Game resource" : entry.Title,
-                new[] { string.Join(", ", authors), LicensingDisplayUtils.GetShortName(entry.ToLicense()) },
+                string.IsNullOrWhiteSpace(entry.Title)
+                    ? _text.Get("level_licenses_game-resource")
+                    : entry.Title,
+                new[]
+                {
+                    string.Join(", ", authors),
+                    LicensingDisplayUtils.GetShortName(entry.ToLicense(), _text),
+                },
                 entry.Url);
         }
 

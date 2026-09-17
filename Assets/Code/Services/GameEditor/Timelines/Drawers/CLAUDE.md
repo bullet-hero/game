@@ -82,6 +82,37 @@ author was reading, to show a name that `ResolveLabelOffsetPx` slides into view 
 the clip anyway. An item already showing that much does not move at all, and one narrower than the
 margin (every point item) is revealed whole.
 
+## The marquee box (`TimelineMarqueeDrawer` + `TimelineMarqueeMesh`)
+
+The only drawer here that renders a GESTURE rather than the level's own content, which is what makes
+every decision in it different from its neighbours'.
+
+- **It is registered LAST** on every timeline that has it, since registration order is z-order and a
+  selection box belongs over the clips and over the playhead.
+- **Quads in one mesh, not a `Painter2D` stroke and not four border elements.** The box is
+  axis-aligned, so a dash IS a rectangle; UI Toolkit has no dash pattern of its own, so a stroked
+  path would have to generate the same dashes by hand and pay the tessellator on top, and four
+  elements cannot express dashes at all. The dashes are **two colours butted together**, the way the
+  world's own selection border is drawn (`MarchingLinesPool`) - a gap would show the clip underneath
+  and the motion would vanish against a busy lane - and the layout comes from `Models/DashLayout`,
+  the same struct `MarchingDashesJob` uses. The phase carries ACROSS the corners, or all four flicker
+  in step and the box reads as flashing rather than crawling.
+- **The crawl ticks at 30 Hz and only while a drag is live** (`Root.schedule ... Every(33)`, paused
+  on `Hide`, on a cancelled gesture, on a lost capture and on `Dispose`), and it repaints the MESH -
+  `MarkDirtyRepaint` - never the view. `MarkDirty` would query the segment tree and walk every
+  drawer's pool, flipping `display` as it goes, thirty times a second: a stutter with no visible
+  cause.
+- **The box is held in frames and lanes, so `Draw` re-resolves its rectangle** from the context's own
+  `Scale`. Zooming mid-drag therefore leaves it on the same CELLS, which falls out for free.
+- **Its two grid numbers come from the view, not from the settings group.** `Config.WithGrid` is how
+  each timeline hands over the `pixelsPerFrame`/`laneHeight` its own items drawer uses (Audio's 64,
+  Local's and Events' 26); drawing the box on a different grid from the clips it catches is the
+  Local-tab mistake at the top of `Timelines/CLAUDE.md` all over again. The cosmetic half is one
+  WHOLE new field on the timeline settings group, which is what keeps its colours out of the "reads
+  back as transparent black" trap.
+- **Colours are deliberately not derived from the world border's pair.** That one is opaque black and
+  white, right for a border around one object and wrong for an overlay covering half a timeline.
+
 ## Timelines/Drawers/
 
 `ITimelineDrawer` implementations (grid lines, frame labels, lane

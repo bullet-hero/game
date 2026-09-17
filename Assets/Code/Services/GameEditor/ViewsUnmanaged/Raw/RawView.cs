@@ -19,6 +19,12 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged.Raw
 {
+    // THE RAW TAB IS ENGLISH BY DESIGN, and so are the errors it prints. It shows the saved model
+    // exactly as the file stores it - member names, enum members, json shapes - so its own messages
+    // name those things rather than describing them. Translating half of it would leave a sentence
+    // in one language pointing at an identifier in another. Existing project policy; the glossary
+    // entry `raw` is what an author reads instead.
+
     // The Level Settings "Raw" tab: the whole persisted model as one tree of [JsonProperty] slots,
     // read-only by default and editable as a session (RawEditService owns the draft and the commit).
     //

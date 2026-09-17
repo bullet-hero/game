@@ -23,7 +23,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             LevelEditor editor, OperationPool operationPool, GameData gameData, ILocalizedText text)
             : base(root, "keyframe-anchormin-foldout",
                 new AlignmentValueView(settings.Templates.AlignmentValueView, settings.Templates.Vector2ValueView, settings.Templates.AlignmentPresetsView, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, text, ValueRange.Of(ValueRules.MinAlignment, ValueRules.MaxAlignment), "AnchorMin"),
-                typeof(OpKeyAnchorMinValue), editor, operationPool, gameData, ModificationFields.AnchorsMin) { }
+                typeof(OpKeyAnchorMinValue), editor, operationPool, gameData, ModificationFields.AnchorsMin, text) { }
 
         protected override List<AlignmentKey> GetKeyframes(RectObject obj) => obj.AnchorsMin;
         protected override IVector2 ExtractValue(AlignmentKey keyframe) => keyframe.Value;

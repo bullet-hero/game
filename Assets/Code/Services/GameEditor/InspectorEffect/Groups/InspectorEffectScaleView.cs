@@ -114,20 +114,20 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             InspectorRowActions.Wrap(_typeDropdown, _foldout,
                 "hint_editor_inspector-effect_scale-type", null, _disposables);
 
-            var curveXRow = CreateCurveRow(OnCurveXEditClicked, _foldout);
+            var curveXRow = CreateCurveRow(OnCurveXEditClicked, _foldout, _loc);
             _curveXRow = curveXRow.row; _curveXSummary = curveXRow.summary;
             InspectorRowActions.AttachTo(_curveXRow,
                 "hint_editor_inspector-effect_scale-curve-x", ResetCurveX, _disposables);
-            var curveYRow = CreateCurveRow(OnCurveYEditClicked, _foldout);
+            var curveYRow = CreateCurveRow(OnCurveYEditClicked, _foldout, _loc);
             _curveYRow = curveYRow.row; _curveYSummary = curveYRow.summary;
             InspectorRowActions.AttachTo(_curveYRow,
                 "hint_editor_inspector-effect_scale-curve-y", ResetCurveY, _disposables);
 
-            var scaleARow = CreateVector2Row("Scale", settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _foldout, _loc);
+            var scaleARow = CreateVector2Row(_loc.Get("field_common_scale"), settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _foldout, _loc);
             _scaleARow = scaleARow.row; _scaleALabel = scaleARow.label; _scaleAView = scaleARow.view;
             _scaleAHint = InspectorRowActions.AttachTo(_scaleARow,
                 "hint_editor_inspector-effect_scale-a", ResetScaleA, _disposables);
-            var scaleBRow = CreateVector2Row("Scale B", settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _foldout, _loc);
+            var scaleBRow = CreateVector2Row(_loc.Get("field_common_scale-b"), settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _foldout, _loc);
             _scaleBRow = scaleBRow.row; _scaleBView = scaleBRow.view;
             InspectorRowActions.AttachTo(_scaleBRow,
                 "hint_editor_inspector-effect_scale-b", ResetScaleB, _disposables);
@@ -153,13 +153,14 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         // plus the summary plus the button) squeezed the summary label too narrow on the right
         // panel's default width and clipped its "N key(s)" text; the X/Y distinction is folded
         // into the summary text itself instead (see RefreshCurveSummaries).
-        private static (VisualElement row, Label summary) CreateCurveRow(Action onEditClicked, VisualElement parent)
+        private static (VisualElement row, Label summary) CreateCurveRow(Action onEditClicked,
+            VisualElement parent, ILocalizedText loc)
         {
             var row = new VisualElement { style = { flexGrow = 1, flexDirection = FlexDirection.Row } };
             row.AddToClassList("inspector-fields");
             var summary = new Label { style = { flexGrow = 1 } };
             summary.AddToClassList("text1");
-            var edit = new Button(onEditClicked) { text = "Edit Curve..." };
+            var edit = new Button(onEditClicked) { text = loc.Get("editor_effect_edit-curve") };
             edit.AddToClassList("btn1");
             row.Add(summary);
             row.Add(edit);
@@ -240,8 +241,8 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
 
         private void RefreshCurveSummaries()
         {
-            _curveXSummary.text = $"Curve X: {_curveX.KeyFrames.Count} key(s)";
-            _curveYSummary.text = $"Curve Y: {_curveY.KeyFrames.Count} key(s)";
+            _curveXSummary.text = _loc.Get("editor_effect_curve-x-keys", _curveX.KeyFrames.Count);
+            _curveYSummary.text = _loc.Get("editor_effect_curve-y-keys", _curveY.KeyFrames.Count);
         }
 
         private static bool ShowCurve(EffectScaleType type) => type is EffectScaleType.CurvesOverLife or EffectScaleType.CurvesBySpeed;
@@ -254,12 +255,12 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         // field the row currently is.
         private void UpdateLabels()
         {
-            _scaleALabel.text = _currentType switch
+            _scaleALabel.text = _loc.Get(_currentType switch
             {
-                EffectScaleType.Value => "Scale",
-                EffectScaleType.CurvesBySpeed => "Speed Range",
-                _ => "Scale A",
-            };
+                EffectScaleType.Value => "field_common_scale",
+                EffectScaleType.CurvesBySpeed => "field_common_speed-range",
+                _ => "field_common_scale-a",
+            });
 
             if (_scaleAHint != null)
                 _scaleAHint.HintKey = _currentType == EffectScaleType.CurvesBySpeed

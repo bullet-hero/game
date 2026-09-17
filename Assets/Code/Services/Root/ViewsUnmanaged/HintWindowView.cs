@@ -119,7 +119,7 @@ namespace BH.Services.Root.ViewsUnmanaged
                 // Shown rather than swallowed: an empty window says nothing about which hint is
                 // missing, and the key is what whoever fixes it needs. HintService has already
                 // warned to the console, once.
-                _title.text = "Missing hint";
+                _title.text = _hints.MissingTitle;
                 _body.text = key;
             }
 

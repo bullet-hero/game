@@ -120,8 +120,7 @@ namespace BH.Services.GameEditor.Services
             // an author would watch the selection vanish into an empty placement.
             if (WouldExceedDepth(_buffer))
             {
-                _logger.Warn($"Packing this selection would nest deeper than " +
-                             $"{LevelRules.MaxObjectDepth} - unparent something first.");
+                _logger.WarnKey("editor_prefabs_pack-too-deep", LevelRules.MaxObjectDepth);
                 return;
             }
 

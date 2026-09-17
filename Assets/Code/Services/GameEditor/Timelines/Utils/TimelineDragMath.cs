@@ -6,7 +6,7 @@ using Unity.Mathematics;
 namespace BH.Services.GameEditor.Timelines.Utils
 {
     /// <summary>
-    /// Pure math behind the Trim gesture: which part of a clip the pointer grabbed, and what a
+    /// Pure math behind the Edges gesture: which part of a clip the pointer grabbed, and what a
     /// resize by N frames does to a span. Kept out of TimelineItemsDrawer for the usual reason -
     /// a PointerDownEvent cannot be constructed in EditMode, so anything inside the drawer is
     /// untestable by construction (same split as ViewportPointerRoles).

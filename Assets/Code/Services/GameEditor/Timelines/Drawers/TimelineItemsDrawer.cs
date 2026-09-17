@@ -91,23 +91,23 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
         private readonly Subject<(int id, TimelineItemEdge edge, int deltaFrame)> _itemEdgeDragged = new();
         private readonly Subject<(int[] ids, int deltaFrame)> _itemsSlipped = new();
-        private readonly Subject<(int id, int frame)> _itemBladed = new();
+        private readonly Subject<(int id, int frame)> _itemCut = new();
 
-        /// <summary> Trim, grabbed within edgeHandlePx of a clip's own edge: the span itself is
+        /// <summary> Edges, grabbed within edgeHandlePx of a clip's own edge: the span itself is
         /// being resized by deltaFrame. </summary>
         public IObservable<(int id, TimelineItemEdge edge, int deltaFrame)> ItemEdgeDragged => _itemEdgeDragged;
-        /// <summary> Trim, grabbed by the body: the span stays where it is and its CONTENT moves
+        /// <summary> Edges, grabbed by the body: the span stays where it is and its CONTENT moves
         /// deltaFrame inside it. </summary>
         public IObservable<(int[] ids, int deltaFrame)> ItemsSlipped => _itemsSlipped;
-        /// <summary> Blade: cut this clip at that frame. </summary>
-        public IObservable<(int id, int frame)> ItemBladed => _itemBladed;
+        /// <summary> Scissors: cut this clip at that frame. </summary>
+        public IObservable<(int id, int frame)> ItemCut => _itemCut;
 
         // Which tool a gesture on this timeline performs. Pushed in by the owning view from
         // TimelineToolModeService.Resolve(SupportedModes) - the drawer never reads the service, so
         // a timeline that cannot honour a mode simply never sees it.
         public TimelineToolMode ToolMode { get; set; } = TimelineToolMode.Selection;
 
-        // Per-ITEM veto on Trim/Blade, for a timeline whose items are not all the same kind of
+        // Per-ITEM veto on Edges/Scissors, for a timeline whose items are not all the same kind of
         // thing. SupportedModes answers that per TIMELINE, which is enough while every item on it
         // has (or lacks) a span - and stops being enough on the Events timeline, where one lane
         // holds beat segments with a real span and the other twenty-five hold keyframe points one
@@ -118,7 +118,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         // every existing asset. Null here means every item allows them, which is what four of the
         // five timelines want.
 
-        /// <summary> Item id -&gt; may Trim/Blade act on it. Null = yes, for every item. </summary>
+        /// <summary> Item id -&gt; may Edges/Scissors act on it. Null = yes, for every item. </summary>
         public Func<int, bool> SpanToolsAllowed { get; set; }
 
         /// <summary> Item id -&gt; an extra USS class for that item's container, or null. Lets one
@@ -178,7 +178,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         // a clip too narrow for an element of its own is clicked through the view's tree query
         // instead and has to be double-clickable on the same terms.
         //
-        // Selection only: Trim and Blade act on the clip under the cursor, so a second press
+        // Selection only: Edges and Scissors act on the clip under the cursor, so a second press
         // there is a second edit and must not also mean something else.
         //
         // A class constant, like MinElementWidthPx and MinLabelWidthPx beside it - Config is a
@@ -202,7 +202,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         private readonly float _edgeHandlePx;
 
         // An item here has NO hold gesture, and that is a decision rather than an omission. A clip is
-        // a drag target first - moved, trimmed, slipped, bladed - and a finger resting on one before
+        // a drag target first - moved, trimmed, slipped, cut - and a finger resting on one before
         // it starts to move is the beginning of a drag, not a separate command. The hold used to
         // enter multi-select mode, then briefly opened a context menu; both fought the gesture the
         // author actually came for, and both had to swallow the click that follows a hold to avoid
@@ -254,7 +254,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             _itemsDragged.Dispose();
             _itemEdgeDragged.Dispose();
             _itemsSlipped.Dispose();
-            _itemBladed.Dispose();
+            _itemCut.Dispose();
         }
 
         public void Draw(in TimelineDrawContext context)
@@ -632,6 +632,14 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         {
             if (_dragPointerId != -1) return;
 
+            // THE DRAWER STANDS DOWN FOR THE MARQUEE, and this line has to stay ABOVE everything
+            // below it. A press on a clip is captured and its propagation stopped a few lines down,
+            // so a box started on top of a clip would never reach BaseTimelineView's own gesture -
+            // and the failure reads as "the marquee sometimes does not start", since it would still
+            // work over empty space. Returning here instead of adding a second TrickleDown listener
+            // is what keeps one press owned by exactly one state machine.
+            if (ToolMode == TimelineToolMode.Marquee) return;
+
             _dragMode = ToolMode;
             _dragItemId = element.CurrentId;
 
@@ -644,7 +652,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 _dragMode = TimelineToolMode.Selection;
 
             // Selection is the only tool that requires the clip to be selected first (a first click
-            // just selects, which is what makes click-to-select possible at all). Trim and Blade
+            // just selects, which is what makes click-to-select possible at all). Edges and Scissors
             // act on whatever is under the cursor: a click has no second job in those modes, so the
             // rule would only cost the author a click.
             if (_dragMode == TimelineToolMode.Selection && !_selectedIds.Contains(element.CurrentId))
@@ -653,7 +661,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 return;
             }
 
-            _dragEdge = _dragMode == TimelineToolMode.Trim
+            _dragEdge = _dragMode == TimelineToolMode.Edges
                 ? TimelineDragMath.ResolveEdge(element.Container.WorldToLocal(e.position).x,
                     element.Container.resolvedStyle.width, _edgeHandlePx)
                 : TimelineItemEdge.None;
@@ -684,13 +692,13 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
             switch (_dragMode)
             {
-                case TimelineToolMode.Trim when _dragEdge != TimelineItemEdge.None:
+                case TimelineToolMode.Edges when _dragEdge != TimelineItemEdge.None:
                     PreviewEdge(element, deltaPx.x, frameWidth);
                     return;
-                case TimelineToolMode.Trim:
+                case TimelineToolMode.Edges:
                     PreviewSlip(element, deltaPx.x);
                     return;
-                case TimelineToolMode.Blade:
+                case TimelineToolMode.Scissors:
                     return; // a cut has no drag of its own
             }
 
@@ -799,12 +807,12 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             var frameWidth = _config.pixelsPerFrame * _view.Scale;
             var laneHeight = _config.laneHeight;
 
-            if (_dragMode == TimelineToolMode.Blade)
+            if (_dragMode == TimelineToolMode.Scissors)
             {
                 // A cut is a click, so the same no-movement gate a selection click passes has to
                 // hold - a finger that drifted is not a cut.
                 if (!wasDragging && TryContentToFrameLane(current, out var frame, out _))
-                    _itemBladed.OnNext((_dragItemId, SnapFrame?.Invoke(frame) ?? (int)math.round(frame)));
+                    _itemCut.OnNext((_dragItemId, SnapFrame?.Invoke(frame) ?? (int)math.round(frame)));
 
                 EndGesture();
                 _view.MarkDirty();
@@ -824,15 +832,15 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
             switch (_dragMode)
             {
-                case TimelineToolMode.Trim when _dragEdge != TimelineItemEdge.None:
+                case TimelineToolMode.Edges when _dragEdge != TimelineItemEdge.None:
                 {
                     var deltaEdge = ResolveEdgeDeltaFrame(deltaPx.x, frameWidth);
                     if (deltaEdge != 0) _itemEdgeDragged.OnNext((_dragItemId, _dragEdge, deltaEdge));
                     break;
                 }
-                case TimelineToolMode.Trim:
+                case TimelineToolMode.Edges:
                 {
-                    // The slip acts on the clip under the cursor only, matching Blade - slipping
+                    // The slip acts on the clip under the cursor only, matching Scissors - slipping
                     // five clips because they happened to still be selected is not what a drag on
                     // one of them reads as.
                     var deltaSlip = frameWidth < 1e-3f ? 0 : (int)math.round(deltaPx.x / frameWidth);

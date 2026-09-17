@@ -42,12 +42,14 @@ namespace BH.Services.Shared.Keybindings
         /// <summary>Which section of the settings screen it appears under.</summary>
         public readonly string Category;
 
-        /// <summary>English, drawn as-is until the string table has an id for <see cref="LabelKey"/>.</summary>
+        /// <summary>English, and the fallback <see cref="LabelKey"/> resolves to when the table
+        /// carries no entry - which is why it stays here rather than moving into the table whole.</summary>
         public readonly string Label;
 
-        // Carried from day one and read by nothing yet. The keys only exist once someone adds the
-        // rows to the localization sheet and pulls the minted numeric ids back, and populating this
-        // now makes that a data change rather than a code change.
+        // BUILT FROM THE ID, which no scanner can follow: `Audit Orphan Entries` lists all 37 of
+        // these as unreferenced, and that is accepted rather than fixed. The alternative is 37 more
+        // literals kept in step with 37 ids by hand, and the id is already the thing that names a
+        // shortcut. The eight CATEGORY keys are literals for the opposite reason - see Category.
 
         /// <summary>Its localization key, in the settings screen's own grammar.</summary>
         public readonly string LabelKey;
@@ -84,16 +86,47 @@ namespace BH.Services.Shared.Keybindings
     /// <summary> Every shortcut the game ships, its default binding, and where it applies. </summary>
     public static class ShortcutCatalog
     {
+        // A CATEGORY CARRIES ITS KEY AS A LITERAL, and a row's does not. ShortcutEntry.LabelKey is
+        // BUILT from the id, which makes it invisible to LocalizationKeyAudit - the price paid once,
+        // for 37 rows, because an id is the only thing that can name them. There is no such excuse
+        // for eight headers, and a literal is what lets `Audit Keys` fail the build on a header
+        // whose text was never written.
         public static class Category
         {
             public const string Playback = "Playback";
+            public const string PlaybackKey = "settings_keybindings_category_playback";
             public const string Edit = "Edit";
+            public const string EditKey = "settings_keybindings_category_edit";
             public const string Selection = "Selection";
+            public const string SelectionKey = "settings_keybindings_category_selection";
             public const string View = "View";
+            public const string ViewKey = "settings_keybindings_category_view";
             public const string Gizmos = "Gizmos";
+            public const string GizmosKey = "settings_keybindings_category_gizmos";
             public const string Timeline = "Timeline";
+            public const string TimelineKey = "settings_keybindings_category_timeline";
             public const string Navigation = "Navigation";
+            public const string NavigationKey = "settings_keybindings_category_navigation";
             public const string Window = "Window";
+            public const string WindowKey = "settings_keybindings_category_window";
+        }
+
+        /// <summary> The localization key for a category name, or the name itself for one this does
+        /// not know - which keeps an unknown header legible rather than blank. </summary>
+        public static string CategoryKey(string category)
+        {
+            switch (category)
+            {
+                case Category.Playback: return Category.PlaybackKey;
+                case Category.Edit: return Category.EditKey;
+                case Category.Selection: return Category.SelectionKey;
+                case Category.View: return Category.ViewKey;
+                case Category.Gizmos: return Category.GizmosKey;
+                case Category.Timeline: return Category.TimelineKey;
+                case Category.Navigation: return Category.NavigationKey;
+                case Category.Window: return Category.WindowKey;
+                default: return category;
+            }
         }
 
         private static readonly ShortcutEntry[] EntriesArray =
@@ -142,12 +175,16 @@ namespace BH.Services.Shared.Keybindings
 
             // V / N / C, the set every non-linear editor already uses for pointer, trim and razor -
             // and three letters nothing else here wants (Ctrl+C and Ctrl+V are taken, the bare keys
-            // are not; T is Tap Tempo, which is why Trim is not on it). They act on the timeline in
+            // are not; T is Tap Tempo, which is why Edges is not on it). They act on the timeline in
             // the tab that is up and do NOTHING where that timeline has no such tool, rather than
             // falling back onto Selection - see TimelineToolShortcuts.
             Press(ShortcutId.EditorToolSelection, Category.Timeline, "Tool: Selection", "v"),
-            Press(ShortcutId.EditorToolTrim, Category.Timeline, "Tool: Trim", "n"),
-            Press(ShortcutId.EditorToolBlade, Category.Timeline, "Tool: Blade", "c"),
+            Press(ShortcutId.EditorToolEdges, Category.Timeline, "Tool: Edges", "n"),
+            Press(ShortcutId.EditorToolScissors, Category.Timeline, "Tool: Scissors", "c"),
+            // B for box select, which is where the fourth tool's letter had to come from: V/N/C are
+            // one borrowed set and a marquee is not part of it, while every editing application that
+            // HAS a box has it on B. M was the alternative and is free if this ever clashes.
+            Press(ShortcutId.EditorToolMarquee, Category.Timeline, "Tool: Marquee", "b"),
             // Ctrl+E rather than a bare letter: folding acts on the SELECTION, which means it is
             // pressed while the author is somewhere in the inspector or the hierarchy as often as
             // on the timeline itself, and every bare key in this category is already a tool or the

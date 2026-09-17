@@ -81,8 +81,7 @@ namespace BH.Services.Root.Services
             // The player itself can't reach UserLogger (it lives one layer above GamePlayer), so the
             // player-facing half of the "this level is too heavy for this device" report is wired here.
             _capacityLimitSubscription = _player.CapacityLimitReached.Subscribe(required =>
-                userLogger.Error($"Level needs more objects per frame than this device allows " +
-                                 $"({required}) - some of them are not rendered"));
+                userLogger.ErrorKey("root_player_capacity-limit", required));
         }
 
         public void InitGame()

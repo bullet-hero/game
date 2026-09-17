@@ -27,8 +27,10 @@ namespace BH.Services.Shared.Search.Models
     {
         public readonly string LabelKey;
 
-        /// <summary>Secondary line - "object is 120-240", "renders as plain white".</summary>
-        public readonly string Subtitle;
+        /// <summary>KEY of the secondary line - what picking this option means ("the shape is drawn
+        /// unpainted"). A key rather than the text, for the reason <see cref="LabelKey"/> is one: the
+        /// picker that draws it is what holds the localization contract.</summary>
+        public readonly string SubtitleKey;
 
         /// <summary>What picking this hands back to the caller.</summary>
         public readonly SearchPayload Payload;
@@ -36,13 +38,18 @@ namespace BH.Services.Shared.Search.Models
         /// <summary>Whether this is the value the caller is currently editing.</summary>
         public readonly bool IsCurrent;
 
+        /// <summary>Smart Format arguments for <see cref="SubtitleKey"/>, for the one subtitle that
+        /// names numbers - a parent option says which frames the object itself covers.</summary>
+        public readonly object[] SubtitleArgs;
+
         public SearchFixedOption(string labelKey, SearchPayload payload, bool isCurrent = false,
-            string subtitle = null)
+            string subtitleKey = null, params object[] subtitleArgs)
         {
             LabelKey = labelKey;
             Payload = payload;
             IsCurrent = isCurrent;
-            Subtitle = subtitle;
+            SubtitleKey = subtitleKey;
+            SubtitleArgs = subtitleArgs is { Length: 0 } ? null : subtitleArgs;
         }
 
         public bool IsValid => !string.IsNullOrEmpty(LabelKey);

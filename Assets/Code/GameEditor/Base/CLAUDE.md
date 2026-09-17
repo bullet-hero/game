@@ -273,7 +273,7 @@ custom state bookkeeping the bases don't model:
   step (three separate `EditObjectOperation`s would need three undo presses to revert one drag).
   The shifted span is stored as authored, unfitted — dragging a child past its parent's edge hides
   what no longer fits, so dragging back brings it back.
-- `OpLevelObjectSlip` — the timeline Trim tool's "slip": every keyframe of one object moves inside
+- `OpLevelObjectSlip` — the timeline Edges tool's "slip": every keyframe of one object moves inside
   its own **unchanged** span. Deliberately not a group of `KeyframeOperation` Moves, and that is
   correctness rather than economy — `InitMove` refuses a move onto an occupied frame
   (`MoveSkipped`, since `RuleCollectionUnique(Frame)` forbids two keys on one frame), and shifting a
@@ -284,7 +284,7 @@ custom state bookkeeping the bases don't model:
   `OpLevelObjectMove`'s convention) — what limits a slip is the object's own keyframes, which the
   caller would have to walk identically to find out. It **refuses** a materialized prefab child: an
   override is recorded per field, and one gesture here touches up to eleven of them.
-- `OpLevelObjectSplit` / `OpLevelAudioTrackSplit` — the Blade tool. Cutting one clip cuts its whole
+- `OpLevelObjectSplit` / `OpLevelAudioTrackSplit` — the Scissors tool. Cutting one clip cuts its whole
   subtree at the same GLOBAL frame, each object judged on its own **resolved** span
   (`Core`'s `ObjectSplitMath` holds the pure geometry: side classification, span halving with
   anchors following their own edge, keyframe partition where a key exactly ON the cut goes RIGHT, as
@@ -333,7 +333,7 @@ custom state bookkeeping the bases don't model:
   outright rather than authoring a level that fails `GraphRule.BeatSegmentsOverlap`; `OpLevelBeatAdd`
   mints its segment once and caches it (`CreateObjectOperation`'s "mint once, replay forever", which
   here also preserves a tapped Bpm/Offset a rebuild would re-derive from defaults);
-  `OpLevelBeatSplit` is the Blade half, and its one piece of real logic is `SplitOffset` — the right
+  `OpLevelBeatSplit` is the Scissors half, and its one piece of real logic is `SplitOffset` — the right
   half needs its own phase for the grid to keep landing on the same frames, since `Offset` is
   measured from a segment's own start (pinned by `Tests/BeatSegmentOperationTests`).
 - `OpRunGenerator` — **one operation for every SDK Content/Modifier generator**, present and future

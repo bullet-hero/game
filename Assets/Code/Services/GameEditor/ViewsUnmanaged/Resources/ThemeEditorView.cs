@@ -115,6 +115,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _onSaved = onSaved;
             _selectedIndex = -1;
 
+            // Saved into the level, like ShapeEditorView's own default - see the note there.
             _nameField.SetValueWithoutNotify("New Theme");
             RebuildGrid();
             RefreshSelection();

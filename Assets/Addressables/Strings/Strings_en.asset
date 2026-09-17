@@ -374,7 +374,7 @@ MonoBehaviour:
       <color=#B48CE0><b>Worth knowing:</b></color> a child''s span must lie inside its parent''s, but that is <b>resolved on read, never stored</b> - shrinking a parent clips what its children play without touching what you authored, so growing it back restores them. A root object running past the end of the level is legal - it simply never plays
 
 
-      <color=#5EC8C8><b>Tip:</b></color> the three tools live in the button strip: <b>Selection</b> picks and drags, <b>Trim</b> reshapes an edge, <b>Blade</b> splits a clip at the cursor. Right-clicking <i>empty space</i> opens the menu - a press on a clip belongs to the drag you came for
+      <color=#5EC8C8><b>Tip:</b></color> the three tools live in the button strip: <b>Selection</b> picks and drags, <b>Edges</b> reshapes an edge, <b>Scissors</b> splits a clip at the cursor. Right-clicking <i>empty space</i> opens the menu - a press on a clip belongs to the drag you came for
 
 
       More: <link="guide_start_mental-model"><color=#59A6FF>How the editor thinks</color></link>, <link="guide_craft_composition"><color=#59A6FF>Composition and the camera</color></link>'
@@ -437,7 +437,7 @@ MonoBehaviour:
       - the player''s visibility, control, collision, size and speed
 
 
-      <color=#B48CE0><b>Worth knowing:</b></color> the <b>Beat</b> lane is the exception on this screen: its items carry a span, which makes it the only lane Trim and Blade act on
+      <color=#B48CE0><b>Worth knowing:</b></color> the <b>Beat</b> lane is the exception on this screen: its items carry a span, which makes it the only lane Edges and Scissors act on
 
 
       <color=#5EC8C8><b>Tip:</b></color> a themeable colour can reference the level''s theme instead of holding a literal, so changing the theme restyles everything that points at it at once
@@ -1864,11 +1864,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24195263475740672
-    m_Localized: 'Trim: drag the body to slip content, drag an edge to resize'
+    m_Localized: 'Edges: drag the body to slip content, drag an edge to resize'
     m_Metadata:
       m_Items: []
   - m_Id: 24195263479934976
-    m_Localized: 'Blade: click a clip to cut it at the cursor'
+    m_Localized: 'Scissors: click a clip to cut it at the cursor'
     m_Metadata:
       m_Items: []
   - m_Id: 24195263479934977
@@ -1912,11 +1912,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24195263496712192
-    m_Localized: 'Trim: drag the body to slip the clip inside the track, drag an edge to resize'
+    m_Localized: 'Edges: drag the body to slip the clip inside the track, drag an edge to resize'
     m_Metadata:
       m_Items: []
   - m_Id: 24195263496712193
-    m_Localized: 'Blade: click a track to cut it at the cursor'
+    m_Localized: 'Scissors: click a track to cut it at the cursor'
     m_Metadata:
       m_Items: []
   - m_Id: 24195263496712194
@@ -1940,11 +1940,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24195263505100802
-    m_Localized: 'Trim: drag a beat segment''s edge to resize, its body to move the grid inside it'
+    m_Localized: 'Edges: drag a beat segment''s edge to resize, its body to move the grid inside it'
     m_Metadata:
       m_Items: []
   - m_Id: 24195263505100803
-    m_Localized: 'Blade: click a beat segment to cut it at the cursor'
+    m_Localized: 'Scissors: click a beat segment to cut it at the cursor'
     m_Metadata:
       m_Items: []
   - m_Id: 24195263509295104
@@ -1968,11 +1968,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24195263517683714
-    m_Localized: 'Trim: drag the body to slip content, drag an edge to resize'
+    m_Localized: 'Edges: drag the body to slip content, drag an edge to resize'
     m_Metadata:
       m_Items: []
   - m_Id: 24195263517683715
-    m_Localized: 'Blade: click a clip to cut it at the cursor'
+    m_Localized: 'Scissors: click a clip to cut it at the cursor'
     m_Metadata:
       m_Items: []
   - m_Id: 24195263521878016
@@ -2121,11 +2121,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24195263618347008
-    m_Localized: Previous (15)
+    m_Localized: Prev
     m_Metadata:
       m_Items: []
   - m_Id: 24195263618347009
-    m_Localized: Next (66)
+    m_Localized: Next
     m_Metadata:
       m_Items: []
   - m_Id: 24195263618347010
@@ -9024,7 +9024,8 @@ MonoBehaviour:
   - m_Id: 24586637957652480
     m_Localized: 'Backup written: {0}'
     m_Metadata:
-      m_Items: []
+      m_Items:
+      - rid: 8394835541296415184
   - m_Id: 24586637999595520
     m_Localized: Backup failed, the level itself is untouched
     m_Metadata:
@@ -9068,11 +9069,13 @@ MonoBehaviour:
   - m_Id: 24590575549276168
     m_Localized: Replace the open level with {0}? Unsaved edits are lost - what is on disk now is backed up first
     m_Metadata:
-      m_Items: []
+      m_Items:
+      - rid: 8394835541296415184
   - m_Id: 24590575549276169
     m_Localized: Restored from {0}
     m_Metadata:
-      m_Items: []
+      m_Items:
+      - rid: 8394835541296415184
   - m_Id: 24590575549276170
     m_Localized: Restore failed, the level is unchanged
     m_Metadata:
@@ -9096,7 +9099,8 @@ MonoBehaviour:
   - m_Id: 24592663704494082
     m_Localized: 'Level exported: {0}'
     m_Metadata:
-      m_Items: []
+      m_Items:
+      - rid: 8394835541296415184
   - m_Id: 24592663704494083
     m_Localized: Export cancelled
     m_Metadata:
@@ -9364,7 +9368,8 @@ MonoBehaviour:
   - m_Id: 24706310514663425
     m_Localized: 'Operations: {0}, branches: {1}'
     m_Metadata:
-      m_Items: []
+      m_Items:
+      - rid: 8394835541296415184
   - m_Id: 24706310514663426
     m_Localized: Level opened
     m_Metadata:
@@ -9372,7 +9377,8 @@ MonoBehaviour:
   - m_Id: 24706310514663427
     m_Localized: "Applying history\u2026 {0}/{1}"
     m_Metadata:
-      m_Items: []
+      m_Items:
+      - rid: 8394835541296415184
   - m_Id: 24706310514663428
     m_Localized: Cancel
     m_Metadata:
@@ -9380,7 +9386,8 @@ MonoBehaviour:
   - m_Id: 24706310514663429
     m_Localized: Walked through {0} operation(s)
     m_Metadata:
-      m_Items: []
+      m_Items:
+      - rid: 8394835541296415184
   - m_Id: 24706310514663430
     m_Localized: just now
     m_Metadata:
@@ -9388,15 +9395,18 @@ MonoBehaviour:
   - m_Id: 24706310514663431
     m_Localized: '{0} min ago'
     m_Metadata:
-      m_Items: []
+      m_Items:
+      - rid: 8394835541296415184
   - m_Id: 24706310514663432
     m_Localized: '{0} h ago'
     m_Metadata:
-      m_Items: []
+      m_Items:
+      - rid: 8394835541296415184
   - m_Id: 24706310514663433
     m_Localized: '{0} d ago'
     m_Metadata:
-      m_Items: []
+      m_Items:
+      - rid: 8394835541296415184
   - m_Id: 24706310514663434
     m_Localized: Read-only - applying history
     m_Metadata:
@@ -9431,7 +9441,8 @@ MonoBehaviour:
   - m_Id: 24732778972045312
     m_Localized: '{0} branch(es) dropped'
     m_Metadata:
-      m_Items: []
+      m_Items:
+      - rid: 8394835541296415184
   - m_Id: 24985948600131584
     m_Localized: Camera
     m_Metadata:
@@ -10310,7 +10321,8 @@ MonoBehaviour:
   - m_Id: 26705490229583872
     m_Localized: '"{0}" is a built-in level and cannot be edited. Copy it into your own levels?'
     m_Metadata:
-      m_Items: []
+      m_Items:
+      - rid: 8394835541296415184
   - m_Id: 26705490250555392
     m_Localized: Copy and open
     m_Metadata:
@@ -10326,11 +10338,13 @@ MonoBehaviour:
   - m_Id: 26705490250555395
     m_Localized: '{0} (copy)'
     m_Metadata:
-      m_Items: []
+      m_Items:
+      - rid: 8394835541296415184
   - m_Id: 26705490250555396
     m_Localized: '{0} (copy {1})'
     m_Metadata:
-      m_Items: []
+      m_Items:
+      - rid: 8394835541296415184
   - m_Id: 26721034932576256
     m_Localized: 'Which level this actually is: the source it was found in, the id its statistics are filed under, and the folder holding it when that folder is not named by the id. A built-in level and a copy you made of it share every other fact on this screen and differ in these'
     m_Metadata:
@@ -10342,7 +10356,8 @@ MonoBehaviour:
   - m_Id: 27613446831857664
     m_Localized: Level copied as "{0}"
     m_Metadata:
-      m_Items: []
+      m_Items:
+      - rid: 8394835541296415184
   - m_Id: 27613922197495808
     m_Localized: Gradient
     m_Metadata:
@@ -10478,7 +10493,8 @@ MonoBehaviour:
   - m_Id: 28217008486080512
     m_Localized: 'Rules: the level was saved with {0} finding(s)'
     m_Metadata:
-      m_Items: []
+      m_Items:
+      - rid: 8394835541296415184
   - m_Id: 28507212673441792
     m_Localized: Auto Size
     m_Metadata:
@@ -10507,7 +10523,7 @@ MonoBehaviour:
     m_Localized: 'Passes the low end and cuts everything above <color=#D4B483>Cutoff Freq</color> - the underwater, behind-a-wall sound. Bring the cutoff down and the track loses its air first, then its clarity, then everything but the bass. At the top of the range the filter is effectively transparent, so a track that never touches it sounds exactly as the file does
 
 
-      <color=#5EC8C8><b>Tip:</b></color> the effect chain belongs to the <b>track</b> and is not keyframed, so it cannot sweep over time - blade the track where you want the change and set the two halves apart
+      <color=#5EC8C8><b>Tip:</b></color> the effect chain belongs to the <b>track</b> and is not keyframed, so it cannot sweep over time - cut the track where you want the change and set the two halves apart
 
 
       <color=#B48CE0><b>Worth knowing:</b></color> the <b>reset</b> beside this button puts every field back to what the developers ship, <b>Mix Level</b> included - and its default is the -80 dB floor, so a reset also switches the effect off
@@ -10524,7 +10540,7 @@ MonoBehaviour:
     m_Localized: 'The mirror image of Lowpass: passes the highs and cuts everything below <color=#D4B483>Cutoff Freq</color>. Raise the cutoff and the track thins out into a tiny speaker or a phone call, which is why it is the usual way to make a section sound small before it opens up
 
 
-      <color=#5EC8C8><b>Tip:</b></color> the effect chain belongs to the <b>track</b> and is not keyframed, so it cannot sweep over time - blade the track where you want the change and set the two halves apart
+      <color=#5EC8C8><b>Tip:</b></color> the effect chain belongs to the <b>track</b> and is not keyframed, so it cannot sweep over time - cut the track where you want the change and set the two halves apart
 
 
       <color=#B48CE0><b>Worth knowing:</b></color> the <b>reset</b> beside this button puts every field back to what the developers ship, <b>Mix Level</b> included - and its default is the -80 dB floor, so a reset also switches the effect off
@@ -10595,7 +10611,7 @@ MonoBehaviour:
       <color=#D4B483>Pitch</color> is a multiplier - 1 leaves it alone, 2 is an octave up. <color=#D4B483>FFT Size</color> and <color=#D4B483>Overlap</color> trade quality against cost, and a large shift will sound processed whatever you set them to
 
 
-      <color=#5EC8C8><b>Tip:</b></color> the effect chain belongs to the <b>track</b> and is not keyframed, so it cannot glide over time - blade the track where you want the change and set the two halves apart
+      <color=#5EC8C8><b>Tip:</b></color> the effect chain belongs to the <b>track</b> and is not keyframed, so it cannot glide over time - cut the track where you want the change and set the two halves apart
 
 
       <color=#B48CE0><b>Worth knowing:</b></color> the <b>reset</b> beside this button puts every field back to what the developers ship, <b>Mix Level</b> included - and its default is the -80 dB floor, so a reset also switches the effect off
@@ -11250,7 +11266,8 @@ MonoBehaviour:
   - m_Id: 28583756620095490
     m_Localized: Delete "{0}"? This cannot be undone
     m_Metadata:
-      m_Items: []
+      m_Items:
+      - rid: 8394835541296415184
   - m_Id: 28583756620095491
     m_Localized: Also delete statistics
     m_Metadata:
@@ -11298,23 +11315,28 @@ MonoBehaviour:
   - m_Id: 28583756620095502
     m_Localized: 'Statistics files to delete: {0}. Those levels no longer exist. Continue?'
     m_Metadata:
-      m_Items: []
+      m_Items:
+      - rid: 8394835541296415184
   - m_Id: 28583756620095503
     m_Localized: 'Backup folders to delete: {0}. Those levels no longer exist. Continue?'
     m_Metadata:
-      m_Items: []
+      m_Items:
+      - rid: 8394835541296415184
   - m_Id: 28583756620095504
     m_Localized: 'Every statistics file will be deleted, your device profile included. Levels affected: {0}. This cannot be undone. Continue?'
     m_Metadata:
-      m_Items: []
+      m_Items:
+      - rid: 8394835541296415184
   - m_Id: 28583756620095505
     m_Localized: 'Every backup of every level will be deleted. Levels affected: {0}. This cannot be undone. Continue?'
     m_Metadata:
-      m_Items: []
+      m_Items:
+      - rid: 8394835541296415184
   - m_Id: 28583756620095506
     m_Localized: 'Deleted: {0}'
     m_Metadata:
-      m_Items: []
+      m_Items:
+      - rid: 8394835541296415184
   - m_Id: 28583756620095507
     m_Localized: Nothing to clean
     m_Metadata:
@@ -11846,7 +11868,8 @@ MonoBehaviour:
   - m_Id: 29987480018612231
     m_Localized: Revoke access to '{0}'? Nothing in the folder is deleted - the game simply stops being able to read and write it
     m_Metadata:
-      m_Items: []
+      m_Items:
+      - rid: 8394835541296415184
   - m_Id: 30050946012147712
     m_Localized: Reset General
     m_Metadata:
@@ -12125,7 +12148,8 @@ MonoBehaviour:
   - m_Id: 30840922396160007
     m_Localized: '{0} file(s)'
     m_Metadata:
-      m_Items: []
+      m_Items:
+      - rid: 8394835541296415184
   - m_Id: 30840922396160008
     m_Localized: protected, enter the password and press again
     m_Metadata:
@@ -12189,11 +12213,13 @@ MonoBehaviour:
   - m_Id: 31077250932662273
     m_Localized: The level was read with {0} substitution(s) - it was made by another build
     m_Metadata:
-      m_Items: []
+      m_Items:
+      - rid: 8394835541296415184
   - m_Id: 31077250932662274
     m_Localized: 'The level opened incompletely, so a backup was written first: {0}'
     m_Metadata:
-      m_Items: []
+      m_Items:
+      - rid: 8394835541296415184
   - m_Id: 31125399994884096
     m_Localized: Hitbox Ring Opacity
     m_Metadata:
@@ -12221,7 +12247,8 @@ MonoBehaviour:
   - m_Id: 31248821953486848
     m_Localized: '{0} prefab placement issue(s) - part of the level was not rebuilt'
     m_Metadata:
-      m_Items: []
+      m_Items:
+      - rid: 8394835541296415184
   - m_Id: 31463287659945984
     m_Localized: Recent
     m_Metadata:
@@ -12851,6 +12878,1261 @@ MonoBehaviour:
     m_Localized: 'After an explicit save, report how many level rules the saved level breaks. Off by default: findings are advisory - the Rules tab reports them on demand and never repairs them, and a level that breaks rules still opens, plays and ships'
     m_Metadata:
       m_Items: []
+  - m_Id: 33203235438190592
+    m_Localized: 'Marquee: drag a box to add every clip it touches to the selection'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33203235601768448
+    m_Localized: 'Marquee: drag a box to add every track it touches to the selection'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33203235601768449
+    m_Localized: 'Marquee: drag a box to add every keyframe or beat segment it touches to the selection'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33203235614351360
+    m_Localized: 'Marquee: drag a box to add every beat segment it touches to the selection'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33203235614351361
+    m_Localized: 'Marquee: drag a box to add every keyframe it touches to the selection'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33203235614351362
+    m_Localized: Selection
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33214460691734528
+    m_Localized: Object Placement Offset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118727462912
+    m_Localized: Playback
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017344
+    m_Localized: Edit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017345
+    m_Localized: Selection
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017346
+    m_Localized: View
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017347
+    m_Localized: Gizmos
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017348
+    m_Localized: Timeline
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017349
+    m_Localized: Navigation
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017350
+    m_Localized: Window
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017351
+    m_Localized: Play / Pause
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017352
+    m_Localized: Undo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017353
+    m_Localized: Redo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017354
+    m_Localized: Save Level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017355
+    m_Localized: Copy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017356
+    m_Localized: Paste
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017357
+    m_Localized: Duplicate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017358
+    m_Localized: Create Prefab From Selection
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017359
+    m_Localized: Delete Selection
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017360
+    m_Localized: Multi-Select Modifier
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017361
+    m_Localized: Search Content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017362
+    m_Localized: Run Command
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017363
+    m_Localized: Toggle Left Panel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017364
+    m_Localized: Toggle Right Panel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017365
+    m_Localized: Toggle Bottom Panel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017366
+    m_Localized: Toggle Viewport Tools
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017367
+    m_Localized: Preview (hold)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017368
+    m_Localized: 'Tool: Selection'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017369
+    m_Localized: 'Tool: Edges'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017370
+    m_Localized: 'Tool: Scissors'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017371
+    m_Localized: 'Tool: Marquee'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017372
+    m_Localized: Fold Selection in Timeline
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017373
+    m_Localized: Tap Tempo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017374
+    m_Localized: Beat Grid Window
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017375
+    m_Localized: Pan Modifier (wheel)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017376
+    m_Localized: Zoom Modifier (wheel)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017377
+    m_Localized: 'Gizmo: Selection'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017378
+    m_Localized: 'Gizmo: Position'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017379
+    m_Localized: 'Gizmo: Rotation'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017380
+    m_Localized: 'Gizmo: Scale'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017381
+    m_Localized: 'Gizmo: Size'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017382
+    m_Localized: 'Gizmo: Anchors'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017383
+    m_Localized: 'Gizmo: Pivot'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017384
+    m_Localized: Toggle Fullscreen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017385
+    m_Localized: Navigate Up
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017386
+    m_Localized: Navigate Down
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017387
+    m_Localized: Navigate Left
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017388
+    m_Localized: Navigate Right
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118761017389
+    m_Localized: '{0} does not support {1}, so its settings below have no effect here'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 33241118790377472
+    m_Localized: System
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377473
+    m_Localized: Native
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377474
+    m_Localized: Desktop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377475
+    m_Localized: Mobile
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377476
+    m_Localized: Console
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377477
+    m_Localized: XR
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377478
+    m_Localized: Absolute
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377479
+    m_Localized: Relative
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377480
+    m_Localized: Direction
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377481
+    m_Localized: Auto
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377482
+    m_Localized: Manual
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377483
+    m_Localized: Yaw and pitch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377484
+    m_Localized: Roll and pitch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377485
+    m_Localized: Any screen tap
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377486
+    m_Localized: On-screen button
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377487
+    m_Localized: Bottom left
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377488
+    m_Localized: Bottom center
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377489
+    m_Localized: Bottom right
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377490
+    m_Localized: Center left
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377491
+    m_Localized: Center
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377492
+    m_Localized: Center right
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377493
+    m_Localized: Top left
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377494
+    m_Localized: Top center
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377495
+    m_Localized: Top right
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377496
+    m_Localized: Both sticks
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377497
+    m_Localized: Left stick
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377498
+    m_Localized: Right stick
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377499
+    m_Localized: Left button
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377500
+    m_Localized: Right button
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377501
+    m_Localized: Middle button
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377502
+    m_Localized: Any button
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377503
+    m_Localized: No button
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377504
+    m_Localized: Right-handed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377505
+    m_Localized: Left-handed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377506
+    m_Localized: Level Resources
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377507
+    m_Localized: Game Resources
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377508
+    m_Localized: Game resource
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377509
+    m_Localized: No license specified
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377510
+    m_Localized: Custom license
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377511
+    m_Localized: Not rated
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377512
+    m_Localized: Textures
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377513
+    m_Localized: Audios
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241118790377514
+    m_Localized: Fonts
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225564774400
+    m_Localized: Texts
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225564774401
+    m_Localized: Bytes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225564774402
+    m_Localized: No authors credited
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225564774403
+    m_Localized: Unnamed author
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225564774404
+    m_Localized: Missing hint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968704
+    m_Localized: 'Missing hint: {0}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 33241225568968705
+    m_Localized: Saved to {0}
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 33241225568968706
+    m_Localized: Controls settings had no active device - platform defaults restored
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968707
+    m_Localized: Selected control device ({0}) is unavailable - falling back
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 33241225568968708
+    m_Localized: No active control device - falling back to {0}
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 33241225568968709
+    m_Localized: No usable control device at all
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968710
+    m_Localized: Level needs more objects per frame than this device allows ({0}) - some of them are not rendered
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 33241225568968711
+    m_Localized: In Frame
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968712
+    m_Localized: Inactive
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968713
+    m_Localized: Placement
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968714
+    m_Localized: Disabled
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968715
+    m_Localized: '{0:plural:empty|1 object|{} objects}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 33241225568968716
+    m_Localized: '{0:plural:empty|1 track|{} tracks}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 33241225568968717
+    m_Localized: '{0:plural:empty|1 keyframe|{} keyframes}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 33241225568968718
+    m_Localized: Level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968719
+    m_Localized: Prefab
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968720
+    m_Localized: Local
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968721
+    m_Localized: Audio
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968722
+    m_Localized: Events
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968723
+    m_Localized: this timeline
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968724
+    m_Localized: Copied {0} from {1}
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 33241225568968725
+    m_Localized: Nothing is selected to copy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968726
+    m_Localized: Nothing to copy on {0}
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 33241225568968727
+    m_Localized: Pasted into {0}
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 33241225568968728
+    m_Localized: The {0} buffer is empty
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 33241225568968729
+    m_Localized: Nothing could be pasted into {0}
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 33241225568968730
+    m_Localized: Duplicated on {0}
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 33241225568968731
+    m_Localized: Nothing is selected to duplicate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968732
+    m_Localized: Nothing to duplicate on {0}
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 33241225568968733
+    m_Localized: Cleared every buffer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968734
+    m_Localized: Every buffer is already empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968735
+    m_Localized: '{0:plural:|1 keyframe skipped - its owner is gone, or the frame is out of range or taken|{} keyframes skipped - their owners are gone, or the frames are out of range or taken}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 33241225568968736
+    m_Localized: Copied every buffer to the system clipboard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968737
+    m_Localized: Could not serialize the buffers - {0}
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 33241225568968738
+    m_Localized: The system clipboard is empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968739
+    m_Localized: The system clipboard does not hold clipboard data
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968740
+    m_Localized: The system clipboard does not hold clipboard data - {0}
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 33241225568968741
+    m_Localized: Deserialized into the buffers - paste on a timeline to place it
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968742
+    m_Localized: Deserialized, but every buffer in it was empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968743
+    m_Localized: Select Texture
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968744
+    m_Localized: Select Font
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968745
+    m_Localized: Select Audio
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968746
+    m_Localized: Select Level Logo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968747
+    m_Localized: Export level archive
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968748
+    m_Localized: Export protected level archive
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968749
+    m_Localized: Select a folder to export the level into
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968750
+    m_Localized: Select a level archive
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968751
+    m_Localized: Select an Afterbeat level folder
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968752
+    m_Localized: Choose where to write the Afterbeat level folder
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968753
+    m_Localized: Select an Afterbeat prefab (.vgp)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968754
+    m_Localized: Choose where to write the .vgp files
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968755
+    m_Localized: Select an Afterbeat theme (.vgt)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968756
+    m_Localized: Choose where to write the .vgt files
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968757
+    m_Localized: Game Events
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968758
+    m_Localized: Camera Events
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968759
+    m_Localized: Post Processing Events
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968760
+    m_Localized: Player Events
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968761
+    m_Localized: Beat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968762
+    m_Localized: Marker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968763
+    m_Localized: Checkpoint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968764
+    m_Localized: Screen Limit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968765
+    m_Localized: Background
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968766
+    m_Localized: Theme
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968767
+    m_Localized: Position
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968768
+    m_Localized: Rotation
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968769
+    m_Localized: Zoom
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968770
+    m_Localized: Pivot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968771
+    m_Localized: Shake
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968772
+    m_Localized: Visible
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968773
+    m_Localized: Control
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968774
+    m_Localized: Collision
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968775
+    m_Localized: Size
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968776
+    m_Localized: Speed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968777
+    m_Localized: No prefab library file found for {0}
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 33241225568968778
+    m_Localized: This level already holds {0} prefabs, which is as many as one may have
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 33241225568968779
+    m_Localized: Packing this selection would nest deeper than {0} - unparent something first
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 33241225568968780
+    m_Localized: Playback
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968781
+    m_Localized: Edit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968782
+    m_Localized: Create
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968783
+    m_Localized: Selection
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968784
+    m_Localized: View
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968785
+    m_Localized: Gizmos
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968786
+    m_Localized: Level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241225568968787
+    m_Localized: Press Enter to run
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297728
+    m_Localized: '{0}120 go to frame   tag:inactive   press Enter to go'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 33241328564297729
+    m_Localized: (unnamed)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297730
+    m_Localized: (unnamed track)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297731
+    m_Localized: (not loaded)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297732
+    m_Localized: id {0}
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 33241328564297733
+    m_Localized: '{0:plural:no objects|1 object|{} objects}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 33241328564297734
+    m_Localized: particles take no silhouette
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297735
+    m_Localized: particles are drawn unpainted
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297736
+    m_Localized: the shape is drawn unpainted
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297737
+    m_Localized: drawn, never collided with
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297738
+    m_Localized: not drawn - an invisible hitbox
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297739
+    m_Localized: the level-global camera object
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297740
+    m_Localized: the placement references no template
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297741
+    m_Localized: renders as plain white
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297742
+    m_Localized: the template's own root
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297743
+    m_Localized: object is {0}-{1}
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 33241328564297744
+    m_Localized: None
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297745
+    m_Localized: Select Collider
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297746
+    m_Localized: Select Parent
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297747
+    m_Localized: Select prefab object
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297748
+    m_Localized: Parent {0}
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 33241328564297749
+    m_Localized: Add Key
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297750
+    m_Localized: Remove Key
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297751
+    m_Localized: Texture
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297752
+    m_Localized: Shape
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297753
+    m_Localized: Collision
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297754
+    m_Localized: Prefab
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297755
+    m_Localized: Effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328564297756
+    m_Localized: Font
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686336
+    m_Localized: Audio
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686337
+    m_Localized: Auto
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686338
+    m_Localized: Opaque
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686339
+    m_Localized: Transparent
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686340
+    m_Localized: Override
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686341
+    m_Localized: Width
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686342
+    m_Localized: Height
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686343
+    m_Localized: Min Width
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686344
+    m_Localized: Min Height
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686345
+    m_Localized: Max Width
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686346
+    m_Localized: Max Height
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686347
+    m_Localized: Hidden
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686348
+    m_Localized: Written
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686349
+    m_Localized: Direction
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686350
+    m_Localized: (none)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686351
+    m_Localized: '{0} (not found)'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 33241328572686352
+    m_Localized: Random
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686353
+    m_Localized: Forward
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686354
+    m_Localized: Backward
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686355
+    m_Localized: Forward
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686356
+    m_Localized: Backward
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686357
+    m_Localized: From Center
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686358
+    m_Localized: To Center
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686359
+    m_Localized: '{0} - over the {1} object limit'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 33241328572686360
+    m_Localized: '{0} - from {1}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 33241328572686361
+    m_Localized: Nothing to generate with these parameters
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686362
+    m_Localized: No input data - pick a texture/track, or place markers on the beat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686363
+    m_Localized: Nothing inside this frame range - from {0}
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 33241328572686364
+    m_Localized: Needs level scope - not available in Prefab Mode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686365
+    m_Localized: Needs a selection
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686366
+    m_Localized: '"{0}" is configured to delete or rewrite existing content beyond the frame window shown here
+
+
+      It is one undo step, and nothing is previewed. Continue?'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 33241328572686367
+    m_Localized: ({0} is not editable here)
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 33241328572686368
+    m_Localized: '{0:plural:no waveform peaks|1 waveform peak|{} waveform peaks}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 33241328572686369
+    m_Localized: '{0:plural:no beat frames|1 beat frame|{} beat frames}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 33241328572686370
+    m_Localized: '{0}x{1} image'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 33241328572686371
+    m_Localized: Select Object
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686372
+    m_Localized: the generator runs without a clip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686373
+    m_Localized: No triangles yet - connect points until an outline closes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686374
+    m_Localized: '{0} ({1}): {2:plural:no triangles|1 triangle|{} triangles}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 33241328572686375
+    m_Localized: '{0} ({1:plural:no objects|1 object|{} objects})'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 33241328572686376
+    m_Localized: Not available on this platform
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686377
+    m_Localized: The song is not copied - put it in the exported folder by hand
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686378
+    m_Localized: 'Could not read the chosen audio file: {0}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 33241328572686379
+    m_Localized: 'Could not move the imported song into the level folder: {0}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 33241328572686380
+    m_Localized: (missing font)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686381
+    m_Localized: (none)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686382
+    m_Localized: 'any language ({0}): {1}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 33241328572686383
+    m_Localized: (unknown string type)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686384
+    m_Localized: Which prefab template is being edited - press to leave Prefab Mode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686385
+    m_Localized: What is selected - press to add more to the selection
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686386
+    m_Localized: Create a new resource and pick it
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33241328572686387
+    m_Localized: Click to copy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523430998016
+    m_Localized: Enabled
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523472941056
+    m_Localized: Mix Level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523472941057
+    m_Localized: Radius
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523472941058
+    m_Localized: Thickness
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523472941059
+    m_Localized: Arc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523472941060
+    m_Localized: End
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523472941061
+    m_Localized: Start
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523472941062
+    m_Localized: Aspect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523472941063
+    m_Localized: Top Radius
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523472941064
+    m_Localized: Base Radius
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523472941065
+    m_Localized: Radius Minor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523472941066
+    m_Localized: Radius Major
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523472941067
+    m_Localized: Value 1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523472941068
+    m_Localized: Value 2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523472941069
+    m_Localized: Angle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523472941070
+    m_Localized: Angle A
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523472941071
+    m_Localized: Angle B
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523472941072
+    m_Localized: Color A
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523472941073
+    m_Localized: Color B
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523472941074
+    m_Localized: Scale A
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523472941075
+    m_Localized: Scale B
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523472941076
+    m_Localized: Speed Range
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523472941077
+    m_Localized: Edit Curve...
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523472941078
+    m_Localized: Edit Gradient...
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523472941079
+    m_Localized: '{0:plural:no keys|1 key|{} keys}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 33243523502301184
+    m_Localized: 'Curve X: {0:plural:no keys|1 key|{} keys}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 33243523502301185
+    m_Localized: 'Curve Y: {0:plural:no keys|1 key|{} keys}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 33243523502301186
+    m_Localized: Any
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523502301187
+    m_Localized: Form
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523502301188
+    m_Localized: Sector
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523502301189
+    m_Localized: Thickness
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523502301190
+    m_Localized: Invert
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523502301191
+    m_Localized: No
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33243523502301192
+    m_Localized: Yes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33244164366786560
+    m_Localized: Size
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
@@ -12922,3 +14204,74 @@ MonoBehaviour:
         - id: 29093994414727170
         - id: 31610335625998336
         - id: 31610335630192640
+        - id: 24586637957652480
+        - id: 24590575549276168
+        - id: 24590575549276169
+        - id: 24592663704494082
+        - id: 24706310514663425
+        - id: 24706310514663427
+        - id: 24706310514663429
+        - id: 24706310514663431
+        - id: 24706310514663432
+        - id: 24706310514663433
+        - id: 24732778972045312
+        - id: 26705490229583872
+        - id: 26705490250555395
+        - id: 26705490250555396
+        - id: 27613446831857664
+        - id: 28217008486080512
+        - id: 28583756620095490
+        - id: 28583756620095502
+        - id: 28583756620095503
+        - id: 28583756620095504
+        - id: 28583756620095505
+        - id: 28583756620095506
+        - id: 29987480018612231
+        - id: 30840922396160007
+        - id: 31077250932662273
+        - id: 31077250932662274
+        - id: 31248821953486848
+        - id: 33241118761017389
+        - id: 33241225568968704
+        - id: 33241225568968705
+        - id: 33241225568968707
+        - id: 33241225568968708
+        - id: 33241225568968710
+        - id: 33241225568968715
+        - id: 33241225568968716
+        - id: 33241225568968717
+        - id: 33241225568968724
+        - id: 33241225568968726
+        - id: 33241225568968727
+        - id: 33241225568968728
+        - id: 33241225568968729
+        - id: 33241225568968730
+        - id: 33241225568968732
+        - id: 33241225568968735
+        - id: 33241225568968737
+        - id: 33241225568968740
+        - id: 33241225568968777
+        - id: 33241225568968778
+        - id: 33241225568968779
+        - id: 33241328564297728
+        - id: 33241328564297732
+        - id: 33241328564297733
+        - id: 33241328564297743
+        - id: 33241328564297748
+        - id: 33241328572686351
+        - id: 33241328572686359
+        - id: 33241328572686360
+        - id: 33241328572686363
+        - id: 33241328572686366
+        - id: 33241328572686367
+        - id: 33241328572686368
+        - id: 33241328572686369
+        - id: 33241328572686370
+        - id: 33241328572686374
+        - id: 33241328572686375
+        - id: 33241328572686378
+        - id: 33241328572686379
+        - id: 33241328572686382
+        - id: 33243523472941079
+        - id: 33243523502301184
+        - id: 33243523502301185

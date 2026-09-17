@@ -79,6 +79,13 @@ DI singletons with editor-domain logic (selection, camera input, resource
   entering Prefab Mode; the template's pair is reset when the active `PrefabId` changes, resolved
   lazily off `GameData` rather than pushed by `PrefabModeService`, which sits ABOVE this. `Notify()`
   is raised by the WRITER, never inside the model: one notification per gesture, not one per row.
+  **Flipping the setting CLEARS every scope**, off `GameData.OnSettingsChanged` with the value
+  compared rather than assumed (every save arrives there, whatever it changed). Which instance
+  `Timeline` hands out is resolved on READ, so the swap was otherwise silent - both surfaces kept
+  their old rows until an unrelated edit rebuilt them, and the timeline then inherited exceptions
+  collected against the OPPOSITE default, where the same set means the reverse. The defaults are the
+  one state the two agree in, and the `Notify` that goes with the reset is what makes the change
+  visible at the moment it is made.
 - `TimelineFoldService` — "fold what I have in front of me", for the surfaces with no clip to
   double-click (the command palette, `Ctrl+E`). `DeleteSelectionService`'s shape exactly, including
   the reason: **two sources of "what is pointed at"** - `SelectionService` at level scope and
@@ -198,7 +205,7 @@ DI singletons with editor-domain logic (selection, camera input, resource
   thing still reporting it was the rules analyzer, naming an object the author could not find. One
   was found in a real level exactly that way.
 - `TimelineToolShortcutService` — the keyboard half of `TimelineToolModeService`: `v` / `n` / `c` for
-  Selection / Trim / Blade. A service rather than three lines in a timeline view because the press
+  Selection / Edges / Scissors. A service rather than three lines in a timeline view because the press
   belongs to no single one of them - which timeline it reaches is whichever tab is up, and whether
   that timeline HAS the tool is `Utils/TimelineToolShortcuts`' answer. A press it cannot honour does
   nothing rather than falling back, or the Local tab (points, so Selection only) would overwrite the

@@ -139,7 +139,7 @@ namespace BH.Services.Root.Views
             var path = Path.Combine(directory, fileName);
             File.WriteAllText(path, _current.FullText);
 
-            _status.text = $"Saved to {path}";
+            _status.text = _loc.Get("root_error_saved-to", path);
         }
 
         private void OpenReportsFolder(ClickEvent e)

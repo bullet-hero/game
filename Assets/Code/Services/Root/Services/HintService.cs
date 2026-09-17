@@ -24,6 +24,9 @@ namespace BH.Services.Root.Services
         /// <summary> The scope every hint key carries. </summary>
         public const string HintKeyPrefix = "hint_";
 
+        private const string MissingKey = "root_hint_missing";
+        private const string MissingTooltipKey = "root_hint_missing-tooltip";
+
         private readonly ILocalizedText _text;
 
         public HintService(ILocalizedText text)
@@ -41,5 +44,16 @@ namespace BH.Services.Root.Services
             var hasBody = _text.TryGet(LocalizationKeyFormat.Body(key), out body);
             return hasHeader || hasBody;
         }
+
+        // The two surfaces show the MISS rather than swallowing it (their own headers say why), so
+        // the sentence they show is text like any other - and it lives here because this is the type
+        // that already holds the contract both of them resolve through.
+
+        /// <summary> Title of the window shown for a key that resolves to nothing. </summary>
+        public string MissingTitle => _text.GetOr(MissingKey, "Missing hint");
+
+        /// <summary> Tooltip body for a key that resolves to nothing, naming the key so whoever
+        /// fixes it knows which one. </summary>
+        public string DescribeMissing(string key) => _text.Get(MissingTooltipKey, key);
     }
 }

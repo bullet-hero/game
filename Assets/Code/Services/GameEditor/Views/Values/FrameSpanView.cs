@@ -125,11 +125,14 @@ namespace BH.Services.GameEditor.Views.Values
             _endAnchor.style.display = DisplayStyle.None;
         }
 
-        // DISABLED, NOT HIDDEN, and per-bind rather than per-instance (unlike showAnchors above): a
-        // prefab placement's length is its template's and its start is still its own, so both
-        // numbers stay worth reading and only one of them stays worth typing. End goes with
-        // Duration because the two are one number seen from either side - End is Start + Duration,
-        // and leaving it editable would be the same edit under another name.
+        // DISABLED, NOT HIDDEN, and per-bind rather than per-instance (unlike showAnchors above).
+        // End goes with Duration because the two are one number seen from either side - End is
+        // Start + Duration, and leaving one editable would be the same edit under another name.
+        //
+        // Nothing in the inspector passes false any more: a prefab placement's length used to be
+        // the one length nobody could type, and it is an override now (ModificationFields
+        // .PlacementDuration). The pair stays because the block is bound by things other than the
+        // object inspector and a length that cannot be typed is still a state worth having.
 
         /// <summary> Whether the length half of this span (Duration, and End with it) is the
         /// author's to type. Start stays editable either way. </summary>

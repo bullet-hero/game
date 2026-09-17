@@ -9,32 +9,48 @@ namespace BH.Services.GameEditor.Timelines.Utils
     // and filled it in by hand. tintBackgroundColor's own doc comment records that trap in full.
     // Derived colours have no such state.
     //
-    // THE COLOUR MEANS "THERE IS CONTENT UNDER THIS", not "this is a prefab" and not "this is
-    // selected". Amber is the pick because it is the one hue in this editor's timeline that is
-    // neither the neutral clip nor the prefab violet, so a folded row is told apart from both at a
-    // glance and at any zoom - and because warm-means-more reads the same way the rest of the
-    // editor's attention colours do.
+    // A FOLD IS A CAST ON THE ROW'S OWN COLOUR, NOT A COLOUR OF ITS OWN. It used to be one flat
+    // amber for both kinds of row, which said "there is content under this" loudly and then said
+    // nothing else: an ordinary object and a placement folded to within a quarter-lerp of each
+    // other, and the fill was bright enough that the clip's white label stopped being readable on
+    // it. Warming each row's existing colour by a small share keeps the two kinds as far apart
+    // folded as they are unfolded, and keeps both dark enough to carry that label.
     //
-    // A FOLDED PREFAB LERPS FROM AMBER TOWARDS VIOLET, never the other way round. Amber and the
-    // prefab violet sit close to complementary, so a 50/50 mix in RGB lands on a muddy grey-brown
-    // that is indistinguishable from an untinted clip - the exact thing both colours exist to
-    // avoid. Starting at amber and pulling a quarter of the way to violet keeps "folded" as the
-    // louder half of the message, with "and it is a prefab" as the cast on top of it.
+    // THE ORDINARY ROW'S COLOUR IS DUPLICATED FROM USS AND MUST STAY IN LOCKSTEP WITH IT.
+    // An unfolded ordinary clip takes no inline tint at all - it is `--color-background3` out of
+    // TimelineStyle.uss's `.timeline-item` - so the folded one has to be mixed from a copy of that
+    // number here. The prefab half needs no such copy: its base colour is already a field the
+    // caller hands in.
     public static class TimelineCollapseTint
     {
-        /// <summary> The hue that means a folded row is hiding content. </summary>
-        public static readonly Color Collapsed = new(0.95f, 0.65f, 0.20f, 0.85f);
+        /// <summary> The warm cast a fold adds on top of whatever the row already was. </summary>
+        public static readonly Color Fold = new(0.90f, 0.50f, 0.12f, 1f);
 
-        /// <summary> How far a folded PREFAB's colour travels from <see cref="Collapsed"/> towards
-        /// the prefab tint. </summary>
-        public const float PrefabBias = 0.25f;
+        /// <summary> An ordinary clip's own fill - a copy of `--color-background3`, the colour
+        /// TimelineStyle.uss gives `.timeline-item`. </summary>
+        public static readonly Color Ordinary = new(37f / 255f, 37f / 255f, 38f / 255f, 1f);
+
+        /// <summary> How much of <see cref="Fold"/> an ordinary row takes. </summary>
+        public const float OrdinaryBias = 0.40f;
+
+        /// <summary> How much of <see cref="Fold"/> a PREFAB row takes - less, since it is mixing
+        /// into a saturated violet rather than into a near-black. </summary>
+        public const float PrefabBias = 0.30f;
 
         /// <summary> An ordinary object whose subtree is folded away. </summary>
-        public static Color ForCollapsed() => Collapsed;
+        public static Color ForCollapsed() => Warm(Ordinary, OrdinaryBias);
 
-        /// <summary> A placement whose subtree is folded away - amber with the prefab tint's cast
-        /// on it, so the row still reads as prefab content. </summary>
-        public static Color ForCollapsedPrefab(Color prefabTint)
-            => Color.Lerp(Collapsed, prefabTint, PrefabBias);
+        /// <summary> A placement whose subtree is folded away - the prefab tint warmed, so the row
+        /// still reads as prefab content first. </summary>
+        public static Color ForCollapsedPrefab(Color prefabTint) => Warm(prefabTint, PrefabBias);
+
+        /// <summary> Mixes the cast into a base colour, keeping that colour's OWN alpha - a clip's
+        /// opacity says what kind of row it is, and a fold must not repaint it. </summary>
+        private static Color Warm(Color baseColor, float bias)
+        {
+            var mixed = Color.Lerp(baseColor, Fold, bias);
+            mixed.a = baseColor.a;
+            return mixed;
+        }
     }
 }

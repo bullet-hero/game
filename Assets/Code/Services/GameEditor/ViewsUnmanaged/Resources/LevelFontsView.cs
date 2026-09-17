@@ -35,7 +35,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         protected override ResourceType MetaResourceType => ResourceType.Font;
 
-        protected override string BrowseTitle => "Select Font";
+        protected override string BrowseTitle => Text.Get("editor_resources_browse_font");
         protected override string BrowseExtensions => "ttf,otf";
 
         protected override IList GetResources()

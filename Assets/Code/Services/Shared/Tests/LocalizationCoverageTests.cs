@@ -108,23 +108,40 @@ namespace BH.Services.Shared.Tests
         [Category(Metadata.Category.Hard)]
         public void EveryKeyLiteralInCode_MatchesTheGrammar()
         {
+            // KEPT IDENTICAL TO LocalizationKeyAudit.Scopes AND .IsSkipped - two copies exist
+            // because this assembly cannot reference Services.Editor, and they drifted: this one
+            // was missing `guide_` (37 keys nobody grammar-checked), `editor-settings_`, the SDK
+            // root, and it still carried the old `/Interop/` skip that swallowed the SDK's own
+            // Generators/Interop. Change one, change the other.
             var scopes = new[]
             {
-                "root_", "menu_", "game_", "settings_", "editor_", "level_", "hint_", "gen_", "mod_",
-                "op_", "cmd_", "rule_", "graph_", "publish_", "enum_", "field_",
+                "root_", "menu_", "game_", "settings_", "editor_", "editor-settings_", "level_",
+                "hint_", "guide_", "gen_", "mod_", "op_", "cmd_", "rule_", "graph_", "publish_",
+                "enum_", "field_",
             };
+
+            var roots = new[] { "Assets/Code", "Assets/Plugins/BulletHeroSDK" };
 
             var literal = new Regex(@"""(?<key>[a-z][a-z0-9\-]*(?:_[a-z0-9\-]+){1,6})""", RegexOptions.Compiled);
             var broken = new List<string>();
 
-            foreach (var file in Directory.GetFiles("Assets/Code", "*.cs", SearchOption.AllDirectories))
+            var files = new List<string>();
+            foreach (var root in roots)
+                files.AddRange(Directory.GetFiles(root, "*.cs", SearchOption.AllDirectories));
+
+            foreach (var file in files)
             {
                 var shown = file.Replace(Path.DirectorySeparatorChar, '/');
 
                 // A test's own fixture keys are not content, and neither are the examples quoted in
-                // the localization tooling's own comments.
+                // the localization tooling's own comments. Another format's wire names are not ours
+                // to translate, and a tilde folder is not source at all - Unity hides `obj~` from
+                // its importer and System.IO does not, so the generated models' json names would be
+                // read as malformed keys of ours.
                 if (shown.Contains("/Tests/") || shown.Contains("/Services/Editor/Localization/")) continue;
-                if (shown.Contains("/Interop/")) continue;
+                if (shown.Contains("/BulletHeroSDK/Interop/")) continue;
+                if (shown.Contains("/BulletHeroSDK/Versions/")) continue;
+                if (shown.Contains("~/")) continue;
 
                 foreach (var line in File.ReadAllLines(file))
                 {

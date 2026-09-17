@@ -195,10 +195,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _filters.Reset();
         }
 
-        private static string BuildHint(SearchPaletteMode mode)
+        // The content hint shows the QUERY SYNTAX, so the two tokens inside it - the frame-jump
+        // character and `tag:` - are passed in rather than written into the sentence: they are what
+        // the parser accepts, and a translated `tag:` would be a filter that matches nothing.
+        private string BuildHint(SearchPaletteMode mode)
             => mode == SearchPaletteMode.Commands
-                ? "Press Enter to run"
-                : $"{SearchQueryParser.FrameJumpChar}120 go to frame   tag:inactive   press Enter to go";
+                ? _text.Get("editor_palette_hint-commands")
+                : _text.Get("editor_palette_hint-content", SearchQueryParser.FrameJumpChar);
 
         private void OnInputChanged(ChangeEvent<string> evt) => Refresh(evt.newValue).Forget();
 

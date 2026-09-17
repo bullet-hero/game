@@ -16,6 +16,7 @@ using BH.Shared.Extensions;
 using UniRx;
 using UnityEngine.UIElements;
 using BH.Services.Shared.Search.Models;
+using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.InspectorKey.Tracks
 {
@@ -29,6 +30,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
     /// </summary>
     public class InspectorEventKeyThemeView : IInspectorEventKeyTrackView
     {
+        private readonly ILocalizedText _loc;
         private readonly Foldout _foldout;
         private readonly Button _themeButton;
 
@@ -54,13 +56,14 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
 
         public InspectorEventKeyThemeView(VisualElement root, EditorSettings settings,
             LevelEditor editor, OperationPool operationPool, GameData gameData, GameResources gameResources,
-            SearchPickerView picker)
+            SearchPickerView picker, ILocalizedText loc)
         {
             _foldout = root.Q<Foldout>("keyframe-theme-foldout");
             _foldout.Clear();
             _foldout.style.display = DisplayStyle.None;
 
-            _themeButton = new Button { text = "(none)" };
+            _loc = loc;
+            _themeButton = new Button { text = loc.Get("editor_theme_none") };
             _themeButton.AddToClassList("btn1");
             _themeButton.style.fontSize = 20;
             _foldout.Add(_themeButton);
@@ -128,7 +131,9 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             }
             else
             {
-                _themeButton.text = _themeId.IsEnabled() ? $"{_themeId.value} (not found)" : "(none)";
+                _themeButton.text = _themeId.IsEnabled()
+                    ? _loc.Get("editor_theme_not-found", _themeId.value)
+                    : _loc.Get("editor_theme_none");
             }
         }
 

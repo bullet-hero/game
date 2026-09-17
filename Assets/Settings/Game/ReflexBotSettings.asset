@@ -28,7 +28,7 @@ MonoBehaviour:
   _switchMargin: 0.1
   _targetDeadband: 0.05
   _dashGainThreshold: 0.5
-  _dashUrgency: 0.75
+  _dashUrgency: 0.6
   _comfortRadii: 9
   _wanderWeight: 0.05
   _wanderPeriod: 2.5

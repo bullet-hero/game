@@ -102,7 +102,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 foreach (var (fontResourceId, cached) in cache)
                 {
                     if (cached == null) continue;
-                    _entries.Add(new Entry(fontResourceId, GetFontName(fontResourceId), cached.Characters));
+                    _entries.Add(new Entry(fontResourceId, GetFontName(fontResourceId), cached.Characters, _loc));
                 }
                 _entries.Sort((a, b) => a.FontResourceId.value.CompareTo(b.FontResourceId.value));
             }
@@ -127,10 +127,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             if (fontResourceId.IsUserDefined())
             {
-                if (!_gameData.Level.Resources.Fonts.ContainsKey(fontResourceId)) return "(missing font)";
+                if (!_gameData.Level.Resources.Fonts.ContainsKey(fontResourceId))
+                    return _loc.Get("editor_font-cache_missing-font");
                 return _registryManager.TryGetResourceId_Font(fontResourceId, out var resourceId)
                     ? _resourceManager.GetUri(resourceId)
-                    : "(not loaded)";
+                    : _loc.Get("editor_search_not-loaded");
             }
             return _registryManager.Fonts.TryGetFont(fontResourceId, out var font) ? font.name : "?";
         }
@@ -152,6 +153,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private void BindItem(VisualElement element, int index)
         {
             var entry = _entries[index];
+            // Name plus id: the id is what the Resources tab lists it under.
             element.Q<Label>("fontcache-header").text = $"{entry.Name} ({entry.FontResourceId})";
             element.Q<Label>("fontcache-body").text = entry.Body;
         }
@@ -175,20 +177,21 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             public readonly string Body;
             public readonly int TotalCharacters;
 
-            public Entry(FontResourceId fontResourceId, string name, IString characters)
+            public Entry(FontResourceId fontResourceId, string name, IString characters,
+                ILocalizedText loc)
             {
                 FontResourceId = fontResourceId;
                 Name = name;
-                Body = Describe(characters, out var total);
+                Body = Describe(characters, out var total, loc);
                 TotalCharacters = total;
             }
 
             // The set is an IString, not a bare string, so a localized level warms per language -
             // one line per language here, and a single "any language" line when it is not localized.
-            private static string Describe(IString characters, out int total)
+            private static string Describe(IString characters, out int total, ILocalizedText loc)
             {
                 total = 0;
-                if (characters == null) return "(none)";
+                if (characters == null) return loc.Get("editor_font-cache_none");
 
                 switch (characters.GetModelType())
                 {
@@ -196,12 +199,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                     {
                         var value = ((StringValue)characters).Value ?? string.Empty;
                         total = value.Length;
-                        return $"any language ({value.Length}): {value}";
+                        return loc.Get("editor_font-cache_any-language", value.Length, value);
                     }
                     case StringType.Localized:
                     {
                         var strings = ((StringLocalized)characters).Strings;
-                        if (strings == null || strings.Count == 0) return "(none)";
+                        if (strings == null || strings.Count == 0)
+                            return loc.Get("editor_font-cache_none");
 
                         var builder = new StringBuilder();
                         for (var i = 0; i < strings.Count; i++)
@@ -216,9 +220,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                             builder.Append(language.LanguageCode).Append(" (").Append(value.Length)
                                 .Append("): ").Append(value);
                         }
-                        return builder.Length == 0 ? "(none)" : builder.ToString();
+                        return builder.Length == 0
+                            ? loc.Get("editor_font-cache_none")
+                            : builder.ToString();
                     }
-                    default: return "(unknown string type)";
+                    default: return loc.Get("editor_font-cache_unknown-string");
                 }
             }
         }

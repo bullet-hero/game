@@ -19,6 +19,7 @@ using BH.Services.GameEditor.Timelines.Utils;
 using BH.Services.GameEditor.Utils;
 using BH.Services.GameEditor.ViewsUnmanaged;
 using BH.Services.Shared;
+using BH.Shared.Logging;
 using BH.Shared.Collections;
 using BH.Shared.Extensions;
 using BH.Shared.Localization;
@@ -64,7 +65,7 @@ namespace BH.Services.GameEditor.Timelines
     /// SELECTABLE: clicking it binds the inspector and the local timeline to the root, where
     /// it used to clear the highlight and jump to the "Prefab" tab. What it is still not is
     /// EDITABLE AS A CLIP - it is mapped in _objectIdToTimelineId but deliberately absent from
-    /// _bindings, which is what makes drag, edge-resize, slip and blade skip it by construction
+    /// _bindings, which is what makes drag, edge-resize, slip and cut skip it by construction
     /// rather than by four separate guards.
     ///
     /// Creating/moving objects here works entirely through the SAME operations LevelTimelineView
@@ -347,7 +348,7 @@ namespace BH.Services.GameEditor.Timelines
 
             // MAPPED FOR SELECTION, DELIBERATELY NOT BOUND. _objectIdToTimelineId is what the
             // highlight tint and arrow navigation read; _bindings is what every mutating gesture
-            // reads (drag, edge-resize, slip, blade), and the root's absence from it is what makes
+            // reads (drag, edge-resize, slip, cut), and the root's absence from it is what makes
             // all four skip the row by construction rather than by four separate guards. That is the
             // existing "the row exists and is not editable content" mechanism and it is kept.
             _objectIdToTimelineId[ObjectId.PrefabRoot] = PlacementRowId;
@@ -394,14 +395,21 @@ namespace BH.Services.GameEditor.Timelines
 
             _itemsDrawer.ItemEdgeDragged.Subscribe(OnItemEdgeDragged).AddTo(Disposables);
             _itemsDrawer.ItemsSlipped.Subscribe(OnItemsSlipped).AddTo(Disposables);
-            _itemsDrawer.ItemBladed.Subscribe(OnItemBladed).AddTo(Disposables);
+            _itemsDrawer.ItemCut.Subscribe(OnItemCut).AddTo(Disposables);
         }
 
-        // ==================== Trim / Blade / snapping ====================
+        // ==================== Edges / Scissors / snapping ====================
 
-        protected override TimelineToolModeMask SupportedModes => TimelineToolModeMask.All;
+        // NOT `All`, and the three flags are spelled out on purpose: this timeline HIGHLIGHTS one
+        // object (Highlight repoints the inspector and the Local timeline at it), so a marquee
+        // catching ten of them could only keep whichever id the segment tree happened to emit last.
+        // No tool is a better answer than a tool whose result cannot be stated.
 
-        protected override void CancelPointerGestures() => _itemsDrawer.CancelGesture();
+        /// <summary> Everything except Marquee - this timeline has one highlight, not a selection. </summary>
+        protected override TimelineToolModeMask SupportedModes => TimelineToolModeMask.Selection
+            | TimelineToolModeMask.Edges | TimelineToolModeMask.Scissors;
+
+        protected override void CancelItemGestures() => _itemsDrawer.CancelGesture();
 
         protected override void OnToolChanged(TimelineToolMode tool) => _itemsDrawer.ToolMode = tool;
 
@@ -427,6 +435,11 @@ namespace BH.Services.GameEditor.Timelines
             TimelineSnapMath.AddCandidate(buffer, prefab.Root.Span.FrameDuration);
         }
 
+        // THE SAME THREE GESTURES AS THE LEVEL TIMELINE, and a template's objects include NESTED
+        // placements, so the placement branches are not optional here either. What is different is
+        // the scope: everything below edits the active template's own Objects, which is why the
+        // operations carry TargetScope and why the resync fans the edit out to every placement of
+        // this template rather than to one object.
         private void OnItemEdgeDragged((int id, TimelineItemEdge edge, int deltaFrame) drag)
         {
             if (_prefabModeService.ActivePrefab is not { } prefab) return;
@@ -436,31 +449,61 @@ namespace BH.Services.GameEditor.Timelines
             var span = TimelineDragMath.ResizeSpan(obj.Span, drag.edge, drag.deltaFrame);
             if (span.Equals(obj.Span)) return;
 
+            if (obj is PrefabObject placement && drag.edge == TimelineItemEdge.Start)
+            {
+                var offset = PlacementTrimMath.OffsetAfterStartTrim(placement.PlacementOffset, obj.Span, span);
+
+                using var trim = _levelEditor.BeginGroup(_operationPool, _gameData, "op_level_object_span");
+                trim.Add<OpLevelObjectSpan>().Init(objectId, span);
+                trim.Add<OpLevelObjectPlacementOffset>().Init(objectId, offset);
+                trim.Commit();
+                return;
+            }
+
             var operation = _operationPool.Get<OpLevelObjectSpan>();
             operation.Init(objectId, span);
             _levelEditor.Execute(operation, _gameData);
         }
 
+        // ONE GROUP, NOT N EXECUTES. This used to run one operation per item, so a slip of three
+        // objects cost three undo presses to take back - the level timeline's own handler has been
+        // a group since it was written, and the two say the same thing now.
         private void OnItemsSlipped((int[] ids, int deltaFrame) slip)
         {
             if (_prefabModeService.ActivePrefab is not { } prefab) return;
 
+            using var group = _levelEditor.BeginGroup(_operationPool, _gameData, "op_level_object_slip");
             for (var i = 0; i < slip.ids.Length; i++)
             {
                 if (!_bindings.TryGet(slip.ids[i], out var objectId)) continue;
-                if (!prefab.Objects.ContainsKey(objectId)) continue;
+                if (!prefab.Objects.TryGetValue(objectId, out var obj)) continue;
 
-                var operation = _operationPool.Get<OpLevelObjectSlip>();
+                if (obj is PrefabObject placement)
+                {
+                    group.Add<OpLevelObjectPlacementOffset>().Init(objectId,
+                        PlacementTrimMath.OffsetAfterSlip(placement.PlacementOffset, slip.deltaFrame, obj.Span));
+                    continue;
+                }
+
+                var operation = group.Add<OpLevelObjectSlip>();
                 operation.Init(objectId, slip.deltaFrame);
-                _levelEditor.Execute(operation, _gameData);
             }
+            group.Commit();
         }
 
-        private void OnItemBladed((int id, int frame) cut)
+        // The CanCut pre-check the level timeline has and this one did not: a refusal inside Redo
+        // still leaves an operation on the undo stack that does nothing.
+        private void OnItemCut((int id, int frame) cut)
         {
             if (_prefabModeService.ActivePrefab is not { } prefab) return;
             if (!_bindings.TryGet(cut.id, out var objectId)) return;
             if (!prefab.Objects.ContainsKey(objectId)) return;
+
+            if (!OpLevelObjectSplit.CanCut(prefab, objectId))
+            {
+                BHLogger.LogError(OpLevelObjectSplit.PrefabRefusal);
+                return;
+            }
 
             var operation = _operationPool.Get<OpLevelObjectSplit>();
             operation.Init(objectId, cut.frame);
@@ -580,7 +623,7 @@ namespace BH.Services.GameEditor.Timelines
         // (its root's span) instead of the active placement's own span. THE ROOT ROW IS NEVER
         // DRAGGABLE, and that holds by construction rather than by a guard: it is not in _bindings,
         // so the TryGet below skips it, and the same absence is what makes edge-resize, slip and
-        // blade skip it too. Its span is not the author's to move - the start is pinned
+        // cut skip it too. Its span is not the author's to move - the start is pinned
         // (RulePrefabRootFixed) and the length is set as a number in the inspector.
         private void OnItemsDragged((int[] ids, int deltaFrame, int deltaLane) drag)
         {

@@ -16,6 +16,7 @@ using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
 using UniRx;
 using UnityEngine.UIElements;
+using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.InspectorKey.Tracks
 {
@@ -70,7 +71,8 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         public EaseType? CurrentEase { get; private set; }
 
         protected InspectorKeyValueTrackView(VisualElement root, string foldoutName, TValueViewImpl valueView,
-            Type operationType, LevelEditor editor, OperationPool operationPool, GameData gameData, int modificationField)
+            Type operationType, LevelEditor editor, OperationPool operationPool, GameData gameData,
+            int modificationField, ILocalizedText loc)
         {
             Foldout = root.Q<Foldout>(foldoutName);
             Foldout.Clear(); // remove the placeholder dummy Label the author built EditorScreen.uxml with
@@ -79,7 +81,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             // Whole-track override status (see KeyframeValueOperation/KeyframeOperation's own
             // ModificationField doc comment) - built in code, not EditorScreen.uxml, since it's the
             // same shape for every track and this constructor already builds ValueView the same way.
-            var overrideToggle = new Toggle { label = "Override" };
+            var overrideToggle = new Toggle { label = loc.Get("field_common_override") };
             Foldout.Add(overrideToggle);
             _overrideToggle = new OverrideToggle(editor, operationPool, gameData, overrideToggle, modificationField);
 

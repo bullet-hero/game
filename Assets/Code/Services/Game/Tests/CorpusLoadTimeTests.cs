@@ -89,11 +89,22 @@ namespace BH.Services.Game.Tests
             _hasStaged = false;
         }
 
+        // THE HARNESS TIMEOUT HAS TO OUTLAST THE WAITS, OR NO WAIT CAN EVER REPORT ITSELF. Unity's
+        // default is 180 000 ms, which is EXACTLY SetupSeconds - so the first wait that stalls burns
+        // the whole budget, the harness kills the case at the same instant WaitFor would have failed
+        // it, and what lands in the results is "Timeout value of 180000 ms was exceeded" rather than
+        // the name of the thing that never happened. Measured: all five cases reported that and
+        // nothing else, while their own output showed the load had already succeeded.
+        //
+        // FOUR WAITS OF SetupSeconds EACH is the worst case this bounds, so the ceiling is generous
+        // rather than tuned - the same shape as BotCorpusTests' own 30 minutes.
+
         [UnityTest]
         [TestCaseSource(typeof(BotCorpus), nameof(BotCorpus.Levels))]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Extreme)]
+        [Timeout(900000)]
         public IEnumerator Corpus_Level_OpensWithinTheSetupBudget(BotCorpusCase level)
         {
             if (level.IsEmpty)
@@ -161,7 +172,8 @@ namespace BH.Services.Game.Tests
 
             yield return WaitFor(
                 () => playerService.IsInitialized && playerService.IsStarted
-                      && gameData.Level != null && !ReferenceEquals(gameData.Level, outgoing),
+                                                  && gameData.Level != null &&
+                                                  !ReferenceEquals(gameData.Level, outgoing),
                 SetupSeconds, "this case's own level to start");
             watch.Stop();
 
@@ -175,9 +187,19 @@ namespace BH.Services.Game.Tests
             // and a screen swap still in flight is then torn down against a VisualElement tree Unity
             // has already released - which arrives as an unhandled NullReferenceException at the
             // START of the next case and fails it for something the previous one did.
+            // WHICH LEVEL WENT AWAY, NOT WHETHER ANY LEVEL IS UP - the same correction the incoming
+            // wait above already carries, which this one was missing. The menu runs a level of its
+            // own for its background arena, so `Load("Menu")` disposes this case's level and then
+            // INITIALIZES the arena's, and `!playerService.IsInitialized` is false again within a
+            // frame or two of becoming true. Measured: all five cases sat here until the harness
+            // killed them, with the load they actually measure already reported.
+            //
+            // A null Level is a legal answer too, since the arena is a setting a player can turn off.
+            var mine = gameData.Level;
+
             scopes.Load("Menu");
-            yield return WaitFor(() => !playerService.IsInitialized, SetupSeconds,
-                "the level to unload");
+            yield return WaitFor(() => !ReferenceEquals(gameData.Level, mine), SetupSeconds,
+                "this case's own level to unload");
             for (var frame = 0; frame < SettleFrames; frame++) yield return null;
 
             _sampling = false;

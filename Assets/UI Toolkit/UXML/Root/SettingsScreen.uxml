@@ -21,7 +21,11 @@
                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(74730647842816)"/>
                 </Bindings>
             </ui:Label>
-            <ui:Label text="gv 0.0.0, sv 0.0.0, mg 0, Windows, Steam, Release" name="version" tooltip="Click to copy" class="text1 runtime-text settings-version"/>
+            <ui:Label text="gv 0.0.0, sv 0.0.0, mg 0, Windows, Steam, Release" name="version" tooltip="Click to copy" class="text1 runtime-text settings-version">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(33241328572686387)"/>
+                </Bindings>
+            </ui:Label>
             <ui:VisualElement name="tab-actions" class="settings-tab-actions">
                 <ui:VisualElement name="tab-actions-general" class="settings-tab-actions-group">
                     <ui:Button name="general-reset" tooltip="Reset General" class="btn-icon1 btn-icon--reset settings-tab-action">

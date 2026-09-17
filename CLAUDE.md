@@ -269,8 +269,13 @@ back both rendered on the frame they shared.
   the parent's own start anchors it — on the move, not on the state: an edge already sitting there
   whose anchor the author explicitly unticks stays unticked (`FrameSpanView.Emit`). Forcing on the
   state instead makes the Start toggle impossible to untick, since it re-ticks itself inside the very
-  emit that cleared it. Anchors are editor intent stored in the model; they change nothing at
-  playback time. **What an EDITOR shows for an anchored edge is the PARENT's edge**, since nothing
+  emit that cleared it. **An anchor decides what PLAYS, and only an animation is safe from it**:
+  `FrameSpanFitMath.Fit` puts an anchored edge on the parent's edge and `TryResolve` feeds that
+  resolved span straight into `Frame2Id`, so an anchored child stretches with a growing parent and
+  keeps playing even when its authored span has drifted off the parent entirely — where an unanchored
+  one would leave the level. What an anchor never touches is `RectInstance`, which carries the
+  AUTHORED span, so it never retimes the animation it exposes.
+  **What an EDITOR shows for an anchored edge is the PARENT's edge**, since nothing
   re-snaps the stored one when the parent is later edited — `FrameSpanFitMath.ResolveAnchors`,
   resolved on read like everything else here and shared by the two surfaces that answer it (the
   inspector's span block and the Local timeline's own length, which drew 120 frames of ruler for an

@@ -37,7 +37,7 @@ showed the whole:
    *New segment*, *Clear all*, and a list of segments.
 2. **Right inspector, `inspector-beat-tab`** (`InspectorBeatView`) — the selected segment's fields
    (Name / Span / BPM / Offset / BeatsPerBar / Color) **and a second tapper**, *Apply taps*.
-3. **The Beat lane on the Events timeline** — segments as clips, with Trim / Blade / slip.
+3. **The Beat lane on the Events timeline** — segments as clips, with Edges / Scissors / slip.
 4. **The `timeline-beat-snap` toggles** on four timelines.
 
 What that cost, concretely:

@@ -46,8 +46,9 @@ namespace BH.Services.GameEditor.Timelines
         private readonly Button _add;
 
         private readonly Button _toolSelection;
-        private readonly Button _toolTrim;
-        private readonly Button _toolBlade;
+        private readonly Button _toolEdges;
+        private readonly Button _toolScissors;
+        private readonly Button _toolMarquee;
         private readonly Button _toolSnap;
         private readonly Button _toolBeatSnap;
 
@@ -119,14 +120,17 @@ namespace BH.Services.GameEditor.Timelines
             // below describe, and null-checked for the same reason.
             _add = Toolbar.Q<Button>("timeline-add");
 
-            // The three tool buttons are absent ENTIRELY from the tabs that cannot honour them (a
-            // keyframe point has no span to trim and nothing to cut in half, which leaves Selection
-            // as the only mode there - and a radio group of one is worth no space). Every lookup
-            // below is therefore null-checked: which buttons a tab carries is authored in UXML and
-            // must not be able to take the whole timeline down with it.
+            // A TAB CARRIES ONLY THE TOOLS IT CAN HONOUR, and the rest are absent ENTIRELY: the
+            // points timeline has no span to resize and nothing to cut in half, and the Prefab one
+            // highlights a single object, so a box has no result to report there. That is what makes
+            // Local's row two buttons (Selection and Marquee - a radio group of one explained
+            // nothing, which is why it used to carry none) and Prefab's three. Every lookup below is
+            // therefore null-checked: which buttons a tab carries is authored in UXML and must not be
+            // able to take the whole timeline down with it.
             _toolSelection = Toolbar.Q<Button>("timeline-tool-selection");
-            _toolTrim = Toolbar.Q<Button>("timeline-tool-trim");
-            _toolBlade = Toolbar.Q<Button>("timeline-tool-blade");
+            _toolEdges = Toolbar.Q<Button>("timeline-tool-edges");
+            _toolScissors = Toolbar.Q<Button>("timeline-tool-scissors");
+            _toolMarquee = Toolbar.Q<Button>("timeline-tool-marquee");
             _toolSnap = Toolbar.Q<Button>("timeline-snap");
             _toolBeatSnap = Toolbar.Q<Button>("timeline-beat-snap");
             // Authored only by the two tabs that draw OBJECTS, for the reason the tool buttons
@@ -263,6 +267,7 @@ namespace BH.Services.GameEditor.Timelines
             _drawers.Clear();
 
             _timelineTree.Dispose();
+            if (_marqueeQueryResults.IsCreated) _marqueeQueryResults.Dispose();
             Disposables.Dispose();
         }
 
@@ -341,6 +346,18 @@ namespace BH.Services.GameEditor.Timelines
         private float2 _startPosition;
         private float2 _startScrollerValues;
 
+        // The marquee is LATCHED AT POINTER-DOWN, the same way the items drawer latches its own
+        // _dragMode: a tool shortcut pressed mid-drag must not turn a pan into a box halfway
+        // through, or the other way round.
+        private bool _marqueeActive;
+        private bool _marqueeHasRect;
+
+        /// <summary>Whether the tool this timeline resolved LAST time was the marquee - so leaving
+        /// it can clear, while any other tool change leaves the selection alone.</summary>
+        private bool _wasMarqueeTool;
+        private float2 _marqueeStartContent;
+        private TimelineMarqueeMath.MarqueeRect _marqueeRect;
+
         private void OnDown(PointerDownEvent e, TimelineArea area)
         {
             if (e.button != 0)
@@ -352,6 +369,14 @@ namespace BH.Services.GameEditor.Timelines
 
             _startPosition = e.localPosition.ToFloat2();
             _startScrollerValues = new float2(_view.horizontalScroller.value, _view.verticalScroller.value);
+
+            // The scroller values are recorded either way: a press with the Marquee tool on can
+            // still turn out to be a pan (the middle button), and two floats cost nothing.
+            _marqueeActive = _marqueeDrawer != null && area == TimelineArea.Main
+                && EditorInputRoles.ResolveTimelineDrag(e.pointerType, e.button, MarqueeToolActive,
+                    isMainArea: true) == TimelineDragRole.Marquee;
+            _marqueeHasRect = false;
+            if (_marqueeActive) _marqueeStartContent = ContentPositionOf(area, _startPosition);
 
             ((VisualElement)e.currentTarget).CapturePointer(e.pointerId);
 
@@ -369,6 +394,14 @@ namespace BH.Services.GameEditor.Timelines
             if (area == TimelineArea.Horizontal)
             {
                 RaiseHorizontalScrub(position);
+                return;
+            }
+
+            // Above the pan math and below the ruler's scrub: the box replaces panning for this
+            // gesture, and the ruler never had one to replace.
+            if (_marqueeActive)
+            {
+                UpdateMarquee(ContentPositionOf(area, position));
                 return;
             }
 
@@ -396,6 +429,26 @@ namespace BH.Services.GameEditor.Timelines
             // release it has "not moved" and every other test here reads it as an ordinary tap.
             var position = e.localPosition.ToFloat2();
             var click = !_gesturePinched && BHMath.Approximately(position, _startPosition);
+
+            // A BOX THAT NEVER MOVED IS A CLICK, and that is what gives the tool its own clearing
+            // gesture for free: a tap on empty space still reaches OnClicked, i.e. DeselectAll, and a
+            // tap on a clip still selects it - the author keeps click-to-select under every tool.
+            if (_marqueeActive)
+            {
+                _marqueeActive = false;
+                _marqueeDrawer.Hide();
+
+                if (!click && _marqueeHasRect)
+                {
+                    _marqueeHasRect = false;
+                    _gesturePinched = false;
+                    CommitMarquee(_marqueeRect);
+                    return;
+                }
+
+                _marqueeHasRect = false;
+            }
+
             _gesturePinched = false;
             if (click) RaiseClicked(area, position);
         }
@@ -436,7 +489,7 @@ namespace BH.Services.GameEditor.Timelines
         }
 
         // A timeline's menu belongs to EMPTY SPACE only, and a press landing on a clip or a keyframe
-        // opens nothing at all. Items here are drag targets first - moved, trimmed, slipped, bladed -
+        // opens nothing at all. Items here are drag targets first - moved, trimmed, slipped, cut -
         // so a menu competing for the same press competes with the gesture the author actually came
         // for. Whatever an item's menu would have offered is reachable from the inspector, the
         // toolbar or a shortcut, none of which are in the way of a drag.
@@ -520,11 +573,21 @@ namespace BH.Services.GameEditor.Timelines
         private float _pinchStartDistance;
         private float _pinchStartScale;
 
-        /// <summary> Abandons whatever a finger had already grabbed inside this timeline - a clip
-        /// drag, a trim, a pending blade cut - because a second finger turned the gesture into a
-        /// pinch, and a pinch commits nothing. Overridden by every timeline owning an items drawer.
-        /// </summary>
-        protected virtual void CancelPointerGestures()
+        // SPLIT IN TWO SO THE BASE HALF CANNOT BE FORGOTTEN. Five timelines override the item half
+        // and none of them calls base, which was harmless while the base did nothing - and would have
+        // meant five places silently skipping the marquee's own cancellation the moment it did.
+
+        /// <summary> Abandons everything this timeline had grabbed, because a second finger turned
+        /// the gesture into a pinch and a pinch commits nothing. </summary>
+        private void CancelPointerGestures()
+        {
+            CancelMarquee();
+            CancelItemGestures();
+        }
+
+        /// <summary> Abandons whatever a finger had already grabbed on an ITEM - a clip drag, a trim,
+        /// a pending cut. Overridden by every timeline owning an items drawer. </summary>
+        protected virtual void CancelItemGestures()
         {
         }
 
@@ -555,7 +618,7 @@ namespace BH.Services.GameEditor.Timelines
 
             // ...and everything a finger had already grabbed INSIDE the view. A pinch commits
             // nothing: without this, a zoom begun with one finger resting on a clip reselected that
-            // clip when the finger left - or, in Blade mode, CUT it - because the drag never moved
+            // clip when the finger left - or, in Scissors mode, CUT it - because the drag never moved
             // and therefore still read as a click.
             CancelPointerGestures();
 
@@ -638,6 +701,11 @@ namespace BH.Services.GameEditor.Timelines
             {
                 _activeArea = TimelineArea.None;
                 _activePointerId = -1;
+
+                // The second way a gesture ends without an up event - a capture lost to a closing
+                // panel or a disappearing element. An abandoned box would otherwise keep crawling on
+                // a timeline nobody is holding.
+                CancelMarquee();
             }
         }
 
@@ -786,6 +854,12 @@ namespace BH.Services.GameEditor.Timelines
         }
 
         private void RaiseClicked(TimelineArea area, float2 localPosition)
+            => _onClicked.OnNext(new TimelineClickEvent(ContentPositionOf(area, localPosition), area));
+
+        /// <summary> A pointer position local to one of the three views, in the content-pixel space
+        /// that view's drawers draw in - what TimelineClickEvent carries and what the marquee
+        /// resolves its cells from, so a box catches exactly what a click on the same pixel would. </summary>
+        private float2 ContentPositionOf(TimelineArea area, float2 localPosition)
         {
             float2 scrollerOffset;
             switch (area)
@@ -804,8 +878,7 @@ namespace BH.Services.GameEditor.Timelines
                     throw new ArgumentOutOfRangeException(nameof(area), area, null);
             }
 
-            var e = new TimelineClickEvent(scrollerOffset + localPosition, area);
-            _onClicked.OnNext(e);
+            return scrollerOffset + localPosition;
         }
 
         #endregion
@@ -1162,6 +1235,103 @@ namespace BH.Services.GameEditor.Timelines
 
         #endregion
 
+        #region Marquee (box selection)
+
+        // THE ONLY GESTURE HERE THAT READS THE SEGMENT TREE WITHOUT DRAWING ANYTHING FROM IT. It
+        // lives on the bubble phase alongside the pan it replaces rather than in TrickleDown beside
+        // the pinch, and what makes that possible is the items drawer standing down: with the
+        // Marquee tool active its OnItemPointerDown returns before capturing the pointer, so a box
+        // started on top of a clip still reaches this view. Registering a second TrickleDown
+        // listener instead would mean two gesture state machines racing over one press.
+
+        private TimelineMarqueeDrawer _marqueeDrawer;
+
+        // Allocated once and kept, like every other per-rebuild buffer here (see _rebuildBuffer):
+        // a gesture ends and starts again dozens of times a minute.
+        private NativeList<int> _marqueeQueryResults;
+        private readonly List<int> _marqueeIds = new(64);
+
+        /// <summary> Whether a box is the thing a primary drag on THIS timeline draws right now. </summary>
+        protected bool MarqueeToolActive => ActiveTool == TimelineToolMode.Marquee;
+
+        /// <summary> Gives this timeline the Marquee tool. Call it LAST of the drawer registrations -
+        /// registration order is z-order, and the box belongs over the clips and the playhead. </summary>
+        protected void RegisterMarquee(TimelineMarqueeDrawer drawer)
+        {
+            _marqueeDrawer = drawer;
+            _marqueeQueryResults = new NativeList<int>(64, Allocator.Persistent);
+            RegisterDrawer(drawer);
+
+            // The tool is global, so this fires on all six timelines at once - which is why both
+            // the transition test and the visibility guard in OnToolModeChanged are load-bearing.
+            Disposables.Add(_keybindings.SubscribeCancel(OnMarqueeCancelPressed));
+        }
+
+        private void UpdateMarquee(float2 contentPosition)
+        {
+            _marqueeHasRect = TimelineMarqueeMath.TryResolve(_marqueeStartContent, contentPosition,
+                FrameWidth, ConfigData.laneHeight, ContentOffsetFrames, MinLane, MaxLane,
+                FrameRules.MinFrame, LastFrame, out _marqueeRect);
+
+            if (_marqueeHasRect) _marqueeDrawer.Show(_marqueeRect);
+            else _marqueeDrawer.Hide();
+        }
+
+        /// <summary> Drops a box in flight without committing it. </summary>
+        private void CancelMarquee()
+        {
+            if (!_marqueeActive) return;
+
+            _marqueeActive = false;
+            _marqueeHasRect = false;
+            _marqueeDrawer?.Hide();
+        }
+
+        private void CommitMarquee(in TimelineMarqueeMath.MarqueeRect rect)
+        {
+            QueryTimeline(TimelineMarqueeMath.ToQueryViewport(rect), _marqueeQueryResults);
+
+            _marqueeIds.Clear();
+            for (var i = 0; i < _marqueeQueryResults.Length; i++)
+                _marqueeIds.Add(_marqueeQueryResults[i]);
+
+            if (_marqueeIds.Count == 0) return;
+            OnMarqueeSelected(_marqueeIds);
+        }
+
+        // The press is a LADDER rather than one action: the first Escape drops a box being drawn,
+        // the second clears what earlier boxes collected. SubscribeCancel (not ...Window) appends to
+        // a list and consumes nothing, so every other Escape handler still runs, and the
+        // focused-text-field guard is inside the service.
+        private void OnMarqueeCancelPressed()
+        {
+            if (!Root.IsDisplayedInHierarchy()) return;
+
+            if (_marqueeActive)
+            {
+                CancelMarquee();
+                return;
+            }
+
+            if (MarqueeToolActive) ClearMarqueeSelection();
+        }
+
+        /// <summary> Every item whose rectangle TOUCHED the box. A marquee ALWAYS ADDS to the
+        /// selection and never clears it, so an implementation selects and never deselects. The list
+        /// is reused between gestures - read it synchronously, never store the reference. </summary>
+        protected virtual void OnMarqueeSelected(IReadOnlyList<int> ids)
+        {
+        }
+
+        /// <summary> Drops this timeline's own selection: Escape under the Marquee tool, and leaving
+        /// the tool. Separate from the hook above because the two selections the Events timeline
+        /// keeps are cleared together and filled apart. </summary>
+        protected virtual void ClearMarqueeSelection()
+        {
+        }
+
+        #endregion
+
         #region Tool mode / snapping
 
         /// <summary> Which of the three tools this timeline can honour. Selection-only by default;
@@ -1183,8 +1353,9 @@ namespace BH.Services.GameEditor.Timelines
             // row in EditorView - ButtonMaskGroupWrapper models N independent toggles, which this
             // is not.
             Subscribe(_toolSelection, TimelineToolMode.Selection);
-            Subscribe(_toolTrim, TimelineToolMode.Trim);
-            Subscribe(_toolBlade, TimelineToolMode.Blade);
+            Subscribe(_toolEdges, TimelineToolMode.Edges);
+            Subscribe(_toolScissors, TimelineToolMode.Scissors);
+            Subscribe(_toolMarquee, TimelineToolMode.Marquee);
 
             _toolMode.OnModeChanged.Subscribe(OnToolModeChanged).AddTo(Disposables);
             RefreshToolButtons(_toolMode.ActiveMode);
@@ -1235,14 +1406,34 @@ namespace BH.Services.GameEditor.Timelines
         private void OnToolModeChanged(TimelineToolMode mode)
         {
             RefreshToolButtons(mode);
-            OnToolChanged(_toolMode.Resolve(SupportedModes));
+
+            var tool = _toolMode.Resolve(SupportedModes);
+            if (tool != TimelineToolMode.Marquee)
+            {
+                // A box in flight is DROPPED rather than committed - it is a preview of a selection
+                // the author has just stopped asking for. Same call the items drawer makes when a
+                // pinch interrupts a drag.
+                CancelMarquee();
+
+                // ...and leaving the tool clears what it collected, which is the third rung of the
+                // clearing ladder (a click on empty space and Escape are the other two). ONLY on the
+                // tab that is up: the mode is global, so this arrives at all six timelines, and
+                // without the guard one press would empty every selection service in the editor at
+                // once. The transition test is the other half - any tool change would otherwise
+                // clear a selection made with no marquee involved at all.
+                if (_wasMarqueeTool && Root.IsDisplayedInHierarchy()) ClearMarqueeSelection();
+            }
+
+            _wasMarqueeTool = tool == TimelineToolMode.Marquee;
+            OnToolChanged(tool);
         }
 
         private void RefreshToolButtons(TimelineToolMode mode)
         {
             _toolSelection?.SetCheckedPseudoState(mode == TimelineToolMode.Selection);
-            _toolTrim?.SetCheckedPseudoState(mode == TimelineToolMode.Trim);
-            _toolBlade?.SetCheckedPseudoState(mode == TimelineToolMode.Blade);
+            _toolEdges?.SetCheckedPseudoState(mode == TimelineToolMode.Edges);
+            _toolScissors?.SetCheckedPseudoState(mode == TimelineToolMode.Scissors);
+            _toolMarquee?.SetCheckedPseudoState(mode == TimelineToolMode.Marquee);
         }
 
         /// <summary> The fold state this timeline draws by, or null for a timeline whose rows are

@@ -30,12 +30,13 @@ namespace BH.Services.Shared.Keybindings
         public const string EditorSearchContent = "editor.search_content";
         public const string EditorSearchCommands = "editor.search_commands";
 
-        // The timeline's three tools. Bare letters like the gizmo digits beside them, and for the
+        // The timeline's four tools. Bare letters like the gizmo digits beside them, and for the
         // same reason: they are pressed constantly while editing, and a modifier held through every
         // press is what makes a tool palette not worth using from the keyboard.
         public const string EditorToolSelection = "editor.tool_selection";
-        public const string EditorToolTrim = "editor.tool_trim";
-        public const string EditorToolBlade = "editor.tool_blade";
+        public const string EditorToolEdges = "editor.tool_edges";
+        public const string EditorToolScissors = "editor.tool_scissors";
+        public const string EditorToolMarquee = "editor.tool_marquee";
         public const string EditorFold = "editor.fold";
 
         public const string EditorBeatTap = "editor.beat_tap";
