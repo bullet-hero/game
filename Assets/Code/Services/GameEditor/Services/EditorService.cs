@@ -103,6 +103,17 @@ namespace BH.Services.GameEditor.Services
         /// declined passphrase apart from a damaged file. </summary>
         public ProtectedLoadResult LastLoadResult { get; private set; } = ProtectedLoadResult.Ok;
 
+        // WHETHER A LEVEL IS OPEN IN THIS SESSION, which GameData cannot answer. Nothing clears
+        // MetaInfo or Level on the way out of the editor, so both survive a scope switch: an author
+        // who leaves to the menu and comes back finds the previous session's level still described
+        // there, and every rule phrased as "is this the open one" answers yes for a level nothing
+        // has loaded. This flag is the session's own answer instead - false until this session opens
+        // or creates one, seeded true only for the Play round trip, which genuinely does come back
+        // with the level still in memory.
+
+        /// <summary> Whether this editor session has a level open. </summary>
+        public bool HasOpenLevel { get; private set; }
+
         private static string MessageFor(ProtectedLoadResult result)
         {
             switch (result)
@@ -149,6 +160,11 @@ namespace BH.Services.GameEditor.Services
 
         public void Initialize()
         {
+            // The round trip is the one way a session starts with a level already loaded - the same
+            // three facts EditorEntryPoint branches on, and Initializables run before Startables, so
+            // this reads PlayerInfo before that one clears it.
+            HasOpenLevel = _gameData.IsEditorRoundTrip && _gameData.ValidLevel && _gameData.MetaInfo.IsValid();
+
             // Objects are created by hand here, so outgrowing the per-frame buffers is routine
             // rather than an emergency - it only changes how the growth is reported. Reset on the
             // way out, same as EditorAudioMuteService/EditorPostProcessingService do with their flags.
@@ -342,6 +358,7 @@ namespace BH.Services.GameEditor.Services
             // Resources and Building are reported by InitLevel itself - see its header.
             await _playerService.InitLevel(token);
 
+            HasOpenLevel = true;
             _levelOpened.OnNext(Unit.Default);
         }
 
@@ -420,6 +437,7 @@ namespace BH.Services.GameEditor.Services
             //
             // The UNGATED half, because this call already holds the slot - the public `Save` would
             // refuse itself here, which is exactly the shape a re-entrancy guard has to avoid.
+            HasOpenLevel = true;
             _levelCreated.OnNext(Unit.Default);
             _levelOpened.OnNext(Unit.Default);
 
@@ -730,6 +748,7 @@ namespace BH.Services.GameEditor.Services
             DisposeLevel();
             await _levelLoader.DeleteLevel(levelDirectory);
 
+            HasOpenLevel = false;
             _levelDeleted.OnNext(Unit.Default);
             _logger.InfoKey("editor_level_deleted");
         }

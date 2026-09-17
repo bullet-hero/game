@@ -529,7 +529,11 @@ the same reason as a comment; `Docs/Issues/LOCALIZATION_HISTORY.md` §15 has the
 
 **`Rect` reads «Пустой» in Russian**, which is not a translation of the word and is the point: the
 type is what an author reaches for as an empty group node. The English stays `Rect` - `Terms.tsv`,
-the key grammar and the SDK all spell it that way.
+the key grammar and the SDK all spell it that way, and the `rect` row in `Terms.tsv` is what carries
+the pairing into the glossary. It applies to every string that names the TYPE - the content filter,
+the toolbar command, the context menu, the operation label and the object inspector's hint - and to
+none that names a RECTANGLE: a marquee, an effect's spawn volume, the grid generator's area and an
+object's own bounding rect all stay «прямоугольник», because they are the shape, not the type.
 
 **A dropdown over an enum NEVER reads its value back as text.** `LocalizedEnumDropdown<T>` (or, where
 the offered values are dynamic, a parallel `List<T>` read by index) is the only shape allowed;

@@ -256,10 +256,14 @@ assembly). One question: **does the bot get through this level without being tou
 2026-09-17 was measured on, a level's hit count moves by 1-3 under changes that are provably neutral,
 and the total over five levels by up to about 7. **A count that moved is not a defect that was
 seen**: a conclusion stands when the trace shows a MECHANISM, not when a number improved once.
-`BotCorpus.Seeds` now carries **nine**, which is what that made the prerequisite for the next tuning
-pass; the cost is three times the wall clock, i.e. 135 cases and most of a working day, so a run
-belongs in the clone overnight. Every hit count in the two bot files predates the widening and is a
-three-seed number.
+**The eight-to-ten figure treated the seed as the corpus' one source of variation, and it is not.**
+A seed feeds the LEVEL's own randomness (`RandomMinMax` and friends, hashed per keyframe) and the
+bot's wander phase — and the corpus levels author almost no random values, so what a seed moves here
+is very nearly the drift alone. More phases of one input is a shallower question than more LEVELS
+and it is the expensive one, since every seed multiplies the whole run. `BotCorpus.Seeds` therefore
+carries **two**, which still answers the only thing one seed cannot — whether a level was cleared at
+one drift phase by luck — and still does not buy a hit count precise enough to tune on. Add seeds
+back for a specific question rather than as a standing tax.
 
 **AN AVATAR CONSTANT MOVING RE-BASELINES EVERYTHING HERE, and four of them moved on 2026-09-17.**
 `AvatarRules.CollisionScale` 0.4 -> 0.3 (the hitbox loses 44% of its AREA), `DashInvulnerabilityTime`

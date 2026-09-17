@@ -14,14 +14,17 @@ builds; entering or exiting Play mode; executing menu items; running arbitrary c
 Going through MCP does not relax the asset rules — see `.claude/rules/unity-assets.md`. That covers
 *what* may change, not *how*, and every such change still gets reported.
 
-## Two standing exceptions, both now skills
+## Three standing exceptions, all of them skills
 
 - **Syncing localization** — importing `Strings.csv` into the string table, exporting the table back
   out, pulling and pushing the Google Sheet. Use the `localization-sync` skill; it carries the two
   things the exception does *not* cover.
 - **Rebuilding the SDK's Roslyn assembly** — use the `roslyn-rebuild` skill.
+- **Raising `gv`** — `execute_code` setting `PlayerSettings.bundleVersion` and
+  `Android.bundleVersionCode`, which is the only way to write them behind a live Editor. Use the
+  `version-bump` skill; the permission covers that one call and no other code.
 
-Neither exception extends to any other menu item, to Play mode, or to arbitrary editor mutation.
+None of them extends to any other menu item, to Play mode, or to arbitrary editor mutation.
 
 ## Reporting
 

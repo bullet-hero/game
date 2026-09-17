@@ -228,9 +228,15 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         // EditorService. Doing it from the browser instead would leave the editor holding a level
         // whose folder is gone. The row stays visible and greyed - which actions exist on a surface
         // is part of learning it.
+        // WHICH LEVEL IS OPEN IS THE SESSION'S ANSWER, NOT GAMEDATA'S, and it is asked again every
+        // time a card's menu opens rather than decided once with the card. GameData's MetaInfo
+        // outlives the editor scope - see EditorService.HasOpenLevel - so a session that opened
+        // nothing still found the previous session's level described there, and greyed Delete for a
+        // level that was not open at all.
         private bool CanDelete(LevelMetaInfo info)
         {
             if (!_levelsExplorer.IsWritable(info)) return false;
+            if (!_editorService.HasOpenLevel) return true;
             if (!_gameData.MetaInfo.IsValid() || !info.IsValid()) return true;
 
             return !_gameData.MetaInfo.Meta.LevelId.Equals(info.Meta.LevelId);

@@ -46,11 +46,14 @@ namespace BH.Services.GameEditor.Timelines
     // means: both call the same OpLevelBeat* operations, so a drag here and a drag there are one
     // edit in history.
     //
-    // NO "timeline-beat-snap" BUTTON, unlike the four timelines that carry one: this strip's subject
-    // IS the beat grid, so snapping a segment to it would be snapping it to itself. The ordinary
-    // magnet stays, because a segment edge catching a marker or an audio clip's edge is a real
-    // answer. The toggle remains session state either way; only the button is absent - the same
-    // arrangement the Prefab tab has.
+    // THE "timeline-beat-snap" BUTTON IS AUTHORED HERE AND NOWHERE ELSE, which is the reverse of
+    // where it started - on the four level timelines, absent from this strip, because this strip's
+    // subject IS the beat grid and snapping a segment to it reads as snapping it to itself. That
+    // argument was always about the DRAG rather than about the toggle: the flag is global session
+    // state every timeline reads, it changed nothing here either way, and the place an author goes
+    // to think about the beat grid is this window. So the button sits with the grid it switches on,
+    // the five timeline toolbars keep only the ordinary magnet, and this strip's own drags snap the
+    // way they always did.
 
     /// <summary>
     /// The Beat window's time strip: the level's audio as a waveform, its beat segments as clips,

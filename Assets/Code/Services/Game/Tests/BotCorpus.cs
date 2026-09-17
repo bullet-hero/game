@@ -79,22 +79,25 @@ namespace BH.Services.Game.Tests
         // is the cheapest question that tells the two apart. It costs exactly what it says: the corpus
         // is as long as its levels times this many seeds times the bots.
 
-        // NINE, AND THE NUMBER IS THE PREREQUISITE README.md §5 NAMES RATHER THAN A PREFERENCE. At
-        // three seeds a level's hit count moves by 1-3 under changes that are provably neutral and the
-        // total by about seven, which is the same size as the effects being tuned for - so every
-        // conclusion had to rest on a mechanism read out of a trace, and a parameter whose mechanism
-        // is not visible in one could not be settled at all. Eight to ten is what that section asks
-        // for before the next tuning pass, and nine is the middle of it.
+        // TWO, AND THE REASON IS WHAT THE SEED ACTUALLY REACHES IN THESE LEVELS. README.md §5 asks for
+        // eight to ten before a tuning pass, and that figure was arrived at treating the seed as the
+        // corpus' one source of variation. It is not: a seed feeds the level's OWN randomness
+        // (RandomMinMax and friends, hashed per keyframe) and the bot's wander phase, and the corpus
+        // levels author almost no random values at all - so nearly everything a seed moves here is the
+        // drift, which is one input among the many the level determines. More phases of it is a
+        // shallower question than more LEVELS, and it is the expensive one: every seed multiplies the
+        // whole corpus, and 45 cases already cost 2 h 41 min.
         //
-        // WHAT IT COSTS IS THREE TIMES THE WALL CLOCK: 45 cases took 2 h 41 min, so a full run is most
-        // of a working day and belongs in the ParrelSync clone overnight. Trimming it back is a
-        // decision about what the corpus is FOR - the levels are the axis to grow, the seeds are the
-        // axis that makes growing them mean anything.
+        // WHAT TWO STILL BUYS is the thing one seed cannot answer - whether a level was cleared at one
+        // drift phase by luck - which is the whole reason the axis exists. What it does NOT buy is a
+        // hit count precise enough to tune on: the floor stays 1-3 per level and a conclusion still has
+        // to come from a MECHANISM in the trace. Add seeds back for a specific question, not as a
+        // standing tax on every run.
 
         /// <summary> The seeds every level is played at. Any values; they only have to be fixed. </summary>
         public static readonly int[] Seeds =
         {
-            1234, 8675309, 20260826, 42, 31337, 271828, 999983, 5150, 20991,
+            1234, 8675309,
         };
 
         // THE BOT IS THE THIRD AXIS, AND ALL THREE RUN. The harness was never reflex-specific - a

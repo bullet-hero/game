@@ -525,6 +525,15 @@ not re-find them:
 what an author reaches for as an empty group node, and «Прямоугольник» describes a shape it does not
 draw. The English stays `Rect` - the term is wired into `Terms.tsv`, the key grammar and the SDK.
 
+That pairing is a TERM, not five separate translations, so it lives as the `rect` row in `Terms.tsv`
+and reaches the player through the generated glossary like every other one. Five entries name the
+type and now all read the same way - `enum_search-content-kind_rect`, `cmd_editor_add-rect`,
+`editor_context-menu_create-rect`, `op_game_create-rect-object` and the shared-fields sentence in
+`hint_editor_inspector-object_body`. The `wrong` column stays EMPTY on that row, which is the whole
+subtlety: «прямоугольник» is the correct word for a marquee, an effect's rectangular spawn volume,
+the grid generator's area and an object's own bounding rect, so listing it as a retired spelling
+would make `Audit Terms` fire on the thirteen entries that use it correctly.
+
 ### The four tooltips that proved `runtime-text` is too wide
 
 `runtime-text` exempts an ELEMENT, and it means "the view fills this element's TEXT". Four elements

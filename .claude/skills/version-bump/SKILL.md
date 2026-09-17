@@ -16,6 +16,10 @@ nested domain than for a root one.
 - **`gv X.Y.Z`** — the client. `bundleVersion` / `Application.version`. Tagged `gv<X.Y.Z>` on the
   commit where each value first appeared; fifteen historical tags exist.
 
+  **Set both through `unity-mcp`'s `execute_code`** - the author has granted standing permission
+  for that one call, so it is not something to ask about; hand-editing the asset behind a live
+  Editor is what gets overwritten.
+
   **`PlayerSettings.Android.bundleVersionCode` goes up by one in the SAME edit, every time, whether
   or not an Android build is planned.** It is one strictly increasing integer shared by every Android
   channel, a number already uploaded can never be reused, and deciding per release is how it gets

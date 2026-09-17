@@ -28,6 +28,20 @@ moves on its own schedule and, before release, does not move at all.
 hand-edit `bundleVersion` in `ProjectSettings/ProjectSettings.asset` while the Editor is open: it
 holds that asset in memory and the next `SaveAssets` writes the old value back over yours.
 
+**Claude does this through `unity-mcp`'s `execute_code`, and the author has granted standing
+permission for exactly this call** - it is the one exception to Rule 7's "mutation needs permission"
+for the gv bump, and it needs no asking each time. Both numbers move in the one snippet, since that
+is what makes step 2 impossible to forget:
+
+```csharp
+UnityEditor.PlayerSettings.bundleVersion = "0.11.1";
+UnityEditor.PlayerSettings.Android.bundleVersionCode = 22;   // the OLD one plus one
+UnityEditor.AssetDatabase.SaveAssets();
+```
+
+The permission covers this and nothing else - no other menu item, no Play mode, no other editor
+mutation. Read both values back in the same snippet and report them.
+
 ### 2. Raise the Android version code — ALWAYS, in the same edit
 
 **`PlayerSettings.Android.bundleVersionCode` goes up by one every time `gv` moves.** Not "when an

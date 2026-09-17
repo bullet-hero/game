@@ -11823,6 +11823,10 @@ MonoBehaviour:
     m_Key: field_common_size
     m_Metadata:
       m_Items: []
+  - m_Id: 33257147037900800
+    m_Key: term_glossary_rect
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

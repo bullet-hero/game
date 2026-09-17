@@ -340,9 +340,9 @@
                         </Bindings>
                         <ui:VisualElement name="timeline-buttons" style="position: absolute; bottom: 100%; right: 0; flex-direction: row-reverse; align-items: center;">
                             <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_timeline-level" class="editor-tool--auto" style="margin: 1px;"/>
-                            <ui:Button text="" name="timeline-tool-selection" tooltip="Selection" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Selection%20Tool.svg?fileID=7388822144124034973&amp;guid=d53ac4a807fba8649a1303d88c7897f9&amp;type=3#Selection Tool&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
+                            <ui:Button text="" name="timeline-tool-edges" tooltip="Edges: drag the body to slip content, drag an edge to resize" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Edges.svg?fileID=7388822144124034973&amp;guid=04b92a064ff91594594b898d66a9c7bd&amp;type=3#Edges&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
                                 <Bindings>
-                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263471546374)"/>
+                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263475740672)"/>
                                 </Bindings>
                             </ui:Button>
                             <ui:Button text="" name="timeline-tool-marquee" tooltip="Marquee: drag a box to add every clip it touches to the selection" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Marquee%20Tool.svg?fileID=7388822144124034973&amp;guid=88cdf899653ce284ea9c3b8769fc44cd&amp;type=3#Marquee Tool&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
@@ -350,9 +350,9 @@
                                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(33203235438190592)"/>
                                 </Bindings>
                             </ui:Button>
-                            <ui:Button text="" name="timeline-tool-edges" tooltip="Edges: drag the body to slip content, drag an edge to resize" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Edges.svg?fileID=7388822144124034973&amp;guid=04b92a064ff91594594b898d66a9c7bd&amp;type=3#Edges&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
+                            <ui:Button text="" name="timeline-tool-selection" tooltip="Selection" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Selection%20Tool.svg?fileID=7388822144124034973&amp;guid=d53ac4a807fba8649a1303d88c7897f9&amp;type=3#Selection Tool&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
                                 <Bindings>
-                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263475740672)"/>
+                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263471546374)"/>
                                 </Bindings>
                             </ui:Button>
                             <ui:Button text="" name="timeline-tool-scissors" tooltip="Scissors: click a clip to cut it at the cursor" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Content%20Cut.svg?fileID=7388822144124034973&amp;guid=94ceba9d078630041ad50932e5518ca0&amp;type=3#Content Cut&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
@@ -363,11 +363,6 @@
                             <ui:Button text="" name="timeline-snap" tooltip="Snapping" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Magnet.svg?fileID=7388822144124034973&amp;guid=0ee358b253361ed44bd4f2d085b8efda&amp;type=3#Magnet&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263479934977)"/>
-                                </Bindings>
-                            </ui:Button>
-                            <ui:Button text="" name="timeline-beat-snap" tooltip="Snap to the level&apos;s beat grid" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Magnet.svg?fileID=7388822144124034973&amp;guid=0ee358b253361ed44bd4f2d085b8efda&amp;type=3#Magnet&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 45% auto; -unity-background-image-tint-color: rgb(120, 200, 255);">
-                                <Bindings>
-                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263479934978)"/>
                                 </Bindings>
                             </ui:Button>
                             <ui:Button text="" name="timeline-collapse-all" tooltip="Fold every subtree / unfold everything" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Up.svg?fileID=7388822144124034973&amp;guid=f131d9c2180300f4f9d9935916d72385&amp;type=3#Up&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
@@ -414,24 +409,19 @@
                         </Bindings>
                         <ui:VisualElement name="timeline-buttons" style="position: absolute; bottom: 100%; right: 0; flex-direction: row-reverse; align-items: center;">
                             <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_timeline-local" class="editor-tool--auto" style="margin: 1px;"/>
-                            <ui:Button text="" name="timeline-tool-selection" tooltip="Selection" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Selection%20Tool.svg?fileID=7388822144124034973&amp;guid=d53ac4a807fba8649a1303d88c7897f9&amp;type=3#Selection Tool&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
-                                <Bindings>
-                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(33203235614351362)"/>
-                                </Bindings>
-                            </ui:Button>
                             <ui:Button text="" name="timeline-tool-marquee" tooltip="Marquee: drag a box to add every keyframe it touches to the selection" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Marquee%20Tool.svg?fileID=7388822144124034973&amp;guid=88cdf899653ce284ea9c3b8769fc44cd&amp;type=3#Marquee Tool&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(33203235614351361)"/>
                                 </Bindings>
                             </ui:Button>
+                            <ui:Button text="" name="timeline-tool-selection" tooltip="Selection" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Selection%20Tool.svg?fileID=7388822144124034973&amp;guid=d53ac4a807fba8649a1303d88c7897f9&amp;type=3#Selection Tool&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(33203235614351362)"/>
+                                </Bindings>
+                            </ui:Button>
                             <ui:Button text="" name="timeline-snap" tooltip="Snapping" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Magnet.svg?fileID=7388822144124034973&amp;guid=0ee358b253361ed44bd4f2d085b8efda&amp;type=3#Magnet&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263484129281)"/>
-                                </Bindings>
-                            </ui:Button>
-                            <ui:Button text="" name="timeline-beat-snap" tooltip="Snap to the level&apos;s beat grid" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Magnet.svg?fileID=7388822144124034973&amp;guid=0ee358b253361ed44bd4f2d085b8efda&amp;type=3#Magnet&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 45% auto; -unity-background-image-tint-color: rgb(120, 200, 255);">
-                                <Bindings>
-                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263484129282)"/>
                                 </Bindings>
                             </ui:Button>
                             <ui:Button text="" name="timeline-reset" tooltip="Reset the view - zoom and scroll back to the whole timeline" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Restart.svg?fileID=7388822144124034973&amp;guid=28351f08074caab4c966c42cb0bf1f1a&amp;type=3#Restart&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
@@ -473,9 +463,9 @@
                         </Bindings>
                         <ui:VisualElement name="timeline-buttons" style="position: absolute; bottom: 100%; right: 0; flex-direction: row-reverse; align-items: center;">
                             <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_timeline-audio" class="editor-tool--auto" style="margin: 1px;"/>
-                            <ui:Button text="" name="timeline-tool-selection" tooltip="Selection" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Selection%20Tool.svg?fileID=7388822144124034973&amp;guid=d53ac4a807fba8649a1303d88c7897f9&amp;type=3#Selection Tool&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
+                            <ui:Button text="" name="timeline-tool-edges" tooltip="Edges: drag the body to slip the clip inside the track, drag an edge to resize" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Edges.svg?fileID=7388822144124034973&amp;guid=04b92a064ff91594594b898d66a9c7bd&amp;type=3#Edges&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
                                 <Bindings>
-                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263492517890)"/>
+                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263496712192)"/>
                                 </Bindings>
                             </ui:Button>
                             <ui:Button text="" name="timeline-tool-marquee" tooltip="Marquee: drag a box to add every track it touches to the selection" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Marquee%20Tool.svg?fileID=7388822144124034973&amp;guid=88cdf899653ce284ea9c3b8769fc44cd&amp;type=3#Marquee Tool&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
@@ -483,9 +473,9 @@
                                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(33203235601768448)"/>
                                 </Bindings>
                             </ui:Button>
-                            <ui:Button text="" name="timeline-tool-edges" tooltip="Edges: drag the body to slip the clip inside the track, drag an edge to resize" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Edges.svg?fileID=7388822144124034973&amp;guid=04b92a064ff91594594b898d66a9c7bd&amp;type=3#Edges&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
+                            <ui:Button text="" name="timeline-tool-selection" tooltip="Selection" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Selection%20Tool.svg?fileID=7388822144124034973&amp;guid=d53ac4a807fba8649a1303d88c7897f9&amp;type=3#Selection Tool&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
                                 <Bindings>
-                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263496712192)"/>
+                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263492517890)"/>
                                 </Bindings>
                             </ui:Button>
                             <ui:Button text="" name="timeline-tool-scissors" tooltip="Scissors: click a track to cut it at the cursor" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Content%20Cut.svg?fileID=7388822144124034973&amp;guid=94ceba9d078630041ad50932e5518ca0&amp;type=3#Content Cut&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
@@ -496,11 +486,6 @@
                             <ui:Button text="" name="timeline-snap" tooltip="Snapping" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Magnet.svg?fileID=7388822144124034973&amp;guid=0ee358b253361ed44bd4f2d085b8efda&amp;type=3#Magnet&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263496712194)"/>
-                                </Bindings>
-                            </ui:Button>
-                            <ui:Button text="" name="timeline-beat-snap" tooltip="Snap to the level&apos;s beat grid" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Magnet.svg?fileID=7388822144124034973&amp;guid=0ee358b253361ed44bd4f2d085b8efda&amp;type=3#Magnet&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 45% auto; -unity-background-image-tint-color: rgb(120, 200, 255);">
-                                <Bindings>
-                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263500906496)"/>
                                 </Bindings>
                             </ui:Button>
                             <ui:Button text="" name="timeline-reset" tooltip="Reset the view - zoom and scroll back to the whole timeline" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Restart.svg?fileID=7388822144124034973&amp;guid=28351f08074caab4c966c42cb0bf1f1a&amp;type=3#Restart&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
@@ -542,9 +527,9 @@
                         </Bindings>
                         <ui:VisualElement name="timeline-buttons" style="position: absolute; bottom: 100%; right: 0; flex-direction: row-reverse; align-items: center;">
                             <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_timeline-events" class="editor-tool--auto" style="margin: 1px;"/>
-                            <ui:Button text="" name="timeline-tool-selection" tooltip="Selection" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Selection%20Tool.svg?fileID=7388822144124034973&amp;guid=d53ac4a807fba8649a1303d88c7897f9&amp;type=3#Selection Tool&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
+                            <ui:Button text="" name="timeline-tool-edges" tooltip="Edges: drag a beat segment&apos;s edge to resize, its body to move the grid inside it" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Edges.svg?fileID=7388822144124034973&amp;guid=04b92a064ff91594594b898d66a9c7bd&amp;type=3#Edges&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
                                 <Bindings>
-                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263505100801)"/>
+                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263505100802)"/>
                                 </Bindings>
                             </ui:Button>
                             <ui:Button text="" name="timeline-tool-marquee" tooltip="Marquee: drag a box to add every keyframe or beat segment it touches to the selection" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Marquee%20Tool.svg?fileID=7388822144124034973&amp;guid=88cdf899653ce284ea9c3b8769fc44cd&amp;type=3#Marquee Tool&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
@@ -552,9 +537,9 @@
                                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(33203235601768449)"/>
                                 </Bindings>
                             </ui:Button>
-                            <ui:Button text="" name="timeline-tool-edges" tooltip="Edges: drag a beat segment&apos;s edge to resize, its body to move the grid inside it" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Edges.svg?fileID=7388822144124034973&amp;guid=04b92a064ff91594594b898d66a9c7bd&amp;type=3#Edges&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
+                            <ui:Button text="" name="timeline-tool-selection" tooltip="Selection" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Selection%20Tool.svg?fileID=7388822144124034973&amp;guid=d53ac4a807fba8649a1303d88c7897f9&amp;type=3#Selection Tool&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
                                 <Bindings>
-                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263505100802)"/>
+                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263505100801)"/>
                                 </Bindings>
                             </ui:Button>
                             <ui:Button text="" name="timeline-tool-scissors" tooltip="Scissors: click a beat segment to cut it at the cursor" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Content%20Cut.svg?fileID=7388822144124034973&amp;guid=94ceba9d078630041ad50932e5518ca0&amp;type=3#Content Cut&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
@@ -565,11 +550,6 @@
                             <ui:Button text="" name="timeline-snap" tooltip="Snapping" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Magnet.svg?fileID=7388822144124034973&amp;guid=0ee358b253361ed44bd4f2d085b8efda&amp;type=3#Magnet&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263509295104)"/>
-                                </Bindings>
-                            </ui:Button>
-                            <ui:Button text="" name="timeline-beat-snap" tooltip="Snap to the level&apos;s beat grid" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Magnet.svg?fileID=7388822144124034973&amp;guid=0ee358b253361ed44bd4f2d085b8efda&amp;type=3#Magnet&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 45% auto; -unity-background-image-tint-color: rgb(120, 200, 255);">
-                                <Bindings>
-                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263513489408)"/>
                                 </Bindings>
                             </ui:Button>
                             <ui:Button text="" name="timeline-reset" tooltip="Reset the view - zoom and scroll back to the whole timeline" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Restart.svg?fileID=7388822144124034973&amp;guid=28351f08074caab4c966c42cb0bf1f1a&amp;type=3#Restart&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
@@ -606,14 +586,14 @@
                         </Bindings>
                         <ui:VisualElement name="timeline-buttons" style="position: absolute; bottom: 100%; right: 0; flex-direction: row-reverse; align-items: center;">
                             <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_timeline-prefab" class="editor-tool--auto" style="margin: 1px;"/>
-                            <ui:Button text="" name="timeline-tool-selection" tooltip="Selection" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Selection%20Tool.svg?fileID=7388822144124034973&amp;guid=d53ac4a807fba8649a1303d88c7897f9&amp;type=3#Selection Tool&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
-                                <Bindings>
-                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263517683713)"/>
-                                </Bindings>
-                            </ui:Button>
                             <ui:Button text="" name="timeline-tool-edges" tooltip="Edges: drag the body to slip content, drag an edge to resize" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Edges.svg?fileID=7388822144124034973&amp;guid=04b92a064ff91594594b898d66a9c7bd&amp;type=3#Edges&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263517683714)"/>
+                                </Bindings>
+                            </ui:Button>
+                            <ui:Button text="" name="timeline-tool-selection" tooltip="Selection" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Selection%20Tool.svg?fileID=7388822144124034973&amp;guid=d53ac4a807fba8649a1303d88c7897f9&amp;type=3#Selection Tool&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263517683713)"/>
                                 </Bindings>
                             </ui:Button>
                             <ui:Button text="" name="timeline-tool-scissors" tooltip="Scissors: click a clip to cut it at the cursor" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Content%20Cut.svg?fileID=7388822144124034973&amp;guid=94ceba9d078630041ad50932e5518ca0&amp;type=3#Content Cut&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
@@ -2177,9 +2157,9 @@
             </ui:VisualElement>
             <ui:VisualElement name="beat-strip" style="flex-shrink: 0; margin-top: 8px; margin-right: 12px; margin-bottom: 4px; margin-left: 12px;">
                 <ui:VisualElement name="timeline-buttons" style="flex-direction: row-reverse; align-items: center; flex-shrink: 0;">
-                    <ui:Button text="" name="timeline-tool-selection" tooltip="Selection" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Selection%20Tool.svg?fileID=7388822144124034973&amp;guid=d53ac4a807fba8649a1303d88c7897f9&amp;type=3#Selection Tool&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
+                    <ui:Button text="" name="timeline-tool-edges" tooltip="Edges: drag a beat segment&apos;s edge to resize, its body to move the grid inside it" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Edges.svg?fileID=7388822144124034973&amp;guid=04b92a064ff91594594b898d66a9c7bd&amp;type=3#Edges&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
                         <Bindings>
-                            <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263505100801)"/>
+                            <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263505100802)"/>
                         </Bindings>
                     </ui:Button>
                     <ui:Button text="" name="timeline-tool-marquee" tooltip="Marquee: drag a box to add every beat segment it touches to the selection" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Marquee%20Tool.svg?fileID=7388822144124034973&amp;guid=88cdf899653ce284ea9c3b8769fc44cd&amp;type=3#Marquee Tool&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
@@ -2187,9 +2167,9 @@
                             <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(33203235614351360)"/>
                         </Bindings>
                     </ui:Button>
-                    <ui:Button text="" name="timeline-tool-edges" tooltip="Edges: drag a beat segment&apos;s edge to resize, its body to move the grid inside it" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Edges.svg?fileID=7388822144124034973&amp;guid=04b92a064ff91594594b898d66a9c7bd&amp;type=3#Edges&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
+                    <ui:Button text="" name="timeline-tool-selection" tooltip="Selection" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Selection%20Tool.svg?fileID=7388822144124034973&amp;guid=d53ac4a807fba8649a1303d88c7897f9&amp;type=3#Selection Tool&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
                         <Bindings>
-                            <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263505100802)"/>
+                            <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263505100801)"/>
                         </Bindings>
                     </ui:Button>
                     <ui:Button text="" name="timeline-tool-scissors" tooltip="Scissors: click a beat segment to cut it at the cursor" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Content%20Cut.svg?fileID=7388822144124034973&amp;guid=94ceba9d078630041ad50932e5518ca0&amp;type=3#Content Cut&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
@@ -2200,6 +2180,11 @@
                     <ui:Button text="" name="timeline-snap" tooltip="Snapping" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Magnet.svg?fileID=7388822144124034973&amp;guid=0ee358b253361ed44bd4f2d085b8efda&amp;type=3#Magnet&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263509295104)"/>
+                        </Bindings>
+                    </ui:Button>
+                    <ui:Button text="" name="timeline-beat-snap" tooltip="Snap to the level&apos;s beat grid" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Magnet.svg?fileID=7388822144124034973&amp;guid=0ee358b253361ed44bd4f2d085b8efda&amp;type=3#Magnet&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 45% auto; -unity-background-image-tint-color: rgb(120, 200, 255);">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263479934978)"/>
                         </Bindings>
                     </ui:Button>
                     <ui:Button text="" name="timeline-reset" tooltip="Reset the view - zoom and scroll back to the whole timeline" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Restart.svg?fileID=7388822144124034973&amp;guid=28351f08074caab4c966c42cb0bf1f1a&amp;type=3#Restart&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">

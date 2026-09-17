@@ -28,9 +28,12 @@ namespace BH.Services.GameEditor.Services
         // clip against its neighbour and an author placing it on the downbeat want opposite things
         // from the same drag, and folding both into one button makes the nearer answer win.
         //
-        // It starts off: a level with no tempo map has no beats to offer, and a toggle that does
-        // nothing until data exists is better discovered by pressing it than by wondering why it
-        // changed nothing.
+        // It starts ON, and its button lives in the Beat window rather than on the five timeline
+        // toolbars. A level with no tempo map simply has no beats to offer, so the toggle costs
+        // nothing until one exists; once one does, an author who went and set a grid wants the grid.
+        // It used to start off, on the argument that a control doing nothing is better discovered by
+        // pressing it - which traded one confusion for a worse one, a beat grid drawn across every
+        // ruler that nothing snapped to.
         //
         // There is no subdivision setting, deliberately. It existed, cycling 1/1 through 1/8, and it
         // answered a question nobody asks: what an author snaps to is the grid they can SEE, and a
@@ -45,7 +48,7 @@ namespace BH.Services.GameEditor.Services
         public TimelineToolMode ActiveMode { get; private set; } = TimelineToolMode.Selection;
         public bool SnapEnabled { get; private set; } = true;
 
-        public bool BeatSnapEnabled { get; private set; }
+        public bool BeatSnapEnabled { get; private set; } = true;
 
         public IObservable<TimelineToolMode> OnModeChanged => _onModeChanged;
         public IObservable<bool> OnSnapChanged => _onSnapChanged;
