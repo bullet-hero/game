@@ -47,8 +47,11 @@ static math/helper classes: `EffectGameStatic`/`AudioGameStatic` (shader-propert
     to build one 4.2 MB MP3 on a device, ~9 MB resident against ~90 MB for a four-minute track.
     The answer rides on `ResourceContext.Audio`, spliced in by `Services.Shared`'s `GameData
     .SetMeta` from a property the editor's `EditorEntryPoint` raises for its own lifetime and
-    RESTORES on `Dispose`. Do not diagnose any of this by `AudioClip.loadType`: for a clip Unity
-    did not import it reports an importer default and is measurably wrong both ways round
+    RESTORES on `Dispose`. **The mobile EDITOR paying full PCM was the one arm nobody had a number
+    for, and it was confirmed on a phone** (2026-09-17): the editor opens and plays there with the
+    clip decoded whole. So the split is measured on both sides now, not assumed on one.
+    Do not diagnose any of this by `AudioClip.loadType`: for a clip Unity did not import it reports
+    an importer default and is measurably wrong both ways round
     (`Docs/Issues/BUILTIN_LEVELS_HISTORY.md`).
   - **`FrameDurationMath`** answers "how long is this level, really". Everything it offers is
     derived from ONE scan for the last occupied frame (`GetLastContentFrame`, which answers

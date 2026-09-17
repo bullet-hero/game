@@ -35,7 +35,7 @@ MonoBehaviour:
   _wanderSpeed: 0.35
   _cameraBiasWeight: 0.08
   _cameraSweetSpot: 0.5
-  _samplingMarginRadii: 12
+  _samplingMarginRadii: 1
   _probeDirections: 0
   _probeSteps: 3
   _probeSeconds: 0.12

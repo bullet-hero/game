@@ -96,7 +96,7 @@ measured configuration, not an oversight, and the entries below say so where it 
 | `DecaySeconds` | 0.75 | how fast a future slot is forgiven |
 | `EdgeWeight` | 0.6 | how much the camera border counts as an obstacle. Not 1: the edge costs mobility, a bullet costs a life |
 | `ComfortRadii` | 9 | clearance that counts as "enough", in avatar radii — 3.6 world units, the field's saturation point |
-| `SamplingMarginRadii` | 12 | inflates the avatar by half a cell diagonal (3.94 units), so a cell centre's value is honest about the cell. **The one large number in this table that has never been re-measured since the ring was fixed** - see §5 |
+| `SamplingMarginRadii` | **1** | caps how far the avatar is inflated when a cell centre is read, in avatar radii. **Was 12, which is above every half-diagonal any corpus camera produces, so the whole margin applied and the bot rasterized itself at up to 13x its real size** — volcano's camera is 252 units wide, giving cells of 7.9 units against a hitbox radius of 0.3, so a lone small object painted a lethal disc some 4 units across and a screen of small objects painted the field solid red. The re-measurement `ReflexMath` had been owing since the ring was fixed was made on 2026-09-17 and confirmed it — §7. At 1 the cap is under every half-diagonal, so inflation is `2r` **whatever the resolution is**, which is what makes this knob and `Resolution` independent. The cost is that the field's own sampling error is no longer absorbed anywhere; pricing it as a term rather than as a radius is the real fix |
 | `ProbeDirections` | **0** | the exact narrowphase pass is OFF |
 | `AlarmRadius` | 1 | the "something is coming" check asks the avatar's cell and the eight around it |
 | `MinReachCells` / `MinHoldCells` | 1.5 / **1** | floors under the candidate filter and the hysteresis radius, in CELLS. **The hold floor is the one that was doing damage at 0**: `AtLeastCells` returns the radius untouched there, so `HoldRadius` was 1.5 WORLD UNITS against a cell of 2.78–5.56 — the bonus reached the cell holding the previous target and no neighbour, which is the single-cell bonus this job's own comments reject twice. The reach floor never binds at the shipped horizon (1.5 cell diagonals is 5.9–11.8 units against a walk radius of 15) and is kept as a guard rather than as a live number |
@@ -104,7 +104,7 @@ measured configuration, not an oversight, and the entries below say so where it 
 | `SwitchMargin` | 0.1 | how much better a challenger must be before the target changes |
 | `HoldRadius` / `ArriveRadius` | 1.5 / 1.2 | hysteresis, and where it slows down instead of overshooting |
 | `DashGainThreshold` | 0.5 | clearance a dash must buy to be worth spending |
-| `DashUrgency` | **0.6** | fraction of the time left it will spend walking before it dashes instead. **Was 0.75, and the caution it bought has no target any more**: at 0.20 s of i-frames against a 0.30 s cooldown an early time dash left a real tenth of a second in which the avatar was touchable and the dash the escape wanted had not returned, so a dash spent early could cost a hit later. `AvatarRules.DashInvulnerabilityTime` is `DashCooldown` now (both 0.30) - `PickReflexTargetJob` deleted the guard built on that gap as a permanently false conjunct - so what a spent dash costs is the movement it forces and nothing else. Aimed at the `IT KNEW` half of the verdict census (five of eleven failures, §7), where the bot saw its own cell go lethal and walked out too slowly. **MEASURED AT SEED 1234, AND THE MECHANISM IS THE ONLY THING THAT ANSWERED**: time dashes rose on every level that dashes at all (maze 54 → 61, party 68 → 84, volcano 52 → 62, weathergirl 73 → 83) while escape dashes barely moved (128 → 126, 44 → 46, 61 → 56, 41 → 43), which is exactly the trade the number names. The corpus went 18 → 17, i.e. nothing outside the floor. **The verdict it targets is not in this seed** - all three seed-1234 failures report `NOWHERE TO GO`, and the `IT KNEW` half sits at the other two seeds, so the question it was changed for is still unmeasured. Kept on the mechanism, pending the seeds that carry the case |
+| `DashUrgency` | 0.75 | fraction of the time left it will spend walking before it dashes instead. **0.6 was tried and refuted** - see the refuted list |
 | `DashLanding` | on | a dash must land somewhere the collapsed window calls safe |
 | `RecoverySeconds` | 1 | after a hit the dash is spent freely — a second collision inside `AvatarRules.DamageTimeout` costs no life, so crossing a hazard to get clear is free. It is also exactly the walk-back: the knockback throws the avatar **10 world units** (`KnockoutSpeed` 50 u/s × `DamageTime` 0.2 s), a whole screen height, and covering that at `MoveSpeed` costs the entire second |
 | `SteeringResponse` / `DashSteeringResponse` | 0.04 / **0.03** | how long the heading takes to turn, walking and mid-dash. The dash value **was 0.01**, which is not "near zero" but zero: `SmoothingAlpha` is `1 - exp(-dt / response)`, so at 60 fps that is an alpha of **0.81 per frame** - a pass-through, not a limit. It measured worse as well as looking worse (at 0.02 maze's longest unbroken lethal run was 651 ticks against 180 at 0.03) |
@@ -157,9 +157,12 @@ future frame is ever built and the ring allocates one grid instead of `RingSlots
 `_key.IsFrozen` path already forced the same `target = 1`, so this is an exercised branch rather than
 a new one. `GamePlayer.Tests`' `ReflexProfileTests` pins all three profiles, `Game` first.
 
-**Two of these carry a dependency nothing in the code enforces.** `ComfortRadii` is set so comfort
-lands on the field's saturation point, and `SamplingMarginRadii` so it resolves to half a cell
-diagonal — so if `InfluenceRadius` or `Resolution` moves, both of these have to move with it.
+**One of these carries a dependency nothing in the code enforces**, and it is now only one.
+`ComfortRadii` is set so comfort lands on the field's saturation point, so it has to move when
+`InfluenceRadius` or the avatar's radius does. `SamplingMarginRadii` used to be the second, aimed at
+half a cell diagonal — **that pairing is what made it a 12, and it is deliberately broken now**: at 1
+the cap decides instead of the grid, the inflation is `2r` at any resolution, and `Resolution` is
+free to move without it. Measured 2026-09-17, §7.
 
 ---
 
@@ -332,8 +335,40 @@ area and its i-frames now cover the whole dash cooldown. The pre-change table is
 every tunable in this file was chosen against it.
 
 **The verdict census is what the run is actually read for**, and it did not move: of eleven Reflex
-failures, six report `NOWHERE TO GO` and five `IT KNEW`. The second is what `_dashUrgency` 0.75 ->
-0.6 answers - see §3 - and it is a mechanism claim awaiting its measurement, not a measured win.
+failures, six report `NOWHERE TO GO` and five `IT KNEW`. `_dashUrgency` 0.75 -> 0.6 was aimed at the
+second and is **refuted** - see the refuted list.
+
+### The margin was rasterizing the avatar at up to 13x its size, and that is now measured
+
+Found by watching the editor's clearance overlay: a small object claimed a large area, and a screen
+of small objects turned the whole field red. The arithmetic agrees - `SamplingMargin` is half a cell
+diagonal capped at `SamplingMarginRadii * r`, the cap shipped at `12r = 3.6` units, and no corpus
+camera produces a half-diagonal under that, so the cap never bound. On volcano (camera 252 units
+wide, cells 7.9) the bot rasterized itself at radius `0.3 + 3.6 = 3.9` against a real hitbox of 0.3.
+
+Measured at seed 1234 on volcano and weathergirl, six cases per configuration, `Warm` carried along
+as a control and **identical to the digit in all four runs**:
+
+| | `margin` 12, 32x18 | `margin` **1**, 48x27 | `margin` **1**, 32x18 |
+|---|---|---|---|
+| Reflex, hits | 0 + 4 = **4** | 3 + 1 = **4** | **1 + 1 = 2** |
+| in danger, % of ticks | 4.6 / 3.9 | 2.7 / 1.1 | 2.7 / 1.2 |
+| longest lethal run, ticks | 128 / 154 | 122 / 86 | 124 / 86 |
+| escape dashes | 61 / 41 | 23 / 11 | 32 / 16 |
+| `raster max`, ms | — | 17.7 / 45.9 | **9.7 / 21.6** |
+
+**The grid buys nothing here and costs twice as much.** One radius is under every half-diagonal, so
+inflation is `2r` at any resolution — 48x27 measured WORSE on hits (4 against 2) while doubling the
+raster. That is the whole reason the two knobs are independent now.
+
+**The arena is the opposite case, and it is why `MenuResolution` stayed at 24x14.** With one ring
+slot there is no future at all, and a coarse cell was serving as its stand-in: on volcano finer cells
+help monotonically (24x14 -> 16 hits, 36x21 -> 6, 40x24 -> 5) while on weathergirl they hurt just as
+monotonically (4 -> 5 -> 9, `clearance min` -0.22 -> -4.29). A bot with no lookahead threads a gap
+that a precise field calls open and an imprecise one does not, and then the gap closes. Totals over
+the two levels: 20 / 11 / 14 against 27 before the margin fix. **No optimum is claimed** - the trends
+point opposite ways, it is two levels at one seed, and the arena is a menu background where the
+frame budget outranks the hit count (`raster max` 7.0 at 24x14 against 16.4 and 24.4).
 
 **THE CORPUS WAS RE-IMPORTED ON 2026-09-12, AND THE TWO SIDES OF THAT ARE NOT COMPARABLE.** Every
 level was brought in again from its source, which normalised the copy spans an older materializer had
@@ -402,6 +437,17 @@ honest step is more seeds, not another parameter.**
 Each of these was reasoned, implemented, measured on the corpus, and reverted. They are here so the
 reasoning is not re-run.
 
+- **`DashUrgency` 0.75 → 0.6, i.e. dashing for TIME earlier.** The reasoning was sound and remains
+  true: with `DashInvulnerabilityTime` now equal to `DashCooldown` there is no longer a window in
+  which a spent dash leaves the avatar touchable before the next one returns, so `PickReflexTargetJob`
+  deleted the guard built on that gap, and an early time dash no longer starves the escape. The
+  mechanism answered exactly as named — time dashes rose on every level that dashes at all (maze 54 →
+  61, party 68 → 84, volcano 52 → 62, weathergirl 73 → 83) while escape dashes stayed put. **What it
+  bought was a hang.** Over two seeds the corpus went 39 → 43, and all of it sat in one case:
+  `maze@8675309` went 12 → 17 hits with its longest unbroken lethal run at **809 ticks against 133**
+  and its time in danger 3.9% → 8.3%, while spending 40 MORE dashes to get there. A long run is being
+  stuck, not being unlucky — the earlier commitment walks the bot into places the escape cannot then
+  undo. The `IT KNEW` verdict it was aimed at did not move either.
 - **Widening the clearance encoding past one influence radius.** Inside a collider thicker than 2R
   every cell encodes to the same floor, ties on clearance AND on FirstHit, and `IsBetter` falls
   through to the distance tie-break - which picks the cell the bot is already standing in. Giving

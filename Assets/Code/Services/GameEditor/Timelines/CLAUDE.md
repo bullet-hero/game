@@ -230,7 +230,9 @@ authored content among them was the complaint this exists to answer.
   on a clip); the `timeline-expansion-cycle` button in each tab's own button row, which reports the
   MODE rather than "something is folded somewhere", since the latter is unpressable into an off
   state - three rungs cannot ride on `:checked`, so it wears one of three classes instead
-  (`Utils/ExpansionButtonClasses`, painted by `EditorStyle.uss`), and HOLDING it opens
+  (`Utils/ExpansionButtonClasses`, painted by `EditorStyle.uss`, which turns and recolours one
+  arrow rather than swapping three pictures - and does it on an absolutely positioned CHILD of the
+  button, since `rotate` would otherwise swing the button's own plate), and HOLDING it opens
   `ViewsUnmanaged/ExpansionMaskView` to edit what the middle rung means; the hierarchy row's menu;
   and `Ctrl+E` through
   `EditorCommandIds.FoldSelection` / `Services/TimelineFoldService`. **None of them is an edit** -

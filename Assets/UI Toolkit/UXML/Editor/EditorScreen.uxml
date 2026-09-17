@@ -17,6 +17,7 @@
                                 </Bindings>
                             </ui:Label>
                             <ui:Button name="hierarchy-expansion-cycle" tooltip="Cycle folding: every row, only the chosen kinds, nothing. Hold to choose the kinds" class="btn-icon1 editor-tool collapse-cycle" style="width: 50px; height: 50px;">
+                                <ui:VisualElement name="expansion-cycle-icon" picking-mode="Ignore" class="collapse-cycle__icon"/>
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(33309261151854592)"/>
                                 </Bindings>
@@ -360,7 +361,8 @@
                                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263479934977)"/>
                                 </Bindings>
                             </ui:Button>
-                            <ui:Button text="" name="timeline-expansion-cycle" tooltip="Cycle folding: every subtree, only the chosen kinds, nothing. Hold to choose the kinds" class="btn-check1 editor-tool collapse-cycle" style="padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
+                            <ui:Button text="" name="timeline-expansion-cycle" tooltip="Cycle folding: every subtree, only the chosen kinds, nothing. Hold to choose the kinds" class="btn-check1 editor-tool collapse-cycle" style="padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center;">
+                                <ui:VisualElement name="expansion-cycle-icon" picking-mode="Ignore" class="collapse-cycle__icon"/>
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(33309261202186240)"/>
                                 </Bindings>
@@ -601,7 +603,8 @@
                                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263521878016)"/>
                                 </Bindings>
                             </ui:Button>
-                            <ui:Button text="" name="timeline-expansion-cycle" tooltip="Cycle folding: every subtree, only the chosen kinds, nothing. Hold to choose the kinds" class="btn-check1 editor-tool collapse-cycle" style="padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
+                            <ui:Button text="" name="timeline-expansion-cycle" tooltip="Cycle folding: every subtree, only the chosen kinds, nothing. Hold to choose the kinds" class="btn-check1 editor-tool collapse-cycle" style="padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center;">
+                                <ui:VisualElement name="expansion-cycle-icon" picking-mode="Ignore" class="collapse-cycle__icon"/>
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(33309261202186240)"/>
                                 </Bindings>

@@ -260,15 +260,23 @@ namespace BH.GamePlayer.Bots.Reflex
         // sampled at all. A bound this large is the grid saying it cannot answer the question, and the
         // answer to that is resolution, not timidity.
         //
-        // IT SHIPS ON, AT 12 RADII, WHICH THIS PARAGRAPH SAID IT DID NOT for long enough to be worth
-        // saying twice. `ReflexBotSettings.asset` carries `_samplingMarginRadii: 12`, and 12 avatar
-        // radii is 2.4 world units against a half-diagonal of 2.36 on weathergirl - so the cap is
-        // above the bound and the whole margin applies, which is the configuration the measurement
-        // above calls blindness. Docs/Bots/REFLEX_BOT.md lists it as shipped and names it as one half
-        // of the pair in "the conservatisms add up"; only this comment disagreed, and an asset
-        // outranks a comment. WHICH OF THE TWO IS RIGHT IS NOT SETTLED HERE: every number the
-        // measurement above rests on was taken while the lookahead ring was mis-indexed (see
-        // ReflexLookahead.RefreshSlotMaps), so it is a re-measurement rather than a value to restore.
+        // SETTLED, AND THE CAP SHIPS AT ONE RADIUS. It shipped at 12 for as long as this paragraph
+        // said it did not - 12 radii being above every half-diagonal in the corpus, so the whole
+        // margin applied and the configuration above called blindness was the one running. The
+        // re-measurement that was owed here (the numbers above predate the lookahead ring being
+        // fixed) was made on 2026-09-17 and agrees with them: at `_samplingMarginRadii: 1` the Game
+        // profile took volcano and weathergirl from 4 hits to 2, time spent in a lethal cell from
+        // 4.6%/3.9% to 2.7%/1.2%, and escape dashes from 61/41 to 32/16 - the bot stopped fleeing a
+        // danger that was an artefact of its own inflation. Docs/Bots/REFLEX_BOT.md §7 carries the
+        // table.
+        //
+        // THE CAP IS NOW WHAT DECIDES, AND THAT IS WHY IT NO LONGER DEPENDS ON THE GRID. One radius
+        // is under every half-diagonal any camera produces, so the inflation is `2r` whatever the
+        // resolution is - which is what made the two separable at all: raising the grid to 48x27
+        // bought nothing on top of it (4 hits against these 2) and doubled the raster cost. What the
+        // grid still decides is how far the sampled field may be WRONG, and that error is now
+        // uncorrected rather than absorbed - an honest trade at this cell size, and the reason the
+        // deeper fix is to price sampling uncertainty as a term of its own instead of as a radius.
 
         /// <summary> How far the sampled field can be wrong in world units - half a cell's diagonal,
         /// clamped to <paramref name="cap"/>. A cap of 0 disables it. </summary>

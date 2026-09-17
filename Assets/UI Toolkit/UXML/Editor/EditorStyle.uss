@@ -599,23 +599,57 @@
    had to be - an inline declaration beats every stylesheet rule, so none of this would apply while
    it was there.
 
-   Two classes per selector so the rule cannot tie with `.btn-icon1`/`.btn-check1`'s own background
-   declarations and be settled by sheet order.
+   ONE PICTURE FOR ALL THREE RUNGS, TURNED: up while nothing is open, a quarter turn to the LEFT
+   while only the chosen kinds are, upside down while everything is - so the arrow reads as a dial
+   the press advances rather than as three unrelated drawings, and the third icon nobody has drawn
+   is not needed at all.
 
-   PARTIAL BORROWS Up.svg, DIMMED, and that is temporary: the third icon is not drawn yet. When it
-   is, this rule drops the tint and the opacity and takes its own url like its two neighbours. */
-.collapse-cycle.collapse--expanded {
-    background-image: url("project://database/Assets/Art/Sprites/Vector/Down.svg?fileID=7388822144124034973&guid=6092803b2fa94a34cbbd03beb3167cdf&type=3#Down");
+   THE GLYPH IS A CHILD, NOT THE BUTTON'S BACKGROUND, and the rotation is what forces it: `rotate`
+   turns the WHOLE element, so rotating the button would swing its plate and its focus ring with the
+   arrow - visible on the timeline's `.btn-check1`, which draws an opaque rounded square, and
+   visible on either while hovered. A `background-image` cannot be turned on its own. The child is
+   `position: absolute`, so it is outside layout entirely: the button keeps the size `.editor-tool`
+   gives it, and the glyph inherits each call site's own padding box exactly as it did while it was
+   a background.
+
+   COLOUR IS THE STATE, not brightness. The middle rung used to be the end rung's picture at 60%
+   opacity, which reads as DISABLED - the one thing a button in the middle of its cycle is not.
+   Three distinct hues instead, on the two scales this screen already speaks: neutral foreground for
+   "nothing is open", the warning amber for "some kinds are", the link blue for "all of it is".
+
+   THE ANGLES ARE SIGNED SO THAT NO STEP TAKES THE LONG WAY ROUND. An angle here is an absolute
+   value a class sets, not a delta - nothing remembers which rung the button came from - so the
+   three numbers have to be chosen as a set: -180 / -90 / 0 turns each press of the cycle by +90,
+   and the wrap back to Expanded by exactly half a turn. Spelling Expanded as +180 instead reads
+   identically at rest and sends the Expanded -> Partial press 270 degrees the other way. */
+.collapse-cycle__icon {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-image: url("project://database/Assets/Art/Sprites/Vector/Up.svg?fileID=7388822144124034973&guid=f131d9c2180300f4f9d9935916d72385&type=3#Up");
+    background-size: 70%;
+    -unity-background-scale-mode: scale-to-fit;
+    transform-origin: center;
+    rotate: 0;
+    transition-property: rotate, -unity-background-image-tint-color;
+    transition-duration: var(--transition-duration), var(--transition-duration);
 }
 
-.collapse-cycle.collapse--partial {
-    background-image: url("project://database/Assets/Art/Sprites/Vector/Up.svg?fileID=7388822144124034973&guid=f131d9c2180300f4f9d9935916d72385&type=3#Up");
+.collapse--expanded > .collapse-cycle__icon {
+    rotate: -180deg;
+    -unity-background-image-tint-color: var(--color-link);
+}
+
+.collapse--partial > .collapse-cycle__icon {
+    rotate: -90deg;
+    -unity-background-image-tint-color: var(--color-warning);
+}
+
+.collapse--collapsed > .collapse-cycle__icon {
+    rotate: 0;
     -unity-background-image-tint-color: var(--color-foreground1);
-    opacity: 0.6;
-}
-
-.collapse-cycle.collapse--collapsed {
-    background-image: url("project://database/Assets/Art/Sprites/Vector/Up.svg?fileID=7388822144124034973&guid=f131d9c2180300f4f9d9935916d72385&type=3#Up");
 }
 
 /* The mask window's own column: one toggle per kind, and the bit string under them. */
