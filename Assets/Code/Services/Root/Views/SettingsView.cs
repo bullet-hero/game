@@ -250,6 +250,11 @@ namespace BH.Services.Root.Views
             {
                 _tabs.activeTabChanged += OnActiveTabChanged;
                 Disposable.Create(() => _tabs.activeTabChanged -= OnActiveTabChanged).AddTo(_disposables);
+
+                // Nine tabs in one strip, every caption localized, and the strip's own width fixed by
+                // the screen around it - which is exactly the shape TabView answers the arrow question
+                // wrongly for, once, and then never re-asks. See TabStripArrows.
+                new TabStripArrows(_tabs).AddTo(_disposables);
             }
 
             PushTabActions();

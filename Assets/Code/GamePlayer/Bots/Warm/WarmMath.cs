@@ -301,9 +301,12 @@ namespace BH.GamePlayer.Bots.Warm
         // camera that difference is the whole playable space. The plan reads cell CENTRES and inflates
         // the avatar by half a cell diagonal so a centre may stand for its cell (ReflexMath
         // .SamplingMargin) - which is right, and on volcano's 178-unit camera means a 2.78-unit cell
-        // and an effective radius of 2.17 against an avatar whose real radius is 0.2. Ten times too
-        // fat: every gap narrower than about four units reads as solid, which is why the plan reported
-        // twelve hits on a level a human clears.
+        // and, at the twelve sampling radii that setting once carried, an effective radius of 2.17
+        // against the 0.2 hitbox that shipped beside them. Ten times too fat: every gap narrower than
+        // about four units reads as solid, which is why the plan reported twelve hits on a level a
+        // human clears. Both halves have moved since - the hitbox is 0.15 and the radii are down to
+        // where the half-cell cap no longer binds - so read those two numbers as the MEASUREMENT that
+        // produced this pass, not as what the plan inflates by today.
         //
         // The answer is NOT a finer grid - that costs cubically, and was measured and reverted. It is
         // to keep the coarse decision and then place the actual waypoint CONTINUOUSLY, reading the
@@ -344,9 +347,16 @@ namespace BH.GamePlayer.Bots.Warm
         // slot, so only whole slots after it are certainly covered - claiming the partial one would
         // let the plan walk into something on the strength of protection that had already lapsed. The
         // plan may only ever under-claim this window.
+        //
+        // THE WINDOW IS NOT A CONSTANT ANY MORE, which is why it stays a parameter rather than being
+        // read from AvatarRules here. A dash is one shape scaled by AvatarMovement.DashFraction and
+        // the i-frames scale with it, so the caller passes DashInvulnerabilityTime times the fraction
+        // of the dash IT PLANNED - a planner that asked for the full constant while the game launched
+        // a third of a dash would cross a lethal stretch on protection that was never granted.
 
         /// <summary> How many whole planning slots after the launch a dash is certainly untouchable
-        /// for. Zero means the dash buys reach and nothing else at this stride. </summary>
+        /// for. <paramref name="invulnerabilityTime"/> is THIS dash's window, already scaled by its
+        /// own fraction. Zero means the dash buys reach and nothing else at this stride. </summary>
         public static int InvulnerableSlots(float invulnerabilityTime, float slotSeconds)
             => invulnerabilityTime <= 0f || slotSeconds <= 0f
                 ? 0
@@ -451,6 +461,35 @@ namespace BH.GamePlayer.Bots.Warm
         public static int2 WorldToCell(float2 point, int2 resolution, in RectTransform2D camera)
             => ReflexMath.ClampCell(
                 ReflexMath.UvToCell(ReflexMath.WorldToUv(point, camera), resolution), resolution);
+
+        #endregion
+
+        #region Following
+
+        // WHERE THE FOLLOWER AIMS, AND IT IS ONE FUNCTION BECAUSE THERE ARE TWO FOLLOWERS. The bake's
+        // own verifier and the runtime driver read the same route through different containers, and a
+        // verifier aiming anywhere other than where the driver aims certifies a run nobody makes.
+        //
+        // A WALKED LEG IS PACED, A DASHED LEG IS NOT, and that difference is forced by the dash the
+        // game actually grants. A cursor dash is scaled to the distance it is asked for
+        // (AvatarMovement.ResolveDashFraction), and a target lerped along the leg sits a fraction of a
+        // walk away at the moment the dash would launch - under AvatarRules.MinDashFraction of the
+        // reach, i.e. NO DASH AT ALL. Aiming at the leg's far end for the whole of a dashing slot is
+        // what makes the dash the plan spent the one the game launches, and it costs nothing when the
+        // dash is swallowed: the far end lies on the same straight line the pacing walked along, so a
+        // refused dash simply walks that line at walking speed.
+
+        /// <summary> Where the avatar should be aimed on <paramref name="frame"/>, travelling the leg
+        /// that leaves <paramref name="from"/>. </summary>
+        public static float2 RouteTarget(float2 from, float2 to, int fromFrame, int toFrame,
+            int frame, bool dash)
+        {
+            if (dash) return to;
+
+            var span = math.max(toFrame - fromFrame, 1);
+            var t = math.saturate((frame - fromFrame) / (float)span);
+            return math.lerp(from, to, t);
+        }
 
         #endregion
     }

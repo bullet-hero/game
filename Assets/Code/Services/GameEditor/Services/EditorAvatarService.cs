@@ -306,7 +306,7 @@ namespace BH.Services.GameEditor.Services
                 Controller.InDamage);
 
             if (input.DashPressed && !UIFocusUtils.IsFocusOutside(_inputPanel))
-                Controller.Dash(input.GetDashDirection(Controller.RunData.avatarPosition));
+                Controller.Dash(input);
 
             Controller.UpdateAvatar(input);
         }

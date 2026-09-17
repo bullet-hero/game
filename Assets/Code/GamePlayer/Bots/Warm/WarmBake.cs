@@ -705,9 +705,11 @@ namespace BH.GamePlayer.Bots.Warm
         //
         //   THE CLEARANCE PUSH takes the route off the obstacle, at SUB-CELL resolution, and it is
         //   the one that makes a coarse grid survivable. The plan inflates the avatar by half a cell
-        //   diagonal so a cell centre may stand for its whole cell - on volcano that is an effective
-        //   radius of 2.17 against a real one of 0.2 - so the grid sees a wall wherever a human sees
-        //   a corridor. Reading the field BETWEEN its samples finds the ridge down the middle of that
+        //   diagonal so a cell centre may stand for its whole cell - on volcano that was an
+        //   effective radius of 2.17, measured at the twelve sampling radii that setting once carried
+        //   and against the 0.2 hitbox that shipped with them (the hitbox is 0.15 now, and at the
+        //   radii it carries today the cap no longer binds at all) - so the grid sees a wall wherever
+        //   a human sees a corridor. Reading the field BETWEEN its samples finds the ridge down the middle of that
         //   corridor, which is exactly the line a player takes. See WarmMath.SampleCoord.
         //
         // NEITHER MAY OVERRULE THE PLAN. Both are accepted only when the cost field says the rest of
@@ -777,6 +779,18 @@ namespace BH.GamePlayer.Bots.Warm
             _waypoints[slot] = new WarmWaypoint(here.Frame, candidate, here.Dash);
         }
 
+        // ONE DEFINITION OF "HOW FAR A DASHING SLOT GETS", because the trace picks its candidate with
+        // it and the smoothing pass then re-checks the leg against it - two spellings of that product
+        // is how a route comes to hold a leg the walk that produced it would have rejected. The dash's
+        // own travel is AvatarMovement.GetDashReach by construction (DashSpeed * DashTime * scale),
+        // clamped here to what fits inside one slot, with the rest of the slot walked.
+
+        /// <summary> How far one slot gets by spending the dash in it. </summary>
+        private float DashSpan(in WarmSlot here, float slotSeconds)
+            => WarmMath.DashReach(_context.WalkSpeedAt(here),
+                AvatarRules.DashSpeed * _context.SpeedsAt(here).Scale, AvatarRules.DashTime,
+                slotSeconds);
+
         /// <summary> Whether the slot that LEAVES <paramref name="from"/> can cover the distance to
         /// <paramref name="to"/> - walking, or dashing if that slot already spends the dash. </summary>
         private bool Reaches(int slot, float2 from, float2 to, float slotSeconds)
@@ -786,12 +800,23 @@ namespace BH.GamePlayer.Bots.Warm
                 ? WarmMath.WalkReach(_context.WalkSpeedAt(here), slotSeconds)
                 : 0f;
 
-            if (here.ControlsEnabled && _waypoints[slot].Dash)
-                reach = math.max(reach, WarmMath.DashReach(_context.WalkSpeedAt(here),
-                    AvatarRules.DashSpeed * _context.SpeedsAt(here).Scale, AvatarRules.DashTime,
-                    slotSeconds));
+            var distanceSq = math.distancesq(from, to);
 
-            return math.distancesq(from, to) <= reach * reach;
+            // A DASHING SLOT HAS A FLOOR AS WELL AS A CEILING, and the floor is the smoothing pass's
+            // business alone: the trace never plans a leg under it (see Walk), but a smoothed point
+            // that shortened one would leave a dash flag on a leg the game refuses to dash - and the
+            // plan already counted that dash's i-frames. Rejecting the candidate keeps the leg the
+            // trace verified rather than silently downgrading it to a walk.
+            if (here.ControlsEnabled && _waypoints[slot].Dash)
+            {
+                var floor = AvatarRules.MinDashFraction
+                            * AvatarMovement.GetDashReach(_context.SpeedsAt(here).Scale);
+                if (distanceSq < floor * floor) return false;
+
+                reach = math.max(reach, DashSpan(here, slotSeconds));
+            }
+
+            return distanceSq <= reach * reach;
         }
 
         private int Cell(int slot, float2 world)
@@ -825,8 +850,9 @@ namespace BH.GamePlayer.Bots.Warm
         // clear and one of those shared cells is not - i.e. exactly the case the cost field cannot
         // express.
         //
-        // Dash legs are skipped: the i-frames make a crossing free, and charging one would be
-        // counting the mechanism the route is entitled to use.
+        // A dash leg is skipped only while the dash's OWN i-frames cover the whole slot: crossing on
+        // protection the route is entitled to use may not be charged, and a window that lapses inside
+        // the slot it opened in is protection the route never had. See DashCoversSlot.
         private void MeasureRoute()
         {
             _routeStandHits = 0;
@@ -834,15 +860,26 @@ namespace BH.GamePlayer.Bots.Warm
 
             if (_waypoints == null || _slotCount <= 0) return;
 
+            var slotSeconds = WarmMath.SlotSeconds(_stride, _context.Framerate);
+
             for (var slot = 0; slot < _slotCount; slot++)
             {
                 var here = _waypoints[slot].Position;
                 if (IsLethalCell(slot, here)) _routeStandHits++;
 
                 if (slot + 1 >= _slotCount) continue;
-                if (_waypoints[slot].Dash) continue;
 
                 var next = _waypoints[slot + 1].Position;
+
+                // A DASHED LEG IS FREE ONLY WHILE ITS OWN i-FRAMES LAST, and skipping every one of
+                // them outright stopped being true when the floor under a dash fell to one world
+                // unit of reach: the plan now spends dashes whose scaled window does not reach the
+                // end of the slot they are spent in. Such a leg's corner cut is charged like a
+                // walk's, which is the direction a DIAGNOSTIC has to fail in - this counter is read
+                // as evidence for whether a crossing cost is worth building, and over-claiming what
+                // the dash covers would argue against building one on strength it never had.
+                if (_waypoints[slot].Dash && DashCoversSlot(slot, here, next, slotSeconds)) continue;
+
                 if (IsLethalCell(slot, here) || IsLethalCell(slot, next)) continue;
 
                 var from = WarmMath.WorldToCell(here, _settings.Resolution, _slots[slot].Camera);
@@ -856,6 +893,18 @@ namespace BH.GamePlayer.Bots.Warm
                     || IsLethalCellIndex(slot, new int2(from.x, to.y)))
                     _routeCrossHits++;
             }
+        }
+
+        /// <summary> Whether the dash spent LEAVING a waypoint keeps the avatar untouchable for the
+        /// whole of the slot it is spent in. Asked through the same two methods the trace and the
+        /// verifier ask, so the three cannot disagree about how long one dash protects. </summary>
+        private bool DashCoversSlot(int slot, float2 from, float2 to, float slotSeconds)
+        {
+            var fraction = AvatarMovement.ResolveDashFraction(math.distance(from, to),
+                AvatarMovement.GetDashReach(_context.SpeedsAt(_slots[slot]).Scale));
+
+            return WarmMath.InvulnerableSlots(
+                AvatarRules.DashInvulnerabilityTime * fraction, slotSeconds) >= 1;
         }
 
         /// <summary> Whether a cell INDEX is one the plan calls lethal, for the corner cells a leg
@@ -967,8 +1016,9 @@ namespace BH.GamePlayer.Bots.Warm
             //
             // The verifier used to build frame N, step to position N, and collide the two together -
             // in sync, which reads like the more correct thing and is not the thing being verified.
-            // At 60 fps that is 0.167 world units of walking and 0.833 of dashing or knockback,
-            // against an avatar radius of 0.2: between one and four whole hitboxes. Every contact
+            // At 60 fps that is 0.167 world units of walking and 0.833 of dashing or knockback -
+            // the two share a speed - against an avatar radius of 0.15: between one and five whole
+            // hitboxes. Every contact
             // decided at the margin turns on which frame's geometry was asked, and the SIGN depends
             // on whether the hazard was closing or leaving - which is exactly why the corpus showed
             // the verifier finding MORE hits than the run took on two levels and FEWER on a third.
@@ -1073,12 +1123,23 @@ namespace BH.GamePlayer.Bots.Warm
             if (steerable && IsDashingAt(_verifyFrame)
                           && !_replay.InDash(time)
                           && _replay.CanDash(time))
-                _replay = _replay.StartDash(time, target - _replay.Position);
+            {
+                // THE SAME QUESTION THE GAME ASKS, THROUGH THE SAME METHOD. A route point nearer than
+                // MinDashFraction of the reach is not dashable at all, and one nearer than the full
+                // reach is a SHORTER dash - shorter i-frames and a shorter cooldown with it. A
+                // verifier that launched a full dash where the game would launch a third of one would
+                // certify a crossing the game cannot make.
+                var fraction = AvatarMovement.ResolveDashFraction(
+                    math.length(target - _replay.Position),
+                    AvatarMovement.GetDashReach(_context.SpeedsAt(here).Scale));
+
+                if (fraction > 0f) _replay = _replay.StartDash(time, fraction);
+            }
 
             // The knockback outranks the dash, exactly as AvatarMovement orders its own branches: a
             // dash that still steered during a shove would let a player cancel their own knockback.
             var dt = _context.FrameSeconds * math.max(_settings.VerifyStride, 1);
-            _replay = _replay.Step(steerable, target, float2.zero, 0f,
+            _replay = _replay.Step(steerable, target, float2.zero,
                 _context.SpeedsAt(here), time, dt, out _);
 
             // THE SECOND HALF OF THE COOLDOWN, AND LEAVING IT OUT WOULD STOP THE REPLAY DASHING AFTER
@@ -1098,7 +1159,8 @@ namespace BH.GamePlayer.Bots.Warm
             // has to add it back or it is simulating an avatar the game cannot produce.
             //
             // The scale is not cosmetic: a knockback runs at `AvatarRules.KnockoutSpeed` (50) for
-            // `DamageTime` (0.2 s), i.e. TEN world units. The game spends that against the frame
+            // `DamageTime` (0.2 s), i.e. TEN world units - a whole screen height. The game spends
+            // that against the frame
             // border; the replay flew the whole of it, and then walked back to the route from a
             // point the avatar could never have been at, for the whole second of `DamageTimeout`
             // during which it asks the narrowphase nothing.
@@ -1139,9 +1201,8 @@ namespace BH.GamePlayer.Bots.Warm
 
             var from = _waypoints[index];
             var to = _waypoints[index + 1];
-            var span = math.max(to.Frame - from.Frame, 1);
-            var t = math.saturate((frame - from.Frame) / (float)span);
-            return math.lerp(from.Position, to.Position, t);
+            return WarmMath.RouteTarget(from.Position, to.Position, from.Frame, to.Frame,
+                frame, from.Dash);
         }
 
         #endregion
@@ -1397,9 +1458,14 @@ namespace BH.GamePlayer.Bots.Warm
         //
         // WHAT IT IS FOR IS THE i-FRAMES. For dashInvulnerabilityTime the avatar cannot be hit, so a
         // stretch the plan calls lethal costs the route NOTHING to cross - and the shipped numbers
-        // make that enormous: 0.2 s of invulnerability against a 0.133 s slot on volcano, and a reach
+        // make that enormous: 0.3 s of invulnerability against a 0.133 s slot on volcano, and a reach
         // of 6.65 world units against 1.33 walking. The verifier has honoured i-frames since the
         // first version; only the planner never asked for them.
+        //
+        // BOTH HALVES ARE NOW SCALED BY THE DASH ACTUALLY PLANNED. A dash is one shape times
+        // AvatarMovement.DashFraction, so a leg shorter than the full reach buys proportionally
+        // shorter i-frames and a leg shorter than AvatarRules.MinDashFraction of it buys no dash at
+        // all. Both are asked through AvatarMovement's own methods rather than restated here.
         //
         // So the rule is: if the walk is about to be hit and the dash is up, dash - and while the
         // window is open, judge every candidate by where it LEAVES the route rather than by what it
@@ -1424,9 +1490,14 @@ namespace BH.GamePlayer.Bots.Warm
             var position = _waypoints[from].Position;
             var slotSeconds = WarmMath.SlotSeconds(_stride, _context.Framerate);
 
+            // THE COOLDOWN IS THE FULL CONSTANT WHILE THE i-FRAMES ARE PER DASH, and the asymmetry is
+            // the under-claiming direction rather than an oversight. Both windows scale with
+            // AvatarMovement.DashFraction, so a short dash comes back SOONER than this asks for - a
+            // plan built on the full cooldown can only ever skip a dash the game would have allowed,
+            // which costs reach. The i-frames go the other way: claiming the full window for a third
+            // of a dash crosses a lethal stretch on protection that lapses halfway, so that one is
+            // resolved from the fraction of the dash actually planned, below.
             var cooldownSlots = WarmMath.CooldownSlots(AvatarRules.DashCooldown, slotSeconds);
-            var invulnerableSlots =
-                WarmMath.InvulnerableSlots(AvatarRules.DashInvulnerabilityTime, slotSeconds);
 
             // A FLAG RATHER THAN A SENTINEL SLOT, and the sentinel is why this bot never dashed once
             // in a whole corpus run. `lastDashSlot` started at int.MinValue and the guard read
@@ -1465,22 +1536,37 @@ namespace BH.GamePlayer.Bots.Warm
 
                 var dashed = walked;
                 var spend = false;
+                var fraction = 0f;
 
                 if (mayDash && threatened)
                 {
-                    var dash = WarmMath.DashReach(_context.WalkSpeedAt(here),
-                        AvatarRules.DashSpeed * _context.SpeedsAt(here).Scale, AvatarRules.DashTime,
-                        slotSeconds);
+                    dashed = BestStep(position, walk, here, next, slot + 1, true,
+                        DashSpan(here, slotSeconds), true);
 
-                    dashed = BestStep(position, walk, here, next, slot + 1, true, dash, true);
-                    spend = CostAt(slot + 1, dashed, true) < walkedCost;
+                    // THE SAME QUESTION THE GAME ASKS, THROUGH THE SAME METHOD, and the planner has to
+                    // ask it too or it plans a dash that is never launched. A leg shorter than
+                    // AvatarRules.MinDashFraction of the reach is refused outright by
+                    // AvatarController and by the verifier alike - so the candidate was chosen with
+                    // the hit FORGIVEN and would then be walked into at full cost. Refusing the spend
+                    // here drops back to `walked`, which was chosen without that forgiveness.
+                    fraction = AvatarMovement.ResolveDashFraction(math.length(dashed - position),
+                        AvatarMovement.GetDashReach(_context.SpeedsAt(here).Scale));
+
+                    spend = fraction > 0f && CostAt(slot + 1, dashed, true) < walkedCost;
                 }
 
                 if (spend)
                 {
                     lastDashSlot = slot;
                     hasDashed = true;
-                    invulnerableUntil = slot + invulnerableSlots;
+
+                    // THE WINDOW IS THIS DASH'S, NOT THE CONSTANT'S. A leg of a third of the reach
+                    // buys a third of the i-frames, and on a stride where the full window covers two
+                    // slots that one covers none - which is the honest answer and the one the
+                    // verifier will produce when it replays this slot.
+                    invulnerableUntil = slot + WarmMath.InvulnerableSlots(
+                        AvatarRules.DashInvulnerabilityTime * fraction, slotSeconds);
+
                     _dashes++;
                 }
 

@@ -1167,6 +1167,14 @@
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-interface-log-clamps" class="hint-btn--field"/>
                         </ui:VisualElement>
                         <ui:VisualElement style="flex-direction: row;">
+                            <ui:Toggle style="flex-grow: 1;" label="Report Broken Level Rules" name="game-editor-interface-log-rules" value="false" tooltip="After an explicit save, report how many level rules the saved level breaks. Off by default: findings are advisory - the Rules tab reports them on demand and never repairs them, and a level that breaks rules still opens, plays and ships" class="toggle1">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(33030531393249280)"/>
+                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(33030531523272704)"/>
+                                </Bindings>
+                            </ui:Toggle>
+                        </ui:VisualElement>
+                        <ui:VisualElement style="flex-direction: row;">
                             <ui:Toggle style="flex-grow: 1;" label="Render Inframes" name="game-editor-render-inframes" value="false" tooltip="List the objects effects spawn while they play in the Frame Hierarchy. Off by default: those rows are engine-owned - they cannot be selected or edited, and they appear and vanish on their own as the playhead moves." class="toggle1">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264234909696)"/>

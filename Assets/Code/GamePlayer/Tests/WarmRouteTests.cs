@@ -13,7 +13,9 @@ namespace BH.GamePlayer.Tests
     //
     //   INTERPOLATING BETWEEN TWO POINTS. The plan says where to be at the ENDS of a slot, and the
     //   straight line between them is the only reading of it the avatar can walk - a target that
-    //   jumped a whole slot would have it sprinting and stopping dead, several times a second.
+    //   jumped a whole slot would have it sprinting and stopping dead, several times a second. A
+    //   DASHED leg is the exception: the dash is scaled to the distance the cursor asks for, so a
+    //   paced target is refused as a dash outright and the aim is the leg's far end throughout.
     //
     //   THE DASH FLAG LEAVING a waypoint rather than arriving at one. It is what makes the lookup
     //   stateless: the frame-to-waypoint division already lands on the point a frame is leaving.
@@ -165,6 +167,27 @@ namespace BH.GamePlayer.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Easy)]
+        public void DashingLeg_AimsAtItsFarEndRatherThanPacingAlongIt()
+        {
+            var route = Straight(dashAtFirst: true);
+
+            Assert.IsTrue(route.TryGetPosition(0, out var launch));
+            Assert.IsTrue(route.TryGetPosition(5, out var middle));
+
+            // The whole leg from its first frame: the game scales a cursor dash to the distance it is
+            // asked for, so a paced target is a dash that is refused outright.
+            Assert.AreEqual(10f, launch.x, Tolerance);
+            Assert.AreEqual(10f, middle.x, Tolerance);
+
+            // And the leg AFTER it is paced as before - the rule is the flag's, not the route's.
+            Assert.IsTrue(route.TryGetPosition(15, out var walked));
+            Assert.AreEqual(15f, walked.x, Tolerance);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
         public void NoFlag_NeverDashes()
         {
             var route = Straight();
@@ -199,10 +222,14 @@ namespace BH.GamePlayer.Tests
             var route = Straight();
             route.Set(1, new WarmWaypoint(10, new float2(10f, 5f), true));
 
-            Assert.IsTrue(route.TryGetPosition(10, out var position));
-            Assert.AreEqual(5f, position.y, Tolerance);
+            Assert.AreEqual(5f, route[1].Position.y, Tolerance);
             Assert.AreEqual(10, route[1].Frame);
             Assert.IsTrue(route.IsDashing(10));
+
+            // Through the follower's own lookup as well, on the leg that ARRIVES at the rewritten
+            // point - that one is walked, so it is paced towards the new position rather than the old.
+            Assert.IsTrue(route.TryGetPosition(9, out var position));
+            Assert.AreEqual(4.5f, position.y, Tolerance);
         }
 
         #endregion

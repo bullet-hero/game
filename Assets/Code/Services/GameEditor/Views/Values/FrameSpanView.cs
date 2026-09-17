@@ -16,7 +16,14 @@ namespace BH.Services.GameEditor.Views.Values
     //
     // Numbers shown here are LOCAL to the parent span (an object's parent object, or the scope's own
     // timeline for a root), which is what makes the anchors readable: an object pinned to its
-    // parent's start reads 0 whatever frame the parent sits on. The stored span stays absolute.
+    // parent's start reads FrameRules.MinFrame whatever frame the parent sits on. The stored span
+    // stays absolute.
+    //
+    // A LOCAL FRAME IS A FRAME, NOT AN OFFSET, so the conversion is FrameSpan.ToLocalFrame /
+    // ToGlobalFrame and never a bare subtraction (root CLAUDE.md, "Frames, spans and the timeline").
+    // Subtracting outright is off by MinFrame, and for a ROOT object - whose parent span is the
+    // scope's own timeline, starting on frame 1 - local and global are the same number, so the whole
+    // error was visible in the plainest case there is: an object authored at 100 read 99.
     //
     // An anchor never makes a field read-only. Typing into an anchored field is an explicit
     // statement about where that edge goes, so the value applies immediately and the anchor unticks
@@ -184,8 +191,8 @@ namespace BH.Services.GameEditor.Views.Values
         {
             var shown = Shown();
 
-            _start.SetValueWithoutNotify(shown.StartFrame - _parent.StartFrame);
-            _end.SetValueWithoutNotify(shown.EndFrame - _parent.StartFrame);
+            _start.SetValueWithoutNotify(_parent.ToLocalFrame(shown.StartFrame));
+            _end.SetValueWithoutNotify(_parent.ToLocalFrame(shown.EndFrame));
             _duration.SetValueWithoutNotify(shown.FrameDuration);
             _startAnchor.SetValueWithoutNotify(_value.IsAnchoredStart);
             _endAnchor.SetValueWithoutNotify(_value.IsAnchoredEnd);
@@ -218,8 +225,8 @@ namespace BH.Services.GameEditor.Views.Values
             return built;
         }
 
-        private int LocalStart() => _value.StartFrame - _parent.StartFrame;
-        private int LocalEnd() => _value.EndFrame - _parent.StartFrame;
+        private int LocalStart() => _parent.ToLocalFrame(_value.StartFrame);
+        private int LocalEnd() => _parent.ToLocalFrame(_value.EndFrame);
 
         // AN ANCHORED EDGE IS NOT AN AUTHORED NUMBER, so it is read off the PARENT rather than out of
         // the model. Ticking an anchor snaps the stored edge onto the parent's, and nothing re-snaps
@@ -250,7 +257,7 @@ namespace BH.Services.GameEditor.Views.Values
             if (!IsBind) return;
 
             var anchors = _value.Anchors & ~FrameAnchor.Start;
-            Emit(FrameSpan.FromBounds(_parent.StartFrame + localStart, _value.EndFrame, anchors));
+            Emit(FrameSpan.FromBounds(_parent.ToGlobalFrame(localStart), _value.EndFrame, anchors));
         }
 
         public void WriteEnd(int localEnd)
@@ -258,7 +265,7 @@ namespace BH.Services.GameEditor.Views.Values
             if (!IsBind) return;
 
             var anchors = _value.Anchors & ~FrameAnchor.End;
-            Emit(FrameSpan.FromBounds(_value.StartFrame, _parent.StartFrame + localEnd, anchors));
+            Emit(FrameSpan.FromBounds(_value.StartFrame, _parent.ToGlobalFrame(localEnd), anchors));
         }
 
         // Duration is the one field with no anchor of its own, so it moves whichever edge is free,
@@ -305,11 +312,11 @@ namespace BH.Services.GameEditor.Views.Values
                 }
 
                 var localStart = enabled
-                    ? 0
+                    ? FrameRules.MinFrame
                     : _hasPendingStart
                         ? _pendingLocalStart
-                        : 0;
-                Emit(FrameSpan.FromBounds(_parent.StartFrame + localStart, _value.EndFrame, anchors));
+                        : FrameRules.MinFrame;
+                Emit(FrameSpan.FromBounds(_parent.ToGlobalFrame(localStart), _value.EndFrame, anchors));
                 return;
             }
 
@@ -319,12 +326,13 @@ namespace BH.Services.GameEditor.Views.Values
                 _hasPendingEnd = true;
             }
 
+            var parentLocalEnd = _parent.ToLocalFrame(_parent.EndFrame);
             var localEnd = enabled
-                ? _parent.FrameDuration
+                ? parentLocalEnd
                 : _hasPendingEnd
                     ? _pendingLocalEnd
-                    : _parent.FrameDuration;
-            Emit(FrameSpan.FromBounds(_value.StartFrame, _parent.StartFrame + localEnd, anchors));
+                    : parentLocalEnd;
+            Emit(FrameSpan.FromBounds(_value.StartFrame, _parent.ToGlobalFrame(localEnd), anchors));
         }
 
         // Putting a start exactly onto the parent's own start anchors it, so two objects that look

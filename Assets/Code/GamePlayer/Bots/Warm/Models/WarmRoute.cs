@@ -54,7 +54,9 @@ namespace BH.GamePlayer.Bots.Warm.Models
         // INTERPOLATED, NOT STEPPED, and that is what the avatar's own chase needs of it. A target
         // that jumped a whole slot at a time would have the avatar sprinting at each new point and
         // stopping dead on it - the plan says where to be at the ENDS of a slot, and the straight line
-        // between them is the only reading of it the avatar can actually walk.
+        // between them is the only reading of it the avatar can actually walk. A DASHED leg is the one
+        // exception and WarmMath.RouteTarget owns it: the dash is scaled to the distance the cursor
+        // asks for, so a paced target is no dash at all.
         //
         // PAST EITHER END IT CLAMPS rather than failing. Before the first waypoint the level has not
         // started moving anything; past the last one there is nothing left to dodge. Standing still at
@@ -67,7 +69,11 @@ namespace BH.GamePlayer.Bots.Warm.Models
             position = float2.zero;
             if (_waypoints.Length == 0) return false;
 
-            if (_waypoints.Length == 1 || frame <= _waypoints[0].Frame)
+            // STRICTLY BEFORE, because the route's OWN first frame is a leg like any other and the
+            // dash rule lives on the leg. Clamping it to the first waypoint answers "stand on
+            // yourself" for the one frame a dash flagged there would be launched on, which is the one
+            // frame that decides whether it is launched at all.
+            if (_waypoints.Length == 1 || frame < _waypoints[0].Frame)
             {
                 position = _waypoints[0].Position;
                 return true;
@@ -84,10 +90,8 @@ namespace BH.GamePlayer.Bots.Warm.Models
             var from = _waypoints[index];
             var to = _waypoints[index + 1];
 
-            var span = math.max(to.Frame - from.Frame, 1);
-            var t = math.saturate((frame - from.Frame) / (float)span);
-
-            position = math.lerp(from.Position, to.Position, t);
+            position = WarmMath.RouteTarget(from.Position, to.Position, from.Frame, to.Frame,
+                frame, from.Dash);
             return true;
         }
 

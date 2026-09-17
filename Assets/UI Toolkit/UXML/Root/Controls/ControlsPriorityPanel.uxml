@@ -16,6 +16,6 @@
                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24198263183241216)"/>
             </Bindings>
         </ui:Label>
-        <ui:ListView name="controls-priority-list" class="controls-priority-list" reorderable="true" reorder-mode="Animated" virtualization-method="DynamicHeight" show-border="false" show-alternating-row-backgrounds="None" selection-type="Single" style="height: 280px;"/>
+        <ui:ListView name="controls-priority-list" class="scrollview1 controls-priority-list" reorderable="true" reorder-mode="Animated" virtualization-method="DynamicHeight" show-border="false" show-alternating-row-backgrounds="None" selection-type="Single" style="height: 280px;"/>
     </ui:VisualElement>
 </ui:UXML>

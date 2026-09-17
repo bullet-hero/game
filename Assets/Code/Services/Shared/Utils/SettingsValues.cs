@@ -191,6 +191,7 @@ namespace BH.Services.Shared.Utils
         public readonly Toggle GameEditor_Timeline_LoopLocal;
         public readonly FloatField GameEditor_Interface_DirtyFieldDelay;
         public readonly Toggle GameEditor_Interface_LogClamps;
+        public readonly Toggle GameEditor_Interface_LogRules;
         public readonly Toggle GameEditor_Interface_LinkCollider;
         public readonly Toggle GameEditor_Interface_AutoOpenPanel;
 
@@ -383,6 +384,7 @@ namespace BH.Services.Shared.Utils
             GameEditor_Timeline_LoopLocal = root.Q<Toggle>("game-editor-timeline-loop-local");
             GameEditor_Interface_DirtyFieldDelay = root.Q<FloatField>("game-editor-interface-dirty-field-delay");
             GameEditor_Interface_LogClamps = root.Q<Toggle>("game-editor-interface-log-clamps");
+            GameEditor_Interface_LogRules = root.Q<Toggle>("game-editor-interface-log-rules");
             GameEditor_Interface_LinkCollider = root.Q<Toggle>("game-editor-interface-link-collider");
             GameEditor_Interface_AutoOpenPanel = root.Q<Toggle>("game-editor-interface-auto-open-panel");
 
@@ -609,6 +611,8 @@ namespace BH.Services.Shared.Utils
             GameEditor_Interface_DirtyFieldDelay.SubscribeCallbackValue(GameEditor_Interface_DirtyFieldDelay_Changed)
                 .AddTo(_disposables);
             GameEditor_Interface_LogClamps.SubscribeCallbackValue(GameEditor_Interface_LogClamps_Changed)
+                .AddTo(_disposables);
+            GameEditor_Interface_LogRules.SubscribeCallbackValue(GameEditor_Interface_LogRules_Changed)
                 .AddTo(_disposables);
             GameEditor_Interface_LinkCollider.SubscribeCallbackValue(GameEditor_Interface_LinkCollider_Changed)
                 .AddTo(_disposables);
@@ -1493,6 +1497,12 @@ namespace BH.Services.Shared.Utils
             _onAnyChanged.OnNext(Unit.Default);
         }
 
+        private void GameEditor_Interface_LogRules_Changed(ChangeEvent<bool> e)
+        {
+            _gameData.Settings.GameEditor.Interface.LogRuleFindings = e.newValue;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
         // The inspector carries the same preference as a toggle button beside the shape row,
         // and both write here - which is why the editor pushes SettingsChanged after saving.
         private void GameEditor_Interface_LinkCollider_Changed(ChangeEvent<bool> e)
@@ -1669,6 +1679,7 @@ namespace BH.Services.Shared.Utils
             GameEditor_Timeline_LoopLocal.value = _gameData.Settings.GameEditor.Timeline.LocalLoop;
             GameEditor_Interface_DirtyFieldDelay.value = _gameData.Settings.GameEditor.Interface.DirtyFieldDelay;
             GameEditor_Interface_LogClamps.value = _gameData.Settings.GameEditor.Interface.LogValueClamps;
+            GameEditor_Interface_LogRules.value = _gameData.Settings.GameEditor.Interface.LogRuleFindings;
             GameEditor_Interface_LinkCollider.value = _gameData.Settings.GameEditor.Interface.LinkColliderToShape;
             GameEditor_Interface_AutoOpenPanel.value =
                 _gameData.Settings.GameEditor.Interface.SelectionAutoOpenActive;
@@ -1807,6 +1818,7 @@ namespace BH.Services.Shared.Utils
             _gameData.Settings.GameEditor.Timeline.LocalLoop = GameEditor_Timeline_LoopLocal.value;
             _gameData.Settings.GameEditor.Interface.DirtyFieldDelay = GameEditor_Interface_DirtyFieldDelay.value;
             _gameData.Settings.GameEditor.Interface.LogValueClamps = GameEditor_Interface_LogClamps.value;
+            _gameData.Settings.GameEditor.Interface.LogRuleFindings = GameEditor_Interface_LogRules.value;
             _gameData.Settings.GameEditor.Interface.LinkColliderToShape = GameEditor_Interface_LinkCollider.value;
             _gameData.Settings.GameEditor.Interface.SelectionAutoOpenActive =
                 GameEditor_Interface_AutoOpenPanel.value;

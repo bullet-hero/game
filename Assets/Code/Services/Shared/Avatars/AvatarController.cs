@@ -414,10 +414,49 @@ namespace BH.Services.Shared.Avatars
         /// graphics setting; off, the grid collapses to one square (see AvatarData.SetBodyCells). </summary>
         public bool ShatterEffect { get; set; } = true;
 
-        /// <summary> Starts a dash, unless <see cref="CanDash"/> swallows it. </summary>
+        // THE DASH DECIDES ITS OWN LENGTH, AND THE WHOLE OF THAT DECISION IS HERE. A direction
+        // player asks for a full dash; a cursor player asks for one that ENDS ON THE CURSOR, which is
+        // the same dash scaled down - travel, i-frames and cooldown together
+        // (AvatarMovement.DashFraction). Both are refused the same way when there is nothing to dash
+        // towards: no direction at all, or a target too near to be worth a dash
+        // (AvatarRules.MinDashFraction). A refusal is silent and costs nothing - no cooldown, no
+        // window, no statistic - because the press was never a dash.
+        //
+        // THE REACH IS THIS FRAME'S, not the constant: the level's Player Size and Speed tracks scale
+        // every speed the avatar has, so the same cursor distance is a different fraction of a dash on
+        // a level that animates them. It is read through the same GetSpeedScale the step uses a moment
+        // later, so the fraction and the travel can never disagree.
+
+        /// <summary> Starts a dash towards this frame's input, unless <see cref="CanDash"/> swallows
+        /// it or there is nothing to dash towards. </summary>
         /// <returns> Whether the dash was actually taken - which is also when the i-frame window
         /// opened, so a caller reasoning about its own safety reads this rather than assuming. </returns>
-        public bool Dash(float2 direction)
+        public bool Dash(in AvatarInput input)
+        {
+            var direction = input.GetDashDirection(RunData.avatarPosition);
+            if (math.lengthsq(direction) <= math.EPSILON) return false;
+
+            var fraction = 1f;
+
+            if (input.HasTarget)
+            {
+                var frameData = _player.LevelFrameState.FramePlayerData.Value;
+                var scale = AvatarMovement.GetSpeedScale(frameData.Size, frameData.Speed);
+                var distance = math.length(input.Target - RunData.avatarPosition);
+
+                fraction = AvatarMovement.ResolveDashFraction(distance,
+                    AvatarMovement.GetDashReach(scale));
+
+                if (fraction <= 0f) return false;
+            }
+
+            return Dash(fraction);
+        }
+
+        /// <summary> Starts a dash of a given fraction of a full one, unless <see cref="CanDash"/>
+        /// swallows it. </summary>
+        /// <returns> Whether the dash was actually taken. </returns>
+        public bool Dash(float fraction)
         {
             // Refused for the same reason the steering is, and BEFORE CanDash so an arrival cannot
             // spend the dash the player is about to want: a dash launched here would move an avatar
@@ -429,43 +468,25 @@ namespace BH.Services.Shared.Avatars
                 return false;
 
             DashCount++;
-            _movement = _movement.StartDash(time, ResolveDashDirection(direction));
+            _movement = _movement.StartDash(time, fraction);
             return true;
         }
 
-        // A DASH WITH NO DIRECTION USED TO TWITCH ON THE SPOT, and the mechanism is worth writing
-        // down because neither half of it looks wrong alone. In a CURSOR mode the avatar is asked to
-        // chase a point; dashing while standing on that point gives GetDashDirection nothing to
-        // return, so StartDash records DashHadMove = false. AvatarMovement.Step then takes its
-        // `hasTarget` branch every frame - the branch that locks a dash to its launch direction is
-        // guarded on DashHadMove - so frame by frame the avatar was thrown out along its idle angle
-        // at dash speed and hauled straight back to the cursor at dash speed. That is the twitch: a
-        // dash that is not locked is a dash fighting the thing that asked for it.
+        // A DASH WITH NO DIRECTION IS NO LONGER TAKEN AT ALL, and what stood here is worth the
+        // epitaph because it was two fixes deep. In a CURSOR mode the avatar chases a point; dashing
+        // while standing ON that point gave the dash nothing to aim along, and the avatar was thrown
+        // out at dash speed along its idle angle and hauled straight back to the cursor at dash
+        // speed - a dash fighting the thing that asked for it. The first fix gave it a real direction
+        // instead of special-casing the branch, and since UnityEngine.Random is the defect
+        // AvatarController.Damage was cured of, that direction was ADDRESSED rather than drawn: the
+        // run's seed hashed against the dash's own ordinal, arbitrary to a player and identical to a
+        // replay.
         //
-        // A DASH IS ACCELERATED MOVEMENT THAT CANNOT BE STOPPED, so the fix is to give it a real
-        // direction rather than to special-case the branch: with one, DashHadMove is true, the lock
-        // applies and the dash behaves exactly as a steered one does.
-        //
-        // THE DIRECTION IS ADDRESSED, NOT DRAWN. UnityEngine.Random here is the defect
-        // AvatarController.Damage was cured of - the bot corpus replays these paths across sessions
-        // and a drawn angle makes two identical runs diverge (root CLAUDE.md, "Randomness is
-        // addressed, not drawn"). Hashing the run's seed against the dash's own ordinal gives an
-        // angle that is arbitrary to a player and identical to a replay, and a different one for
-        // every dash of the run rather than the same escape hatch every time.
-
-        private const int DashDirectionChannel = 71;
-
-        private float2 ResolveDashDirection(float2 direction)
-        {
-            if (math.lengthsq(direction) > math.EPSILON) return direction;
-
-            var seed = _gameData.LevelState.Initialized ? _gameData.LevelState.Settings.Seed : 1u;
-            var hash = HashRandom.Hash(seed, unchecked((int)DashCount), 0, 0, 0, DashDirectionChannel);
-            var angle = HashRandom.ToFloat01(hash) * (2f * math.PI);
-
-            math.sincos(angle, out var sin, out var cos);
-            return new float2(cos, sin);
-        }
+        // IT IS GONE BECAUSE THE QUESTION IS GONE. Dash now refuses a press with no direction and a
+        // target too near to dash to, which is the same rule for both inputs and the one a player can
+        // actually predict - a dash that flies somewhere the player did not choose is exactly what a
+        // high-skill player cannot build on, however reproducible the angle is. With it went the
+        // HashRandom channel, one of the two places this class drew a number at all.
 
         // Cursor modes are a CHASE, not a snap: the avatar drives towards the cursor at its ordinary
         // moveSpeed and lags behind a fast mouse. Everything below the first few lines is therefore
@@ -521,6 +542,12 @@ namespace BH.Services.Shared.Avatars
             // Stage 2, read through the property rather than restated here: the control layer asks
             // the same question a layer up, and two copies of the window test could drift apart.
             var inDamage = InDamage;
+
+            // THE HEADING ONLY, and it stopped being a step input when the dash lost its launch
+            // direction: a dash is steered frame by frame now, so there is no standstill dash left
+            // for an idle angle to aim. What it still answers is which way a STOPPED avatar faces -
+            // ResolveHeading snaps to the nearest quarter turn rather than leaving the body at
+            // whatever angle the last step left it.
             var targetIdleAngle = math.round(RunData.avatarAngle / BHMath.HalfPI) * BHMath.HalfPI;
 
             // THE POSITION IS NOT COMPUTED IN THIS CLASS. AvatarMovement owns it, and the warm bot's
@@ -562,7 +589,7 @@ namespace BH.Services.Shared.Avatars
             // walking in the value while standing still on screen, and every frame drifts further.
             _movement = _movement.Advance(RunData.avatarPosition);
 
-            _movement = _movement.Step(hasTarget, input.Target, direction, targetIdleAngle, speeds,
+            _movement = _movement.Step(hasTarget, input.Target, direction, speeds,
                 time.Time, time.DeltaTime, out var step);
 
             // THE FRAME IS COUNTED HERE AND NOWHERE ELSE, and this one line is what makes the gap

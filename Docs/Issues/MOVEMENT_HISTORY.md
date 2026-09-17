@@ -1,7 +1,9 @@
 # MOVEMENT_HISTORY
 
-> **Status:** built and shipped; recorded 2026-09-08. The balance constants it froze are not
-> retunable - see `Docs/Architecture/AVATAR_MOVEMENT.md`.
+> **Status:** built and shipped; recorded 2026-09-08, extended 2026-09-17 with 18 (the balance read
+> against Just Shapes & Beats, and the dash rebuilt around a target). The constants are decided in the
+> SDK's `Docs/PLAYER.md`, which is the source of truth; `Docs/Architecture/AVATAR_MOVEMENT.md` is the
+> mechanism.
 
 The design record for the avatar's movement moving into the SDK: its balance frozen as constants, its
 mechanism collapsed into one value type, and `Transform2D`/`RectTransform2D` following it down.
@@ -604,3 +606,124 @@ comment now names all three questions rather than two.
 sits through the opening ramp for the same reason (`WarmBake.StepReplay`): a replay that walked those
 frames certified the rest of the level from a position the game reaches late or not at all. Only the
 start is modelled - a route has no respawns in it, for the same reason it has no life count.
+
+## 18. Read against Just Shapes & Beats, and the dash that aims at a point
+
+The avatar's balance was re-read against the genre's reference implementation, and the dash was
+rebuilt around a target rather than a direction. Both landed together because the second was only
+worth doing once the first had said what the numbers were for.
+
+### What was measured, and how
+
+*Just Shapes & Beats* v1.6.50 is IL2CPP, so its decompiled dump carries names and field offsets but
+**no method bodies** - every value lives in `GameAssembly.dll`. The numbers below were read by
+disassembling each method at its dumped RVA and resolving the rip-relative float constants: not from
+the wiki, and not inferred from play. Every one is a literal in a `.ctor` or a `start()`.
+
+**Its clock is a FRAME, not a second.** `SimpleTimer.update` subtracts exactly `1.0` per tick
+(`0x4DEB9C`), and the simulation runs in `FixedUpdate` at a Fixed Timestep of `0.0166667`
+(`globalgamemanagers`, TimeManager) - so every window it has is a tick count at 60 Hz. Its speeds are
+**units per frame**, integrated with no delta (`PhysicComponent.update`, `0x109F32D`).
+
+**Its world is 1280 x 720 units** (`ResolutionManager.FLASH_WIDTH/HEIGHT`, `0xB98A8E` / `0xB98AA2`),
+which `CameraFlash.boundsFOV` divides by the zoom. `Stage.STAGE_WIDTH/HEIGHT` (720 x 480) is legacy
+Flash scene furniture and is NOT what gameplay is clamped to - taking the wrong pair puts every
+conversion out by a factor of 1.5. Against this game's 10-unit camera height, **1 JSaB unit = 1/72
+world unit**.
+
+### The two games side by side
+
+Converted at that factor, against this game's values as they stand after this section:
+
+| | JSaB | in this game's units | Bullet Hero | |
+|---|---|---|---|---|
+| Walk | 5 u/frame | 4.17 u/s | **10 u/s** | 2.4x faster here |
+| Dash speed | 20 u/frame (x4 walk) | 16.7 u/s | **50 u/s** (x5 walk) | |
+| Dash duration | 9 frames | 0.15 s | **0.15 s** | identical, arrived at independently |
+| Dash reach | 180 u | 2.5 u | **7.5 u** | 3x further here |
+| Dash cooldown | 10 frames, from the LANDING | 0.167 s (0.317 from launch) | **0.3 s from launch** | effectively the same |
+| Dash i-frames | 19 frames | 0.317 s | **0.3 s** | |
+| Knockback | 10 u/frame, no decay | 8.3 u/s, 4.2 u | **50 u/s, 10 u** | |
+| Knockback lockout | 30 frames | 0.5 s | **0.2 s** | |
+| I-frames after a hit | 60 or 120 frames | 1.0 / 2.0 s | **1.0 s** | theirs varies with save progress |
+| Hitbox radius | 8 u | 0.111 u | **0.15 u** | |
+| Body half-extent | ~20 u | ~0.278 u | 0.25 u | near enough to equal |
+| Hitbox / body | 0.4 | | **0.6** | theirs is the more forgiving |
+
+**The scales turned out to be the same game.** A body of 0.278 against 0.25, at screen heights that
+differ by a factor nobody chose - that is the genre's own sizing arrived at twice, independently.
+What differs is the TEMPO: this game walks 2.4x faster and dashes 3x further, and that is a
+deliberate difference in what a level may ask for rather than an error to be corrected.
+
+### What was taken, and what was refused
+
+**Taken: the hitbox came in**, 0.4 of the drawn body to 0.3 (radius 0.2 to 0.15), most of the way to
+their 0.4-of-half-extent and reading as the same generosity.
+
+**Refused: their i-frame arrangement.** In JSaB the dash's i-frames (19 frames) are EXACTLY the dash
+plus its cooldown (9 + 10), so a player holding the dash button is **literally invulnerable** - there
+is no frame at all between one dash's protection ending and the next beginning. That is coherent for
+a game about surviving a song, and it is not this one: 10 and 13 are what this project spends to keep
+dash spam costly. What WAS taken is the shape - i-frames covering the whole cycle - with the one
+frame of exposure 13 requires put back by construction rather than by a gap in seconds.
+
+**Refused: their knockback.** 4.2 units over half a second reads as a nudge; this game shoves 10
+units over 0.2 s, because a hit here has to RELOCATE the player rather than annotate them. Theirs
+also never decays (`vx`/`vy` are integrated untouched, `PhysicComponent.update`), which is what lets
+it afford to be slow.
+
+**Not applicable: the dash attack.** `HeroDashComponent.startDash` ends with
+`CollisionCircleComponent.attackTargets(hero, Enemy.allCollision, x, y, 75, vx, vy)` (`0x8CD6E8`) - a
+one-shot circular query of radius 75 u (1.04 units here) at the instant of launch, calling
+`onHitByTarget` on whatever it finds. It deals no damage itself: what happens is each target's own
+business, and almost no content responds, which is why a player never notices the mechanic exists. It
+is a hook for level scripting rather than part of the loop, and this game needs no equivalent.
+
+### The dash that aims at a point
+
+The measurement answered a question it was not taken for. A direction player steers their dash frame
+by frame - `GetTargetMove` reads this frame's stick - while a cursor dash was LOCKED to its launch
+direction (15's fix), so the two inputs were not the same mechanism and the cursor was the worse one.
+JSaB cannot answer this, having no cursor mode at all.
+
+**A dash is now one shape scaled by one number.** `AvatarMovement.DashFraction` scales the travel,
+the i-frames and the cooldown TOGETHER; `ResolveDashFraction(distance, reach)` turns a cursor
+distance into it. Beyond the reach it saturates at 1; inside the reach it is `distance / reach`, so
+the dash ends exactly on the point; below `AvatarRules.MinDashFraction` - one world unit of reach -
+it is zero and **no dash is taken at all**.
+
+**Scaling all three together is what makes the two inputs equal**, and it is the whole of the
+argument: two half dashes cost exactly the time one full dash costs and cover the same ground, so
+neither input is faster down a straight line. The cursor buys the ability to stop on a point, and
+pays one extra touchable frame per dash for it, since every launch has one. Scaling the travel alone
+would have handed a cursor player a free dash for aiming close, which is the exploit this forecloses.
+
+**The floor is mechanical rather than a balance decision.** Without it the fraction runs to zero as
+the cursor approaches the avatar, and a pointer resting a hair away launches a dash every frame -
+each one a trail, a sound and a statistic. One unit (two avatar bodies) holds the shortest dash at
+0.02 s with 0.04 s windows. It was 1/3 of the reach first, which held the cooldown at 0.1 s and the
+rate at ten a second; a unit trades that headroom for being able to dash a gap two bodies wide.
+
+**The launch direction left the value entirely**, and 15's fix with it. The lock existed because a
+re-aimed dash oscillated around a point it had overshot - and a dash sized to its target cannot
+overshoot, so there was nothing left to prevent. `Step` clamps the travel to the distance remaining,
+which is the guarantee that survives a level moving its Speed track mid-dash.
+
+**A dash with no direction is refused now**, which deleted `AvatarController.ResolveDashDirection`
+and a `HashRandom` channel with it. 15 gave a standstill dash an ADDRESSED random angle - arbitrary
+to the player, identical in a replay - because the alternative on offer was the twitch. Refusing
+costs the player nothing they can see and removes a number from a path the corpus replays: a
+reproducible random direction is still a direction the player did not choose, which is precisely what
+a high-skill player cannot build on.
+
+**Both bots moved with it.** Reflex is a direction bot and keeps full-length dashes, but its
+`escapeIsDue` guard - `secondsToHit > i-frames && secondsToHit <= cooldown` - became EMPTY the moment
+those two constants became equal, and was removed as dead code rather than repaired. The warm bot is
+a CURSOR bot (`AvatarInput.FromTarget`), so the rules apply to it whole: its route target used to be
+an interpolated point, which at the launch frame sits exactly on the avatar and asks for a fraction
+of zero - the bot would have lost every dash it planned. Its follower now aims at the far end of a
+dashing leg for that leg's whole length.
+
+**The player-facing statement of all of this is the SDK's `Docs/PLAYER.md`, and it is the SOURCE OF
+TRUTH rather than a summary**: the values are decided there, and `AvatarRules`, `AvatarRulesTests`
+and both bots are built to match it.

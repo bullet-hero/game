@@ -1,4 +1,4 @@
-using BH.SDK.Models.Enums;
+﻿using BH.SDK.Models.Enums;
 using BH.SDK.Models.Primitives;
 using BH.Services.GameEditor.Views.Values;
 using NUnit.Framework;
@@ -32,7 +32,9 @@ namespace BH.Services.GameEditor.Tests
         private static Label Info(FrameSpanView view, string name) => view.Q<Label>(name);
 
         // The fields are local to the parent and the labels beside them are absolute - the pair is
-        // the whole point, so a 0 in Start reads as the frame of the level it really is.
+        // the whole point, so a local Start reads as the frame of the level it really is.
+        // A LOCAL FRAME IS A FRAME: the parent's own first frame is local FrameRules.MinFrame, so a
+        // parent sitting on the timeline's first frame makes local and global the same number.
         // Frames are given as OFFSETS from the timeline's first frame - F puts one on the
         // timeline - so these read as the numbers the view is meant to print.
         private static int F(int offset) => FrameRules.MinFrame + offset;
@@ -45,7 +47,7 @@ namespace BH.Services.GameEditor.Tests
         {
             var view = Bound(FrameSpan.FromBounds(120, 150), FrameSpan.FromBounds(100, 200), out _);
 
-            Assert.AreEqual(20, Field(view, "span-start").value);
+            Assert.AreEqual(21, Field(view, "span-start").value);
             Assert.AreEqual("120", Info(view, "span-start-global").text);
             Assert.AreEqual("150", Info(view, "span-end-global").text);
             Assert.AreEqual("p=100", Info(view, "span-parent-info").text);
@@ -99,8 +101,8 @@ namespace BH.Services.GameEditor.Tests
         {
             var view = Bound(FrameSpan.FromBounds(120, 150), FrameSpan.FromBounds(100, 200), out _);
 
-            Assert.AreEqual(20, Field(view, "span-start").value);
-            Assert.AreEqual(50, Field(view, "span-end").value);
+            Assert.AreEqual(21, Field(view, "span-start").value);
+            Assert.AreEqual(51, Field(view, "span-end").value);
             Assert.AreEqual(30, Field(view, "span-duration").value);
         }
 
@@ -115,7 +117,7 @@ namespace BH.Services.GameEditor.Tests
             view.ValueChanged.Subscribe(span => emitted = span);
             view.Bind(FrameSpan.FromBounds(120, 150), FrameSpan.FromBounds(100, 200));
 
-            view.WriteEnd(70);
+            view.WriteEnd(71);
 
             Assert.IsTrue(emitted.HasValue);
             Assert.AreEqual(170, emitted.Value.EndFrame, "the field is local, the model stays absolute");
@@ -135,7 +137,7 @@ namespace BH.Services.GameEditor.Tests
             view.ValueChanged.Subscribe(span => emitted = span);
             view.Bind(FrameSpan.FromBounds(120, 150), FrameSpan.FromBounds(100, 200));
 
-            view.WriteStart(0);
+            view.WriteStart(FrameRules.MinFrame);
 
             Assert.IsTrue(emitted.HasValue);
             Assert.AreEqual(100, emitted.Value.StartFrame);
@@ -174,7 +176,7 @@ namespace BH.Services.GameEditor.Tests
             view.Bind(FrameSpan.FromBounds(120, 200, FrameAnchor.End), FrameSpan.FromBounds(100, 200));
             view.ValueChanged.Subscribe(span => emitted = span);
 
-            view.WriteEnd(60);
+            view.WriteEnd(61);
 
             Assert.IsTrue(emitted.HasValue);
             Assert.AreEqual(160, emitted.Value.EndFrame);
@@ -193,7 +195,7 @@ namespace BH.Services.GameEditor.Tests
             view.Bind(FrameSpan.FromBounds(100, 200, FrameAnchor.Both), FrameSpan.FromBounds(100, 200));
             view.ValueChanged.Subscribe(span => emitted = span);
 
-            view.WriteStart(30);
+            view.WriteStart(31);
 
             Assert.AreEqual(130, emitted.Value.StartFrame);
             Assert.IsFalse(emitted.Value.IsAnchoredStart);
@@ -353,7 +355,7 @@ namespace BH.Services.GameEditor.Tests
             var stale = FrameSpan.FromBounds(F(0), F(600), FrameAnchor.End);
             var view = Bound(stale, FrameSpan.FromBounds(F(0), F(120)), out _);
 
-            Assert.AreEqual(120, Field(view, "span-end").value, "the anchored end still read its stale number");
+            Assert.AreEqual(F(120), Field(view, "span-end").value, "the anchored end still read its stale number");
             Assert.AreEqual(120, Field(view, "span-duration").value);
             Assert.AreEqual($"{F(120)}", Info(view, "span-end-global").text);
         }
@@ -368,7 +370,7 @@ namespace BH.Services.GameEditor.Tests
         {
             var view = Bound(FrameSpan.FromBounds(F(0), F(600)), FrameSpan.FromBounds(F(0), F(120)), out _);
 
-            Assert.AreEqual(600, Field(view, "span-end").value);
+            Assert.AreEqual(F(600), Field(view, "span-end").value);
             Assert.AreEqual(600, Field(view, "span-duration").value);
         }
     }

@@ -106,7 +106,7 @@ measured configuration, not an oversight, and the entries below say so where it 
 | `DashGainThreshold` | 0.5 | clearance a dash must buy to be worth spending |
 | `DashUrgency` | 0.75 | fraction of the time left it will spend walking before it dashes instead |
 | `DashLanding` | on | a dash must land somewhere the collapsed window calls safe |
-| `RecoverySeconds` | 1 | after a hit the dash is spent freely — a second collision inside `AvatarRules.DamageTimeout` costs no life, so crossing a hazard to get clear is free |
+| `RecoverySeconds` | 1 | after a hit the dash is spent freely — a second collision inside `AvatarRules.DamageTimeout` costs no life, so crossing a hazard to get clear is free. It is also exactly the walk-back: the knockback throws the avatar **10 world units** (`KnockoutSpeed` 50 u/s × `DamageTime` 0.2 s), a whole screen height, and covering that at `MoveSpeed` costs the entire second |
 | `SteeringResponse` / `DashSteeringResponse` | 0.04 / **0.03** | how long the heading takes to turn, walking and mid-dash. The dash value **was 0.01**, which is not "near zero" but zero: `SmoothingAlpha` is `1 - exp(-dt / response)`, so at 60 fps that is an alpha of **0.81 per frame** - a pass-through, not a limit. It measured worse as well as looking worse (at 0.02 maze's longest unbroken lethal run was 651 ticks against 180 at 0.03) |
 | `WanderWeight` / `Period` / `Speed` | 0.05 / 2.5 / 0.35 | the drift that breaks ties between equally comfortable cells |
 | `CameraBiasWeight` / `SweetSpot` | 0.08 / 0.5 | where in the frame it would rather idle |
@@ -194,6 +194,17 @@ shape most of the rules below share.
   loses only the ability to stop. Hence the separate, near-zero dash steering response: zero makes
   it convulse on a field that disagrees with itself between two frames, the walking value spends
   about nine world units mid-turn at dash speed.
+- **A dash the bot is not going anywhere with is not pressed at all.** The bot steers in DIRECTION
+  mode (`AvatarInput.FromDirection`), and the engine refuses a dash carrying no direction outright —
+  see the SDK's `PLAYER.md`, "Aiming a dash". So a press riding an empty vector does not fail, it
+  *vanishes*, after the diagnostics have already counted it. `ReflexDecision`'s constructor is where
+  that cannot happen: `DashPressed` is false, and `DashReason` `None`, whenever `Direction` is zero,
+  whatever the job or `Deflect` asked for. Inventing a bearing so the press survives was rejected —
+  it fires a dash down a heading the `DashLanding` pass never saw, and a refused dash costs nothing.
+- **The shortest-dash floor is not the bot's problem.** `AvatarRules.MinDashFraction` (one world unit
+  of reach) governs CURSOR aiming only; a direction dash is always the full 7.5 u, so the bot has no
+  minimum-distance question to answer. `dashForTime`'s own `DashTravel * 0.5` floor is a bot policy
+  about what a dash must be worth, not the engine's threshold.
 - **A deadband is an animation decision, and it may only be paid for out of safety the bot has.**
   Holding still inside the deadband is what keeps a sub-cell hop from playing a whole walk cycle, and
   it costs the dodge exactly the fraction of a second it needed the moment something is due. So the
@@ -453,16 +464,21 @@ reasoning is not re-run.
   across nine frames against 0.72 for the angle turn. The response time is unchanged for small
   corrections — the two agree to first order — so 0.04 s still means 0.04 s.
   `ReflexMathTests.SmoothHeading_Reversal_IsNotAFixedPoint` is what fails if it comes back.
-- **The time dash does not spend what the escape dash is about to need.** Three reasons share one
-  0.30 s cooldown and only two had any discipline about when to spend it; unfolded on the shipped
-  numbers, `dashForTime`'s test reduces to `distance > firstHit * 0.375` above a floor of one cell,
-  which holds for essentially every hit inside half a second. Measured, escape against time:
-  quaternions 1 against 24, volcano 23 against 48, weathergirl 29 against 55.
-  **The guard is a WINDOW and both edges are physical**: a hit sooner than
-  `DashInvulnerabilityTime` is COVERED by dashing now (that is an escape under another name, and
-  blocking it gutted the mechanism in a first attempt that two tests caught), and a hit later than
-  `DashCooldown` is one the cooldown returns for. Only the dead zone between them is refused.
-  Recovering is exempt, for the reason `RecoverySeconds` exists.
+- **The time dash used to spend what the escape dash was about to need, and the BALANCE closed that
+  window rather than the bot.** Three reasons share one 0.30 s cooldown and only two had any
+  discipline about when to spend it; unfolded on the shipped numbers, `dashForTime`'s test reduces
+  to `distance > firstHit * 0.375` above a floor of one cell, which holds for essentially every hit
+  inside half a second. Measured, escape against time: quaternions 1 against 24, volcano 23 against
+  48, weathergirl 29 against 55. The guard was a WINDOW with two physical edges - a hit sooner than
+  `DashInvulnerabilityTime` is COVERED by dashing now (an escape under another name, and blocking it
+  gutted the mechanism in a first attempt that two tests caught), a hit later than `DashCooldown` is
+  one the cooldown returns for - and only the dead zone between them was refused. **That zone is now
+  empty**: `DashInvulnerabilityTime` was raised to 0.30 and therefore EQUALS `DashCooldown`, so the
+  two edges meet and the guard was a permanently false conjunct. It is gone from
+  `PickReflexTargetJob`, with no change to what the bot does. What is left of the zone is one
+  sampled frame - the next dash needs the cooldown AND a frame observed touchable
+  (`AvatarMovement.ExposedSinceDash`) - which is not representable in a slot-quantized comparison.
+  If the two constants ever part again, the guard comes back with them.
 - **The dash landing check runs AFTER every override of the heading**, so it judges the vector that
   actually leaves the job rather than one the escape hatch then discards.
 - **A reach dash may not pick a DESTINATION on a cold ring either.** `dashForReach` had no

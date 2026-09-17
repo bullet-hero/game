@@ -615,11 +615,18 @@ namespace BH.Services.GameEditor.Services
         // - IT REPORTS AND NEVER REPAIRS. What to do about findings is the author's, exactly as
         //   ValidationFacade's own header says - and a save is the worst possible moment to change
         //   the thing being saved.
+        // - THE AUTHOR HAS TO ASK FOR IT (GameEditor.Interface.LogRuleFindings, off by default), and
+        //   the switch is checked BEFORE the walk rather than in front of the line it writes - that
+        //   walk is ~850 ms of thread-pool time for a report nobody is going to read. One line is
+        //   also the whole of what there is to gate: the console row, the notification over the
+        //   screen and its sound are three readers of the same UserLogger entry.
         //
         // Both roots, because the Rules tab analyses both: reporting a count here that disagreed
         // with the count there would be worse than reporting nothing.
         private async UniTask ReportFindings(Level snapshot, LevelMeta meta, CancellationToken token)
         {
+            if (!_gameData.Settings.GameEditor.Interface.LogRuleFindings) return;
+
             var report = await UniTask.RunOnThreadPool(() =>
             {
                 var level = _validation.Validate(snapshot);

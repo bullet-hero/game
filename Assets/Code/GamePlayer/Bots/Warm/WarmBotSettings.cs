@@ -71,8 +71,10 @@ namespace BH.GamePlayer.Bots.Warm
 
         // MEASURED DOWN FROM 12, AND ONLY THE REFINEMENT MADE THAT SAFE. The margin lets one cell
         // CENTRE stand for its whole cell, and at 12 radii the cap always bound: half a cell diagonal,
-        // which on volcano's 178-unit camera is 1.97 against an avatar radius of 0.2. Ten times too
-        // fat, so every gap under about four units read as solid and the plan predicted twelve hits
+        // which on volcano's 178-unit camera is 1.97 against the avatar radius of 0.2 that shipped
+        // when this was measured (it is 0.15 now, and at the radii below the cap no longer binds at
+        // all). Ten times too fat, so every gap under about four units read as solid and the plan
+        // predicted twelve hits
         // on a level a human clears. At 2 radii it predicts five, and the exactness it gave up is
         // bought back where it belongs - by the sub-cell refinement, which reads the field BETWEEN
         // the samples, and by the verify pass, which replays against real geometry.

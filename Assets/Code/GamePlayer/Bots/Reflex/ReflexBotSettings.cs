@@ -188,9 +188,10 @@ namespace BH.GamePlayer.Bots.Reflex
 
         // The field samples cell CENTRES, so its value is only good to half a cell's diagonal - and
         // this is the ceiling on how much of that the bot is told to allow for, measured in its own
-        // radii. Zero, because at the shipped grid a cell is eight avatars across and any allowance at
-        // all removes gaps the bot depends on: measured at 46% of weathergirl cleared with it off and
-        // 13% with it on, whether applied whole or capped at one radius. See ReflexMath.SamplingMargin.
+        // radii. Zero, because at the shipped grid a cell is about eleven avatars across and any
+        // allowance at all removes gaps the bot depends on: measured at 46% of weathergirl cleared
+        // with it off and 13% with it on, whether applied whole or capped at one radius. See
+        // ReflexMath.SamplingMargin.
 
         /// <summary> Ceiling on the sampling margin, in avatar radii. 0 disables it. </summary>
         [SerializeField, Min(0f)] private float _samplingMarginRadii;
@@ -236,8 +237,10 @@ namespace BH.GamePlayer.Bots.Reflex
         // AFTER A HIT THE DASH IS CHEAP, AND THAT IS A FACT ABOUT THE GAME RATHER THAN A PREFERENCE.
         // AvatarRules.DamageTimeout means a second collision inside this window costs no life at all,
         // so crossing a hazard to get clear of it is free - which is exactly what the bot could not
-        // otherwise afford. The knockback has also just put it somewhere it did not choose, so what it
-        // most needs is to LEAVE, and walking out is what it was already too slow to do.
+        // otherwise afford. The knockback has also just thrown it 10 world units - KnockoutSpeed
+        // (50 u/s) over DamageTime (0.2 s), a whole screen height - somewhere it did not choose, so
+        // what it most needs is to LEAVE, and walking that distance back would spend the entire grace
+        // window it was given to do it in.
         //
         // Match this to AvatarRules.DamageTimeout; longer only spends dashes for nothing.
 

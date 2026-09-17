@@ -57,17 +57,38 @@ namespace BH.GamePlayer.Bots.Reflex.Models
         /// only; compare against <see cref="Clearance"/>. </summary>
         public readonly float BestAnywhere;
 
+        // A DASH WITH NOWHERE TO GO IS NOT A DASH, AND THE DECISION SAYS SO RATHER THAN THE AVATAR
+        // DISCOVERING IT. The engine refuses a dash that carries no direction outright - the SDK's
+        // PLAYER.md, "Aiming a dash": a direction player holding nothing gets no dash, no cooldown and
+        // no window, and the press simply evaporates. The bot drives in direction mode
+        // (AvatarInput.FromDirection), so the vector below IS what it holds, and a press riding an
+        // empty one used to disappear inside AvatarMovement - silently, and after the diagnostics had
+        // already counted a dash that never happened. PickReflexTargetJob's own `wantsToTravel` is the
+        // rule that normally prevents it; this is the same rule stated where it cannot be bypassed,
+        // for every other construction site (ReflexLookahead.Deflect returns a decision untouched when
+        // the heading is empty, which is exactly the launch tick that would have lost the press).
+        //
+        // THE OTHER HALF WAS CONSIDERED AND REJECTED: inventing a bearing so the press survives fires
+        // a dash down a heading nothing checked, which is precisely what the DashLanding pass exists
+        // to stop. Not pressing costs nothing - a refused dash spends neither cooldown nor i-frames.
+        //
+        // The cursor-mode floor (AvatarRules.MinDashFraction, one world unit of reach) is a different
+        // rule and does NOT apply here: a direction dash is always the full 7.5 u, so the bot has no
+        // minimum-distance question to answer at all.
+
         public ReflexDecision(bool valid, float2 target, float2 direction, bool dashPressed,
             ReflexDashReason dashReason, float clearance, int slots, float secondsToImpact,
             bool deflected = false, int safeCells = 0, float bestAnywhere = 0f)
         {
+            var dashes = dashPressed && math.lengthsq(direction) > 0f;
+
             SafeCells = safeCells;
             BestAnywhere = bestAnywhere;
             Valid = valid;
             Target = target;
             Direction = direction;
-            DashPressed = dashPressed;
-            DashReason = dashReason;
+            DashPressed = dashes;
+            DashReason = dashes ? dashReason : ReflexDashReason.None;
             Clearance = clearance;
             Slots = slots;
             SecondsToImpact = secondsToImpact;

@@ -1856,7 +1856,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24195263471546373
-    m_Localized: Level
+    m_Localized: Lvl
     m_Metadata:
       m_Items: []
   - m_Id: 24195263471546374
@@ -1884,7 +1884,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24195263484129280
-    m_Localized: Local
+    m_Localized: Lcl
     m_Metadata:
       m_Items: []
   - m_Id: 24195263484129281
@@ -1904,7 +1904,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24195263492517889
-    m_Localized: Audio
+    m_Localized: Aud
     m_Metadata:
       m_Items: []
   - m_Id: 24195263492517890
@@ -1932,7 +1932,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24195263505100800
-    m_Localized: Events
+    m_Localized: Evt
     m_Metadata:
       m_Items: []
   - m_Id: 24195263505100801
@@ -1960,7 +1960,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24195263517683712
-    m_Localized: Prefab
+    m_Localized: Pfb
     m_Metadata:
       m_Items: []
   - m_Id: 24195263517683713
@@ -12841,6 +12841,14 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 33007279535022086
     m_Localized: Archive .zip + password
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33030531393249280
+    m_Localized: Report Broken Level Rules
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33030531523272704
+    m_Localized: 'After an explicit save, report how many level rules the saved level breaks. Off by default: findings are advisory - the Rules tab reports them on demand and never repairs them, and a level that breaks rules still opens, plays and ships'
     m_Metadata:
       m_Items: []
   references:

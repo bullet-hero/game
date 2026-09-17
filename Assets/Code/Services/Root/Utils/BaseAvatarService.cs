@@ -141,7 +141,7 @@ namespace BH.Services.Root.Utils
             var input = GetInput(controller);
 
             if (input.DashPressed)
-                controller.Dash(input.GetDashDirection(controller.RunData.avatarPosition));
+                controller.Dash(input);
 
             controller.UpdateAvatar(input);
             return input;

@@ -1,7 +1,6 @@
 ﻿using BH.GamePlayer.Bots.Reflex;
 using BH.GamePlayer.Bots.Reflex.Models;
 using BH.GamePlayer.Utils;
-using BH.SDK.Rules;
 using BH.SDK.Transforms;
 using Unity.Collections;
 using Unity.Jobs;
@@ -100,10 +99,13 @@ namespace BH.GamePlayer.Bots.Reflex.Jobs
         [ReadOnly] public float2 Heading;
 
         // JUST HIT, AND THEREFORE BRIEFLY UNABLE TO BE HIT AGAIN FOR ANYTHING. The knockback window
-        // ignores every input including the dash, so by the time the bot can act it has been moved
-        // somewhere it did not choose - usually further into whatever hit it - and walking out is what
-        // it was already too slow to do. Meanwhile AvatarRules.DamageTimeout means the next collision
-        // costs no life, so crossing the hazard is free for about a second.
+        // ignores every input including the dash, so by the time the bot can act it has been RELOCATED
+        // rather than nudged: AvatarRules.KnockoutSpeed (50 u/s) over DamageTime (0.2 s) is 10 world
+        // units, a whole screen height at the default zoom, away from what hit it and in a direction
+        // it did not choose - usually hard against the camera edge, and through whatever was on the
+        // way. Walking that back is a full second at MoveSpeed, i.e. the whole of DamageTimeout.
+        // Meanwhile that same timeout means the next collision costs no life, so crossing a hazard is
+        // free for exactly as long as getting clear of one takes.
         //
         // So this does not make the bot braver. It makes the dash CHEAPER, for exactly as long as the
         // game is not charging for a mistake: the urgency test stops discounting, the reach dash stops
@@ -121,6 +123,7 @@ namespace BH.GamePlayer.Bots.Reflex.Jobs
 
         /// <summary> Whether a dash is already in flight this tick. </summary>
         [ReadOnly] public bool InDash;
+
         [ReadOnly] public float DashRadius;
 
         // HOW FAR A DASH ACTUALLY GOES, WHICH IS NOT NEGOTIABLE. AvatarController reads the direction
@@ -132,6 +135,7 @@ namespace BH.GamePlayer.Bots.Reflex.Jobs
 
         /// <summary> World units a dash covers, start to finish. </summary>
         [ReadOnly] public float DashTravel;
+
         [ReadOnly] public bool CanDash;
 
         /// <summary> Whether the horizon behind this decision is full. A dash is a blind commitment
@@ -446,41 +450,29 @@ namespace BH.GamePlayer.Bots.Reflex.Jobs
             // rest of dashTime, so the arrival taper - the whole mechanism that puts the bot ON a
             // target instead of through it - is disabled exactly where it was needed. volcano's frame
             // 6798 is that, and the hit is fourteen ticks later.
-            // AND IT MAY NOT SPEND THE DASH THE ESCAPE IS ABOUT TO NEED. These three reasons share
-            // ONE cooldown - 0.30 s, eighteen ticks - and only two of them have any discipline
-            // about when to spend it: the reach dash waits for a quiet moment, the escape dash waits
-            // for the last moment. This one waited for nothing, and on the shipped numbers it is
-            // true almost whenever anything is in the horizon at all: unfolded, its test reduces to
-            // `distance > firstHit * 0.375` above a floor of 3.75 world units, which holds for every
-            // hit inside half a second once the target is a little over one cell away.
             //
-            // So it took the dash first and the escape found the cooldown running. Measured across
-            // the corpus, escape against time: quaternions 1 against 24, volcano 23 against 48,
-            // weathergirl 29 against 55, party 47 against 79. The one reason that needs the i-frames
-            // to exist was starved by the one that does not.
+            // THE DEAD ZONE THIS USED TO GUARD NO LONGER EXISTS, AND THE BALANCE IS WHAT CLOSED IT.
+            // The guard refused a time dash whose hit landed after the i-frames lapsed but before the
+            // cooldown returned: with 0.20 s of i-frames against a 0.30 s cooldown that was a real
+            // tenth of a second in which a dash bought nothing and cost the one the escape was going
+            // to need. AvatarRules.DashInvulnerabilityTime is now EXACTLY DashCooldown (both 0.30),
+            // so the window `secondsToHit > i-frames && secondsToHit <= cooldown` is empty by
+            // construction and the guard was a permanently false conjunct. Both edges are still
+            // physical, and now they meet: a hit sooner than the i-frames is COVERED by dashing now,
+            // a hit later than the cooldown is one the cooldown has returned for.
             //
-            // THE WINDOW IS NARROW AND BOTH OF ITS EDGES ARE PHYSICAL. A dash always grants
-            // i-frames from the moment it launches, so a hit sooner than DashInvulnerabilityTime is
-            // COVERED by dashing now - that is an escape wearing another name, and blocking it was
-            // the first version of this guard, which gutted the mechanism instead of disciplining it.
-            // And a hit later than DashCooldown is one the cooldown will have returned for. What is
-            // left between the two is the dead zone: the i-frames spent now expire before the hit
-            // lands, and the cooldown has not come back by the time it does. A dash spent there buys
-            // nothing and costs the one the escape was going to need.
+            // WHAT IS LEFT OF IT IS ONE FRAME, which is the same single touchable frame the whole
+            // dash balance is built on (AvatarRules.DashCooldown, AvatarMovement.ExposedSinceDash):
+            // the next dash needs the cooldown AND a frame observed exposed, so it arrives a frame
+            // after 0.30 rather than at it. That residue is not representable in a slot-quantized
+            // comparison and is not worth a branch.
             //
-            // Both numbers are AvatarRules constants - the same ones AvatarMovement gates on - so
-            // this adds no second source of truth and no plumbing. Recovering is exempt for the
-            // reason RecoverySeconds exists at all: inside the damage timeout a second hit costs no
-            // life, so the dash is spent freely there.
-            var secondsToHit = avatarFirstHit == int.MaxValue
-                ? float.PositiveInfinity
-                : avatarFirstHit * SecondsPerSlot;
-
-            var escapeIsDue = !Recovering
-                              && secondsToHit > AvatarRules.DashInvulnerabilityTime
-                              && secondsToHit <= AvatarRules.DashCooldown;
-
-            var dashForTime = CanDash && !escapeIsDue
+            // THE MEASUREMENT THE GUARD CAME FROM STANDS, in case the two constants ever part again:
+            // undisciplined, the time dash is true almost whenever anything is in the horizon at all
+            // (unfolded, `distance > firstHit * 0.375` above a floor of 3.75 world units), and it
+            // starved the escape - corpus escape against time, quaternions 1/24, volcano 23/48,
+            // weathergirl 29/55, party 47/79.
+            var dashForTime = CanDash
                               && secondsToWalk > secondsToImpact * (Recovering ? 1f : DashUrgency)
                               && (Recovering || chosen.Distance >= DashTravel * 0.5f);
 
@@ -588,7 +580,7 @@ namespace BH.GamePlayer.Bots.Reflex.Jobs
             // genuinely needed and either side is genuinely right, and the heading smoothing above
             // the driver is what keeps a late change of mind from arriving as a snap.
             if (InDash && bearing > math.EPSILON && bearing < ArriveRadius
-                       && math.lengthsq(Heading) > math.EPSILON)
+                && math.lengthsq(Heading) > math.EPSILON)
             {
                 var heading = math.normalize(Heading);
                 var tangent = new float2(-heading.y, heading.x);
@@ -906,8 +898,9 @@ namespace BH.GamePlayer.Bots.Reflex.Jobs
         // which is the fidgeting the tolerance was added to stop. Refining is worth it exactly where
         // the field still has a slope: when the bot does not have enough room yet.
 
-        // THE CANDIDATES ARE 576 CELL CENTRES AND THE AVATAR IS A CIRCLE OF RADIUS 0.4. Everything up
-        // to here chooses between centres 5.57 world units apart, so the bot can ask to stand in a
+        // THE CANDIDATES ARE 576 CELL CENTRES AND THE AVATAR IS A CIRCLE OF RADIUS 0.15 - that is
+        // AvatarRules.AvatarScale times CollisionScale, at Player Size 1. Everything up to here
+        // chooses between centres 5.57 world units apart, so the bot can ask to stand in a
         // REGION and never at a POINT - which is the whole of "it cannot hold a gap only it fits in".
         // This is where that is answered, and it had to stop being a centroid to answer it: a
         // clearance-weighted average of neighbouring centres lands inside the convex hull of the cells

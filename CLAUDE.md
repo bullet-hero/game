@@ -407,6 +407,7 @@ Read the row that matches the question you arrived with.
 | How is a keyboard shortcut resolved and rebound? | `Docs/Architecture/KEYBINDINGS.md` |
 | How is the avatar steered? What are the four devices and three modes? | `Assets/Code/Services/Shared/Controls/CLAUDE.md` |
 | What sound does a control make, and who decides? | `Docs/Architecture/INTERFACE_SOUND.md` |
+| **What is every avatar parameter, and what does the dash do?** | `Assets/Plugins/BulletHeroSDK/Docs/PLAYER.md` — **the source of truth**, everything else is built to match it |
 | How does the avatar move? Why can't those constants be retuned? | `Docs/Architecture/AVATAR_MOVEMENT.md` |
 | What is the ring around the player? Where is the hitbox really? | `Docs/Issues/AVATAR_HUD_HISTORY.md` |
 | What does a build differ by? What are the three scripting symbols? | `Docs/Architecture/BUILD_SPECIFICATIONS.md` |

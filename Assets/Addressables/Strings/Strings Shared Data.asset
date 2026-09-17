@@ -10607,6 +10607,14 @@ MonoBehaviour:
     m_Key: settings_level-settings_export-mode_zip-encrypted
     m_Metadata:
       m_Items: []
+  - m_Id: 33030531393249280
+    m_Key: settings_game-editor_interface-log-rules
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33030531523272704
+    m_Key: settings_game-editor_interface-log-rules-tooltip
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

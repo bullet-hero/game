@@ -18,13 +18,41 @@ the design record.
   units, the bot corpus compares runs across sessions, and `Docs/Bots/README.md` promises a bot and a
   player share these. None of that survives a number anyone can drag in an inspector. What stays on
   the asset is exactly the cosmetics — squish, eyes, eyelids, hands, shadows, effects, emotes.
-- **Dash spam is never immunity, and it takes TWO gates to say so.** `DashCooldown` (0.30) is measured
-  from the dash's LAUNCH and outlasts `DashInvulnerabilityTime` (0.20), so 0.10 s of every cycle - a
-  third - is exposure no input can close. **That ordering is what makes the cooldown irreducible**:
-  the i-frames must outlast the dash for dashing THROUGH a solid obstacle to work, and the window
-  needs the cooldown to outlast the i-frames, so `cooldown > i-frames > dash` and "a dash with no
-  cooldown" is not expressible without giving up the obstacle crossing - see `Docs/Issues/
-  MOVEMENT_HISTORY.md` 13. That window is worth nothing on its own: the
+  **The player-facing statement of all of it is the SDK's `Docs/PLAYER.md`**, which carries every
+  value and the rules they produce in the reader's terms; this file is the mechanism behind it.
+- **A DASH IS ONE SHAPE SCALED BY ONE NUMBER, `AvatarMovement.DashFraction`.** A dash aimed at a
+  point nearer than its reach is not a full dash braking early — it is a proportionally SHORTER dash,
+  and shorter in all three respects at once: travel, i-frames and cooldown. `ResolveDashFraction`
+  (SDK, so the game and the warm bot's verifier ask it identically) turns a distance into that
+  number: beyond the reach it saturates at 1, inside it it is `distance / reach`, and below
+  `AvatarRules.MinDashFraction` (a third, so the cooldown never falls under 0.1 s and the dash can
+  never become a per-frame effect emitter) it is **zero, meaning no dash at all**. Two half dashes
+  cost exactly what one full dash costs and cover the same ground, which is what keeps a cursor
+  player and a direction player on the same terms — the short dash buys precision, and pays one extra
+  touchable frame per dash for it.
+- **A DASH WITH NO DIRECTION IS NOT TAKEN**, and the same rule answers both inputs: a direction
+  player holding nothing, and a cursor player standing on their own cursor. It cost nothing to
+  refuse (no cooldown, no window, no statistic) and it deleted `AvatarController.ResolveDashDirection`
+  — a `HashRandom` channel that flew a standstill dash somewhere arbitrary-but-replayable. A
+  reproducible random direction is still a direction the player did not choose.
+- **A DASH IS STEERED FRAME BY FRAME, in both inputs**, and the launch direction is gone from the
+  value entirely. It was kept because a re-aimed dash oscillated around a point it had overshot; a
+  dash sized to its target cannot overshoot, so the lock had nothing left to prevent. `Step` clamps
+  the travel to the distance remaining, which is the guarantee that survives a level moving its Speed
+  track mid-dash.
+- **Dash spam is never immunity, and the window that says so is now ONE SAMPLED FRAME.**
+  `DashCooldown` (0.30) is measured from the dash's LAUNCH and **equals** `DashInvulnerabilityTime`
+  (0.30), so there is no gap in seconds at all — the exposure is the single frame between one dash's
+  i-frames lapsing and the next dash launching, and it is produced by the ORDER three types run in
+  rather than by the clock: `BaseAvatarService.DriveAvatar` launches the dash, `AvatarController
+  .UpdateAvatar` steps and then calls `Observe`, and `GameAvatarService` sizes the collider
+  afterwards off the same window. The frame the i-frames lapse is refused a dash (`ExposedSinceDash`
+  is still false), counted as exposure, and sampled REAL by the narrowphase. **Move the launch after
+  `Observe` and the window silently becomes zero.** What remains irreducible is
+  `i-frames > dash` — the i-frames must outlast the travel for dashing THROUGH a solid obstacle to
+  work — and `cooldown >= i-frames`, since i-frames outlasting the cooldown would mean no frame is
+  ever observed touchable, which IS literal immunity. See `Docs/Issues/MOVEMENT_HISTORY.md` 13. The
+  duration was worth nothing on its own anyway: the
   collision pass is a per-frame POINT SAMPLE (`GameAvatarService` sizes an i-framed avatar's collider
   to **zero**, so the narrowphase never runs at all), and at the old 0.05 s window a phone at 15 fps
   skipped it entirely on **43%** of dash cycles - below ~6 fps, on all of them. So

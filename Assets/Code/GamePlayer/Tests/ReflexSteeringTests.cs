@@ -987,6 +987,79 @@ namespace BH.GamePlayer.Tests
             }
         }
 
+        // AND THE LAUNCH TICK IS THE OTHER HALF OF THAT, WHICH WENT UNTESTED FOR LONGER. Mid-dash an
+        // empty vector merely hands the avatar its idle angle; ON the tick the dash starts it costs
+        // the dash itself. The bot drives in direction mode, and AvatarMovement refuses a dash with
+        // no direction outright (the SDK's PLAYER.md, "Aiming a dash"), so the press does not fail -
+        // it evaporates, after the diagnostics have counted it. The two answers must therefore agree:
+        // either there is a vector, or there is no press.
+
+        /// <summary> Boxed in with no drift to escape by, the bot emits nothing AND presses nothing -
+        /// a dash it cannot aim is refused here rather than silently inside the avatar. </summary>
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Pick_DashLaunch_NeverPressesWithoutAVector()
+        {
+            // Uniformly lethal and hit on the very next slot: every cell ties, so the nearest one
+            // wins and the nearest one is the cell the avatar is standing on. That is exactly the
+            // state in which the escape reason is true and there is nowhere to carry it.
+            var grid = Grid.Uniform(-1f, 1);
+            try
+            {
+                var stuck = Decide(grid, canDash: true, secondsPerSlot: 0.02f,
+                    dashInvulnerability: 0.2f);
+
+                Assert.AreEqual(0f, math.length(stuck.Direction), 0.001f,
+                    "nothing to steer by and no drift to fall back on");
+                Assert.IsFalse(stuck.DashPressed,
+                    "so the press must not survive the vector it would have travelled along");
+                Assert.AreEqual(ReflexDashReason.None, stuck.DashReason);
+
+                // The same frame with a drift to spend: now there IS somewhere to go, and the dash is
+                // allowed to ride it.
+                var escaping = Decide(grid, canDash: true, secondsPerSlot: 0.02f,
+                    dashInvulnerability: 0.2f, wanderDirection: new float2(1f, 0f));
+
+                Assert.Greater(math.length(escaping.Direction), 0f);
+            }
+            finally
+            {
+                grid.Dispose();
+            }
+        }
+
+        // THE INVARIANT ITSELF, ASKED OF THE TYPE RATHER THAN OF THE JOB. PickReflexTargetJob's
+        // `wantsToTravel` is one construction site of a decision; ReflexLookahead.Deflect is another,
+        // and it returns the decision untouched when the heading is empty. Stating the rule in the
+        // constructor is what makes every site obey it.
+
+        /// <summary> A decision carrying no direction never carries a dash press either, whoever built
+        /// it and whatever reason it was given. </summary>
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void Decision_DashWithNoHeading_IsNotPressedAtAll()
+        {
+            var empty = new ReflexDecision(true, float2.zero, float2.zero, true,
+                ReflexDashReason.Escape, 1f, 30, 0.1f);
+
+            Assert.IsFalse(empty.DashPressed);
+            Assert.AreEqual(ReflexDashReason.None, empty.DashReason,
+                "a reason for a dash that was not taken is a diagnostic that lies");
+
+            var moving = new ReflexDecision(true, float2.zero, new float2(1f, 0f), true,
+                ReflexDashReason.Escape, 1f, 30, 0.1f);
+
+            Assert.IsTrue(moving.DashPressed);
+            Assert.AreEqual(ReflexDashReason.Escape, moving.DashReason);
+
+            Assert.IsFalse(moving.Deflect(float2.zero).DashPressed,
+                "and the narrowphase cannot deflect a press onto nothing either");
+        }
+
         // A DASH CANNOT STOP, SO A TARGET INSIDE THE TAPER IS A TARGET IT WILL OVERSHOOT. Aiming at
         // one and turning sharply produces a two-cycle: over and back, over and back, 180 degrees
         // every tick - watched on volcano's frame 7032 the moment the turn limit came off. Circling

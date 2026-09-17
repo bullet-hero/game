@@ -2,6 +2,7 @@ using BH.GamePlayer.Bots.Reflex;
 using BH.GamePlayer.Bots.Warm;
 using Unity.Mathematics;
 using NUnit.Framework;
+using BH.SDK.Avatars;
 using BH.SDK.Rules;
 
 namespace BH.GamePlayer.Tests
@@ -27,6 +28,7 @@ namespace BH.GamePlayer.Tests
         private const int Cells = 64 * 36;
 
         #region Slots
+
         // Frames are given as OFFSETS from the timeline's first frame - F puts one on the
         // timeline - which is the space the bot's slot lattice is anchored in.
         private static int F(int offset) => FrameRules.MinFrame + offset;
@@ -322,8 +324,8 @@ namespace BH.GamePlayer.Tests
 
         // WHAT THIS PINS IS THE READING THE COARSE GRID THROWS AWAY. The plan samples cell CENTRES and
         // inflates the avatar by half a cell diagonal so a centre may stand for its whole cell; on a
-        // 178-unit camera that is an effective radius of 2.17 against a real one of 0.2, so every gap
-        // under about four units reads as solid. The grid is a distance field, so interpolating
+        // 178-unit camera that was an effective radius of 2.17 against the 0.2 hitbox measured beside
+        // it, so every gap under about four units reads as solid. The grid is a distance field, so interpolating
         // between its samples recovers the corridor - and the lattice the interpolation runs on is
         // the CENTRES, offset half a cell from the cell grid, which is the easy thing to get wrong.
 
@@ -418,13 +420,30 @@ namespace BH.GamePlayer.Tests
         // corpus levels without dashing once. The window is counted in WHOLE slots after the launch,
         // because a dash starts somewhere inside its own slot and claiming that partial one would let
         // the plan walk into something on protection that had already lapsed.
+        //
+        // AND IT IS THE WINDOW OF ONE DASH, NOT OF THE CONSTANT. A dash scaled to the distance it was
+        // asked for scales its i-frames with it, so the planner passes the constant times the fraction
+        // it planned - which is the whole reason this takes the time as a parameter.
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void InvulnerableSlots_ShippedNumbersOnVolcano_CoverOneSlot()
-            => Assert.AreEqual(1, WarmMath.InvulnerableSlots(0.2f, 8f / 60f));
+        public void InvulnerableSlots_ShippedNumbersOnVolcano_CoverTwoSlots()
+            => Assert.AreEqual(2,
+                WarmMath.InvulnerableSlots(AvatarRules.DashInvulnerabilityTime, 8f / 60f));
+
+        // The shortest dash there is, on the same stride: AvatarRules.MinDashFraction of the window
+        // - one world unit of reach, so about a seventh of it - which does not cover a whole slot at
+        // all. A planner claiming the full one here crosses a lethal slot on protection that lapsed
+        // inside the launch slot.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void InvulnerableSlots_ShortestDash_CoversNothingOnThatStride()
+            => Assert.AreEqual(0, WarmMath.InvulnerableSlots(
+                AvatarRules.DashInvulnerabilityTime * AvatarRules.MinDashFraction, 8f / 60f));
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
@@ -709,17 +728,17 @@ namespace BH.GamePlayer.Tests
 
             for (var x = 0; x <= 10; x++)
             for (var y = 0; y <= 10; y++)
-            foreach (var clearance in new[] { -3f, 0f, 1.5f, influence, influence * 3f })
-            foreach (var angle in new[] { 0f, 1f, 2f, 4f })
-            {
-                var uv = new float2(x / 10f, y / 10f);
-                var wander = new float2(math.cos(angle), math.sin(angle));
+                foreach (var clearance in new[] { -3f, 0f, 1.5f, influence, influence * 3f })
+                foreach (var angle in new[] { 0f, 1f, 2f, 4f })
+                {
+                    var uv = new float2(x / 10f, y / 10f);
+                    var wander = new float2(math.cos(angle), math.sin(angle));
 
-                var reward = WarmMath.GraceReward(clearance, influence, uv, openness,
-                    cameraWeight, 0.5f, wander, wanderWeight);
+                    var reward = WarmMath.GraceReward(clearance, influence, uv, openness,
+                        cameraWeight, 0.5f, wander, wanderWeight);
 
-                Assert.LessOrEqual(math.abs(reward), ceiling + Tolerance);
-            }
+                    Assert.LessOrEqual(math.abs(reward), ceiling + Tolerance);
+                }
         }
 
         // The inequality that matters: however graceful a lethal cell is, it still costs a hit.
@@ -792,6 +811,71 @@ namespace BH.GamePlayer.Tests
         public void DashReach_AlwaysAtLeastAsFarAsWalking()
             => Assert.GreaterOrEqual(WarmMath.DashReach(10f, 50f, 0.2f, 0.5f),
                 WarmMath.WalkReach(10f, 0.5f));
+
+        #endregion
+
+        #region Following
+
+        // WHY A DASHED LEG IS NOT PACED, and it is the difference between the bot having a dash and
+        // not having one. The game scales a cursor dash to the distance asked for and refuses one
+        // under AvatarRules.MinDashFraction of the reach - one world unit - and a target lerped along
+        // the leg is, at the instant the dash would launch, zero away, which is under any floor at
+        // all. Both followers read the route through this.
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void RouteTarget_WalkedLeg_IsPacedAlongIt()
+        {
+            var quarter = WarmMath.RouteTarget(float2.zero, new float2(8f, 0f), 0, 8, 2, false);
+
+            Assert.AreEqual(2f, quarter.x, Tolerance);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void RouteTarget_DashedLeg_IsItsFarEndFromTheFirstFrame()
+        {
+            var to = new float2(8f, 0f);
+
+            for (var frame = 0; frame <= 8; frame++)
+                Assert.AreEqual(to.x, WarmMath.RouteTarget(float2.zero, to, 0, 8, frame, true).x,
+                    Tolerance);
+        }
+
+        // The floor the game refuses a dash under, stated against the leg the follower actually aims
+        // at: a paced target fails it for most of the slot, the leg's far end does not.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void RouteTarget_PacedDashTarget_WouldBeUnderTheDashFloor()
+        {
+            var reach = AvatarMovement.GetDashReach(1f);
+            var to = new float2(reach, 0f);
+
+            var paced = WarmMath.RouteTarget(float2.zero, to, 0, 8, 0, false);
+            var aimed = WarmMath.RouteTarget(float2.zero, to, 0, 8, 0, true);
+
+            Assert.AreEqual(0f, AvatarMovement.ResolveDashFraction(math.length(paced), reach),
+                Tolerance);
+            Assert.AreEqual(1f, AvatarMovement.ResolveDashFraction(math.length(aimed), reach),
+                Tolerance);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void RouteTarget_PastTheLeg_ClampsToItsEnd()
+        {
+            var end = WarmMath.RouteTarget(float2.zero, new float2(8f, 0f), 0, 8, 99, false);
+
+            Assert.AreEqual(8f, end.x, Tolerance);
+        }
 
         #endregion
     }

@@ -63,6 +63,21 @@
     min-height: 60px;
 }
 
+/* THE ICON IS WHAT THE TIMELINE STRIP IS READ BY, so it is sized like a lone icon rather than like
+   a glyph beside a caption. The five captions were cut to three letters (Lvl / Lcl / Aud / Evt /
+   Pfb and their translations) precisely so the strip stops being read by its text: at a phone's
+   width the words were the first thing to be squeezed, and a half-clipped word is worse than no
+   word. --size-image-width is the rung every lone icon in this project sits on, and the same one
+   `tab-header--compact` already gives these icons once the captions drop entirely - so the icon
+   does not change size when the strip compacts, only the text disappears from beside it.
+
+   Scoped to the bottom strip by name rather than to `.tabview1`: the right panel's six tabs and
+   the settings screens carry the shared class too, and their captions are not abbreviated. */
+#bottom-panel-tabview .unity-tab__header .unity-tab__header-image {
+    width: var(--size-image-width);
+    height: var(--size-image-width);
+}
+
 /* The three panel swipe handles (EditorPanelsService). `.btn1` sets a transition-duration and no
    transition-property, which in UI Toolkit means ALL of them - so the handle's `left` and its
    `rotate` each eased over 0.15s while the panel they describe moved that same frame. The handle
