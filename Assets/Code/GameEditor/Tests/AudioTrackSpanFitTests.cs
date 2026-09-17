@@ -156,5 +156,73 @@ namespace BH.GameEditor.Tests
 
             Assert.AreEqual(anchors, result.Anchors);
         }
+        // ==================== Fit Level ====================
+
+        // The "Fit Level" button asks this same math with the level's own end taken out of the
+        // answer - MaxFrameDuration stands in for a level that has not grown yet - and then derives
+        // the length the level has to reach. Both halves live here rather than in the view, which is
+        // where the old "how long is this really" derivations used to drift apart.
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Unclamped_IgnoresALevelTooShortForTheClip()
+        {
+            // A two-second clip at 60 fps needs 120 frames, and the level holds 30.
+            var clipped = OpLevelAudioTrackSpanFit.Fit(Span(1, 1), 2f, 0f, 1f, Framerate, 30);
+            var full = OpLevelAudioTrackSpanFit.Fit(Span(1, 1), 2f, 0f, 1f, Framerate,
+                FrameRules.MaxFrameDuration);
+
+            Assert.AreEqual(30, clipped.FrameDuration, "clipped by the level's end");
+            Assert.AreEqual(120, full.FrameDuration, "the clip's own length");
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void RequiredLevelLength_IsTheFullSpansLastFrame()
+        {
+            // Starting on frame 41, a 120-frame track ends on frame 160 - and a FrameDuration IS
+            // its own last frame, since the timeline counts from one.
+            var full = OpLevelAudioTrackSpanFit.Fit(Span(41, 1), 2f, 0f, 1f, Framerate,
+                FrameRules.MaxFrameDuration);
+
+            Assert.AreEqual(160, full.LastFrame);
+            Assert.AreEqual(160, FrameRules.CountOf(full.LastFrame));
+        }
+
+        // What makes the button do nothing on a second press: once the level is long enough, the
+        // clipped answer and the unclamped one are the same span, and a span equal to the one the
+        // track already has is what the view skips.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void AlreadyFitting_ProducesTheSpanItAlreadyHas()
+        {
+            var settled = Span(1, 120);
+            var full = OpLevelAudioTrackSpanFit.Fit(settled, 2f, 0f, 1f, Framerate,
+                FrameRules.MaxFrameDuration);
+            var clipped = OpLevelAudioTrackSpanFit.Fit(settled, 2f, 0f, 1f, Framerate, 120);
+
+            Assert.IsTrue(full.Equals(settled));
+            Assert.IsTrue(clipped.Equals(settled));
+        }
+
+        // An OffsetTime skips part of the clip, so what is left to play is shorter - and the level
+        // only has to reach the end of what is left, not the end of the whole file.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Unclamped_CountsOnlyWhatIsLeftAfterTheOffset()
+        {
+            var full = OpLevelAudioTrackSpanFit.Fit(Span(1, 1), 2f, 0.5f, 1f, Framerate,
+                FrameRules.MaxFrameDuration);
+
+            Assert.AreEqual(90, full.FrameDuration);
+        }
     }
 }

@@ -60,5 +60,48 @@ namespace BH.Services.Root.Tests
             CollectionAssert.AreEqual(expected, found,
                 "the `tab-actions-*` groups no longer follow SettingsTab's own order");
         }
+
+        // SettingsView.BuildSectionGroup addresses a page by NAME - `<tab>-sections` for the scroll
+        // view and `<tab>-collapse-all` for the button - because `ui:Tab` has none. Renaming either
+        // half in the markup leaves a button that resolves to null and folds nothing, silently, so
+        // the pair is pinned here rather than trusted.
+        [TestCase("graphics")]
+        [TestCase("game-editor")]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Hard)]
+        public void APageWithSectionsAuthorsBothHalvesOfItsCollapseButton(string tab)
+        {
+            var screen = ReadScreen();
+
+            StringAssert.Contains($"name=\"{tab}-sections\"", screen,
+                "the scroll view SettingsView.BuildSectionGroup looks for is not authored");
+            StringAssert.Contains($"name=\"{tab}-collapse-all\"", screen,
+                "the collapse button SettingsView.BuildSectionGroup looks for is not authored");
+        }
+
+        // SettingsValues addresses the mask editor's container by NAME and fills it in code, so the
+        // markup carries no control for a missing name to be noticed on: the row would simply be an
+        // empty gap. The caption beside it is a Label rather than a field's own `label`, which is
+        // why its two translatable attributes are pinned here as well - LocalizationCoverageTests
+        // proves they are BOUND, not that this row is the one carrying them.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void TheInterfaceSectionAuthorsTheExpansionMaskRow()
+        {
+            var screen = ReadScreen();
+
+            StringAssert.Contains("name=\"game-editor-interface-expansion-mask\"", screen,
+                "the container SettingsValues fills with the mask toggles is not authored");
+
+            var caption = Regex.Match(screen,
+                "<ui:Label[^>]*?Partial Folding.*?</ui:Label>", RegexOptions.Singleline);
+
+            Assert.IsTrue(caption.Success, "the mask row has no caption");
+            StringAssert.Contains("property=\"text\"", caption.Value);
+            StringAssert.Contains("property=\"tooltip\"", caption.Value);
+        }
     }
 }

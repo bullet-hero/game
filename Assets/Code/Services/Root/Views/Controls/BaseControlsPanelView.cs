@@ -4,6 +4,8 @@ using System.Text;
 using BH.SDK.Models.SettingGroups;
 using BH.Services.Shared;
 using BH.Services.Shared.Controls;
+using BH.Services.Shared.Elements;
+using BH.Services.Shared.Utils;
 using BH.Shared.Extensions;
 using BH.Shared.Localization;
 using SimpleUITK;
@@ -45,7 +47,9 @@ namespace BH.Services.Root.Views.Controls
         protected readonly CompositeDisposable Disposables = new();
 
         private readonly Subject<Unit> _onAnyChanged = new();
-        private readonly List<MaskToggle> _maskToggles = new();
+        // Refresh delegates rather than the editors themselves: EnumMaskEditor is generic over
+        // its own flags enum, and the four masks on this screen are two different ones.
+        private readonly List<Action> _maskRefreshers = new();
 
         private bool _pushing;
 
@@ -137,57 +141,30 @@ namespace BH.Services.Root.Views.Controls
 
         #region Masks
 
-        // A flags enum is one toggle per declared bit, built from the enum itself: spelling the four masks
-        // out in UXML would be forty-odd elements that must stay in step with the enums by hand.
+        // THE BUILDING IS SHARED, THE TWO PANEL RULES ARE NOT. EnumMaskEditor draws one toggle per
+        // declared bit off the enum itself, which is what the settings screen and the editor's mask
+        // window use too; what stays here is what only this screen means - Write() drops an edit made
+        // while pushing, and MarkChanged() resets the control session. Neither belongs in an element
+        // that three screens share.
+        //
+        // NO BINARY READOUT: a dash-key mask is read as a list of keys, and a bit string under it
+        // would name bits whose order nobody here has any reason to know.
 
         /// <summary> Fills a container with one toggle per declared flag. </summary>
         protected void BuildMask<TFlags>(VisualElement container, Func<TFlags> read, Action<TFlags> write)
             where TFlags : struct, Enum
         {
-            container.Clear();
+            var editor = new EnumMaskEditor<TFlags>(container, read,
+                value => Write(() => write(value)),
+                flag => Humanize(flag.ToString()), binaryReadout: false);
 
-            foreach (TFlags flag in Enum.GetValues(typeof(TFlags)))
-            {
-                if (Convert.ToInt64(flag) == 0) continue;
-
-                var toggle = new Toggle(Humanize(flag.ToString()));
-                toggle.AddToClassList("toggle1");
-                toggle.AddToClassList("controls-mask-toggle");
-                container.Add(toggle);
-
-                var captured = flag;
-                toggle.SubscribeCallbackValue(_ => Write(() =>
-                    write(toggle.value ? Add(read(), captured) : Remove(read(), captured)))).AddTo(Disposables);
-
-                _maskToggles.Add(new MaskToggle(toggle, () => Has(read(), captured)));
-            }
+            _maskRefreshers.Add(editor.Refresh);
+            editor.AddTo(Disposables);
         }
 
         private void RefreshMasks()
         {
-            foreach (var mask in _maskToggles)
-                mask.Toggle.SetValueWithoutNotify(mask.Read());
-        }
-
-        private static bool Has<TFlags>(TFlags mask, TFlags flag) where TFlags : struct, Enum
-            => (Convert.ToInt64(mask) & Convert.ToInt64(flag)) != 0;
-
-        private static TFlags Add<TFlags>(TFlags mask, TFlags flag) where TFlags : struct, Enum
-            => (TFlags)Enum.ToObject(typeof(TFlags), Convert.ToInt64(mask) | Convert.ToInt64(flag));
-
-        private static TFlags Remove<TFlags>(TFlags mask, TFlags flag) where TFlags : struct, Enum
-            => (TFlags)Enum.ToObject(typeof(TFlags), Convert.ToInt64(mask) & ~Convert.ToInt64(flag));
-
-        private class MaskToggle
-        {
-            public readonly Toggle Toggle;
-            public readonly Func<bool> Read;
-
-            public MaskToggle(Toggle toggle, Func<bool> read)
-            {
-                Toggle = toggle;
-                Read = read;
-            }
+            for (var i = 0; i < _maskRefreshers.Count; i++) _maskRefreshers[i]();
         }
 
         #endregion
@@ -250,21 +227,7 @@ namespace BH.Services.Root.Views.Controls
         // language and the one a player looks down at their device to check.
 
         /// <summary> "KeyboardMouse" to "Keyboard Mouse". </summary>
-        protected static string Humanize(string value)
-        {
-            if (string.IsNullOrEmpty(value)) return value;
-
-            var builder = new StringBuilder(value.Length + 4);
-            builder.Append(value[0]);
-
-            for (var i = 1; i < value.Length; i++)
-            {
-                if (char.IsUpper(value[i]) && !char.IsUpper(value[i - 1])) builder.Append(' ');
-                builder.Append(value[i]);
-            }
-
-            return builder.ToString();
-        }
+        protected static string Humanize(string value) => MaskBits.Humanize(value);
 
         #endregion
     }

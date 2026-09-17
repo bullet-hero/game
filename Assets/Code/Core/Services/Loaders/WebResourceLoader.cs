@@ -83,7 +83,7 @@ namespace BH.Core.Services.Loaders
                         return null;
                     }
 
-                    using var request = ResourceUtils.CreateAudioClipRequest(uri, audioType);
+                    using var request = ResourceUtils.CreateAudioClipRequest(uri, audioType, context.Audio);
                     request.timeout = Timeout;
                     try
                     {

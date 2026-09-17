@@ -203,9 +203,14 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         // makes sense before a level exists - the audio file the level will be built around - and it
         // needs a native file picker, which no reflection-built form can produce on its own.
         //
-        // Duration is deliberately left unmeasured: reading it means decoding the clip, which is
-        // async and needs a loaded level to hang the resource off. The generator falls back to its
-        // own default length, and the author adjusts FrameDuration in Level Settings afterwards.
+        // THE SONG'S LENGTH IS READ OFF ITS OWN HEADER, not by decoding it - AudioDurationReader
+        // answers from a few reads for .ogg and .wav, and from nothing at all for .mp3, whose exact
+        // length costs a frame-by-frame walk of a variable-bitrate file. Zero reaches the generator
+        // as "unknown" and it falls back to its own default, which is why an .mp3 still creates a
+        // level of the default length and that is a deliberate trade rather than an oversight.
+        //
+        // It happens HERE, at pick time, and not at creation: by then a staged file has already been
+        // moved and a content:// document has no path to read at all.
         private void AddExternalInputControls(object parameters)
         {
             AddABFolderControl(parameters);
@@ -242,6 +247,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
                 audio.AudioPath = path;
                 audio.UriType = ResourceUriType.AbsolutePath;
+                audio.DurationSeconds = AudioDurationReader.TryReadSeconds(path);
                 label.text = AudioLabel(audio);
             };
 
@@ -277,9 +283,20 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             return staged;
         }
 
-        /// <summary> Moves a staged song into the level's own folder and repoints the resource at
-        /// it. Does nothing for a song that was never staged. </summary>
-        private void CommitStagedAudio(object parameters, BH.SDK.Models.LevelMeta meta)
+        // THE LEVEL IS WHAT HAS TO BE REPOINTED, NOT THE PARAMETERS. A generator copies the path
+        // BY VALUE into a ResourceKey the moment it runs, and this runs afterwards - `meta` is born
+        // inside Create, so there is no earlier moment to run it in. Rewriting only the parameters
+        // therefore changed nothing the level kept, and the File.Delete below left the created level
+        // pointing at an AbsolutePath in the OS cache that no longer existed: on Android the song
+        // simply never loaded, with no error anywhere, because a missing resource is ordinary data.
+        //
+        // The sweep walks every audio resource rather than the one this generator made, so any
+        // generator that puts a staged file into a level is repointed by the same code.
+
+        /// <summary> Moves a staged song into the level's own folder and repoints both the level's
+        /// resource and the parameters at it. Does nothing for a song that was never staged. </summary>
+        private void CommitStagedAudio(object parameters, BH.SDK.Models.Level level,
+            BH.SDK.Models.LevelMeta meta)
         {
             if (parameters is not IAudioFileInput audio) return;
             if (string.IsNullOrEmpty(audio.AudioPath)) return;
@@ -289,14 +306,15 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             if (!audio.AudioPath.StartsWith(stagingRoot, System.StringComparison.Ordinal)) return;
 
             var levelDirectory = PathUtils.GetLevelDirectoryInfo(meta.LevelId);
-            var fileName = Path.GetFileName(audio.AudioPath);
+            var stagedPath = audio.AudioPath;
+            var fileName = Path.GetFileName(stagedPath);
             var destination = Path.Combine(levelDirectory.FullName, fileName);
 
             try
             {
                 levelDirectory.Create();
-                File.Copy(audio.AudioPath, destination, overwrite: true);
-                File.Delete(audio.AudioPath);
+                File.Copy(stagedPath, destination, overwrite: true);
+                File.Delete(stagedPath);
             }
             catch (System.IO.IOException exception)
             {
@@ -306,6 +324,28 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             audio.AudioPath = fileName;
             audio.UriType = ResourceUriType.LevelPath;
+            RepointStagedAudio(level, stagedPath, fileName);
+        }
+
+        /// <summary> Rewrites every resource key naming the staged file into a LevelPath one. </summary>
+        private static void RepointStagedAudio(BH.SDK.Models.Level level, string stagedPath, string fileName)
+        {
+            if (level?.Resources?.Audios == null) return;
+
+            foreach (var resource in level.Resources.Audios.Values)
+            {
+                if (resource?.Sources == null) continue;
+
+                foreach (var source in resource.Sources)
+                {
+                    if (source == null) continue;
+                    if (source.UriType != ResourceUriType.AbsolutePath) continue;
+                    if (!string.Equals(source.Uri, stagedPath, System.StringComparison.Ordinal)) continue;
+
+                    source.UriType = ResourceUriType.LevelPath;
+                    source.Uri = fileName;
+                }
+            }
         }
 
         // The Afterbeat import's own external input: a whole FOLDER rather than a file, because the
@@ -490,7 +530,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             // clear that whenever it likes, so it moves into the level's own folder the moment there
             // is one - and stops being an `AbsolutePath` at the same time, since that is what a
             // resource pointing outside the level folder means and this one no longer does.
-            CommitStagedAudio(parameters, meta);
+            CommitStagedAudio(parameters, level, meta);
 
             // Same ordering, same reason: the archive's own files land in the folder the new level
             // is about to be written into, before anything goes looking for them.

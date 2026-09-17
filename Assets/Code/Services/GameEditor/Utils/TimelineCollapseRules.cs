@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using BH.SDK.Models.Enums;
 using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Utils;
@@ -37,12 +38,33 @@ namespace BH.Services.GameEditor.Utils
             if (scope?.Objects == null || expansion == null) return;
 
             // Nothing is folded at all - the fresh-level case, and the one worth not walking for.
-            if (expansion.DefaultExpanded && expansion.ExceptionCount == 0) return;
+            // It is the MASK that has to be whole now rather than a bool: a mode missing one bit
+            // folds every object of that kind, and there is deliberately no matching early-out for
+            // an EMPTY mask, since a root has no parent and so is hidden by nothing - telling the
+            // roots from the rest still takes the walk.
+            if (expansion.EffectiveMask == ObjectTypeMask.All && expansion.ExceptionCount == 0) return;
 
             foreach (var obj in scope.Objects.Values)
             {
                 if (IsHidden(scope, obj.ObjectId, expansion)) into.Add(obj.ObjectId);
             }
+        }
+
+        // ONE PLACE RESOLVES A ROW'S KIND, and three surfaces ask through it - the fold glyph, the
+        // fold tint and the double-click that folds. Each of them holds an id and nothing else,
+        // and the base answer is per kind now, so each resolving the object for itself would be
+        // the same lookup written three times and wrong in one of them.
+
+        /// <summary> Whether this row's own subtree is drawn, resolving its kind off the scope.
+        /// A row the scope does not know falls back to the kindless answer. </summary>
+        public static bool IsExpandedRow(IObjectScope scope, HierarchyExpansion expansion,
+            ObjectId objectId)
+        {
+            if (expansion == null) return false;
+
+            return scope != null && scope.TryGetObject(objectId, out var obj)
+                ? expansion.IsExpanded(objectId, obj.GetModelType())
+                : expansion.IsExpanded(objectId);
         }
 
         /// <summary> Whether a collapsed ANCESTOR hides this object. An object's own collapsed
@@ -57,7 +79,7 @@ namespace BH.Services.GameEditor.Utils
 
             while (scope.TryGetObject(parentId, out var parent))
             {
-                if (!expansion.IsExpanded(parentId)) return true;
+                if (!expansion.IsExpanded(parentId, parent.GetModelType())) return true;
 
                 parentId = parent.ParentObjectId;
 
@@ -122,9 +144,9 @@ namespace BH.Services.GameEditor.Utils
 
             while (scope.TryGetObject(parentId, out var parent))
             {
-                if (!expansion.IsExpanded(parentId))
+                if (!expansion.IsExpanded(parentId, parent.GetModelType()))
                 {
-                    expansion.Set(parentId, true);
+                    expansion.Set(parentId, parent.GetModelType(), true);
                     changed = true;
                 }
 

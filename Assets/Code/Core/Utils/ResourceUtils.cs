@@ -72,79 +72,89 @@ namespace BH.Core.Utils
 
         /// <summary> The canonical one: a level's resolved base, whatever produced it. </summary>
         public static ResourceContext CreateContext(string levelBase,
-            TexturesGraphicsSettings textureSettings = null)
+            TexturesGraphicsSettings textureSettings = null,
+            AudioLoadMode audio = AudioLoadMode.DecompressOnLoad)
         {
-            return new ResourceContext(levelBase, textureSettings);
+            return new ResourceContext(levelBase, textureSettings, audio);
         }
 
         public static ResourceContext CreateContext(LevelMetaInfo metaInfo,
-            TexturesGraphicsSettings textureSettings = null)
+            TexturesGraphicsSettings textureSettings = null,
+            AudioLoadMode audio = AudioLoadMode.DecompressOnLoad)
         {
-            return new ResourceContext(metaInfo.BaseLocation, textureSettings);
+            return new ResourceContext(metaInfo.BaseLocation, textureSettings, audio);
         }
         public static ResourceContext CreateContext(DirectoryInfo levelDirectory,
-            TexturesGraphicsSettings textureSettings = null)
+            TexturesGraphicsSettings textureSettings = null,
+            AudioLoadMode audio = AudioLoadMode.DecompressOnLoad)
         {
-            return new ResourceContext(levelDirectory?.FullName, textureSettings);
+            return new ResourceContext(levelDirectory?.FullName, textureSettings, audio);
         }
         
-        // Every audio request in the project is built here rather than at the two call sites, because
-        // the load type is not a per-loader detail - it decides what a level costs to open and what
-        // it costs to hold, and the two loaders must not be able to disagree about it.
+        // Every audio request in the project is built here rather than at the two call sites, so the
+        // two loaders cannot disagree about it - but WHICH mode is AudioLoadPlanner's answer, not
+        // this method's. It used to be decided here, unconditionally compressed, and that is what
+        // took the editor's waveform and its scrubbing away without a word.
         //
         // DownloadHandlerAudioClip defaults to DecompressOnLoad: the whole file is decoded to PCM on
         // the MAIN thread the moment the request completes (it shows up as SoundManager.LoadFMODSound -
         // Unity's own audio backend, nothing to do with the FMOD Studio integration), and the PCM then
         // sits in memory. An 8.6 MB Vorbis track measured ~316 ms of that spike and roughly 90 MB
-        // resident. CompressedInMemory keeps the compressed bytes instead and lets the audio thread
-        // decode as it plays: no spike, an order of magnitude less memory - which matters most on the
-        // mobile targets - and the cost moves to seeking, which re-decodes from the nearest packet.
+        // resident, and a 4.2 MB MP3 measured 385 ms against 4 ms on a device. CompressedInMemory
+        // keeps the compressed bytes instead and lets the audio thread decode as it plays: no spike,
+        // an order of magnitude less memory - which matters most on the mobile targets - and the cost
+        // moves to READING the samples and to seeking, which is precisely where the editor lives:
+        // AudioClip.GetData answers nothing at all, and a seek lands on the nearest packet.
         // Streaming would be cheaper again on memory and is deliberately NOT used: a streamed clip
         // cannot be played by two sources at once, and seeking it is the most expensive of the three,
         // which is the wrong trade for an editor whose timeline is scrubbed by hand.
 
-        /// <summary> Builds a request whose AudioClip stays compressed in memory. </summary>
-        public static UnityWebRequest CreateAudioClipRequest(string uri, AudioType audioType)
+        /// <summary> Builds an audio request under the mode the caller's context resolved to. </summary>
+        public static UnityWebRequest CreateAudioClipRequest(string uri, AudioType audioType,
+            AudioLoadMode mode = AudioLoadMode.DecompressOnLoad)
         {
             var request = UnityWebRequestMultimedia.GetAudioClip(uri, audioType);
             if (request.downloadHandler is DownloadHandlerAudioClip handler)
-                handler.compressed = true;
+                handler.compressed = mode == AudioLoadMode.CompressedInMemory;
             return request;
         }
 
+        // THE LIST IS CLOSED, AND THAT IS A DECISION RATHER THAN WHAT THE ENGINE HAPPENS TO DO.
+        // Three formats are supported - MP3, WAV and OGG Vorbis - and everything else is refused,
+        // including the alternative extensions of those same three: .mp2 is a different codec
+        // entirely, and .wave/.oga name formats already listed and are simply not offered. Every
+        // file picker in the project already filters to exactly "wav,mp3,ogg" and SafMimeTypes knows
+        // exactly those three, so this closes the one door left open - a level file naming a track
+        // by hand.
+        //
+        // Supporting a format is not a line in a switch: it is a decoder, a corpus of awkward real
+        // files and a platform matrix, and the tracker, console and AAC entries that used to be here
+        // had none of the three behind them.
+
+        /// <summary> The AudioType a filename's extension names, or UNKNOWN for anything outside the
+        /// three supported formats. </summary>
         public static AudioType GetAudioTypeFromFileExtension(string extension)
         {
             return extension?.ToLower() switch
             {
-                // Core formats
-                ".mp3" or ".mp2" => AudioType.MPEG,
-                ".wav" or ".wave" => AudioType.WAV,
-                ".ogg" or ".oga" => AudioType.OGGVORBIS,
-        
-                // AIFF formats (both extension variants)
-                ".aiff" or ".aif" => AudioType.AIFF,
-        
-                // FLAC (unsupported by Unity)
-                ".flac" => AudioType.UNKNOWN,
-        
-                // Tracker modules
-                ".mod" => AudioType.MOD, // Protracker / Fasttracker MOD
-                ".xm" => AudioType.XM, // FastTracker 2 XM
-                ".it" => AudioType.IT, // Impulse Tracker IT
-                ".s3m" => AudioType.S3M, // ScreamTracker 3 S3M
-        
-                // Platform-dependent extensions
-                ".vag" => AudioType.VAG, // PlayStation VAG
-                ".xma" => AudioType.XMA, // Xbox 360 XMA
-        
-                // AAC — not for all platforms
-                ".aac" or ".m4a" or ".mp4" => AudioType.ACC,
-        
-                // Остальное — неизвестно
-                _ => AudioType.UNKNOWN
+                ".mp3" => AudioType.MPEG,
+                ".wav" => AudioType.WAV,
+                ".ogg" => AudioType.OGGVORBIS,
+                _ => AudioType.UNKNOWN,
             };
         }
-        
+
+        /// <summary> Every extension this project loads audio from, lower case and dotted - what a
+        /// picker filter or a refusal message is built from, so neither can drift from the switch
+        /// above. </summary>
+        public static readonly string[] SupportedAudioExtensions = { ".mp3", ".wav", ".ogg" };
+
+        /// <summary> Whether a filename's extension names one of the three supported formats. </summary>
+        public static bool IsSupportedAudioExtension(string extension) =>
+            GetAudioTypeFromFileExtension(extension) != AudioType.UNKNOWN;
+
+        /// <summary> The MIME twin of <see cref="GetAudioTypeFromFileExtension"/>, closed to the same
+        /// three formats - a server naming a fourth is refused exactly as a file would be. </summary>
         public static AudioType GetAudioTypeFromMimeType(string mimeType)
         {
             return mimeType?.ToLower() switch
@@ -154,11 +164,7 @@ namespace BH.Core.Utils
                 "application/ogg" or "audio/ogg" => AudioType.OGGVORBIS,  // OGG
                 "application/wav" or "audio/wav" => AudioType.WAV,        // WAV
                 "application/x-wav" or "audio/x-wav" => AudioType.WAV,
-                "application/aac" or "audio/aac" => AudioType.ACC,        // AAC
-                "application/mp4" or "audio/mp4" => AudioType.MPEG,       // MP4/M4A
-                "application/x-m4a" or "audio/x-m4a" => AudioType.MPEG,
-                "application/flac" or "audio/flac" => AudioType.UNKNOWN,  // FLAC not supported natively
-                _ => AudioType.UNKNOWN
+                _ => AudioType.UNKNOWN,
             };
         }
 

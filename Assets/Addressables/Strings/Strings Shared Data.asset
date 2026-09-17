@@ -9767,14 +9767,6 @@ MonoBehaviour:
     m_Key: editor_inspector-audio_enabled-off
     m_Metadata:
       m_Items: []
-  - m_Id: 30486136882720768
-    m_Key: editor_frame-hierarchy_expand-all
-    m_Metadata:
-      m_Items: []
-  - m_Id: 30486137025327104
-    m_Key: editor_frame-hierarchy_collapse-all
-    m_Metadata:
-      m_Items: []
   - m_Id: 30522658747052032
     m_Key: settings_interface-stats_memory
     m_Metadata:
@@ -10097,10 +10089,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 32995389203275776
     m_Key: settings_controls-keyboard-mouse_km-dash-button
-    m_Metadata:
-      m_Items: []
-  - m_Id: 32997392948125696
-    m_Key: editor_timeline-collapse-all_tooltip
     m_Metadata:
       m_Items: []
   - m_Id: 32997392977485824
@@ -11825,6 +11813,66 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 33257147037900800
     m_Key: term_glossary_rect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33269105329954816
+    m_Key: editor_inspector-audio-span_fit-level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33269105384480768
+    m_Key: hint_editor_inspector_audio-span-fit-level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33269105384480769
+    m_Key: op_level_audio_track_span_fit_level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33269105384480770
+    m_Key: editor_resources_audio-unsupported
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33290963257384960
+    m_Key: settings_common_collapse-sections
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33309261151854592
+    m_Key: editor_frame-hierarchy_expansion-cycle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33309261202186240
+    m_Key: editor_timeline_expansion-cycle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33309261202186241
+    m_Key: editor_expansion-mask_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33309261202186242
+    m_Key: settings_game-editor_interface-expansion-mask
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33309261202186243
+    m_Key: settings_game-editor_interface-expansion-mask-tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33309261202186244
+    m_Key: enum_object-type-mask_rect-object
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33309261202186245
+    m_Key: enum_object-type-mask_shape-object
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33309261202186246
+    m_Key: enum_object-type-mask_effect-object
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33309261202186247
+    m_Key: enum_object-type-mask_text-object
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33309261202186248
+    m_Key: enum_object-type-mask_prefab-object
     m_Metadata:
       m_Items: []
   m_Metadata:

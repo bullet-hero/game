@@ -2,9 +2,12 @@ using System.Collections.Generic;
 using BH.Core;
 using BH.Core.Services;
 using BH.SDK.Models;
+using BH.SDK.Models.Enums;
+using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
+using BH.SDK.Utils;
 using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Timelines.Utils;
 using BH.Services.GameEditor.Utils;
@@ -109,7 +112,7 @@ namespace BH.Services.GameEditor.Tests
             Add(level, "child", parent.ObjectId);
 
             var hidden = new HashSet<ObjectId>();
-            TimelineCollapseRules.CollectHidden(level.Game, new HierarchyExpansion(true), hidden);
+            TimelineCollapseRules.CollectHidden(level.Game, ExpandedAll(), hidden);
 
             Assert.AreEqual(0, hidden.Count);
         }
@@ -124,8 +127,8 @@ namespace BH.Services.GameEditor.Tests
             var parent = Add(level, "parent", ObjectId.Null);
             var child = Add(level, "child", parent.ObjectId);
 
-            var expansion = new HierarchyExpansion(true);
-            expansion.Set(parent.ObjectId, false);
+            var expansion = ExpandedAll();
+            Fold(level.Game, expansion, parent.ObjectId, false);
 
             var hidden = new HashSet<ObjectId>();
             TimelineCollapseRules.CollectHidden(level.Game, expansion, hidden);
@@ -145,8 +148,8 @@ namespace BH.Services.GameEditor.Tests
             var parent = Add(level, "parent", grandparent.ObjectId);
             var child = Add(level, "child", parent.ObjectId);
 
-            var expansion = new HierarchyExpansion(true);
-            expansion.Set(grandparent.ObjectId, false);
+            var expansion = ExpandedAll();
+            Fold(level.Game, expansion, grandparent.ObjectId, false);
 
             var hidden = new HashSet<ObjectId>();
             TimelineCollapseRules.CollectHidden(level.Game, expansion, hidden);
@@ -171,8 +174,8 @@ namespace BH.Services.GameEditor.Tests
 
             // Default COLLAPSED, so "parent is expanded" is a real exception rather than a
             // no-op write - which is what makes this the case it claims to be.
-            var expansion = new HierarchyExpansion();
-            expansion.Set(parent.ObjectId, true);
+            var expansion = CollapsedAll();
+            Fold(level.Game, expansion, parent.ObjectId, true);
 
             var hidden = new HashSet<ObjectId>();
             TimelineCollapseRules.CollectHidden(level.Game, expansion, hidden);
@@ -191,7 +194,7 @@ namespace BH.Services.GameEditor.Tests
             var child = Add(level, "child", root.ObjectId);
 
             var hidden = new HashSet<ObjectId>();
-            TimelineCollapseRules.CollectHidden(level.Game, new HierarchyExpansion(), hidden);
+            TimelineCollapseRules.CollectHidden(level.Game, CollapsedAll(), hidden);
 
             Assert.IsFalse(hidden.Contains(root.ObjectId));
             Assert.IsTrue(hidden.Contains(child.ObjectId));
@@ -207,8 +210,8 @@ namespace BH.Services.GameEditor.Tests
             var placement = Place(level, CreateTemplate(level));
             var copyId = FirstMaterializedId(placement);
 
-            var expansion = new HierarchyExpansion(true);
-            expansion.Set(placement.ObjectId, false);
+            var expansion = ExpandedAll();
+            Fold(level.Game, expansion, placement.ObjectId, false);
 
             var hidden = new HashSet<ObjectId>();
             TimelineCollapseRules.CollectHidden(level.Game, expansion, hidden);
@@ -235,7 +238,7 @@ namespace BH.Services.GameEditor.Tests
             LogAssert.ignoreFailingMessages = true;
             try
             {
-                TimelineCollapseRules.CollectHidden(level.Game, new HierarchyExpansion(true), hidden);
+                TimelineCollapseRules.CollectHidden(level.Game, ExpandedAll(), hidden);
             }
             finally
             {
@@ -311,8 +314,8 @@ namespace BH.Services.GameEditor.Tests
             var level = CreateLevel();
             var template = CreateTemplate(level);
 
-            var expansion = new HierarchyExpansion(true);
-            expansion.Set(ObjectId.PrefabRoot, false);
+            var expansion = ExpandedAll();
+            Fold(template, expansion, ObjectId.PrefabRoot, false);
 
             var hidden = new HashSet<ObjectId>();
             TimelineCollapseRules.CollectHidden(template, expansion, hidden);
@@ -350,14 +353,15 @@ namespace BH.Services.GameEditor.Tests
             var sibling = Add(level, "sibling", ObjectId.Null);
             Add(level, "sibling_child", sibling.ObjectId);
 
-            var expansion = new HierarchyExpansion();
+            var expansion = CollapsedAll();
 
             Assert.IsTrue(TimelineCollapseRules.ExpandAncestors(level.Game, child.ObjectId, expansion));
 
-            Assert.IsTrue(expansion.IsExpanded(grandparent.ObjectId));
-            Assert.IsTrue(expansion.IsExpanded(parent.ObjectId));
-            Assert.IsFalse(expansion.IsExpanded(child.ObjectId), "revealing is not unfolding");
-            Assert.IsFalse(expansion.IsExpanded(sibling.ObjectId), "an unrelated subtree is untouched");
+            Assert.IsTrue(IsExpanded(level.Game, expansion, grandparent.ObjectId));
+            Assert.IsTrue(IsExpanded(level.Game, expansion, parent.ObjectId));
+            Assert.IsFalse(IsExpanded(level.Game, expansion, child.ObjectId), "revealing is not unfolding");
+            Assert.IsFalse(IsExpanded(level.Game, expansion, sibling.ObjectId),
+                "an unrelated subtree is untouched");
 
             var hidden = new HashSet<ObjectId>();
             TimelineCollapseRules.CollectHidden(level.Game, expansion, hidden);
@@ -374,7 +378,7 @@ namespace BH.Services.GameEditor.Tests
             var parent = Add(level, "parent", ObjectId.Null);
             var child = Add(level, "child", parent.ObjectId);
 
-            var expansion = new HierarchyExpansion(true);
+            var expansion = ExpandedAll();
 
             Assert.IsFalse(TimelineCollapseRules.ExpandAncestors(level.Game, child.ObjectId, expansion));
         }
@@ -411,16 +415,142 @@ namespace BH.Services.GameEditor.Tests
             var leafId = new ObjectId(2);
             var parents = new HashSet<ObjectId> { parentId };
 
-            var expansion = new HierarchyExpansion(true);
+            var expansion = ExpandedAll();
 
+            // No scope at all, which is a case the glyph really meets: a row whose object the
+            // scope cannot answer for falls back to the kindless base rather than losing its arrow.
             Assert.AreEqual(TimelineFoldGlyph.Expanded,
-                TimelineFoldGlyph.For(parents, expansion, parentId));
+                TimelineFoldGlyph.For(parents, null, expansion, parentId));
             Assert.AreEqual(TimelineFoldGlyph.None,
-                TimelineFoldGlyph.For(parents, expansion, leafId));
+                TimelineFoldGlyph.For(parents, null, expansion, leafId));
 
             expansion.Set(parentId, false);
             Assert.AreEqual(TimelineFoldGlyph.Collapsed,
-                TimelineFoldGlyph.For(parents, expansion, parentId));
+                TimelineFoldGlyph.For(parents, null, expansion, parentId));
         }
+
+        // ==================== the Partial rung ====================
+
+        // The rung the whole feature exists for: everything open except what a placement brought in.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void CollectHidden_PartialWithoutPrefabs_HidesOnlyWhatAPlacementMaterialized()
+        {
+            var level = CreateLevel();
+            var parent = Add(level, "parent", ObjectId.Null);
+            var child = Add(level, "child", parent.ObjectId);
+            var placement = Place(level, CreateTemplate(level));
+            var copyId = FirstMaterializedId(placement);
+
+            var hidden = new HashSet<ObjectId>();
+            TimelineCollapseRules.CollectHidden(level.Game,
+                Partial(ObjectTypeMask.All & ~ObjectTypeMask.PrefabObject), hidden);
+
+            Assert.IsTrue(hidden.Contains(copyId), "a placement is folded, so its copies go");
+            Assert.IsFalse(hidden.Contains(child.ObjectId), "an ordinary subtree is untouched");
+            Assert.IsFalse(hidden.Contains(parent.ObjectId));
+            Assert.IsFalse(hidden.Contains(placement.ObjectId), "a folded row still draws");
+        }
+
+        // THE EARLY-OUT IS THE TRAP: it used to read one bool, and a mask missing a single bit folds
+        // real rows while no exception has ever been written. Reading it as "nothing is folded" here
+        // would return before the walk and hide nothing at all.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void CollectHidden_PartialMissingABitWithNoExceptions_StillWalks()
+        {
+            var level = CreateLevel();
+            var parent = Add(level, "parent", ObjectId.Null);
+            var child = Add(level, "child", parent.ObjectId);
+
+            var expansion = Partial(ObjectTypeMask.All & ~ObjectTypeMask.RectObject);
+            Assert.AreEqual(0, expansion.ExceptionCount, "the case is about a mask, not an exception");
+
+            var hidden = new HashSet<ObjectId>();
+            TimelineCollapseRules.CollectHidden(level.Game, expansion, hidden);
+
+            Assert.IsTrue(hidden.Contains(child.ObjectId));
+            Assert.IsFalse(hidden.Contains(parent.ObjectId));
+        }
+
+        // A whole mask with no exceptions IS the case the early-out is for, and it has to keep
+        // answering "nothing is hidden" rather than merely being fast.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void CollectHidden_PartialWithEveryBit_HidesNothing()
+        {
+            var level = CreateLevel();
+            var parent = Add(level, "parent", ObjectId.Null);
+            Add(level, "child", parent.ObjectId);
+
+            var hidden = new HashSet<ObjectId>();
+            TimelineCollapseRules.CollectHidden(level.Game, Partial(ObjectTypeMask.All), hidden);
+
+            Assert.AreEqual(0, hidden.Count);
+        }
+
+        // A mixed chain is where a per-kind base can go wrong in one direction only: the reveal has
+        // to unfold a Rect ancestor whose bit is missing, and leave the Shape one it already shows.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void ExpandAncestors_ThroughAMixedChain_UnfoldsOnlyWhatTheMaskHid()
+        {
+            var level = CreateLevel();
+            var grandparent = Add(level, "grandparent", ObjectId.Null);
+
+            var parent = new ShapeObject
+            {
+                ObjectId = level.Settings.GetNextObjectId(),
+                Name = "parent",
+                ParentObjectId = grandparent.ObjectId,
+                Span = new FrameSpan(FrameRules.MinFrame, 100),
+            };
+            level.Game.Objects.Add(parent.ObjectId, parent);
+
+            var child = Add(level, "child", parent.ObjectId);
+
+            var expansion = Partial(ObjectTypeMask.ShapeObject);
+
+            Assert.IsTrue(TimelineCollapseRules.ExpandAncestors(level.Game, child.ObjectId, expansion));
+
+            Assert.IsTrue(IsExpanded(level.Game, expansion, grandparent.ObjectId));
+            Assert.IsTrue(IsExpanded(level.Game, expansion, parent.ObjectId));
+            Assert.AreEqual(1, expansion.ExceptionCount,
+                "only the Rect ancestor disagreed with its kind's base");
+        }
+
+        // ==================== helpers ====================
+
+        // THE TWO END RUNGS ARE WHAT THESE CASES ARE ABOUT, and on an end rung the mask answers the
+        // same for every kind - which is why a fixture of plain RectObjects reads exactly as it did
+        // while the base was one bool. The Partial rung has its own cases below.
+        private static HierarchyExpansion ExpandedAll()
+            => new(() => ObjectTypeMask.All, ExpansionMode.Expanded);
+
+        private static HierarchyExpansion CollapsedAll()
+            => new(() => ObjectTypeMask.All);
+
+        private static HierarchyExpansion Partial(ObjectTypeMask mask)
+            => new(() => mask, ExpansionMode.Partial);
+
+        // Both go through the scope for the row's KIND, exactly as every production caller does.
+        private static void Fold(IObjectScope scope, HierarchyExpansion expansion, ObjectId objectId,
+            bool expanded)
+        {
+            Assert.IsTrue(scope.TryGetObject(objectId, out var obj), $"{objectId} is not in the scope");
+            expansion.Set(objectId, obj.GetModelType(), expanded);
+        }
+
+        private static bool IsExpanded(IObjectScope scope, HierarchyExpansion expansion,
+            ObjectId objectId)
+            => TimelineCollapseRules.IsExpandedRow(scope, expansion, objectId);
     }
 }

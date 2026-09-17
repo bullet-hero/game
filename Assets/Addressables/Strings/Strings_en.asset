@@ -1637,7 +1637,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23643474208219138
-    m_Localized: Resize the track to its clip's real length. Unavailable without a resolvable clip, and at speed zero, because a frozen track has no length to fit
+    m_Localized: Stretch the track over as much of its clip as fits before the end of the level. Unavailable without a resolvable clip, and at speed zero, because a frozen track has no length to fit
     m_Metadata:
       m_Items: []
   - m_Id: 23643474208219139
@@ -2593,7 +2593,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24195263899365376
-    m_Localized: Fit Frames
+    m_Localized: Fit Track
     m_Metadata:
       m_Items: []
   - m_Id: 24195263899365377
@@ -12004,14 +12004,6 @@ MonoBehaviour:
     m_Localized: Volume of the level editor's own sounds. It only ever says what an edit resulted in - a save, a refusal, an undo, a deletion - never the ordinary press
     m_Metadata:
       m_Items: []
-  - m_Id: 30486136882720768
-    m_Localized: Expand every row
-    m_Metadata:
-      m_Items: []
-  - m_Id: 30486137025327104
-    m_Localized: Collapse every row
-    m_Metadata:
-      m_Items: []
   - m_Id: 30522658747052032
     m_Localized: Show Memory
     m_Metadata:
@@ -12363,10 +12355,6 @@ MonoBehaviour:
       - rid: 8394835541296415184
   - m_Id: 32995389203275776
     m_Localized: Dash Button
-    m_Metadata:
-      m_Items: []
-  - m_Id: 32997392948125696
-    m_Localized: Fold every subtree / unfold everything
     m_Metadata:
       m_Items: []
   - m_Id: 32997392977485824
@@ -14138,6 +14126,66 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 33257147037900800
     m_Localized: Rect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33269105329954816
+    m_Localized: Fit Level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33269105384480768
+    m_Localized: Grow the track and the level together until the whole clip fits. The level only ever gets longer, and a clip that already fits changes nothing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33269105384480769
+    m_Localized: Audio Track Fit Level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33269105384480770
+    m_Localized: Only .mp3, .wav and .ogg are supported, not {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33290963257384960
+    m_Localized: Fold every section / unfold everything
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33309261151854592
+    m_Localized: 'Cycle folding: every row, only the chosen kinds, nothing. Hold to choose the kinds'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33309261202186240
+    m_Localized: 'Cycle folding: every subtree, only the chosen kinds, nothing. Hold to choose the kinds'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33309261202186241
+    m_Localized: Partial Folding
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33309261202186242
+    m_Localized: Partial Folding
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33309261202186243
+    m_Localized: Which kinds of object stay unfolded on the middle rung of the fold button's three-step cycle, in the Frame Hierarchy and the object timelines. A ticked kind is shown unfolded. By default everything is unfolded except prefab placements
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33309261202186244
+    m_Localized: Rect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33309261202186245
+    m_Localized: Shape
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33309261202186246
+    m_Localized: Effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33309261202186247
+    m_Localized: Text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33309261202186248
+    m_Localized: Prefab
     m_Metadata:
       m_Items: []
   references:

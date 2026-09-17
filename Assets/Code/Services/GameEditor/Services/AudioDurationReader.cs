@@ -14,8 +14,10 @@ namespace BH.Services.GameEditor.Services
     // variable-bitrate file has to be walked frame by frame - answers zero, which the importer
     // reads as "unknown" and falls back to measuring the level's content.
     //
-    // This lives beside ABFolderService rather than in Core because it exists for that one caller.
-    // If a second one appears, it belongs one layer down.
+    // It lives beside ABFolderService because that was its only caller. There are two now -
+    // EditorCreateLevelView reads a picked song's length here so a new audio level is as long as its
+    // music - and both are in this assembly, so it stays. A caller from another layer is what would
+    // move it down.
 
     /// <summary> Reads a song's duration out of its container header. </summary>
     public static class AudioDurationReader

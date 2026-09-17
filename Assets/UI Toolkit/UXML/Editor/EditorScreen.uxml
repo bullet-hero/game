@@ -16,14 +16,9 @@
                                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263458963456)"/>
                                 </Bindings>
                             </ui:Label>
-                            <ui:Button name="hierarchy-collapse-all" tooltip="Collapse every row" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Up.svg?fileID=7388822144124034973&amp;guid=f131d9c2180300f4f9d9935916d72385&amp;type=3#Up&quot;); width: 50px; height: 50px;">
+                            <ui:Button name="hierarchy-expansion-cycle" tooltip="Cycle folding: every row, only the chosen kinds, nothing. Hold to choose the kinds" class="btn-icon1 editor-tool collapse-cycle" style="width: 50px; height: 50px;">
                                 <Bindings>
-                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30486137025327104)"/>
-                                </Bindings>
-                            </ui:Button>
-                            <ui:Button name="hierarchy-expand-all" tooltip="Expand every row" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Down.svg?fileID=7388822144124034973&amp;guid=6092803b2fa94a34cbbd03beb3167cdf&amp;type=3#Down&quot;); width: 50px; height: 50px;">
-                                <Bindings>
-                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30486136882720768)"/>
+                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(33309261151854592)"/>
                                 </Bindings>
                             </ui:Button>
                             <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_hierarchy" style="width: 50px;"/>
@@ -365,9 +360,9 @@
                                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263479934977)"/>
                                 </Bindings>
                             </ui:Button>
-                            <ui:Button text="" name="timeline-collapse-all" tooltip="Fold every subtree / unfold everything" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Up.svg?fileID=7388822144124034973&amp;guid=f131d9c2180300f4f9d9935916d72385&amp;type=3#Up&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
+                            <ui:Button text="" name="timeline-expansion-cycle" tooltip="Cycle folding: every subtree, only the chosen kinds, nothing. Hold to choose the kinds" class="btn-check1 editor-tool collapse-cycle" style="padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
                                 <Bindings>
-                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(32997392948125696)"/>
+                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(33309261202186240)"/>
                                 </Bindings>
                             </ui:Button>
                             <ui:Button text="" name="timeline-reset" tooltip="Reset the view - zoom and scroll back to the whole timeline" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Restart.svg?fileID=7388822144124034973&amp;guid=28351f08074caab4c966c42cb0bf1f1a&amp;type=3#Restart&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
@@ -606,9 +601,9 @@
                                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263521878016)"/>
                                 </Bindings>
                             </ui:Button>
-                            <ui:Button text="" name="timeline-collapse-all" tooltip="Fold every subtree / unfold everything" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Up.svg?fileID=7388822144124034973&amp;guid=f131d9c2180300f4f9d9935916d72385&amp;type=3#Up&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
+                            <ui:Button text="" name="timeline-expansion-cycle" tooltip="Cycle folding: every subtree, only the chosen kinds, nothing. Hold to choose the kinds" class="btn-check1 editor-tool collapse-cycle" style="padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
                                 <Bindings>
-                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(32997392948125696)"/>
+                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(33309261202186240)"/>
                                 </Bindings>
                             </ui:Button>
                             <ui:Button text="" name="timeline-reset" tooltip="Reset the view - zoom and scroll back to the whole timeline" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Restart.svg?fileID=7388822144124034973&amp;guid=28351f08074caab4c966c42cb0bf1f1a&amp;type=3#Restart&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
@@ -1743,12 +1738,18 @@
                                 <ui:VisualElement name="inspector-audio-span" style="flex-grow: 1;"/>
                             </ui:VisualElement>
                             <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
-                                <ui:Button text="Fit Frames" name="inspector-audio-span-fit" class="btn1" style="flex-grow: 1; font-size: 26px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 26px;">
+                                <ui:Button text="Fit Track" name="inspector-audio-span-fit" class="btn1" style="flex-grow: 1; font-size: 26px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 26px;">
                                     <Bindings>
                                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263899365376)"/>
                                     </Bindings>
                                 </ui:Button>
                                 <BH.Services.Shared.Elements.HintTooltipButton key="hint_editor_inspector_audio-span-fit" class="hint-btn--field"/>
+                                <ui:Button text="Fit Level" name="inspector-audio-span-fit-level" class="btn1" style="flex-grow: 1; font-size: 26px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 26px;">
+                                    <Bindings>
+                                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(33269105329954816)"/>
+                                    </Bindings>
+                                </ui:Button>
+                                <BH.Services.Shared.Elements.HintTooltipButton key="hint_editor_inspector_audio-span-fit-level" class="hint-btn--field"/>
                             </ui:VisualElement>
                             <ui:VisualElement name="" class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                                 <ui:FloatField label="Offset" value="42.2" name="inspector-offset-time" class="field1" style="flex-grow: 1;">
@@ -2435,6 +2436,21 @@
                     </Bindings>
                 </ui:Button>
             </ui:VisualElement>
+            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;);"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:VisualElement name="expansion-mask-view" class="safe-area-bleed" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
+        <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 20%; right: 30%; bottom: 20%; left: 30%;">
+            <ui:VisualElement name="top" style="height: 12%; flex-direction: row;">
+                <ui:Label text="Partial Folding" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(33309261202186241)"/>
+                    </Bindings>
+                </ui:Label>
+            </ui:VisualElement>
+            <ui:ScrollView name="content" horizontal-scroller-visibility="Hidden" class="scrollview1" style="flex-grow: 1; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
+                <ui:VisualElement name="expansion-mask-toggles"/>
+            </ui:ScrollView>
             <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>

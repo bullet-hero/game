@@ -136,7 +136,13 @@ static helpers: `AngleUnits` (radians↔display-unit conversion, only at the UI
   prefabs, nested prefabs and plain parenting alike; reading `placement.ObjectIds` would answer one
   level deep. Parents resolve through `ObjectScopeExtensions.TryGetObject`, which is what makes a
   template's root a parent at all, and an unset `ParentObjectId` is NOT resolved to that root -
-  one interpretation, matching `FrameSpanFitMath`'s. `Tests/TimelineCollapseRulesTests`),
+  one interpretation, matching `FrameSpanFitMath`'s. **The early-out is over the MASK, not a bool**
+  - `EffectiveMask == All && ExceptionCount == 0` - since a mode missing one bit folds every object
+  of that kind while no exception has ever been written; there is deliberately no matching early-out
+  for an EMPTY mask, because a root has no parent and so is hidden by nothing, and telling the roots
+  from the rest still takes the walk. `IsExpandedRow` is where the three surfaces that hold an id and
+  nothing else - the fold glyph, the fold tint, the double-click - resolve a row's KIND, since the
+  base answer is per kind now. `Tests/TimelineCollapseRulesTests`),
   `KeyTrackModificationFields` (`(KeyTrack, RectObject)` → the `ModificationFields` id the matching
   `OpKeyXxx` declares as its `ModificationField`; lets `LocalTimelineView` ask "does this track carry
   a per-instance override?" via `ModificationRecorder.TryFind` without renting a pooled operation

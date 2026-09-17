@@ -7,9 +7,12 @@ using BH.GameEditor;
 using BH.GameEditor.Operations;
 using BH.GameEditor.Operations.Objects;
 using BH.GameEditor.Services;
+using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
+using BH.SDK.Models.SettingGroups.GameEditor;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
+using BH.SDK.Utils;
 using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Models.Search;
 using BH.Services.GameEditor.Services;
@@ -48,6 +51,7 @@ namespace BH.Services.GameEditor.Timelines
         private readonly SelectionSummaryService _selectionSummary;
         private readonly SelectionRevealService _selectionReveal;
         private readonly ExpansionService _expansions;
+        private readonly ExpansionMaskView _expansionMask;
         private readonly EditorCommandRegistry _commands;
 
         // Rebuilt per opening, like every other context menu here (see ContextMenuItem's header).
@@ -107,7 +111,8 @@ namespace BH.Services.GameEditor.Timelines
             TimelineToolModeService toolMode, LevelEditor levelEditor, OperationPool operationPool,
             PlayerService playerService, ContextMenuView contextMenu, EditorAvatarService avatar,
             SelectionSummaryService selectionSummary, SelectionRevealService selectionReveal,
-            ExpansionService expansions, EditorCommandRegistry commands, VisualElement root)
+            ExpansionService expansions, ExpansionMaskView expansionMask,
+            EditorCommandRegistry commands, VisualElement root)
             : base(keybindings, toolMode, contextMenu, avatar, settings.Timeline.Config,
                 gameData.Settings.GameEditor.Timeline.SnapThresholdPx, gameData.Settings.GameEditor.Selection.LongPressMoveThreshold, root)
         {
@@ -122,6 +127,7 @@ namespace BH.Services.GameEditor.Timelines
             _selectionSummary = selectionSummary;
             _selectionReveal = selectionReveal;
             _expansions = expansions;
+            _expansionMask = expansionMask;
             _commands = commands;
 
             // Level frames ARE this timeline's frames, so the grid needs no conversion either - see
@@ -150,6 +156,15 @@ namespace BH.Services.GameEditor.Timelines
         protected override ITimelineTimeFormatSource TimeFormat => _timeFormat;
 
         protected override ExpansionService Expansions => _expansions;
+
+        /// <summary> What answers a row's KIND, which is what its fold state resolves against.
+        /// Null between levels, exactly as every other read of Level here is. </summary>
+        private IObjectScope Scope => _gameData.Level?.Game;
+
+        protected override ExpansionMaskView MaskWindow => _expansionMask;
+
+        protected override EditorSelectionSettings SelectionSettings
+            => _gameData.Settings.GameEditor.Selection;
 
         protected override void InitializeImpl()
         {
@@ -508,8 +523,13 @@ namespace BH.Services.GameEditor.Timelines
             if (!_bindings.TryGet(id, out var objectId)) return;
             if (!_parentIds.Contains(objectId)) return;
 
+            var scope = _gameData.Level.Game;
             var expansion = _expansions.Timeline;
-            expansion.Set(objectId, !expansion.IsExpanded(objectId));
+            var expanded = TimelineCollapseRules.IsExpandedRow(scope, expansion, objectId);
+
+            if (scope.TryGetObject(objectId, out var obj)) expansion.Set(objectId, obj.GetModelType(), !expanded);
+            else expansion.Set(objectId, !expanded);
+
             _expansions.Notify();
         }
 
@@ -816,7 +836,7 @@ namespace BH.Services.GameEditor.Timelines
             if (!_gameData.Level.Game.Objects.TryGetValue(objectId, out var obj))
                 return $"Object {objectId.value}";
 
-            return $"{TimelineFoldGlyph.For(_parentIds, _expansions.Timeline, objectId)}"
+            return $"{TimelineFoldGlyph.For(_parentIds, Scope, _expansions.Timeline, objectId)}"
                    + $"{obj.Name} ({obj.ObjectId.value})";
         }
 
@@ -829,7 +849,8 @@ namespace BH.Services.GameEditor.Timelines
             if (!_bindings.TryGet(id, out var objectId)) return null;
 
             var prefab = _prefabTaggedIds.Contains(objectId);
-            var folded = _parentIds.Contains(objectId) && !_expansions.Timeline.IsExpanded(objectId);
+            var folded = _parentIds.Contains(objectId)
+                         && !TimelineCollapseRules.IsExpandedRow(Scope, _expansions.Timeline, objectId);
 
             if (folded)
                 return prefab

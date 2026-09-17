@@ -310,10 +310,17 @@ call sites they came from; nothing here transfers to a phone or to a level of a 
   at 11 ms on the big level. It never walks frames × objects. Recomputing its sweep by hand reproduces
   the stored hints exactly (volcano 1726/1398/233/112/48/1, weathergirl 718/193/563/153/25/1), so the
   hints are accurate and the measured pass agrees with them.
-- **Audio.** Both oggs are ~8-9.5 MB / ~240 s. `ResourceUtils.CreateAudioClipRequest`
-  (`ResourceUtils.cs:60-66`) already sets `handler.compressed = true`, so there is **no**
-  `DecompressOnLoad` PCM spike. The root `CLAUDE.md`'s remark about `DecompressOnLoad` is **stale** —
-  that was fixed.
+- **Audio.** Both oggs are ~8-9.5 MB / ~240 s. `ResourceUtils.CreateAudioClipRequest` set
+  `handler.compressed = true` unconditionally when this was measured, so there was **no**
+  `DecompressOnLoad` PCM spike on this path.
+  **THAT IS NO LONGER TRUE EVERYWHERE, so this bullet is scoped rather than general.** The load
+  type is `AudioLoadPlanner`'s answer now: compressed for a GAME session on MOBILE, decoded
+  everywhere else — because a compressed clip answers no `AudioClip.GetData` (no waveform) and
+  seeks to the nearest packet (no accurate scrub), which took both away from the editor for a
+  month. So an EDITOR load, and a desktop game load, pay the spike again: ~316 ms measured on an
+  8.6 MB Vorbis here, 385 ms against 4 ms on a 4.2 MB MP3 on a device
+  (`BUILTIN_LEVELS_HISTORY.md`). Re-measure before reusing this line; the mobile game path it was
+  written about is unchanged.
 - **`IdsGroup` build side.** `AddDefault` is `Intervals.Add` (O(1) append) plus one hash write
   (`IdsGroup.cs:24-28`); `RebuildObjects` is called **once**, after the whole sweep
   (`LevelStateBuilder.cs:306`); `NativeQuickIntervalTree.Build` is O(n log n) with balanced halves.

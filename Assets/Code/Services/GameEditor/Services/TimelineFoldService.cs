@@ -1,5 +1,6 @@
 using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Primitives;
+using BH.SDK.Utils;
 using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Timelines;
 using BH.Services.GameEditor.Utils;
@@ -79,8 +80,10 @@ namespace BH.Services.GameEditor.Services
             {
                 if (_prefabTimeline.HighlightedObjectId is not { } highlighted) return;
                 if (!TimelineCollapseRules.HasChildren(scope, highlighted)) return;
+                if (!scope.TryGetObject(highlighted, out var obj)) return;
 
-                expansion.Set(highlighted, !expansion.IsExpanded(highlighted));
+                var type = obj.GetModelType();
+                expansion.Set(highlighted, type, !expansion.IsExpanded(highlighted, type));
                 _expansions.Notify();
                 return;
             }
@@ -97,7 +100,9 @@ namespace BH.Services.GameEditor.Services
             for (var i = 0; i < ids.Length; i++)
             {
                 if (!TimelineCollapseRules.HasChildren(scope, ids[i])) continue;
-                expansion.Set(ids[i], target.Value);
+                if (!scope.TryGetObject(ids[i], out var selected)) continue;
+
+                expansion.Set(ids[i], selected.GetModelType(), target.Value);
             }
 
             _expansions.Notify();
@@ -110,7 +115,9 @@ namespace BH.Services.GameEditor.Services
             for (var i = 0; i < ids.Length; i++)
             {
                 if (!TimelineCollapseRules.HasChildren(scope, ids[i])) continue;
-                return !expansion.IsExpanded(ids[i]);
+                if (!scope.TryGetObject(ids[i], out var obj)) continue;
+
+                return !expansion.IsExpanded(ids[i], obj.GetModelType());
             }
 
             return null;

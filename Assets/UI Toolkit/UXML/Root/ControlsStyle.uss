@@ -80,7 +80,10 @@
     justify-content: center;
 }
 
-.controls-mask-toggle {
+/* Scoped to the row rather than named on the toggle: the toggles are built by
+   Services.Shared's EnumMaskEditor, which knows nothing about this screen and gives every
+   one of them `.mask-toggle`. The row is what says these are THIS screen's. */
+.controls-mask-row .mask-toggle {
     width: 480px;
     margin-right: 8px;
     margin-bottom: 4px;
@@ -187,7 +190,7 @@
    Style.uss and reach this screen without a rule; what is left is the two things that are this
    screen's own shape, plus the pictures, which are sized in points here rather than by a token.
 
-   THE MASK GRID IS THE ONE THING THAT ACTUALLY BREAKS. `.controls-mask-toggle` is a fixed 480px so
+   THE MASK GRID IS THE ONE THING THAT ACTUALLY BREAKS. A mask toggle here is a fixed 480px so
    that the number per row follows the panel's real width - correct in landscape, and in portrait the
    panel is narrower than one cell, so the row would overflow rather than wrap. One per row is the
    honest portrait answer, and the margin goes with it or the 100% overflows by exactly that margin.
@@ -201,7 +204,7 @@
     font-size: 24px;
 }
 
-.portrait .controls-mask-toggle {
+.portrait .controls-mask-row .mask-toggle {
     width: 100%;
     margin-right: 0;
 }

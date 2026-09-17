@@ -1,5 +1,6 @@
 using System;
 using BH.SDK.Models;
+using BH.SDK.Models.Enums;
 using BH.SDK.Models.Primitives;
 using BH.Services.GameEditor.Models;
 using BH.Services.Root.Services;
@@ -13,13 +14,22 @@ namespace BH.Services.GameEditor.Services
     // level timeline folds now too (TimelineCollapseRules), and two surfaces reading one author
     // gesture cannot each keep their own copy of the answer.
     //
-    // TWO INSTANCES, NOT ONE, AND THE SETTING DECIDES WHICH IS HANDED OUT. The defaults disagree
-    // on purpose: the hierarchy opens COLLAPSED (a deep tree opened whole is unreadable, and the
-    // author unfolds their way in), the timeline opens EXPANDED (folding there removes rows, and a
-    // surface that starts by hiding most of the level explains nothing). With
+    // TWO INSTANCES, NOT ONE, AND THE SETTING DECIDES WHICH IS HANDED OUT. The initial MODES
+    // disagree on purpose: the hierarchy opens COLLAPSED (a deep tree opened whole is unreadable,
+    // and the author unfolds their way in), the timeline opens EXPANDED (folding there removes
+    // rows, and a surface that starts by hiding most of the level explains nothing). With
     // GameEditorSettings.Interface.SyncTimelineExpansion on, the timeline is handed the HIERARCHY's
-    // instance instead - which is also what makes "both collapsed by default" fall out with no
-    // second set of defaults to keep in step.
+    // instance instead - which is also what makes "both surfaces on one rung" fall out with no
+    // second mode to keep in step.
+    //
+    // THE PARTIAL MASK IS PULLED, NOT PUSHED. Each instance is handed a delegate reading
+    // Interface.ExpansionMask, so an author editing it in the settings screen changes what an
+    // already-open editor window shows with no further press and with nothing here to keep in
+    // step. What this service does owe the change is INVALIDATION: an exception means "this node
+    // disagrees with its kind's base", so a moved bit silently inverts every exception on a node
+    // of that kind, and only the instances actually sitting on the middle rung are affected - the
+    // two ends resolve to All and None whatever the mask says, and clearing them would throw away
+    // an author's folds for nothing.
     //
     // THE SCOPES ARE SEPARATE, and that is a correctness rule rather than tidiness. A template
     // numbers its own objects from one, exactly as the level does (Prefab.ObjectIdCounter), so an
@@ -43,10 +53,10 @@ namespace BH.Services.GameEditor.Services
     {
         private readonly GameData _gameData;
 
-        private readonly HierarchyExpansion _levelHierarchy = new();
-        private readonly HierarchyExpansion _levelTimeline = new(defaultExpanded: true);
-        private readonly HierarchyExpansion _prefabHierarchy = new();
-        private readonly HierarchyExpansion _prefabTimeline = new(defaultExpanded: true);
+        private readonly HierarchyExpansion _levelHierarchy;
+        private readonly HierarchyExpansion _levelTimeline;
+        private readonly HierarchyExpansion _prefabHierarchy;
+        private readonly HierarchyExpansion _prefabTimeline;
 
         /// <summary> Which template the prefab-scoped pair currently describes. Null = they
         /// describe nothing yet. </summary>
@@ -55,6 +65,11 @@ namespace BH.Services.GameEditor.Services
         /// <summary> What <see cref="Synced"/> answered last time the settings were saved - the
         /// setting is a field rather than an event, so the flip is detected by comparing. </summary>
         private bool _synced;
+
+        /// <summary> What <see cref="PartialMask"/> answered then, compared for the same reason and
+        /// acted on differently - a moved mask invalidates exceptions rather than resetting a
+        /// surface. </summary>
+        private ObjectTypeMask _mask;
 
         private readonly Subject<Unit> _changed = new();
         private readonly CompositeDisposable _disposables = new(4);
@@ -67,6 +82,12 @@ namespace BH.Services.GameEditor.Services
         {
             _gameData = gameData;
             _synced = Synced;
+            _mask = PartialMask;
+
+            _levelHierarchy = new HierarchyExpansion(() => PartialMask);
+            _levelTimeline = new HierarchyExpansion(() => PartialMask, ExpansionMode.Expanded);
+            _prefabHierarchy = new HierarchyExpansion(() => PartialMask);
+            _prefabTimeline = new HierarchyExpansion(() => PartialMask, ExpansionMode.Expanded);
 
             playerService.LevelInitialized.Subscribe(_ => Clear()).AddTo(_disposables);
             _gameData.OnSettingsChanged += OnSettingsChanged;
@@ -74,6 +95,9 @@ namespace BH.Services.GameEditor.Services
 
         /// <summary> Whether the two surfaces share one answer. </summary>
         public bool Synced => _gameData.Settings.GameEditor.Interface.SyncTimelineExpansion;
+
+        /// <summary> Which kinds the middle rung of the fold button shows unfolded. </summary>
+        public ObjectTypeMask PartialMask => _gameData.Settings.GameEditor.Interface.ExpansionMask;
 
         /// <summary> What the frame hierarchy folds by. </summary>
         public HierarchyExpansion Hierarchy
@@ -124,10 +148,38 @@ namespace BH.Services.GameEditor.Services
         private void OnSettingsChanged(UserSettings settings)
         {
             var synced = settings.GameEditor.Interface.SyncTimelineExpansion;
-            if (synced == _synced) return;
+            var mask = settings.GameEditor.Interface.ExpansionMask;
 
-            _synced = synced;
-            Clear();
+            if (synced != _synced)
+            {
+                _synced = synced;
+                _mask = mask;
+                Clear();
+                return;
+            }
+
+            if (mask == _mask) return;
+
+            _mask = mask;
+
+            // The Notify is unconditional and the exception reset is not: the mask is resolved on
+            // READ, so every surface is already drawing the new answer and only needs telling to
+            // rebuild, while an instance on an end rung never consulted the mask at all.
+            ResetPartialExceptions();
+            Notify();
+        }
+
+        private void ResetPartialExceptions()
+        {
+            ResetIfPartial(_levelHierarchy);
+            ResetIfPartial(_levelTimeline);
+            ResetIfPartial(_prefabHierarchy);
+            ResetIfPartial(_prefabTimeline);
+        }
+
+        private static void ResetIfPartial(HierarchyExpansion expansion)
+        {
+            if (expansion.Mode == ExpansionMode.Partial) expansion.ResetExceptions();
         }
 
         // Resolved on read rather than on a ModeChanged event, so nothing above this service has to

@@ -82,7 +82,7 @@ namespace BH.Core.Services.Loaders
                     try
                     {
                         using var request =
-                            ResourceUtils.CreateAudioClipRequest(ResourceUtils.ToFileUri(uri), audioType);
+                            ResourceUtils.CreateAudioClipRequest(ResourceUtils.ToFileUri(uri), audioType, context.Audio);
                         request.timeout = Timeout;
                         await request.SendWebRequest().ToUniTask(cancellationToken: token);
 

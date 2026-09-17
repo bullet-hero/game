@@ -70,10 +70,11 @@ DI singletons with editor-domain logic (selection, camera input, resource
 - `ExpansionService` — **who owns "what is folded"**, for the frame hierarchy AND the object
   timelines. It used to be a private field on `FrameHierarchyView`, which was right while the tree
   was the only thing that folded. Two instances, not one, and
-  `GameEditorSettings.Interface.SyncTimelineExpansion` decides which is handed out: the defaults
-  disagree on purpose (the hierarchy opens COLLAPSED, a timeline opens EXPANDED - folding there
-  removes rows rather than merely closing them), and synced hands the timeline the hierarchy's own
-  instance, which is what makes "both collapsed by default" fall out with no second set of defaults.
+  `GameEditorSettings.Interface.SyncTimelineExpansion` decides which is handed out: the initial
+  RUNGS disagree on purpose (the hierarchy opens COLLAPSED, a timeline opens EXPANDED - folding
+  there removes rows rather than merely closing them), and synced hands the timeline the hierarchy's
+  own instance, which is what makes "both surfaces on one rung" fall out with no second mode to keep
+  in step - and is why `Synced` needs no special case anywhere: one instance carries one mode.
   The scopes are separate and that is correctness rather than tidiness - a template numbers its
   objects from one exactly as the level does, so one shared exception set folds unrelated rows on
   entering Prefab Mode; the template's pair is reset when the active `PrefabId` changes, resolved
@@ -86,6 +87,23 @@ DI singletons with editor-domain logic (selection, camera input, resource
   collected against the OPPOSITE default, where the same set means the reverse. The defaults are the
   one state the two agree in, and the `Notify` that goes with the reset is what makes the change
   visible at the moment it is made.
+
+  **The state is a MODE now, not a bool** (`Models/HierarchyExpansion`, `Models/ExpansionMode`):
+  `Expanded` / `Partial` / `Collapsed`, which the one fold button on each surface cycles through in
+  that order, always three steps. A mode resolves to an `ObjectTypeMask` where a bit PRESENT means
+  that kind of object is shown unfolded - `All` and `None` at the two ends, and in the middle
+  `GameEditorSettings.Interface.ExpansionMask`, the one mask both surfaces and both scopes share and
+  the only rung an author configures (Settings > Game Editor > Interface, or a HOLD on the fold
+  button, which opens `ViewsUnmanaged/ExpansionMaskView`).
+
+  **That mask is PULLED, never pushed.** Each instance is handed a delegate reading the setting, so
+  an edit made while an editor window is open changes what it draws with no further press and with
+  nothing here to keep in step. What this service does owe the change is INVALIDATION: an exception
+  means "this node disagrees with its kind's base", so a moved bit silently inverts every exception
+  on a node of that kind - and only the instances actually sitting on the middle rung, since the two
+  ends resolve to `All`/`None` whatever the mask says and clearing them would throw away an author's
+  folds for nothing. `OnSettingsChanged` therefore makes two independent comparisons, and the mask
+  one ends in `ResetExceptions` + `Notify` rather than a full `Clear`.
 - `TimelineFoldService` — "fold what I have in front of me", for the surfaces with no clip to
   double-click (the command palette, `Ctrl+E`). `DeleteSelectionService`'s shape exactly, including
   the reason: **two sources of "what is pointed at"** - `SelectionService` at level scope and

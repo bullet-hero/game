@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using BH.SDK.Models.Enums.Settings;
+using BH.SDK.Models.SettingGroups.GameEditor;
 using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Timelines.Drawers;
@@ -66,7 +67,13 @@ namespace BH.Services.GameEditor.Timelines
         /// see SetChromeVisible. </summary>
         protected readonly VisualElement Toolbar;
 
-        private readonly Button _toolCollapseAll;
+        private readonly Button _toolExpansionCycle;
+
+        // The hold that opens the mask window. LongPressGesture does NOT consume the press, so
+        // the click it is followed by is still coming and would cycle the mode on top of opening
+        // the window - the flag is what swallows it, the same shape LevelBrowserView takes.
+        private LongPressGesture _cycleLongPress;
+        private bool _cycleLongPressFired;
 
         private readonly KeybindingsService _keybindings;
         private readonly TimelineToolModeService _toolMode;
@@ -136,7 +143,7 @@ namespace BH.Services.GameEditor.Timelines
             // Authored only by the two tabs that draw OBJECTS, for the reason the tool buttons
             // above are: a timeline whose rows are keyframe tracks or audio layers has no tree
             // to fold, and a button that cannot do anything costs a slot and a legend.
-            _toolCollapseAll = Toolbar.Q<Button>("timeline-collapse-all");
+            _toolExpansionCycle = Toolbar.Q<Button>("timeline-expansion-cycle");
 
             _timeArea = Root.Q<VisualElement>("timeline-time");
             _timeLabel = Root.Q<Label>("timeline-time-label");
@@ -1382,17 +1389,31 @@ namespace BH.Services.GameEditor.Timelines
             // gets told, since one of them (Local) has to re-collect what it draws in its own space.
             _toolMode.OnBeatSnapChanged.Subscribe(_ => OnBeatGridChanged()).AddTo(Disposables);
 
-            // Fold everything / unfold everything, which is ONE write plus a Clear rather than
-            // one per object - see HierarchyExpansion on why the state is a default plus its
-            // exceptions. Both halves are null on a timeline that folds nothing: the button is
-            // absent from its UXML and Expansions answers null.
-            if (_toolCollapseAll != null && Expansions != null)
+            // The three-rung fold button, which is ONE write plus a Clear rather than one per
+            // object - see HierarchyExpansion on why the state is a mode plus its exceptions.
+            // Both halves are null on a timeline that folds nothing: the button is absent from
+            // its UXML and Expansions answers null.
+            if (_toolExpansionCycle != null && Expansions != null)
             {
-                RefreshCollapseButton();
-                _toolCollapseAll.SubscribeCallback<ClickEvent>(_ => ToggleCollapseAll()).AddTo(Disposables);
-                // Pushed as well as written, since the default also moves when the OTHER surface
-                // presses its own Collapse All and the two are synced.
-                Expansions.Changed.Subscribe(_ => RefreshCollapseButton()).AddTo(Disposables);
+                RefreshExpansionButton();
+                _toolExpansionCycle.SubscribeCallback<ClickEvent>(_ => OnExpansionCycleClicked())
+                    .AddTo(Disposables);
+                // Pushed as well as written, since the mode also moves when the OTHER surface
+                // presses its own fold button and the two are synced - and when the author edits
+                // the partial mask in the settings screen, which moves no mode at all but does
+                // change what this timeline draws.
+                Expansions.Changed.Subscribe(_ => RefreshExpansionButton()).AddTo(Disposables);
+
+                // Captured once rather than read per gesture, unlike the hierarchy's per-row
+                // holds: this button outlives every press, so a lengthened delay reaches it when
+                // the editor next opens.
+                if (MaskWindow != null && SelectionSettings != null)
+                {
+                    _cycleLongPress = new LongPressGesture(_toolExpansionCycle,
+                        SelectionSettings.LongPressDelay, SelectionSettings.LongPressMoveThreshold,
+                        _ => OnExpansionCycleHeld());
+                    _cycleLongPress.AddTo(Disposables);
+                }
             }
             return;
 
@@ -1440,18 +1461,36 @@ namespace BH.Services.GameEditor.Timelines
         /// not objects and therefore form no tree. </summary>
         protected virtual ExpansionService Expansions => null;
 
-        // CHECKED MEANS "EVERYTHING IS FOLDED", i.e. it reports the DEFAULT rather than whether
-        // any one row happens to be folded - which is also what pressing it writes. A button
-        // reporting "something, somewhere, is folded" would be unpressable into an off state.
-        private void RefreshCollapseButton()
-            => _toolCollapseAll.SetCheckedPseudoState(!Expansions.Timeline.DefaultExpanded);
+        /// <summary> The window this timeline's fold button opens on a hold, or null for a
+        /// timeline that folds nothing. Paired with <see cref="Expansions"/> and overridden by
+        /// the same two views. </summary>
+        protected virtual ExpansionMaskView MaskWindow => null;
 
-        private void ToggleCollapseAll()
+        /// <summary> The accessibility pair the hold above is timed by. </summary>
+        protected virtual EditorSelectionSettings SelectionSettings => null;
+
+        // THE CLASS REPORTS THE MODE, which is what pressing the button writes - the contract the
+        // bool `:checked` carried, kept across the move to three rungs. A button reporting
+        // "something, somewhere, is folded" would be unpressable into an off state.
+        private void RefreshExpansionButton()
+            => ExpansionButtonClasses.Apply(_toolExpansionCycle, Expansions.Timeline.Mode);
+
+        private void OnExpansionCycleClicked()
         {
-            var expansion = Expansions.Timeline;
-            if (expansion.DefaultExpanded) expansion.CollapseAll();
-            else expansion.ExpandAll();
+            if (_cycleLongPressFired)
+            {
+                _cycleLongPressFired = false;
+                return;
+            }
+
+            Expansions.Timeline.Cycle();
             Expansions.Notify();
+        }
+
+        private void OnExpansionCycleHeld()
+        {
+            _cycleLongPressFired = true;
+            MaskWindow.Show();
         }
 
         /// <summary> Called with the tool this timeline actually ends up in whenever the global one

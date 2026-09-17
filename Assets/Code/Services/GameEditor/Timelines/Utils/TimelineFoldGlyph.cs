@@ -1,6 +1,8 @@
 using System.Collections.Generic;
+using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Primitives;
 using BH.Services.GameEditor.Models;
+using BH.Services.GameEditor.Utils;
 
 namespace BH.Services.GameEditor.Timelines.Utils
 {
@@ -35,12 +37,13 @@ namespace BH.Services.GameEditor.Timelines.Utils
         public const string None = "";
 
         /// <summary> The arrow this row's label starts with, given the ids something hangs off and
-        /// the fold state the timeline draws by. </summary>
-        public static string For(HashSet<ObjectId> parentIds, HierarchyExpansion expansion,
-            ObjectId objectId)
+        /// the fold state the timeline draws by. The scope is what answers the row's KIND, which
+        /// is what the fold state is resolved against. </summary>
+        public static string For(HashSet<ObjectId> parentIds, IObjectScope scope,
+            HierarchyExpansion expansion, ObjectId objectId)
         {
             if (parentIds == null || !parentIds.Contains(objectId)) return None;
-            return expansion != null && expansion.IsExpanded(objectId) ? Expanded : Collapsed;
+            return TimelineCollapseRules.IsExpandedRow(scope, expansion, objectId) ? Expanded : Collapsed;
         }
     }
 }

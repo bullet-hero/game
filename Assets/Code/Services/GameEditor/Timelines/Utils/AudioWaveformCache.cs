@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using BH.Shared.Logging;
 using UnityEngine;
 
 namespace BH.Services.GameEditor.Timelines.Utils
@@ -73,16 +74,35 @@ namespace BH.Services.GameEditor.Timelines.Utils
         // (no chunk-boundary bookkeeping) at the cost of a transient buffer as large as the clip's
         // raw sample data; acceptable since this runs once per clip (cached after) in an editor-only
         // tool, not per frame. Every channel is folded into the same Min/Max (see AudioWaveformPeaks
-        // doc comment). Returns null if the clip has no channel/sample data, or GetData fails (e.g.
-        // a clip whose data isn't resident - see AudioClip.GetData docs).
+        // doc comment). Returns null if the clip has no channel/sample data, or GetData fails.
+        //
+        // THE ONE WAY THIS FAILS IN PRACTICE IS A CLIP HELD COMPRESSED. GetData answers nothing for
+        // a clip whose samples are not resident, and a level's music is loaded under whatever
+        // Core's AudioLoadPlanner resolved - so an editor session that somehow came up on
+        // AudioLoadMode.CompressedInMemory has no waveform anywhere and no way to find out why. It
+        // used to return null in silence and be remembered as failed, which is how that went
+        // unnoticed for a month.
+        //
+        // DO NOT DIAGNOSE THIS BY loadType. For a clip Unity did not import, the property reports an
+        // importer default rather than what the clip actually holds - measured, both ways round, in
+        // Docs/Issues/BUILTIN_LEVELS_HISTORY.md. It is logged beside loadState because the pair is
+        // still worth having in a bug report, not because either can be trusted alone.
         private static AudioWaveformPeaks BuildPeaks(AudioClip clip)
         {
             var channels = clip.channels;
             var totalSamples = clip.samples;
-            if (channels <= 0 || totalSamples <= 0) return null;
+            if (channels <= 0 || totalSamples <= 0)
+            {
+                LogUnreadable(clip, channels, totalSamples, "it carries no samples");
+                return null;
+            }
 
             var raw = new float[totalSamples * channels];
-            if (!clip.GetData(raw, 0)) return null;
+            if (!clip.GetData(raw, 0))
+            {
+                LogUnreadable(clip, channels, totalSamples, "GetData refused - the samples are not resident");
+                return null;
+            }
 
             var bucketCount = Mathf.Max((totalSamples + SamplesPerBucket - 1) / SamplesPerBucket, 1);
             var min = new float[bucketCount];
@@ -101,6 +121,16 @@ namespace BH.Services.GameEditor.Timelines.Utils
             }
 
             return new AudioWaveformPeaks(clip.frequency, SamplesPerBucket, bucketCount, min, max);
+        }
+
+        /// <summary> Says once per clip why it has no waveform - the caller remembers the failure,
+        /// so this cannot repeat per repaint. </summary>
+        private static void LogUnreadable(AudioClip clip, int channels, int totalSamples, string reason)
+        {
+            BHLogger.LogWarning<AudioWaveformCache>(
+                $"No waveform for '{clip.name}': {reason} " +
+                $"(channels {channels}, samples {totalSamples}, loadState {clip.loadState}, " +
+                $"loadType {clip.loadType} - which lies for a clip Unity did not import)");
         }
     }
 }

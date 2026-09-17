@@ -227,9 +227,12 @@ authored content among them was the complaint this exists to answer.
   ordinary clip takes no inline tint at all; the two must move together.
 - **Four ways in, and only one of them is timeline-native.** A double click on a clip
   (`TimelineItemsDrawer.ItemDoubleClicked`, Selection mode only - Edges and Scissors already own a press
-  on a clip); the `timeline-collapse-all` button in each tab's own button row, whose `:checked`
-  reports the DEFAULT rather than "something is folded somewhere", since the latter is unpressable
-  into an off state; the hierarchy row's menu; and `Ctrl+E` through
+  on a clip); the `timeline-expansion-cycle` button in each tab's own button row, which reports the
+  MODE rather than "something is folded somewhere", since the latter is unpressable into an off
+  state - three rungs cannot ride on `:checked`, so it wears one of three classes instead
+  (`Utils/ExpansionButtonClasses`, painted by `EditorStyle.uss`), and HOLDING it opens
+  `ViewsUnmanaged/ExpansionMaskView` to edit what the middle rung means; the hierarchy row's menu;
+  and `Ctrl+E` through
   `EditorCommandIds.FoldSelection` / `Services/TimelineFoldService`. **None of them is an edit** -
   nothing is written to the level, so there is no operation, no undo step and no busy slot.
 - **The double click is resolved from the CLICKS, not from a UI Toolkit event.** An item's

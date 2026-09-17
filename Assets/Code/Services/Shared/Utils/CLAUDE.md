@@ -47,3 +47,11 @@ layer-wide conventions. This file is folder-local.
   it. Pure `float2` math, covered by `Tests/AnchoredPopupLayoutMathTests`. It used to be
   `Services.GameEditor`'s `ContextMenuLayoutMath` and moved here when a second caller appeared —
   `Services.Root`'s hint tooltip, which that assembly could never have lent it downwards.
+
+- **`Utils/MaskBits.cs`** — the testable half of `Elements/EnumMaskEditor`: `Has`/`Add`/`Remove`
+  over any flags enum whatever its underlying type (`Convert.ToInt64` + `Enum.ToObject`, since the
+  four masks in the project are byte- and ushort-backed), `IsSingleBit`, `Humanize`, and `Format` -
+  the `10101` readout, ONE DIGIT PER DECLARED SINGLE BIT rather than per bit of the underlying type,
+  or a byte-backed enum with five members prints three zeroes nothing can ever set. The split exists
+  because a `Toggle` sitting on no panel dispatches no `ChangeEvent`, so nothing that drives real
+  controls is reachable from EditMode at all; `Tests/MaskBitsTests` is what it leaves behind.

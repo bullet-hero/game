@@ -49,6 +49,11 @@
                 <ui:VisualElement name="tab-actions-keybindings" class="settings-tab-actions-group">
                 </ui:VisualElement>
                 <ui:VisualElement name="tab-actions-graphics" class="settings-tab-actions-group">
+                    <ui:Button name="graphics-collapse-all" tooltip="Fold every section / unfold everything" class="btn-icon1 btn-icon--collapse settings-tab-action">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(33290963257384960)"/>
+                        </Bindings>
+                    </ui:Button>
                     <ui:Button name="graphics-reset" tooltip="Reset Graphics" class="btn-icon1 btn-icon--reset settings-tab-action">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30050946179919872)"/>
@@ -65,6 +70,11 @@
                     <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_interface" class="settings-tab-action"/>
                 </ui:VisualElement>
                 <ui:VisualElement name="tab-actions-game-editor" class="settings-tab-actions-group">
+                    <ui:Button name="game-editor-collapse-all" tooltip="Fold every section / unfold everything" class="btn-icon1 btn-icon--collapse settings-tab-action">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(33290963257384960)"/>
+                        </Bindings>
+                    </ui:Button>
                     <ui:Button name="game-editor-reset" tooltip="Reset Editor Settings" class="btn-icon1 btn-icon--reset settings-tab-action">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30050946179919874)"/>
@@ -212,7 +222,7 @@
                 </ui:VisualElement>
             </ui:Tab>
             <ui:Tab label="Graphics">
-                <ui:ScrollView horizontal-scroller-visibility="Hidden" class="scrollview1">
+                <ui:ScrollView name="graphics-sections" horizontal-scroller-visibility="Hidden" class="scrollview1">
                     <ui:Foldout text="Framerate" value="true" class="foldout1 settings-section">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30055739929653248)"/>
@@ -779,7 +789,7 @@
                 </ui:ScrollView>
             </ui:Tab>
             <ui:Tab label="Game Editor">
-                <ui:ScrollView horizontal-scroller-visibility="Hidden" class="scrollview1">
+                <ui:ScrollView name="game-editor-sections" horizontal-scroller-visibility="Hidden" class="scrollview1">
                     <ui:Foldout text="Saving" value="true" class="foldout1 settings-section">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24986342030041088)"/>
@@ -1209,6 +1219,17 @@
                                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(32997392977485827)"/>
                                 </Bindings>
                             </ui:Toggle>
+                        </ui:VisualElement>
+                        <ui:VisualElement style="flex-direction: row;">
+                            <ui:VisualElement style="flex-grow: 1;">
+                                <ui:Label text="Partial Folding" tooltip="Which kinds of object stay unfolded on the middle rung of the fold button&apos;s three-step cycle, in the Frame Hierarchy and the object timelines. A ticked kind is shown unfolded. By default everything is unfolded except prefab placements" class="text2">
+                                    <Bindings>
+                                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(33309261202186242)"/>
+                                        <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(33309261202186243)"/>
+                                    </Bindings>
+                                </ui:Label>
+                                <ui:VisualElement name="game-editor-interface-expansion-mask" class="settings-child"/>
+                            </ui:VisualElement>
                         </ui:VisualElement>
                     </ui:Foldout>
                     <ui:Foldout text="File Format" value="true" class="foldout1 settings-section">

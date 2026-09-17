@@ -7,6 +7,7 @@ using BH.SDK.Models;
 using BH.SDK.Models.Enums.Controls;
 using BH.SDK.Models.Enums.Settings;
 using BH.Services.Root.Services;
+using BH.Services.Root.Utils;
 using BH.Services.Root.Views.Controls;
 using BH.Services.Root.Views.Keybindings;
 using BH.Services.Root.Views.Statistics;
@@ -116,6 +117,13 @@ namespace BH.Services.Root.Views
         private readonly TabView _tabs;
         private readonly VisualElement[] _tabActions;
 
+        // ONE PER PAGE THAT HAS SECTIONS, and only two of the nine do. The state is per page rather
+        // than per screen because the button is: folding Graphics to find one row is not a statement
+        // about the editor's eleven sections, and a single shared default would make it one. See
+        // FoldoutCollapseGroup for what a press writes and why the button reads as it does.
+        private readonly FoldoutCollapseGroup _graphicsSections;
+        private readonly FoldoutCollapseGroup _gameEditorSections;
+
         // ONE PER AUDIO CHANNEL, and they are built here rather than authored into
         // SettingsScreen.uxml because the place they belong to is INSIDE the slider - the gap
         // between the caption column and the track, which no sibling in the row can reach. See
@@ -188,6 +196,9 @@ namespace BH.Services.Root.Views
             for (var i = 0; i < TabActionNames.Length; i++)
                 _tabActions[i] = Root.Q<VisualElement>(TabActionNames[i]);
 
+            _graphicsSections = BuildSectionGroup("graphics");
+            _gameEditorSections = BuildSectionGroup("game-editor");
+
             _controlsActive = controlsActive;
             _controlsCommon = controlsCommon;
             _controlsPriority = controlsPriority;
@@ -256,6 +267,13 @@ namespace BH.Services.Root.Views
                 // wrongly for, once, and then never re-asks. See TabStripArrows.
                 new TabStripArrows(_tabs).AddTo(_disposables);
             }
+
+            // AFTER the fields are bound and before anything is pushed into them: registering only
+            // reads what the UXML authors, and the first press is what writes.
+            _graphicsSections.Register();
+            _gameEditorSections.Register();
+            _graphicsSections.AddTo(_disposables);
+            _gameEditorSections.AddTo(_disposables);
 
             PushTabActions();
             _values.OnAnyChanged.Subscribe(_ =>
@@ -513,6 +531,18 @@ namespace BH.Services.Root.Views
                 if (_tabActions[i] == null) continue;
                 _tabActions[i].style.display = i == index ? DisplayStyle.Flex : DisplayStyle.None;
             }
+        }
+
+        // BY THE PAGE'S OWN SCROLL VIEW, not by a class over the whole screen: `.settings-section`
+        // is authored on two pages and a Query from the root would hand both groups all nineteen
+        // sections, so each button would fold the other page as well. The name on the ScrollView is
+        // the only thing that separates them - `ui:Tab` carries no name at all.
+        private FoldoutCollapseGroup BuildSectionGroup(string tab)
+        {
+            var sections = Root.Q<VisualElement>(tab + "-sections")
+                ?.Query<Foldout>(className: "settings-section").ToList();
+
+            return new FoldoutCollapseGroup(Root.Q<Button>(tab + "-collapse-all"), sections);
         }
 
         private void PushAll()

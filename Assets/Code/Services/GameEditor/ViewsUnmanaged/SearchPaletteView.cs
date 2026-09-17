@@ -15,6 +15,7 @@ using BH.Services.Shared.Search.Models;
 using BH.Services.Shared.Search.Utils;
 using BH.Services.Shared.Search.Views;
 using BH.Services.Shared.UI;
+using BH.Services.Root.Services;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {
@@ -48,6 +49,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly SearchService _searchService;
         private readonly SearchSourceRegistry _sources;
         private readonly SearchNavigationService _navigation;
+        private readonly UINavigationService _uiNavigation;
         private readonly EditorSettings _editorSettings;
         private readonly IFieldInputOpener _scrub;
 
@@ -71,7 +73,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly ILocalizedText _text;
 
         public SearchPaletteView(SearchService searchService, SearchSourceRegistry sources,
-            SearchNavigationService navigation, EditorSettings editorSettings, ILocalizedText text,
+            SearchNavigationService navigation, UINavigationService uiNavigation,
+            EditorSettings editorSettings, ILocalizedText text,
             IFieldInputOpener scrub, VisualElement root)
             : base(root)
         {
@@ -80,6 +83,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _searchService = searchService;
             _sources = sources;
             _navigation = navigation;
+            _uiNavigation = uiNavigation;
             _editorSettings = editorSettings;
             _scrub = scrub;
 
@@ -126,11 +130,18 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             // author never leaves it, so the list must be drivable without focusing it. KeyDown rather
             // than KeyUp so a held Enter does not fire again on release, after the palette has closed.
             _input.RegisterCallback<KeyDownEvent>(OnInputKeyDown);
+
+            // THE RING CLASS DOES NOT REACH THIS WINDOW ON ITS OWN. `.nav-visible` lives on the
+            // active navigation layer, and this window deliberately is not one - the editor is not
+            // navigable. Without the claim `.nav-visible .search-cell--focused` never matches and
+            // the author cannot see which result the arrows are standing on.
+            _uiNavigation.RegisterRingScope(Root);
         }
 
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
+            _uiNavigation.UnregisterRingScope(Root);
             _disposables.Dispose();
         }
 

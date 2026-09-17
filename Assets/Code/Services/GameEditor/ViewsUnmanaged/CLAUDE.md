@@ -92,17 +92,29 @@ sub-panels registered via `RegisterViewUnmanaged` (visibility driven by
   stop being derived from the id) is invisible to it and is covered by the `LevelEditor.AnyApplied` /
   `PlayerService.LevelInitialized` subscriptions that invalidate it outright. Extend both together.
 
-- **What the author has UNFOLDED survives that rebuild, and it is stored as a DEFAULT plus its
+- **What the author has UNFOLDED survives that rebuild, and it is stored as a MODE plus its
   exceptions** (`Models/HierarchyExpansion`, `Tests/HierarchyExpansionTests`). `SetRootItems` builds
   the row identities from scratch, resetting expansion exactly as it resets selection, so a tree the
   author had opened into snapped shut on the next edit; `RestoreExpansion` re-applies it between
   `SetRootItems` and `RefreshItems`, in the same suppressed window `ResyncTreeSelection` uses and for
-  the same reason. Three things about the shape are decisions:
-  - **A `HashSet` of nodes that DISAGREE with `DefaultExpanded`, never a flag per row.** Expand All /
-    Collapse All (`hierarchy-expand-all`/`hierarchy-collapse-all`, the two arrows left of the panel's
-    `?`) are then ONE write plus a `Clear`, and the restore costs O(exceptions) rather than O(rows) on
-    a level with 19k objects. The invariant - the set never holds a node whose state equals the
-    default - is what makes `IsExpanded` one lookup, and it is what those tests pin.
+  the same reason. Five things about the shape are decisions:
+  - **A `HashSet` of nodes that DISAGREE with the base, never a flag per row.** The fold button
+    (`hierarchy-expansion-cycle`, left of the panel's `?` - ONE button, where there used to be two
+    arrows) is then ONE write plus a `Clear`, and the restore costs O(exceptions) rather than
+    O(rows) on a level with 19k objects. The invariant - the set never holds a node whose state
+    equals its base - is what makes `IsExpanded` one lookup, and it is what those tests pin.
+  - **THE BASE IS PER KIND NOW, not one bool.** The button cycles three rungs
+    (`Models/ExpansionMode`: Expanded / Partial / Collapsed, always three steps), and a rung
+    resolves to an `ObjectTypeMask` where a bit PRESENT means that kind opens by itself - `All` and
+    `None` at the ends, `GameEditorSettings.Interface.ExpansionMask` in the middle. Two consequences
+    here: every read and write goes through `LevelState.Instances.ObjectTypes` for the row's kind
+    (`IsRowExpanded`/`SetRow`), and the camera and local-player rows, which are in no such map, take
+    the kindless overload and follow "is this rung showing anything at all". `RestoreExpansion`
+    keeps the O(exceptions) path on the two END rungs and walks `_childrenRegistry` on the middle
+    one, since there is no single ExpandAll to start from when the answer differs per row.
+  - **HOLDING the button opens `ExpansionMaskView`**, which edits that middle rung's mask.
+    `LongPressGesture` does not consume the press, so the click behind it is swallowed by a flag -
+    without it one hold would open the window AND cycle the mode.
   - **`_suppressExpansionSync` is `_suppressSelectionSync`'s twin.** `ExpandItem`/`CollapseItem`/
     `ExpandAll` all raise `itemExpandedChanged` exactly as a click on the arrow does, so without it a
     restore records itself and one Expand All fills the set with every node in the tree. That event

@@ -12,6 +12,7 @@ using BH.Services.Shared.Search;
 using BH.Services.Shared.Search.Models;
 using BH.Services.Shared.Search.Utils;
 using BH.Services.Shared.Search.Views;
+using BH.Services.Root.Services;
 
 namespace BH.Services.GameEditor.Inspector.Contextual
 {
@@ -42,6 +43,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
     {
         private readonly SearchService _searchService;
         private readonly SearchSourceRegistry _sources;
+        private readonly UINavigationService _uiNavigation;
         private readonly EditorSettings _editorSettings;
 
         private readonly Label _title;
@@ -86,13 +88,15 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         private readonly ILocalizedText _text;
 
         public SearchPickerView(SearchService searchService, SearchSourceRegistry sources,
-            EditorSettings editorSettings, ILocalizedText text, VisualElement root) : base(root)
+            UINavigationService uiNavigation, EditorSettings editorSettings, ILocalizedText text,
+            VisualElement root) : base(root)
         {
             _text = text;
             _filters.SetLocalization(text);
             _shapeFacets.SetLocalization(text);
             _searchService = searchService;
             _sources = sources;
+            _uiNavigation = uiNavigation;
             _editorSettings = editorSettings;
 
             _title = Root.Q<Label>("search-picker-title");
@@ -169,11 +173,17 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             _cancel.SubscribeCallback<ClickEvent>(_ => Hide()).AddTo(_disposables);
             _close.SubscribeCallback<ClickEvent>(_ => Hide()).AddTo(_disposables);
             Root.SubscribeBackdropClose(Hide).AddTo(_disposables);
+
+            // `.nav-visible` lives on the active navigation layer and this window is deliberately not
+            // one - see UINavigationService.RegisterRingScope. Without the claim the ring around the
+            // focused cell never draws.
+            _uiNavigation.RegisterRingScope(Root);
         }
 
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
+            _uiNavigation.UnregisterRingScope(Root);
             _disposables.Dispose();
         }
 

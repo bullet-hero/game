@@ -261,6 +261,7 @@ namespace BH.Services.GameEditor
             builder.RegisterViewUnmanaged<GeneratorsView>(root, "generators-view");
             builder.RegisterViewUnmanaged<BeatWindowView>(root, "beat-view");
             builder.RegisterViewUnmanaged<ClipboardView>(root, "clipboard-view");
+            builder.RegisterViewUnmanaged<ExpansionMaskView>(root, "expansion-mask-view");
             builder.RegisterViewUnmanaged<InteropReportView>(root, "interop-report-view");
 
             builder.RegisterView<EditorSettingsView>(root, "editor-settings-screen");

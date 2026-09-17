@@ -2,10 +2,12 @@
 using System.Collections.Generic;
 using System.Globalization;
 using BH.Core.Utils;
+using BH.SDK.Models.Enums;
 using BH.SDK.Models.Enums.Settings;
 using BH.SDK.Models.SettingGroups.Graphics;
 using BH.SDK.Rules;
 using BH.Shared.Localization;
+using BH.Services.Shared.Elements;
 using BH.Services.Shared.UI;
 using BH.Shared.Extensions;
 using BH.Shared.Profiling;
@@ -164,6 +166,12 @@ namespace BH.Services.Shared.Utils
         public readonly Toggle GameEditor_MultiSelectRequiresHold;
         public readonly Toggle GameEditor_RenderInframes;
         public readonly Toggle GameEditor_SyncTimelineExpansion;
+
+        // THE ONE CONTROL ON THIS SCREEN THAT IS NOT A FIELD, and it breaks the triad in exactly one
+        // way: Register and Pull have nothing to do for it. EnumMaskEditor subscribes its own toggles
+        // when it is built, and its write callback has already written the model by the time anything
+        // else here would read it back.
+        public readonly EnumMaskEditor<ObjectTypeMask> GameEditor_ExpansionMask;
         public readonly Toggle GameEditor_PreviewColliderOnSelect;
         public readonly Toggle GameEditor_PickInvisibleAABB;
         public readonly Toggle GameEditor_GridActiveDefault;
@@ -362,6 +370,10 @@ namespace BH.Services.Shared.Utils
             GameEditor_RenderInframes = root.Q<Toggle>("game-editor-render-inframes");
             GameEditor_SyncTimelineExpansion =
                 root.Q<Toggle>("game-editor-interface-sync-timeline-expansion");
+            GameEditor_ExpansionMask = new EnumMaskEditor<ObjectTypeMask>(
+                root.Q<VisualElement>("game-editor-interface-expansion-mask"),
+                () => _gameData.Settings.GameEditor.Interface.ExpansionMask,
+                GameEditor_ExpansionMask_Changed, ExpansionMaskLabel, binaryReadout: true);
             GameEditor_PreviewColliderOnSelect = root.Q<Toggle>("game-editor-preview-collider-on-select");
             GameEditor_PickInvisibleAABB = root.Q<Toggle>("game-editor-pick-invisible-aabb");
             GameEditor_GridActiveDefault = root.Q<Toggle>("game-editor-grid-active-default");
@@ -693,6 +705,7 @@ namespace BH.Services.Shared.Utils
         public void Dispose()
         {
             Unregister();
+            GameEditor_ExpansionMask.Dispose();
             _statsAlignmentPresets.Dispose();
             Interface_MenuBackground_Choices.Dispose();
             Interface_ScreenOrientation_Choices.Dispose();
@@ -1300,6 +1313,20 @@ namespace BH.Services.Shared.Utils
             _onAnyChanged.OnNext(Unit.Default);
         }
 
+        private void GameEditor_ExpansionMask_Changed(ObjectTypeMask value)
+        {
+            _gameData.Settings.GameEditor.Interface.ExpansionMask = value;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        // enum_object-type-mask_<member>, the derived key every localized dropdown here reads its
+        // choices through. The fallback is the member spelled out, which is what a key with no entry
+        // yet shows rather than an empty toggle.
+        private string ExpansionMaskLabel(ObjectTypeMask value)
+            => _text == null
+                ? MaskBits.Humanize(value.ToString())
+                : _text.GetOr(EnumKeys.Key(value), MaskBits.Humanize(value.ToString()));
+
         private void GameEditor_PreviewColliderOnSelect_Changed(ChangeEvent<bool> e)
         {
             _gameData.Settings.GameEditor.Selection.PreviewColliderOnSelect = e.newValue;
@@ -1678,6 +1705,7 @@ namespace BH.Services.Shared.Utils
             GameEditor_RenderInframes.value = _gameData.Settings.GameEditor.Interface.RenderInframes;
             GameEditor_SyncTimelineExpansion.value =
                 _gameData.Settings.GameEditor.Interface.SyncTimelineExpansion;
+            GameEditor_ExpansionMask.Refresh();
             GameEditor_PreviewColliderOnSelect.value = _gameData.Settings.GameEditor.Selection.PreviewColliderOnSelect;
             GameEditor_PickInvisibleAABB.value = _gameData.Settings.GameEditor.Selection.PickInvisibleAABB;
             GameEditor_GridActiveDefault.value = _gameData.Settings.GameEditor.Grid.ActiveDefault;
@@ -1823,6 +1851,8 @@ namespace BH.Services.Shared.Utils
             _gameData.Settings.GameEditor.Interface.RenderInframes = GameEditor_RenderInframes.value;
             _gameData.Settings.GameEditor.Interface.SyncTimelineExpansion =
                 GameEditor_SyncTimelineExpansion.value;
+            // No line for GameEditor_ExpansionMask, and none is missing: its write callback has
+            // already put every tick into the model.
             _gameData.Settings.GameEditor.Selection.PreviewColliderOnSelect = GameEditor_PreviewColliderOnSelect.value;
             _gameData.Settings.GameEditor.Selection.PickInvisibleAABB = GameEditor_PickInvisibleAABB.value;
             _gameData.Settings.GameEditor.Serialization.LevelMode =

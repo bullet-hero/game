@@ -7,6 +7,8 @@ layer-wide conventions. This file is folder-local.
 ## Models/
 
 the runtime data model (see below). Root-level files (no subfolder):
+  `AudioLoadMode` (how a clip is held in memory — see `Utils/AudioLoadPlanner`; its ZERO member
+  is `DecompressOnLoad`, so a context built without one reads samples and seeks exactly),
   `EffectPropertyType`, `FrameData`, `LevelMetaInfo`, `ResourceContext`, `ThemeMatrix` (the
   `[StructLayout(Explicit)]` fixed-buffer struct `ColorType.ThemeRef` resolves against, one per
   `ThemeId`, held in `ThemesGroup.Matrices`), `TimeData`.

@@ -587,6 +587,43 @@
 }
 
 /* ============================================================
+   the fold button's three rungs
+   ============================================================ */
+
+/* ONE BUTTON, THREE MODES, and the picture is the STATE rather than the action - which is the
+   opposite of what the hierarchy's two arrows said (Up meant "collapse", Down meant "expand"). The
+   change is forced by there being one button: an arrow naming the next of three steps names
+   nothing.
+
+   THE INLINE `background-image` THESE BUTTONS USED TO CARRY IN EditorScreen.uxml IS GONE, and it
+   had to be - an inline declaration beats every stylesheet rule, so none of this would apply while
+   it was there.
+
+   Two classes per selector so the rule cannot tie with `.btn-icon1`/`.btn-check1`'s own background
+   declarations and be settled by sheet order.
+
+   PARTIAL BORROWS Up.svg, DIMMED, and that is temporary: the third icon is not drawn yet. When it
+   is, this rule drops the tint and the opacity and takes its own url like its two neighbours. */
+.collapse-cycle.collapse--expanded {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/Down.svg?fileID=7388822144124034973&guid=6092803b2fa94a34cbbd03beb3167cdf&type=3#Down");
+}
+
+.collapse-cycle.collapse--partial {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/Up.svg?fileID=7388822144124034973&guid=f131d9c2180300f4f9d9935916d72385&type=3#Up");
+    -unity-background-image-tint-color: var(--color-foreground1);
+    opacity: 0.6;
+}
+
+.collapse-cycle.collapse--collapsed {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/Up.svg?fileID=7388822144124034973&guid=f131d9c2180300f4f9d9935916d72385&type=3#Up");
+}
+
+/* The mask window's own column: one toggle per kind, and the bit string under them. */
+#expansion-mask-toggles .mask-toggle {
+    margin-bottom: 4px;
+}
+
+/* ============================================================
    generators
    ============================================================ */
 

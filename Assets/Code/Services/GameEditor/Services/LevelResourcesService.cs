@@ -20,6 +20,7 @@ using BH.SDK.Utils;
 using BH.Shared.Logging;
 using BH.Services.Shared.Storage;
 using BH.Services.GameEditor.Utils;
+using BH.Services.Root.Services;
 using BH.Services.Shared;
 using Cysharp.Threading.Tasks;
 
@@ -47,15 +48,18 @@ namespace BH.Services.GameEditor.Services
         private readonly LevelEditor _levelEditor;
         private readonly OperationPool _operationPool;
         private readonly LevelPlayer _levelPlayer;
+        private readonly UserLogger _userLogger;
 
         public LevelResourcesService(GameData gameData, RegistryManager registryManager,
-            LevelEditor levelEditor, OperationPool operationPool, LevelPlayer levelPlayer)
+            LevelEditor levelEditor, OperationPool operationPool, LevelPlayer levelPlayer,
+            UserLogger userLogger)
         {
             _gameData = gameData;
             _registryManager = registryManager;
             _levelEditor = levelEditor;
             _operationPool = operationPool;
             _levelPlayer = levelPlayer;
+            _userLogger = userLogger;
         }
 
         public async UniTask<bool> AddTexture(ResourceUriType uriType, string uri, CancellationToken token = default)
@@ -245,8 +249,19 @@ namespace BH.Services.GameEditor.Services
             return true;
         }
 
+        // THE REFUSAL IS SAID OUT LOUD, AND IT IS SAID HERE. Three audio formats are supported
+        // (Core's ResourceUtils holds the list and the reasoning); a fourth one used to be refused
+        // by the loader with a BHLogger warning into the game console, i.e. somewhere the author
+        // adding the file would never look. Every surface that adds an audio resource comes through
+        // this method - the tab's Add button, a typed path, a typed URL - so this is the one place
+        // that can answer before anything is loaded.
+        //
+        // A DirectUrl is left alone: a url need not end in a file name at all, so the loader's own
+        // MIME check is what answers there - closed to the same three formats.
         public async UniTask<bool> AddAudio(ResourceUriType uriType, string uri, CancellationToken token = default)
         {
+            if (!IsAudioFormatSupported(uriType, uri)) return false;
+
             uri = ResolveUri(uriType, uri);
             if (uri == null) return false;
 
@@ -262,6 +277,23 @@ namespace BH.Services.GameEditor.Services
             operation.Init(resource, _registryManager, hash);
             _levelEditor.Execute(operation, _gameData);
             return true;
+        }
+
+        // Asked BEFORE ResolveUri, which is what COPIES a LevelPath source into the level folder:
+        // refusing afterwards would leave the rejected file sitting there. A document uri carries no
+        // extension a path API can read, so the display name is what answers on Android - the same
+        // name ResolveUri would have called the copy.
+        private bool IsAudioFormatSupported(ResourceUriType uriType, string uri)
+        {
+            if (uriType == ResourceUriType.DirectUrl) return true;
+            if (string.IsNullOrWhiteSpace(uri)) return true;
+
+            var sourceName = PickedLocation.IsPath(uri) ? uri : PickedLocationStores.DisplayName(uri);
+            var extension = Path.GetExtension(sourceName);
+            if (ResourceUtils.IsSupportedAudioExtension(extension)) return true;
+
+            _userLogger.ErrorKey("editor_resources_audio-unsupported", extension);
+            return false;
         }
 
         public void RemoveAudio(AudioResourceId audioResourceId)

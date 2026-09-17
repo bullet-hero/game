@@ -119,6 +119,7 @@ namespace BH.Services.Root.Services
         private const int PendingFocusFrames = 30;
 
         private readonly List<VisualElement> _roots = new();
+        private readonly List<VisualElement> _ringScopes = new();
         private readonly Subject<VisualElement> _layerChanged = new();
 
         /// <summary>Guards the re-entry a bounce's own <c>Focus()</c> would otherwise cause.</summary>
@@ -156,7 +157,7 @@ namespace BH.Services.Root.Services
         // live on, for the same "one ancestor both hosts share" reason.
 
         /// <summary> Registers the panel root - the element every screen and every overlay hangs
-        /// under, and the one that carries <see cref="NavigationScan.VisibleClass"/>. </summary>
+        /// under, and the one every event this service listens for passes through. </summary>
         public void Register(VisualElement root)
         {
             if (root == null) return;
@@ -180,8 +181,36 @@ namespace BH.Services.Root.Services
             root.UnregisterCallback<NavigationSubmitEvent>(OnNavigationSubmit, TrickleDown.TrickleDown);
             root.UnregisterCallback<PointerMoveEvent>(OnPointerMove, TrickleDown.TrickleDown);
             root.UnregisterCallback<FocusInEvent>(OnFocusIn);
+        }
 
-            root.RemoveFromClassList(NavigationScan.VisibleClass);
+        // A SURFACE THAT DRAWS A RING WITHOUT BEING A NAVIGATION LAYER, which is the one case the
+        // active layer does not cover. The editor's search palette and picker walk their results
+        // with the keyboard and light `.nav-visible .search-cell--focused`, but they deliberately
+        // carry no `nav-layer`: the editor is not navigable, and making them layers would start
+        // confining focus and seeding it. Registering the window's own root gives it the class and
+        // nothing else.
+        //
+        // The element need not be attached. Both windows set `View.DetachWhenHidden`, and a class
+        // written onto a detached subtree is still on it when it comes back.
+
+        /// <summary> Adds <paramref name="scope"/> to the elements carrying
+        /// <see cref="NavigationScan.VisibleClass"/> alongside the active layer. </summary>
+        public void RegisterRingScope(VisualElement scope)
+        {
+            if (scope == null) return;
+            if (_ringScopes.Contains(scope)) return;
+
+            _ringScopes.Add(scope);
+            ApplyNavigationVisible(scope);
+        }
+
+        /// <summary> Undoes <see cref="RegisterRingScope"/>, leaving the element as it was found. </summary>
+        public void UnregisterRingScope(VisualElement scope)
+        {
+            if (scope == null) return;
+            if (!_ringScopes.Remove(scope)) return;
+
+            scope.RemoveFromClassList(NavigationScan.VisibleClass);
         }
 
         public void Tick()
@@ -230,6 +259,9 @@ namespace BH.Services.Root.Services
         public void Dispose()
         {
             for (var i = _roots.Count - 1; i >= 0; i--) Unregister(_roots[i]);
+            for (var i = _ringScopes.Count - 1; i >= 0; i--) UnregisterRingScope(_ringScopes[i]);
+
+            _activeLayer?.RemoveFromClassList(NavigationScan.VisibleClass);
 
             _roots.Clear();
             _layerChanged.Dispose();
@@ -249,8 +281,16 @@ namespace BH.Services.Root.Services
 
             if (_layerKnown && ReferenceEquals(resolved, _activeLayer)) return;
 
+            // THE RING CLASS TRAVELS WITH THE LAYER - SetNavigationVisible records why it is not on
+            // the panel root any more. The outgoing layer is cleared unconditionally: it usually
+            // stays in the tree behind whatever replaced it, and a class left on it would go on
+            // lighting a ring around what it still has focused.
+            _activeLayer?.RemoveFromClassList(NavigationScan.VisibleClass);
+
             _activeLayer = resolved;
             _layerKnown = true;
+
+            ApplyNavigationVisible(resolved);
 
             // THE OUTGOING LAYER'S FOCUS IS ALWAYS GIVEN UP, whatever replaces it. A focused element
             // goes away with the screen that owned it, and the panel then tries to restore focus to
@@ -691,14 +731,30 @@ namespace BH.Services.Root.Services
             SetNavigationVisible(false);
         }
 
+        // THE CLASS GOES ON THE ACTIVE LAYER AND ON THE REGISTERED RING SCOPES, NEVER ON THE PANEL
+        // ROOT, and that is a cost decision rather than a tidying. `EnableInClassList` raises
+        // `VersionChangeType.StyleSheet`, which UI Toolkit answers by re-matching every selector
+        // against every element of the changed element's WHOLE SUBTREE - so writing it on the root
+        // re-styled the entire panel. The editor screen is five figures of elements
+        // (`View.DetachWhenHidden` carries the census), and the toggle churns there worst of all:
+        // `UI/Navigate` is bound to WASD, so steering the preview avatar raised a move per keystroke
+        // while every mouse movement cleared the class again - measured at 119 ms of UpdateStyle per
+        // flip, with nothing on screen changing at all, since the editor claims no layer.
+        //
+        // Every `.nav-visible` rule is a DESCENDANT selector (`Style.uss`), so any ancestor of the
+        // ring serves; what matters is only that it is the smallest one. For a navigable screen that
+        // is its layer, and the two editor search windows register themselves - see RegisterRingScope.
         private void SetNavigationVisible(bool visible)
         {
             if (_navigationVisible == visible) return;
             _navigationVisible = visible;
 
-            foreach (var root in _roots)
-                root.EnableInClassList(NavigationScan.VisibleClass, visible);
+            ApplyNavigationVisible(_activeLayer);
+            foreach (var scope in _ringScopes) ApplyNavigationVisible(scope);
         }
+
+        private void ApplyNavigationVisible(VisualElement element)
+            => element?.EnableInClassList(NavigationScan.VisibleClass, _navigationVisible);
 
         #endregion
 

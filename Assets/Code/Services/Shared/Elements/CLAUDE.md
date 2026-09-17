@@ -24,3 +24,19 @@ layer-wide conventions. This file is folder-local.
   deliberately not a cancel, here it IS the cancel; there `PointerDown` arms, here it cancels), and
   touch refuses to arm at all since a finger has no hover. Read `Services.Root`'s CLAUDE.md,
   "Hints", for the whole design.
+
+- **`Elements/EnumMaskEditor.cs`** — a flags enum as a column of toggles, one per DECLARED SINGLE
+  BIT (so `None` and every aggregate like `ObjectTypeMask.All` get no column of their own),
+  optionally over a `10101` readout. Generic, so UXML could never instantiate it whatever it was
+  declared as: a host fills a plain empty container instead, the arrangement
+  `ToggleImageButtonWrapper` and `ButtonMaskGroupWrapper` already take. Three screens draw one -
+  the Controls panels' dash-key and dash-button masks (`BaseControlsPanelView.BuildMask`, readout
+  OFF: a dash-key mask is read as a list of keys), the settings screen's partial-expansion mask, and
+  the editor's own `ExpansionMaskView`.
+
+  **What it deliberately does NOT know** is as much the point as what it does: it never saves, never
+  resets a control session and never guards against its own pushes. The Controls panels need all
+  three and keep them where they were (`Write`/`MarkChanged`); the other two callers need none of
+  them, and an element that had absorbed those rules would have grown a flag per caller. `Refresh()`
+  pushes model to UI with `SetValueWithoutNotify` throughout, so a push is never read back as an
+  author's edit.

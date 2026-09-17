@@ -5,7 +5,9 @@ using BH.GameEditor;
 using BH.GameEditor.Operations;
 using BH.GameEditor.Operations.Objects;
 using BH.GameEditor.Services;
+using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
+using BH.SDK.Models.SettingGroups.GameEditor;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Utils;
 using BH.SDK.Rules;
@@ -142,6 +144,7 @@ namespace BH.Services.GameEditor.Timelines
         private readonly EditorCommandRegistry _commands;
 
         private readonly ExpansionService _expansions;
+        private readonly ExpansionMaskView _expansionMask;
 
         // Rebuilt per opening, like every other context menu here (see ContextMenuItem's header).
         private readonly List<ContextMenuItem> _addMenuItems = new(5);
@@ -151,7 +154,7 @@ namespace BH.Services.GameEditor.Timelines
             OperationPool operationPool, InspectorView inspectorView, LocalTimelineView localTimeline,
             EditorPanelsService panels, ContextMenuView contextMenu, EditorAvatarService avatar,
             ILocalizedText text, EditorCommandRegistry commands, ExpansionService expansions,
-            VisualElement root)
+            ExpansionMaskView expansionMask, VisualElement root)
             : base(keybindings, toolMode, contextMenu, avatar, settings.Timeline.Config,
                 gameData.Settings.GameEditor.Timeline.SnapThresholdPx,
                 gameData.Settings.GameEditor.Selection.LongPressMoveThreshold, root)
@@ -167,6 +170,7 @@ namespace BH.Services.GameEditor.Timelines
             _panels = panels;
             _commands = commands;
             _expansions = expansions;
+            _expansionMask = expansionMask;
 
             _title = root.Q<Label>("prefab-timeline-title");
             _close = root.Q<Button>("prefab-timeline-close");
@@ -191,6 +195,15 @@ namespace BH.Services.GameEditor.Timelines
         protected override ITimelineTimeFormatSource TimeFormat => _timeFormat;
 
         protected override ExpansionService Expansions => _expansions;
+
+        /// <summary> What answers a row's KIND, which is what its fold state resolves against.
+        /// Null outside Prefab Mode, like every other read of the active template here. </summary>
+        private IObjectScope Scope => _prefabModeService.ActivePrefab;
+
+        protected override ExpansionMaskView MaskWindow => _expansionMask;
+
+        protected override EditorSelectionSettings SelectionSettings
+            => _gameData.Settings.GameEditor.Selection;
 
         protected override void InitializeImpl()
         {
@@ -519,8 +532,13 @@ namespace BH.Services.GameEditor.Timelines
             if (!TryResolveFoldId(id, out var objectId)) return;
             if (!_parentIds.Contains(objectId)) return;
 
+            var scope = Scope;
             var expansion = _expansions.Timeline;
-            expansion.Set(objectId, !expansion.IsExpanded(objectId));
+            var expanded = TimelineCollapseRules.IsExpandedRow(scope, expansion, objectId);
+
+            if (scope.TryGetObject(objectId, out var obj)) expansion.Set(objectId, obj.GetModelType(), !expanded);
+            else expansion.Set(objectId, !expanded);
+
             _expansions.Notify();
         }
 
@@ -802,7 +820,8 @@ namespace BH.Services.GameEditor.Timelines
             if (!TryResolveFoldId(id, out var objectId)) return null;
 
             var prefab = _prefabTaggedIds.Contains(objectId);
-            var folded = _parentIds.Contains(objectId) && !_expansions.Timeline.IsExpanded(objectId);
+            var folded = _parentIds.Contains(objectId)
+                         && !TimelineCollapseRules.IsExpandedRow(Scope, _expansions.Timeline, objectId);
 
             if (folded)
                 return prefab
@@ -813,7 +832,7 @@ namespace BH.Services.GameEditor.Timelines
         }
 
         private string FoldGlyph(ObjectId objectId)
-            => TimelineFoldGlyph.For(_parentIds, _expansions.Timeline, objectId);
+            => TimelineFoldGlyph.For(_parentIds, Scope, _expansions.Timeline, objectId);
 
         // ==================== ITimelineLaneSource ====================
 

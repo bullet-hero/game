@@ -1,6 +1,7 @@
 ﻿using System;
 using BH.Core;
 using BH.Core.Models;
+using BH.Core.Models.Controls;
 using BH.Core.Utils;
 using BH.GamePlayer.Models;
 using BH.SDK.Models;
@@ -28,6 +29,24 @@ namespace BH.Services.Shared
         public LevelMetaInfo MetaInfo { get; private set; }
         public ResourceContext ResourceContext { get; private set; }
 
+        // A SESSION-WIDE ANSWER, SPLICED IN AT SetMeta rather than carried per resource, exactly as
+        // TextureSettings is: which mode a clip loads under is a property of what this run of the
+        // game is FOR, not of any one track. The default is the game's - the editor's scope raises
+        // it for its own lifetime and puts it back on Dispose (EditorEntryPoint), the same shape
+        // EditorAudioMuteService and EditorPostProcessingService already use for their LevelPlayer
+        // flags. Leaving it raised would carry the editor's memory bill into every level played
+        // afterwards.
+        //
+        // It is read at SetMeta, so a screen must raise it before it opens a level - which the
+        // editor's scope does, since it starts before anything is loaded into it. The one path that
+        // reads a stale answer is the Editor to Game round trip (see IsEditorRoundTrip), which skips
+        // the registry reload on purpose: those clips stay decoded until the next real load, and
+        // re-loading them to save memory would cost the round trip the very thing it exists for.
+
+        /// <summary> How this session loads a level's audio - see Core's AudioLoadPlanner. </summary>
+        public AudioLoadMode AudioLoadMode { get; set; } =
+            AudioLoadPlanner.Resolve(false, InputPlatformRules.Resolve(UnityEngine.Application.isMobilePlatform));
+
         public void AssertMeta()
         {
             if (MetaInfo.IsNotValid())
@@ -38,7 +57,7 @@ namespace BH.Services.Shared
         public void SetMeta(LevelMetaInfo metaInfo)
         {
             MetaInfo = metaInfo;
-            ResourceContext = ResourceUtils.CreateContext(metaInfo, Settings.Graphics.Textures);
+            ResourceContext = ResourceUtils.CreateContext(metaInfo, Settings.Graphics.Textures, AudioLoadMode);
         }
         public void ClearMeta()
         {

@@ -10,9 +10,13 @@ namespace BH.Core.Models
     // Texture is the author's and belongs to one resource, so it is spliced in per resource
     // (WithTexture) rather than carried by the level-wide context.
     //
-    // Both are optional by construction: a context built without them loads exactly the way
-    // everything did before, since a null TextureSettings resolves to Auto, and Auto is what the
-    // planner would have chosen anyway.
+    // Audio joins them as a third optional: AudioLoadMode decides whether a clip is decoded whole
+    // or kept compressed, which is the same kind of answer TextureLoadPlanner gives for an image and
+    // is resolved by AudioLoadPlanner for the same reasons.
+    //
+    // All three are optional by construction: a context built without them loads exactly the way
+    // everything did before, since a null TextureSettings resolves to Auto, Auto is what the planner
+    // would have chosen anyway, and AudioLoadMode's zero member is the uncompressed one.
 
     /// <summary>
     /// The per-load context a <see cref="Services.Loaders.IResourceLoader"/> is handed alongside a
@@ -35,31 +39,38 @@ namespace BH.Core.Models
         /// <summary> What the author stated about the image being loaded. </summary>
         public readonly TextureAuthoring Texture;
 
+        /// <summary> How this session holds a clip in memory - see AudioLoadPlanner. </summary>
+        public readonly AudioLoadMode Audio;
+
         public ResourceContext(string levelBase)
         {
             LevelBase = levelBase;
             TextureSettings = null;
             Texture = TextureAuthoring.Unstated;
+            Audio = AudioLoadMode.DecompressOnLoad;
         }
 
-        public ResourceContext(string levelBase, TexturesGraphicsSettings textureSettings)
+        public ResourceContext(string levelBase, TexturesGraphicsSettings textureSettings,
+            AudioLoadMode audio = AudioLoadMode.DecompressOnLoad)
         {
             LevelBase = levelBase;
             TextureSettings = textureSettings;
             Texture = TextureAuthoring.Unstated;
+            Audio = audio;
         }
 
         private ResourceContext(string levelBase, TexturesGraphicsSettings textureSettings,
-            in TextureAuthoring texture)
+            in TextureAuthoring texture, AudioLoadMode audio)
         {
             LevelBase = levelBase;
             TextureSettings = textureSettings;
             Texture = texture;
+            Audio = audio;
         }
 
         /// <summary> The same context, for loading one image the author described. </summary>
         public ResourceContext WithTexture(in TextureAuthoring texture)
-            => new(LevelBase, TextureSettings, texture);
+            => new(LevelBase, TextureSettings, texture, Audio);
 
         public bool IsValid() => !string.IsNullOrWhiteSpace(LevelBase);
         public bool IsNotValid() => string.IsNullOrWhiteSpace(LevelBase);

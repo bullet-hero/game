@@ -322,6 +322,15 @@
     margin: 2px;
     padding: 4px;
 }
+/* THE BIT STRING UNDER A MASK EDITOR's toggles - "10101", one digit per kind, in the order the
+   enum declares them. It is a shared control class because two screens draw the same editor
+   (the settings screen and the editor's fold-mask window), and it is MUTED because it restates
+   what the ticks above it already say: it is there to be copied and compared, not read first. */
+.mask-readout {
+    color: var(--color-foreground1);
+    -unity-text-align: middle-left;
+    letter-spacing: 4px;
+}
 .text3 {
     color: var(--color-foreground3);
     font-size: var(--size-text-min);
@@ -720,6 +729,15 @@
    a glyph beside it reads as a different class of control. */
 .btn-icon--reset {
     background-image: url("project://database/Assets/Art/Sprites/Vector/Restart.svg?fileID=7388822144124034973&guid=28351f08074caab4c966c42cb0bf1f1a&type=3#Restart");
+}
+
+/* The `fold everything` glyph, beside the reset for the same reason that one carries its picture in
+   a class: one verb is one drawing. Up.svg is what `timeline-collapse-all` and
+   `hierarchy-collapse-all` already point at, and a second arrow for the same gesture is how an icon
+   set stops being learnable. The CHECKED state it reads in is `.btn-icon1:checked`, which this adds
+   nothing to - the button reports "everything is folded", not "this button is armed". */
+.btn-icon--collapse {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/Up.svg?fileID=7388822144124034973&guid=f131d9c2180300f4f9d9935916d72385&type=3#Up");
 }
 
 /* Sized like .hint-btn--field rather than like .btn-icon1, which sizes itself by

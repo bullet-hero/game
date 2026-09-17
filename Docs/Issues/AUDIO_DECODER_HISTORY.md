@@ -246,6 +246,17 @@ the asset's own memory; `TextAsset.bytes` copies on every access.
 
 ## What has to change in existing code
 
+**`AudioLoadPlanner` EXISTS NOW, and it is the cheap half of this.** `Core/Utils/AudioLoadPlanner`
+resolves `(editor session, platform)` into an `AudioLoadMode` that rides on `ResourceContext`
+alongside the texture pair, and `ResourceUtils.CreateAudioClipRequest` only executes it. It chooses
+between the two modes Unity already ships — decode whole, or keep compressed — so it is not the
+planner this document describes, which also has a streaming mode and a decoder under it. What forced
+it was the cost of the compressed one, which this file already named and nobody had connected:
+`AudioClip.GetData` answers nothing, so the editor's waveform stopped being built, and a seek lands
+on the nearest packet, so scrubbing stopped landing where it was asked to. Both were silent for a
+month. If the decoder is ever built, this is the seam it plugs into rather than a thing to replace.
+
+
 - **`AudioRegistry` and the three loaders** (`FileResourceLoader`, `WebResourceLoader`,
   `AddressableResourceLoader`) gain a bytes path beside the URI one.
 - **`ResourceUtils.CreateAudioClipRequest`** keeps its meaning for the URI path and stops being the

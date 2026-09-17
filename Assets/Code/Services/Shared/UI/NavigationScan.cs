@@ -19,8 +19,9 @@ namespace BH.Services.Shared.UI
     // THE CLASSES ARE READ, NEVER MATCHED. Three of the four are `ClassListContains` tests and have
     // no stylesheet entry at all, exactly like `safe-area-bleed`/`safe-area-ignore`: a screen opts in
     // by wearing a class in its own `.uxml`, with no registration and no C# per screen. The fourth,
-    // `nav-visible`, IS matched by USS and is written by the service onto the panel root - see the
-    // block beside `.portrait` in `Style.uss`.
+    // `nav-visible`, IS matched by USS and is written by the service onto the ACTIVE LAYER - never
+    // onto the panel root, which cost a full restyle of the whole tree per toggle; see
+    // `UINavigationService.SetNavigationVisible` and the block beside `.portrait` in `Style.uss`.
 
     /// <summary>
     /// Which subtree owns focus navigation, and where focus should start inside it.
@@ -36,7 +37,8 @@ namespace BH.Services.Shared.UI
         /// <summary>Marks a subtree navigation must never enter.</summary>
         public const string SkipClass = "nav-skip";
 
-        /// <summary>On the panel root while the focus ring should be drawn.</summary>
+        /// <summary>On the active layer (and on any registered ring scope) while the focus ring
+        /// should be drawn.</summary>
         public const string VisibleClass = "nav-visible";
 
         // AN OPEN DROPDOWN IS NOT PART OF ANY SCREEN. UI Toolkit adds its list straight to the PANEL

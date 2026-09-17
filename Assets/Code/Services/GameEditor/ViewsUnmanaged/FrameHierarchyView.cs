@@ -13,6 +13,7 @@ using BH.SDK.Models;
 using BH.SDK.Models.Enums;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
+using BH.SDK.Utils;
 using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Models.Search;
 using BH.Services.GameEditor.Services;
@@ -66,6 +67,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly PrefabPackService _prefabPack;
         private readonly PrefabModeService _prefabModeService;
         private readonly ExpansionService _expansions;
+        private readonly ExpansionMaskView _expansionMask;
         private readonly SelectionRevealService _selectionReveal;
         private readonly EditorCommandRegistry _commands;
         private readonly ILocalizedText _text;
@@ -77,8 +79,14 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly List<ContextMenuItem> _rowMenuItems = new(6);
 
         private readonly TreeView _treeView;
-        private readonly Button _expandAll;
-        private readonly Button _collapseAll;
+        private readonly Button _expansionCycle;
+
+        // The button's own hold, not a row's, and the only gesture here that opens a window
+        // rather than a menu. LongPressGesture does NOT consume the press, so the click behind it
+        // is still coming and would cycle the mode on top of opening the window - the flag is
+        // what swallows it, the same shape LevelBrowserView takes.
+        private LongPressGesture _cycleLongPress;
+        private bool _cycleLongPressFired;
         private readonly List<ItemData> _treeSource;
         private readonly Dictionary<ObjectId, Bind> _childrenRegistry;
         private readonly Dictionary<ObjectId, NameCacheEntry> _nameCache;
@@ -155,11 +163,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             SelectionSummaryService selectionSummary, SelectionRevealService selectionReveal,
             PrefabFlattenService prefabFlatten, PrefabPackService prefabPack,
             PrefabModeService prefabModeService, ExpansionService expansions,
+            ExpansionMaskView expansionMask,
             EditorCommandRegistry commands, KeybindingsService keybindings, ILocalizedText text,
             VisualElement root) : base(root)
         {
             _prefabModeService = prefabModeService;
             _expansions = expansions;
+            _expansionMask = expansionMask;
             _text = text;
             _keybindings = keybindings;
             _contextMenu = contextMenu;
@@ -183,8 +193,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _disposables = new CompositeDisposable(8);
 
             _treeView = Root.Q<TreeView>("frame-hierarchy-tree");
-            _expandAll = Root.Q<Button>("hierarchy-expand-all");
-            _collapseAll = Root.Q<Button>("hierarchy-collapse-all");
+            _expansionCycle = Root.Q<Button>("hierarchy-expansion-cycle");
 
             // A TreeView builds its own ScrollView, so the shared scrollview1 class cannot be
             // authored on it in the UXML - and without it the tree scrolls with the default runtime
@@ -208,8 +217,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _treeView.itemExpandedChanged += OnItemExpandedChanged;
             _treeView.SetRootItems(_treeSource);
 
-            _expandAll.clicked += OnExpandAllClicked;
-            _collapseAll.clicked += OnCollapseAllClicked;
+            _expansionCycle.clicked += OnExpansionCycleClicked;
+            // Captured once rather than read per gesture, unlike the per-row holds below: this
+            // button outlives every press, so a lengthened delay reaches it when the editor
+            // next opens.
+            _cycleLongPress = new LongPressGesture(_expansionCycle, Selection.LongPressDelay,
+                Selection.LongPressMoveThreshold, _ => OnExpansionCycleHeld());
             return;
 
             List<ItemData> CreateList() => new();
@@ -337,7 +350,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             if (!_expansions.Synced &&
                 TimelineCollapseRules.HasChildren(_gameData.ActiveObjectScope, objectId))
             {
-                var expanded = _expansions.Timeline.IsExpanded(objectId);
+                var expanded = TimelineCollapseRules.IsExpandedRow(_gameData.ActiveObjectScope,
+                    _expansions.Timeline, objectId);
                 _rowMenuItems.Add(ContextMenuItem.Of(
                     _text.Get(expanded
                         ? "editor_context-menu_timeline-collapse"
@@ -381,8 +395,14 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         // different answers, and this row is about the one the TIMELINE reads.
         private void ToggleTimelineCollapse(ObjectId objectId)
         {
+            var scope = _gameData.ActiveObjectScope;
             var expansion = _expansions.Timeline;
-            expansion.Set(objectId, !expansion.IsExpanded(objectId));
+            var expanded = TimelineCollapseRules.IsExpandedRow(scope, expansion, objectId);
+
+            if (scope != null && scope.TryGetObject(objectId, out var obj))
+                expansion.Set(objectId, obj.GetModelType(), !expanded);
+            else expansion.Set(objectId, !expanded);
+
             _expansions.Notify();
         }
 
@@ -606,6 +626,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             // whole of what is needed - and it is harmless when the write came from here, since
             // the tree already shows what it wrote.
             _expansions.Changed.Subscribe(_ => ForceUpdateFrame()).AddTo(_disposables);
+            // The button as well as the rows: the mode moves when the TIMELINE cycles it and the
+            // two are synced, and what the middle rung means moves when the author edits the mask
+            // in the settings screen - which moves no mode at all.
+            _expansions.Changed.Subscribe(_ => RefreshExpansionButton()).AddTo(_disposables);
+            RefreshExpansionButton();
 
             _selection.OnAdd.Subscribe(OnAdd).AddTo(_disposables);
             _selection.OnRemove.Subscribe(OnRemove).AddTo(_disposables);
@@ -1039,8 +1064,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _treeView.UnregisterCallback<PointerUpEvent>(OnTreePointerUp, TrickleDown.TrickleDown);
             _treeView.UnregisterCallback<PointerCaptureOutEvent>(OnTreePointerCaptureOut);
             _treeView.itemExpandedChanged -= OnItemExpandedChanged;
-            _expandAll.clicked -= OnExpandAllClicked;
-            _collapseAll.clicked -= OnCollapseAllClicked;
+            _expansionCycle.clicked -= OnExpansionCycleClicked;
+            _cycleLongPress?.Dispose();
+            _cycleLongPress = null;
             _gameData.OnSettingsChanged -= OnSettingsChanged;
 
             _disposables.Dispose();
@@ -1227,10 +1253,16 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         #region Expansion
 
-        // Costs O(exceptions) rather than O(rows), which is the whole point of storing a default
-        // plus its exceptions: the tree comes back from SetRootItems fully collapsed, so the common
-        // case (the author has unfolded a handful of branches) touches exactly those, and the
-        // "expand all" case pays one ExpandAll before collapsing the handful they closed again.
+        // THE TWO END RUNGS COST O(exceptions) RATHER THAN O(rows), which is the whole point of
+        // storing a mode plus its exceptions: the tree comes back from SetRootItems fully collapsed,
+        // so the common case (the author has unfolded a handful of branches) touches exactly those,
+        // and the Expanded rung pays one ExpandAll before collapsing the handful they closed again.
+        //
+        // PARTIAL CANNOT, and that is the rung's price rather than an oversight: the base answer
+        // differs per row's KIND, so there is no single ExpandAll or CollapseAll to start from and
+        // every registered row has to be asked. A hierarchy is one panel's worth of rows plus its
+        // registry - not the 19k objects a level timeline folds - so the walk is worth the rung.
+        //
         // Every call passes refresh:false - the one RefreshItems the caller already does covers it,
         // and a refresh per item would make this quadratic.
 
@@ -1239,12 +1271,28 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private void RestoreExpansion()
         {
             _suppressExpansionSync = true;
+            ApplyExpansionToTree();
+            _suppressExpansionSync = false;
+        }
 
+        // Callers hold _suppressExpansionSync: every Expand/Collapse below raises
+        // itemExpandedChanged exactly as an author clicking an arrow does.
+        private void ApplyExpansionToTree()
+        {
             // Resolved ONCE: Expansion is a service lookup now, and the loop below is the one
             // place the O(exceptions) claim above is actually cashed in.
             var expansion = Expansion;
 
-            if (expansion.DefaultExpanded) _treeView.ExpandAll();
+            if (expansion.Mode == ExpansionMode.Partial)
+            {
+                ApplyPartialExpansionToTree(expansion);
+                return;
+            }
+
+            var expanded = expansion.Mode == ExpansionMode.Expanded;
+            if (expanded) _treeView.ExpandAll();
+            else _treeView.CollapseAll();
+
             foreach (var objectId in expansion.Exceptions)
             {
                 // An exception whose object is not in this frame at all keeps its entry and is
@@ -1252,12 +1300,30 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 // the next frame the playhead reaches.
                 if (!_childrenRegistry.TryGetValue(objectId, out var bind)) continue;
 
-                if (expansion.DefaultExpanded) _treeView.CollapseItem(bind.Data.id, false, false);
+                if (expanded) _treeView.CollapseItem(bind.Data.id, false, false);
                 else _treeView.ExpandItem(bind.Data.id, false, false);
             }
-
-            _suppressExpansionSync = false;
         }
+
+        private void ApplyPartialExpansionToTree(HierarchyExpansion expansion)
+        {
+            _treeView.CollapseAll();
+
+            foreach (var pair in _childrenRegistry)
+            {
+                if (!IsRowExpanded(expansion, pair.Key)) continue;
+
+                _treeView.ExpandItem(pair.Value.Data.id, false, false);
+            }
+        }
+
+        /// <summary> The fold answer for one row: typed off LevelState when the row is an object,
+        /// kindless when it is the camera or the local player, which have no ObjectType and never
+        /// appear in that map. </summary>
+        private bool IsRowExpanded(HierarchyExpansion expansion, ObjectId objectId)
+            => _gameData.LevelState.Instances.ObjectTypes.TryGetValue(objectId, out var type)
+                ? expansion.IsExpanded(objectId, type)
+                : expansion.IsExpanded(objectId);
 
         // The one capture point, and it covers every gesture that folds a row: the arrow, the
         // left/right keys (Fold/Unfold go through the same controller, which is what raises this)
@@ -1268,7 +1334,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             var objectId = ToObjectId(args.id);
             var expansion = Expansion;
-            expansion.Set(objectId, args.isExpanded);
+            SetRow(expansion, objectId, args.isExpanded);
 
             // Alt-clicking an arrow folds the whole subtree and reports it as ONE change on its
             // root, so the descendants have to be recorded too or the next rebuild would restore
@@ -1290,29 +1356,52 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             foreach (var child in bind.Children)
             {
                 var childId = ToObjectId(child.id);
-                expansion.Set(childId, expanded);
+                SetRow(expansion, childId, expanded);
                 SetSubtree(expansion, childId, expanded);
             }
         }
 
-        private void OnExpandAllClicked() => ApplyExpandAll(true);
-
-        private void OnCollapseAllClicked() => ApplyExpandAll(false);
-
-        // Writes the model's default and mirrors it onto the tree straight away - waiting for the
-        // next rebuild would leave the button looking like it did nothing until the playhead moved.
-        private void ApplyExpandAll(bool expanded)
+        // The kind is what the value is compared against, so writing one goes through the same
+        // lookup reading one does - a Set that skipped it would record an exception against the
+        // wrong base and fold the row back on the next rebuild.
+        private void SetRow(HierarchyExpansion expansion, ObjectId objectId, bool expanded)
         {
-            if (expanded) Expansion.ExpandAll();
-            else Expansion.CollapseAll();
+            if (_gameData.LevelState.Instances.ObjectTypes.TryGetValue(objectId, out var type))
+                expansion.Set(objectId, type, expanded);
+            else expansion.Set(objectId, expanded);
+        }
+
+        // Writes the model's mode and mirrors it onto the tree straight away - waiting for the
+        // next rebuild would leave the button looking like it did nothing until the playhead moved.
+        private void OnExpansionCycleClicked()
+        {
+            if (_cycleLongPressFired)
+            {
+                _cycleLongPressFired = false;
+                return;
+            }
+
+            Expansion.Cycle();
 
             _suppressExpansionSync = true;
-            if (expanded) _treeView.ExpandAll();
-            else _treeView.CollapseAll();
+            ApplyExpansionToTree();
             _suppressExpansionSync = false;
 
+            RefreshExpansionButton();
             _expansions.Notify();
         }
+
+        private void OnExpansionCycleHeld()
+        {
+            _cycleLongPressFired = true;
+            _expansionMask.Show();
+        }
+
+        // THE CLASS REPORTS THE MODE, not whether any one row happens to be folded - the contract
+        // the timeline's own fold button carries, and for the same reason: a button reporting
+        // "something, somewhere, is folded" can never be pressed back into an off state.
+        private void RefreshExpansionButton()
+            => ExpansionButtonClasses.Apply(_expansionCycle, Expansion.Mode);
 
         #endregion
 

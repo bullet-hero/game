@@ -35,10 +35,15 @@ much as a screen is.
   settings page is constantly. Geometry decides (`NavigationGeometry`, cross-axis weighted so a
   column stays a column); document order is the last resort, for the holes geometry cannot answer.
   Navigation stands aside entirely while a `.unity-base-dropdown` list is open - it brings its own.
-- **`.nav-visible` on the panel root is this project's `focus-visible`** - set by a move or a
-  submit, cleared by a mouse MOVEMENT. Whether the ring is DRAWN and whether the player is
-  NAVIGATING are two facts: the second is never cleared by a mouse twitch, which is what lets a run
-  finished on a pad open the result screen already focused.
+- **`.nav-visible` is this project's `focus-visible`** - set by a move or a submit, cleared by a
+  mouse MOVEMENT. It goes on the ACTIVE LAYER, never on the panel root: a class toggle re-matches
+  every selector against the changed element's whole subtree, so the root cost a full restyle of the
+  panel per flip - 119 ms on the editor screen, where `UI/Navigate`'s WASD binding flipped it against
+  every mouse movement while steering the preview avatar. A surface that draws a ring without being
+  a layer (the editor's search palette and picker) claims one through `RegisterRingScope`. Whether
+  the ring is DRAWN and whether the player is NAVIGATING are two facts: the second is never cleared
+  by a mouse twitch, which is what lets a run finished on a pad open the result screen already
+  focused.
 - **`Services/InterfaceDeviceService.cs` is the "what is the player holding" half**, and is
   deliberately not `ControlDeviceResolver`: that one answers who steers the AVATAR and is gated by
   the player's own checkboxes, the platform and the hardware, all wrong for a menu. It samples

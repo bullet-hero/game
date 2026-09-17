@@ -48,6 +48,17 @@ per root CLAUDE.md's note on empty keyframe collections, any `Update` override r
 slice off `LevelState` must apply the same `defaults.xxx` fallback as `FrameMath` rather than
 assuming a non-empty slice.
 
+- `Utils/FoldoutCollapseGroup.cs` — one settings PAGE's `fold every section / unfold everything`
+  button. State is a DEFAULT plus the sections that disagree with it, exactly as GameEditor's
+  `HierarchyExpansion` holds the frame hierarchy's answer, and for the same reason: a press is one
+  write plus a Clear, and `checked` reports the default rather than polling the page. Two instances
+  live in `SettingsView`, one per page that authors sections (Graphics, Game Editor) — the state is
+  per page because the button is. Two things are not optional: the sections come from that page's
+  own named `ScrollView` (a Query from the root would hand each button both pages, since `ui:Tab`
+  carries no name), and an incoming `ChangeEvent<bool>` is filtered by `target`, since every
+  `toggle1` row inside a section raises one that bubbles straight through its foldout. Session-only,
+  written to no setting.
+
 - `Utils/PlayerUtils.cs` — two `CreateData` overloads building a `FrameData` from `PlayData` +
   `TimeData` (+ optional `ref LevelState` for level-scoped framerate/settings lookup). Both clamp
   `playData.timeLevel` to `>= 0`. This is the only place `FrameData` gets constructed from

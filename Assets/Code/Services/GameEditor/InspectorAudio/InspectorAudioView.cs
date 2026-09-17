@@ -5,6 +5,7 @@ using BH.Core.Services;
 using BH.GameEditor;
 using BH.GameEditor.Base;
 using BH.GameEditor.Composites.Fields;
+using BH.GameEditor.Operations;
 using BH.GameEditor.Operations.Audio;
 using BH.GameEditor.Services;
 using BH.SDK.Models.Audio;
@@ -64,6 +65,7 @@ namespace BH.Services.GameEditor.InspectorAudio
         private readonly TextField _name;
         private readonly FrameSpanView _span;
         private readonly Button _spanFit;
+        private readonly Button _spanFitLevel;
         private static readonly ValueRange OffsetTimeRange =
             ValueRange.Of(AudioRules.MinOffsetTime, AudioRules.MaxOffsetTime, 0f, "s");
         private static readonly ValueRange AudioLayerRange =
@@ -137,6 +139,7 @@ namespace BH.Services.GameEditor.InspectorAudio
             };
             root.Q<VisualElement>("inspector-audio-span")?.Add(_span);
             _spanFit = root.Q<Button>("inspector-audio-span-fit");
+            _spanFitLevel = root.Q<Button>("inspector-audio-span-fit-level");
             // Both come from EditorScreen.uxml, so the bound is applied on commit and shown on
             // hover rather than as a BoundedFieldRow - see InspectorRectView's Layer.
             _offsetTime = root.Q<FloatField>("inspector-offset-time");
@@ -191,6 +194,7 @@ namespace BH.Services.GameEditor.InspectorAudio
             _name.SubscribeCallbackValue(_nameRunner.CallAsync).AddTo(_disposables);
             _span.ValueChanged.Subscribe(OnSpanChanged).AddTo(_disposables);
             _spanFit.SubscribeCallback<ClickEvent>(OnSpanFitClicked).AddTo(_disposables);
+            _spanFitLevel.SubscribeCallback<ClickEvent>(OnSpanFitLevelClicked).AddTo(_disposables);
             _offsetTime.SubscribeCallbackValue(_offsetTimeRunner.CallAsync).AddTo(_disposables);
             _speed.SubscribeCallbackValue(_speedRunner.CallAsync).AddTo(_disposables);
             _volume.SubscribeCallbackValue(_volumeRunner.CallAsync).AddTo(_disposables);
@@ -331,6 +335,9 @@ namespace BH.Services.GameEditor.InspectorAudio
             for (var i = 0; i < _tracks.Count; i++)
                 if (TryGetClip(_tracks[i], out _) && _tracks[i].Speed != 0f) anyFittable = true;
             _spanFit.SetEnabled(anyFittable);
+            // The same condition, not a weaker one: growing the level for a track that cannot say
+            // how long it is would move the timeline's end for no reason anybody could point at.
+            _spanFitLevel.SetEnabled(anyFittable);
 
             MixedValueUI.Write(_audioId, !MixedValue.AllEqual(_tracks, t => t.AudioResourceId),
                 _names.Format(_loc.Get("field_common_audio"), track.AudioResourceId));
@@ -398,6 +405,71 @@ namespace BH.Services.GameEditor.InspectorAudio
                 return true;
             });
         }
+        // THE LEVEL GROWS FIRST AND THE TRACKS FIT INTO IT AFTERWARDS, and that order is the whole
+        // mechanism: OpLevelAudioTrackSpanFit clips its own answer to the end of the level, so the
+        // same operation that shortens a track to what is left over (the button beside this one)
+        // lands on the clip's real length once the level is long enough to hold it. Undo runs the
+        // group backwards, which puts the tracks back before the level shrinks - also correct.
+        //
+        // It only ever GROWS. A level long enough already, with every track already covering its
+        // clip, commits nothing at all rather than leaving an undo step that undoes nothing.
+        private void OnSpanFitLevelClicked(ClickEvent evt)
+        {
+            if (_tracks.Count == 0 || !_gameData.ValidLevel) return;
+
+            var settings = _gameData.Level.Settings;
+            var required = settings.FrameDuration;
+            for (var i = 0; i < _tracks.Count; i++)
+            {
+                if (!TryFullFit(_tracks[i], out var full, out _)) continue;
+
+                var needed = FrameRules.CountOf(full.LastFrame);
+                if (needed > required) required = needed;
+            }
+
+            using var builder = _editor.BeginGroup(_operationPool, _gameData,
+                "op_level_audio_track_span_fit_level");
+
+            if (required > settings.FrameDuration)
+                builder.Add<OpLevelSettingsFrameDuration>().Init(required);
+
+            for (var i = 0; i < _tracks.Count; i++)
+            {
+                var track = _tracks[i];
+                var operation = builder.Add<OpLevelAudioTrackSpanFit>();
+
+                // Skipped when this track already plays its whole clip - the level may still be
+                // growing for a sibling, and re-writing an unchanged span would fill the history
+                // with edits that changed nothing.
+                if (!TryFullFit(track, out var full, out var clipLength) || full.Equals(track.Span))
+                {
+                    builder.Discard(operation);
+                    continue;
+                }
+
+                operation.Init(track.AudioId, clipLength);
+            }
+
+            builder.Commit();
+        }
+
+        // The span this track would take if nothing clipped it - MaxFrameDuration stands in for the
+        // level's own end, which is the thing this button is about to move. False for a track with
+        // no clip to measure or a speed of zero, exactly as the plain fit refuses those. The clip's
+        // length comes back with it because the operation needs that number too, and reading the
+        // registry twice for one track is how the two could come to disagree.
+        private bool TryFullFit(LevelTrack track, out FrameSpan full, out float clipLength)
+        {
+            full = default;
+            clipLength = 0f;
+            if (!TryGetClip(track, out var clip) || track.Speed == 0f) return false;
+
+            clipLength = clip.length;
+            full = OpLevelAudioTrackSpanFit.Fit(track.Span, clipLength, track.OffsetTime,
+                track.Speed, _gameData.Level.Settings.Fps, FrameRules.MaxFrameDuration);
+            return true;
+        }
+
         private UniTask OnOffsetTimeChanged(ChangeEvent<float> evt, CancellationToken token)
         {
             var value = ValueFieldClamp.Apply(_offsetTime, OffsetTimeRange, "AudioTrack.OffsetTime");

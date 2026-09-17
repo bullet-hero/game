@@ -1,5 +1,8 @@
 using System;
 using System.Threading;
+using BH.Core.Models;
+using BH.Core.Models.Controls;
+using BH.Core.Utils;
 using BH.GameEditor.Composites.Fields;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Views;
@@ -22,6 +25,7 @@ namespace BH.Services.GameEditor
 
         private Action<string> _previousClampSink;
         private bool _previousClampEnabled;
+        private AudioLoadMode _previousAudioLoadMode;
 
         public EditorEntryPoint(ViewManager viewManager, GameData gameData,
             EditorSettings settings, UserLogger userLogger, LoadingScreenService loading)
@@ -36,6 +40,7 @@ namespace BH.Services.GameEditor
         public UniTask StartAsync(CancellationToken token = new())
         {
             BindValueClampReporter();
+            ClaimAudioLoadMode();
 
             if (_gameData.IsEditorRoundTrip && _gameData.ValidLevel && _gameData.MetaInfo.IsValid())
             {
@@ -72,10 +77,29 @@ namespace BH.Services.GameEditor
             ValueClampReporter.Enabled = _gameData.Settings.GameEditor.Interface.LogValueClamps;
         }
 
+        // AN EDITOR SESSION READS ITS AUDIO, it does not only play it: the timeline draws a waveform
+        // out of AudioClip.GetData and the playhead seeks to an exact frame, and a clip kept
+        // compressed answers neither - GetData returns nothing at all and a seek lands on the
+        // nearest packet. So the editor decodes on every platform, phone included, and pays the
+        // memory the game declines to (Core's AudioLoadPlanner has the numbers).
+        //
+        // Claimed here rather than in EditorScope because it must be set BEFORE a level is opened,
+        // and GameData.SetMeta is what splices it into the ResourceContext. Restored on Dispose for
+        // the same reason the clamp reporter above is: GameData outlives this scope, and leaving the
+        // editor's answer on it would carry ~90 MB a track into every level played afterwards.
+        private void ClaimAudioLoadMode()
+        {
+            _previousAudioLoadMode = _gameData.AudioLoadMode;
+            _gameData.AudioLoadMode = AudioLoadPlanner.Resolve(editorSession: true,
+                InputPlatformRules.Resolve(UnityEngine.Application.isMobilePlatform));
+        }
+
         public void Dispose()
         {
             ValueClampReporter.Sink = _previousClampSink;
             ValueClampReporter.Enabled = _previousClampEnabled;
+
+            _gameData.AudioLoadMode = _previousAudioLoadMode;
         }
     }
 }

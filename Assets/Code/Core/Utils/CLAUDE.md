@@ -9,7 +9,7 @@ layer-wide conventions. This file is folder-local.
 static math/helper classes: `EffectGameStatic`/`AudioGameStatic` (shader-property/
   mixer-parameter index tables, see "Files that punch above their size"), `EffectDefaults` (the
   effect property default VALUES, split out of `EffectGameStatic` because Burst runs a type's
-  static constructor at compile time — see below), `CameraMath`,
+  static constructor at compile time — see below), `AudioLoadPlanner` (see below), `CameraMath`,
   `ComponentUtils`, `CompositeShapeUtils`, `Easings`, `LayerMath` (see below), `RandomTracks`
   (see "Determinism"), `ShapeMeshUtils`/`ShapeShaderResolver` (see "Shapes: geometry and the two
   render paths"), `PathUtils`, `ResourceUtils`, `SerializationModeUtils`, `UIMath`,
@@ -38,6 +38,18 @@ static math/helper classes: `EffectGameStatic`/`AudioGameStatic` (shader-propert
     the same on any screen), a target is in WORLD units rotated and scaled by the camera. Nothing in
     between is ever stored in pixels. Clamping the result into the camera is deliberately NOT done
     here — the project already has one place for that.
+  - **`AudioLoadPlanner`** is `TextureLoadPlanner`'s audio twin and answers ONE question: is this
+    session's audio decoded whole or kept compressed. An EDITOR session always decodes, on every
+    platform including a phone, because it READS its audio rather than only playing it — a
+    compressed clip answers no `AudioClip.GetData` (so the timeline draws no waveform) and seeks
+    to the nearest packet (so the playhead does not land where it was asked to). A GAME keeps it
+    compressed on mobile alone, where the measurements that bought it apply: 4 ms against 385 ms
+    to build one 4.2 MB MP3 on a device, ~9 MB resident against ~90 MB for a four-minute track.
+    The answer rides on `ResourceContext.Audio`, spliced in by `Services.Shared`'s `GameData
+    .SetMeta` from a property the editor's `EditorEntryPoint` raises for its own lifetime and
+    RESTORES on `Dispose`. Do not diagnose any of this by `AudioClip.loadType`: for a clip Unity
+    did not import it reports an importer default and is measurably wrong both ways round
+    (`Docs/Issues/BUILTIN_LEVELS_HISTORY.md`).
   - **`FrameDurationMath`** answers "how long is this level, really". Everything it offers is
     derived from ONE scan for the last occupied frame (`GetLastContentFrame`, which answers
     `FrameRules.NoFrame` for a level holding nothing) — the length through `FrameRules.CountOf`, the

@@ -223,3 +223,10 @@ were dropped from the lists above rather than re-listed: `ColorCurvesKey`'s "sto
 tangent is a flag rather than an enum member recorded in its place), and the sound-reactive
 `EffectAngleType`/`EffectColorType`/`EffectScaleType` TODOs. Re-grep before trusting any entry here
 that is more than a few days old.
+
+**`hint_settings_graphics-audio-render` describes a toggle that does not exist**, found in passing
+on 2026-09-17 while the audio load mode was split. It promises "draw the audio waveform in the
+editor's timeline", but nothing reads `Settings.Graphics.Audio.Render` for the waveform — that
+flag is `BaseGraphicsSettings.Render` and mutes the audio outright, and the waveform is drawn
+whenever an audio clip element exists. Either the hint is stale or the gate was never built; one
+line of text or one `if`, and nobody has decided which
