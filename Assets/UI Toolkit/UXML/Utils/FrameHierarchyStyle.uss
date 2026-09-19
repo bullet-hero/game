@@ -94,6 +94,18 @@
     flex-shrink: 0;
 }
 
+/* THE ARROW TURNS AROUND ITS OWN CENTRE, and it has to be said here because the rule above resizes
+   it. Unity's theme gives the expand arrow a transform-origin measured in PIXELS off its own
+   default glyph size; blown up to `--size-hierarchy-glyph` the pivot stays where those pixels put
+   it, near the left edge, so the quarter turn a fold makes swung the arrow sideways instead of
+   rotating it in place. A keyword origin is immune to the size, which is why it is a keyword and
+   not the matching number. On all three elements because the turn may be authored on any of them
+   depending on the theme version, and a centred origin costs nothing where nothing rotates. */
+#frame-hierarchy-tree .unity-tree-view__item-toggle,
+#frame-hierarchy-tree .unity-tree-view__item-toggle > .unity-toggle__input,
+#frame-hierarchy-tree .unity-tree-view__item-toggle > .unity-toggle__input > .unity-toggle__checkmark {
+    transform-origin: center;
+}
 #frame-hierarchy-tree .unity-tree-view__item-toggle > .unity-toggle__input > .unity-toggle__checkmark {
     width: var(--size-hierarchy-glyph);
     height: var(--size-hierarchy-glyph);

@@ -39,6 +39,22 @@ namespace BH.Services.Shared.Keybindings
         public const string EditorToolMarquee = "editor.tool_marquee";
         public const string EditorFold = "editor.fold";
 
+        // THE FIVE TIMELINE TABS, LEFT TO RIGHT ON THE HOME ROW, and the order is the whole
+        // mnemonic: Q W E R T sit over lvl / lcl / aud / evt / pfb exactly as the tab strip draws
+        // them. Bare letters like the tools beside them and for the same reason - a tab is switched
+        // dozens of times a minute while editing - which is also why they go through the same focus
+        // refusal (EditorInputRoles.ResolveShortcut) rather than reaching the panel service raw.
+        //
+        // T IS WHAT TAP TEMPO GAVE UP. The tap had it because it is pressed in time with the music
+        // and cannot hold a modifier; it is still reachable from the Beat Grid window on Shift+T,
+        // which is where tapping actually happens, so it ships unbound rather than moved onto a
+        // letter nobody would guess.
+
+        public const string EditorTabTimelineLevel = "editor.tab_timeline_level";
+        public const string EditorTabTimelineLocal = "editor.tab_timeline_local";
+        public const string EditorTabTimelineAudio = "editor.tab_timeline_audio";
+        public const string EditorTabTimelineEvents = "editor.tab_timeline_events";
+        public const string EditorTabTimelinePrefab = "editor.tab_timeline_prefab";
         public const string EditorBeatTap = "editor.beat_tap";
         public const string EditorBeatWindow = "editor.beat_window";
 
@@ -78,6 +94,11 @@ namespace BH.Services.Shared.Keybindings
         public const string GizmoSize = "editor.gizmo.size";
         public const string GizmoAnchors = "editor.gizmo.anchors";
         public const string GizmoPivot = "editor.gizmo.pivot";
+
+        // DIGIT ZERO, BELOW THE ONE, and the keyboard says the rest: the gizmo digits run 1..7 left
+        // to right along the strip, and the rung with LESS drawn than the selection gizmo sits one
+        // step before it. Zero is also the only digit the row had left.
+        public const string GizmoHidden = "editor.gizmo.hidden";
 
         #endregion
 

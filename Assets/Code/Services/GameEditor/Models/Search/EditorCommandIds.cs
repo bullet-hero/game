@@ -67,6 +67,7 @@ namespace BH.Services.GameEditor.Models.Search
         public const string GizmoSize = "cmd_editor_gizmo-size";
         public const string GizmoAnchors = "cmd_editor_gizmo-anchors";
         public const string GizmoPivot = "cmd_editor_gizmo-pivot";
+        public const string GizmoHidden = "cmd_editor_gizmo-hidden";
         public const string GizmoMagnet = "cmd_editor_gizmo-magnet";
 
         // LOCALIZATION KEYS, not captions - the palette prints a category under every result, so it

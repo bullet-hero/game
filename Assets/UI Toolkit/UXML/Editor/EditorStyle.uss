@@ -691,6 +691,38 @@
     white-space: normal;
 }
 
+/* THE GENERATED FORM IS READ BY COLOUR, and that is what it was missing: GeneratorFormBuilder lays
+   a generator's parameters out as a column of caption-over-editor pairs with a bold header between
+   the groups, so a dozen rows in the author had to count back to the last header to know whether
+   they were still in Main. Every caption carries its section's hue now, which makes the group
+   readable from any row rather than only from the one under the header.
+
+   TWO HUES THIS SHEET ALREADY SPEAKS, not two of its own: the link blue and the warning amber are
+   the pair the fold button's rungs use six hundred lines up, and they are the two accents that hold
+   apart against `--color-background1` without either reading as an error. Blue is Main because
+   Main is where an author starts (`hint_gen_section_main` says exactly that); amber is the
+   refinements beside it.
+
+   THE HEADER TAKES THE SATURATED END AND THE CAPTIONS A SOFTER ONE, which is the whole reason there
+   are four values and not two: a column of captions at full accent is a wall of colour and the
+   header stops standing out at all. The softer pair is the same hue desaturated toward
+   `--color-foreground1`, so a caption still reads as text first. */
+#generators-view .gen-section--main {
+    color: rgb(126, 163, 204);
+}
+
+#generators-view .gen-section--additional {
+    color: rgb(199, 172, 122);
+}
+
+#generators-view .gen-section--main.gen-section__header {
+    color: var(--color-link);
+}
+
+#generators-view .gen-section--additional.gen-section__header {
+    color: var(--color-warning);
+}
+
 /* The context block wraps two controls per row, and UI Toolkit's flex has no `gap` - so the
    breathing room has to come off the children themselves. The right margin is what separates the
    two columns; without it the pair meets in the middle with nothing between them. 45% + 45% plus

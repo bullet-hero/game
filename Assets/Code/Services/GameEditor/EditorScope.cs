@@ -94,6 +94,9 @@ namespace BH.Services.GameEditor
             // The keyboard half of the tool above - a service of its own because the press belongs
             // to no single timeline (see its own header).
             builder.Register<TimelineToolShortcutService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            // The tab strip's own keyboard half, beside the tool keys rather than folded into them:
+            // a tab press OPENS the panel it names where a tool press declines on a shut one.
+            builder.Register<TimelineTabShortcutService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<GizmosOverlayService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<GizmosInputService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             // The viewport grid's own pair, deliberately not folded into GizmosModeService: the grid

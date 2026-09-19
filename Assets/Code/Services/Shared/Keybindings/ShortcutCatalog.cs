@@ -191,10 +191,22 @@ namespace BH.Services.Shared.Keybindings
             // tap. E for expand, and nothing else here wants it.
             Press(ShortcutId.EditorFold, Category.Timeline, "Fold Selection in Timeline", "ctrl+e"),
 
-            // A bare key rather than a combination: it is pressed dozens of times in a row, in time
-            // with the music, and a modifier would be held down through the whole run.
-            Press(ShortcutId.EditorBeatTap, Category.Timeline, "Tap Tempo", "t"),
-            // Beside the tap it opens the surface for: t taps, shift+t is where tapping happens.
+            // Q W E R T over the tab strip, left to right - see ShortcutId's own note for why the
+            // row rather than the digits (those are the gizmos) and why T came free.
+            Press(ShortcutId.EditorTabTimelineLevel, Category.Timeline, "Tab: Level Timeline", "q"),
+            Press(ShortcutId.EditorTabTimelineLocal, Category.Timeline, "Tab: Local Timeline", "w"),
+            Press(ShortcutId.EditorTabTimelineAudio, Category.Timeline, "Tab: Audio Timeline", "e"),
+            Press(ShortcutId.EditorTabTimelineEvents, Category.Timeline, "Tab: Events Timeline", "r"),
+            Press(ShortcutId.EditorTabTimelinePrefab, Category.Timeline, "Tab: Prefab Timeline", "t"),
+
+            // SHIPPED UNBOUND, and that is a default rather than an omission: the tap wants a bare
+            // key (it is pressed in time with the music, so a modifier would be held through the
+            // whole run) and the home row went to the tabs. The Beat Grid window below is where
+            // tapping is actually done and carries a button for it, so the gesture is not lost - and
+            // an author who wants the key back binds one, which is the whole point of the catalog
+            // being defaults rather than constants.
+            Press(ShortcutId.EditorBeatTap, Category.Timeline, "Tap Tempo", ""),
+            // The surface the tap belongs to, and now the only way to it from the keyboard.
             Press(ShortcutId.EditorBeatWindow, Category.Timeline, "Beat Grid Window", "shift+t"),
 
             Hold(ShortcutId.TimelinePanModifier, Category.Timeline, "Pan Modifier (wheel)", "ctrl"),
@@ -207,6 +219,8 @@ namespace BH.Services.Shared.Keybindings
             Press(ShortcutId.GizmoSize, Category.Gizmos, "Gizmo: Size", "digit5"),
             Press(ShortcutId.GizmoAnchors, Category.Gizmos, "Gizmo: Anchors", "digit6"),
             Press(ShortcutId.GizmoPivot, Category.Gizmos, "Gizmo: Pivot", "digit7"),
+            // Last in the strip, first on the keyboard - see ShortcutId for why the digit is zero.
+            Press(ShortcutId.GizmoHidden, Category.Gizmos, "Gizmo: Hidden", "digit0"),
 
             // F11 BECAUSE EVERY OTHER WINDOW ON THE DESKTOP USES IT, and nothing in this game
             // competes for it - it is the one shortcut a player arrives already knowing. Global,

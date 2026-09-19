@@ -89,6 +89,7 @@ namespace BH.Services.GameEditor.Utils
         TogglePanel,
         ToggleViewportTools,
         TimelineTool,
+        TimelineTab,
     }
 
     /// <summary> Which selections one Delete press acts on. </summary>

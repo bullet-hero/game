@@ -43,6 +43,7 @@ namespace BH.Services.GameEditor.Services
             Bind(ShortcutId.GizmoSize, GizmosMode.Size);
             Bind(ShortcutId.GizmoAnchors, GizmosMode.Anchors);
             Bind(ShortcutId.GizmoPivot, GizmosMode.Pivot);
+            Bind(ShortcutId.GizmoHidden, GizmosMode.Hidden);
         }
 
         public void Dispose() => _disposables.Dispose();

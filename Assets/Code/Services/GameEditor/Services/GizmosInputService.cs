@@ -146,7 +146,7 @@ namespace BH.Services.GameEditor.Services
         {
             if (_activeDrag != null) return; // one drag at a time - no multitouch
             var mode = _gizmosMode.ActiveMode;
-            if (mode == GizmosMode.None) return;
+            if (!mode.HasHandles()) return;
             if (!TryHitTest(e.WorldPosition, out var objectId, out var part, out var anchorPoint)) return;
 
             _inputCamera.ClaimPointer(e.PointerId);

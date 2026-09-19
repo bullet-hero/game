@@ -36,6 +36,7 @@ namespace BH.Services.GameEditor.Services
     public class InframeSelectionService : BaseInframeService
     {
         private readonly EditorPreviewModeService _preview;
+        private readonly GizmosModeService _gizmosMode;
         private readonly Dictionary<ObjectId, List<MarchingLineChildrenHandle>> _lines;
 
         private readonly List<ObjectId> _toRemoveBuffer;
@@ -58,10 +59,12 @@ namespace BH.Services.GameEditor.Services
 
         public InframeSelectionService(SelectionService selection, MarchingLinesPool pool,
             EditorSettings settings, CameraDragViewportSettings cameraSettings, Camera camera,
-            GameData gameData, LevelPlayer player, EditorPreviewModeService preview)
+            GameData gameData, LevelPlayer player, EditorPreviewModeService preview,
+            GizmosModeService gizmosMode)
             : base(gameData, player)
         {
             _preview = preview;
+            _gizmosMode = gizmosMode;
             _selection = selection;
             _pool = pool;
             _settings = settings;
@@ -77,7 +80,14 @@ namespace BH.Services.GameEditor.Services
 
         // Every editor overlay answers the preview key the same way - see
         // EditorPreviewModeService for why it is a teardown rather than a draw flag.
-        protected override bool Hidden => _preview.IsActive;
+        //
+        // AND THE BORDER ALONE ANSWERS THE GIZMO MODE, which no other overlay does: GizmosMode.Hidden
+        // is the rung below None, and the border is the only thing None still drew. Folded into the
+        // same Hidden the preview key uses rather than added as a second flag - both mean the same
+        // thing to this service (tear the lines down, put them back when it goes away), and a mode
+        // changed while the preview key is held has to come back to the right answer either way.
+        protected override bool Hidden
+            => _preview.IsActive || !_gizmosMode.ActiveMode.HasSelectionBorder();
 
         protected override void Create(ref LevelState levelState)
         {

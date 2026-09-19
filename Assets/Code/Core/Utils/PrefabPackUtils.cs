@@ -40,6 +40,11 @@ namespace BH.Core.Utils
 #endif
     public static class PrefabPackUtils
     {
+        // The lowest layer a packed root may take inside the template. One rather than zero because
+        // Prefab.Root occupies zero and a layer is parent-relative: a child on the same number as
+        // its parent is drawn in the same band as the node it hangs off.
+        private const int FirstContentLayer = 1;
+
         // A COPY DROPS A PLACEMENT'S MATERIALIZED CHILDREN AND A PACK KEEPS THEM, and that is the
         // one place the two disagree. A paste re-materializes the placement it copied, so carrying
         // the copies along would double every one of them; a template instead stores its nested
@@ -87,11 +92,19 @@ namespace BH.Core.Utils
             // inside the template was the level's rather than the template's.
             //
             // The offset is the MINIMUM over the packed ROOTS, mirroring GetMinStartFrame: the
-            // lowest of them lands on the root's own layer and the rest keep their distances. It
+            // lowest of them lands on FirstContentLayer and the rest keep their distances. It
             // goes to the placement, which is parented to whatever the roots already agreed on
             // (OpLevelObjectPrefabPack.ResolveCommonParent), so placement.Layer plus the copy's is
             // the layer the object had - the draw order is preserved by construction, not by luck.
-            var layerBase = GetMinRootLayer(source);
+            //
+            // AND IT LANDS ON FirstContentLayer, NOT ON ZERO. Zero is Prefab.Root's own layer, so
+            // rebasing the lowest root onto it put a packed node exactly where the root sits - two
+            // things in one slot, which reads as the first node BEING the root. One above it is the
+            // first free layer, and every SUM is untouched (the placement takes one less in exchange),
+            // so nothing moves on screen. Floored at ValueRules.MinLayer for the one selection that
+            // already sits on it: there is no step below for the placement to take, and the content
+            // keeps zero rather than the placement leaving the legal range.
+            var layerBase = Math.Max(GetMinRootLayer(source) - FirstContentLayer, ValueRules.MinLayer);
 
             // The promoted node is deliberately left OUT of idRemap as well as out of Objects, which
             // is what makes the loop below see its children as roots and parent them to PrefabRoot -

@@ -8,6 +8,7 @@ using SimpleUITK;
 using UniRx;
 using UnityEngine.UIElements;
 using BH.Shared.Localization;
+using BH.Services.Shared;
 using BH.Services.Shared.Search;
 using BH.Services.Shared.Search.Models;
 using BH.Services.Shared.Search.Utils;
@@ -45,6 +46,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         private readonly SearchSourceRegistry _sources;
         private readonly UINavigationService _uiNavigation;
         private readonly EditorSettings _editorSettings;
+        private readonly GameData _gameData;
 
         private readonly Label _title;
         private readonly TextField _search;
@@ -88,8 +90,8 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         private readonly ILocalizedText _text;
 
         public SearchPickerView(SearchService searchService, SearchSourceRegistry sources,
-            UINavigationService uiNavigation, EditorSettings editorSettings, ILocalizedText text,
-            VisualElement root) : base(root)
+            UINavigationService uiNavigation, EditorSettings editorSettings, GameData gameData,
+            ILocalizedText text, VisualElement root) : base(root)
         {
             _text = text;
             _filters.SetLocalization(text);
@@ -98,6 +100,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             _sources = sources;
             _uiNavigation = uiNavigation;
             _editorSettings = editorSettings;
+            _gameData = gameData;
 
             _title = Root.Q<Label>("search-picker-title");
             _search = Root.Q<TextField>("search-picker-input");
@@ -267,6 +270,17 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             // view knows that prefabs are always the level's and eases always the game's.
             _filters.Configure(SearchContentKindMask.None, tags, _provider.OfferedOrigins);
             _filters.Reset();
+
+            // THE PARENT PICKER OPENS ON WHAT IS ON SCREEN, every opening rather than as a
+            // remembered choice. An object is almost always parented to something visible at the
+            // playhead, and the unfiltered list is every object a level holds - the one it wants is
+            // in there somewhere. Applied after Reset for the reason SearchFilterBar.Require
+            // records; the chip is still a chip, so one press gives the whole level back.
+            // Level scope only: ObjectSearchProvider answers the tag off the simulated frame and a
+            // template is not simulated, so requiring it inside Prefab Mode would open the picker
+            // onto nothing at all.
+            if (domain == SearchDomain.Object && _gameData.ActivePrefabId == null)
+                _filters.Require(SearchTag.InFrame);
 
             var shapes = domain == SearchDomain.Shape;
             _shapeFacets.style.display = shapes ? DisplayStyle.Flex : DisplayStyle.None;

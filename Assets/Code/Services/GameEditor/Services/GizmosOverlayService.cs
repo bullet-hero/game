@@ -171,7 +171,7 @@ namespace BH.Services.GameEditor.Services
                 _builtMode = mode;
             }
 
-            if (mode == GizmosMode.None) return;
+            if (!mode.HasHandles()) return;
 
             _framePresentIds.Clear();
             var frameIds = levelFrameState.FrameIds;

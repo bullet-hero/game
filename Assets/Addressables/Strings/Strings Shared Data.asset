@@ -11875,6 +11875,38 @@ MonoBehaviour:
     m_Key: enum_object-type-mask_prefab-object
     m_Metadata:
       m_Items: []
+  - m_Id: 34077821121847296
+    m_Key: editor_gizmos-hidden_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34077821163790336
+    m_Key: settings_keybindings_editor_gizmo_hidden
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34077821163790337
+    m_Key: settings_keybindings_editor_tab_timeline_level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34077821163790338
+    m_Key: settings_keybindings_editor_tab_timeline_local
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34077821163790339
+    m_Key: settings_keybindings_editor_tab_timeline_audio
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34077821163790340
+    m_Key: settings_keybindings_editor_tab_timeline_events
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34077821163790341
+    m_Key: settings_keybindings_editor_tab_timeline_prefab
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34079259092836352
+    m_Key: cmd_editor_gizmo-hidden
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

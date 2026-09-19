@@ -27,13 +27,19 @@ namespace BH.Services.GameEditor.Services
     // can never disagree. An edit that reaches the level without going through an operation is
     // therefore invisible here, and that is a bug in the edit rather than a case to special-case.
     //
-    // A BACKUP DOES NOT TAKE THE BUSY SLOT, unlike every entry point on `EditorService`, and the
-    // difference is what it touches: it writes to `backups/`, never to the level's folder, so it
-    // cannot collide with a save, and it changes nothing the author can see. Greying the toolbar for
-    // the ten seconds a large level takes to serialize - unasked, on a timer - is precisely the
-    // interruption this design exists to avoid. It only WAITS for the slot: while a load, a save or a
-    // delete is running the level is being repointed underneath it, so the copy would be of nothing
-    // in particular.
+    // AN AUTOSAVE IS A SAVE AND A COPY, in that order, reported as ONE line. It was a copy alone,
+    // which is the shape the name never promised: an author who left the editor running had every
+    // edit in `backups/` and none of them in the level's own folder - the file they open, the file
+    // the browser lists, the file a crash leaves behind. The copy is still taken and is still the
+    // point of the rotation; the save beside it is what makes the feature mean what it says.
+    //
+    // THE BACKUP DOES NOT TAKE THE BUSY SLOT AND THE SAVE DOES, and the split is what each one
+    // touches: the copy goes to `backups/` and can collide with nothing, while the save writes the
+    // level's own folder like `Ctrl+S` and must not race one. So this service still holds no slot of
+    // its own - it only WAITS for a free one before starting, since a load or a delete repoints the
+    // level underneath it - and `EditorService.SaveQuietly` takes the slot for the half that needs
+    // it. Greying the toolbar for the ten seconds a large level takes to serialize, unasked and on a
+    // timer, is what the waiting avoids; the save's own window is the same one a manual save has.
     //
     // The snapshot is taken the same way `EditorService.SaveInternal` takes one, and for the same
     // reason (operations mutate `Level` in place on the main thread while the serializer walks it on
@@ -168,6 +174,20 @@ namespace BH.Services.GameEditor.Services
             {
                 var file = await _backup.SaveBackup(levelId, snapshot, format, maxFiles, DateTime.Now,
                     passphrase);
+
+                // THE COPY FIRST, THE SAVE SECOND, and the order is the recovery story: the backup is
+                // of the state BEFORE this save overwrote the file, which is the copy an author
+                // reaches for when the save is what they regret.
+                //
+                // A refused slot puts the debt back rather than swallowing it. `Write` cleared
+                // `_changed` at the snapshot so an edit landing mid-write is owed a copy of its own;
+                // a save the gate turned away has to be owed one too, or the edit waits for the next
+                // EDIT instead of the next tick.
+                if (!await _editorService.SaveQuietly()) _changed = true;
+
+                // ONE LINE FOR THE PAIR. Two - a "backed up" and a "saved" - said one thing twice
+                // and, on a timer, filled the console with it; `SaveQuietly` is what keeps the
+                // second one out.
                 _logger.InfoKey("editor_level_autosaved", file.Name);
                 _autosaved.OnNext(Unit.Default);
             }

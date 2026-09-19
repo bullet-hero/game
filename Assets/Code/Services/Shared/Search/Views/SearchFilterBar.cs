@@ -341,6 +341,20 @@ namespace BH.Services.Shared.Search.Views
             Changed?.Invoke();
         }
 
+        // Set AFTER Reset, never instead of it: Reset is what clears the previous opening, and a
+        // default that survives it would be indistinguishable from a chip the author left on.
+        // Silently ignores a tag this opening does not offer - the caller asks by domain, the bar
+        // knows which chips it built.
+
+        /// <summary> Puts one tag chip into REQUIRE without raising <see cref="Changed"/> - the
+        /// surface is about to run its first query anyway. </summary>
+        public void Require(SearchTag tag)
+        {
+            if (!_states.ContainsKey(tag)) return;
+
+            _states[tag] = State.Require;
+            RefreshTags();
+        }
         /// <summary> Everything back to its default - what opening the surface fresh should show. </summary>
         public void Reset()
         {

@@ -3267,7 +3267,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24195264352350210
-    m_Localized: Copied into the level folder as <color=#D4B483>logo.png</color> and shown wherever the level is listed. Remove only clears the reference - the file itself stays in the folder
+    m_Localized: Copied into the level folder as <color=#D4B483>logo.png</color> and shown wherever the level is listed. It is built for a square <color=#D4B483>512x512</color> <color=#D4B483>PNG</color> - smaller goes soft in the browser, larger only costs space. Remove only clears the reference - the file itself stays in the folder
     m_Metadata:
       m_Items: []
   - m_Id: 24195264352350211
@@ -9025,7 +9025,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24586637957652480
-    m_Localized: 'Backup written: {0}'
+    m_Localized: 'Level saved, backup written: {0}'
     m_Metadata:
       m_Items:
       - rid: 8394835541296415184
@@ -14186,6 +14186,38 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 33309261202186248
     m_Localized: Prefab
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34077821121847296
+    m_Localized: Keep the selection but draw nothing over it - no handles, no border
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34077821163790336
+    m_Localized: 'Gizmo: Hidden'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34077821163790337
+    m_Localized: 'Tab: Level Timeline'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34077821163790338
+    m_Localized: 'Tab: Local Timeline'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34077821163790339
+    m_Localized: 'Tab: Audio Timeline'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34077821163790340
+    m_Localized: 'Tab: Events Timeline'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34077821163790341
+    m_Localized: 'Tab: Prefab Timeline'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34079259092836352
+    m_Localized: Gizmo Hidden
     m_Metadata:
       m_Items: []
   references:

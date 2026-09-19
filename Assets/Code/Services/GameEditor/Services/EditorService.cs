@@ -469,6 +469,26 @@ namespace BH.Services.GameEditor.Services
             await SaveInternal(token);
         }
 
+        // THE AUTOSAVE'S HALF OF A SAVE, and the only thing it does differently is keep quiet:
+        // AutosaveService reports the save and the backup it takes beside it as ONE console line, so
+        // a second "Level saved" underneath would be one event announced twice - which is exactly
+        // what the pair looked like before. Everything else is the ordinary save, slot included:
+        // this one DOES write the level's own folder, unlike the backup, so it cannot skip the gate.
+        //
+        // Reports whether it actually ran, because the caller has already cleared its "an edit is
+        // owed a copy" flag by the time it gets here: a save the gate refused has to put that flag
+        // back, or the edit waits for the next one instead of the next tick.
+
+        /// <summary> Saves without announcing it. False when the busy slot was taken. </summary>
+        public async UniTask<bool> SaveQuietly(CancellationToken token = new())
+        {
+            if (!_busy.TryEnter(out var slot)) return false;
+            using var _ = slot;
+
+            await SaveInternal(token, quiet: true);
+            return true;
+        }
+
         // SAVING WRITES A SNAPSHOT, NOT THE LIVE LEVEL, and that is what shrinks the freeze from the
         // whole write to the snapshot itself. What actually forced a freeze was never the double press
         // - it was that operations mutate `Level` in place on the main thread while `SerializeEnvelope`
@@ -493,7 +513,7 @@ namespace BH.Services.GameEditor.Services
         // Saving does NOT raise the loading screen: the level stays open and unchanged, so covering the
         // editor would take a screen away for an operation that changes nothing on it. The busy slot
         // and the spinner on the button that started it are the whole feedback.
-        private async UniTask SaveInternal(CancellationToken token)
+        private async UniTask SaveInternal(CancellationToken token, bool quiet = false)
         {
             if (!_playData.levelInitialized) return;
 
@@ -574,7 +594,10 @@ namespace BH.Services.GameEditor.Services
             _gameData.SetMeta(_gameData.MetaInfo.WithModifiedUtc(DateTime.UtcNow));
 
             _levelSaved.OnNext(Unit.Default);
-            _logger.InfoKey("editor_level_saved");
+            // Quiet only silences THIS line. The findings report below still speaks: it is about the
+            // level's own validation rather than about the save, and an autosave is exactly when an
+            // author is not looking for it and most needs it said.
+            if (!quiet) _logger.InfoKey("editor_level_saved");
 
             await ReportFindings(snapshot, meta, token);
         }

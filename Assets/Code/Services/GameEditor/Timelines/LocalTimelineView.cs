@@ -255,6 +255,12 @@ namespace BH.Services.GameEditor.Timelines
             _content.style.display = IsBound ? DisplayStyle.Flex : DisplayStyle.None;
             _placeholder.style.display = IsBound ? DisplayStyle.None : DisplayStyle.Flex;
             SetChromeVisible(IsBound);
+
+            // Prefab Mode has no live preview, so there is no clock for the playhead to scrub -
+            // both conversions below already refuse to run there (OnArrowFrameChanged). Every
+            // bind and unbind passes through here, and entering or leaving the mode is one of
+            // them, so this is where the arrow follows the mode.
+            _timeArrowDrawer.Visible = _gameData.ActivePrefabId == null;
         }
 
         // ==================== Bind / Unbind (single selected object OR audio track) ====================
@@ -462,7 +468,7 @@ namespace BH.Services.GameEditor.Timelines
             base.CollectSnapFrames(buffer); // the arrow is already local, see OnArrowFrameChanged
             if (!IsBound || _gameData.Level == null) return;
 
-            TimelineSnapMath.AddCandidate(buffer, GetBoundDurationFrames() - 1);
+            TimelineSnapMath.AddCandidate(buffer, FrameRules.LastFrameOf(GetBoundDurationFrames()));
 
             var span = ShownSpan(); // the same frame space RebuildMarkers rebases into
             var markers = _gameData.Level.Game.Events.Markers;
@@ -843,7 +849,8 @@ namespace BH.Services.GameEditor.Timelines
             if (!IsBound) return;
             if (click.lane < 0 || click.lane >= _activeTracks.Length) return;
 
-            var frame = Mathf.Clamp(Mathf.RoundToInt(click.frame), FrameRules.MinFrame, GetBoundDurationFrames() - 1);
+            var frame = Mathf.Clamp(Mathf.RoundToInt(click.frame), FrameRules.MinFrame,
+                FrameRules.LastFrameOf(GetBoundDurationFrames()));
             var track = _activeTracks[click.lane];
             var keyId = IsAudioBound ? new KeyId(_boundAudioId, track, frame) : new KeyId(_boundObjectId, track, frame);
 

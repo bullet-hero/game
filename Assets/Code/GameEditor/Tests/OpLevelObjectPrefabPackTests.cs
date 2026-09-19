@@ -183,10 +183,10 @@ namespace BH.GameEditor.Tests
         }
 
         // An effective layer is the sum of the whole parent chain, so what has to hold is the SUM:
-        // the packed object's layer is rebased onto the template's own root (layer zero) and the
-        // offset it had goes to the placement. Asserting a zero placement instead was asserting
-        // half of that - true only while the template described its content in the level's own
-        // layers rather than in its root's. See PrefabPackUtils' own note.
+        // the packed object's layer is rebased onto the first layer ABOVE the template's own root
+        // (which occupies zero) and the rest of the offset goes to the placement. Asserting a zero
+        // placement instead was asserting half of that - true only while the template described its
+        // content in the level's own layers rather than in its root's. See PrefabPackUtils' own note.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -204,8 +204,8 @@ namespace BH.GameEditor.Tests
             Rent(pool, scope, new[] { packed.ObjectId }).Redo(level, null, ref levelState);
 
             var placement = FindPlacement(scope);
-            Assert.AreEqual(4, placement.Layer, "what the packed object's layer was");
-            Assert.AreEqual(0, FindByName(scope, "packed").Layer, "relative to the template's root");
+            Assert.AreEqual(3, placement.Layer, "what the packed object's layer was, less the one the content takes");
+            Assert.AreEqual(1, FindByName(scope, "packed").Layer, "one above the template's root, never on it");
             Assert.AreEqual(4, placement.Layer + FindByName(scope, "packed").Layer,
                 "and the draw order is the sum, unchanged");
         }

@@ -12,6 +12,7 @@ using BH.Services.Root.Services;
 using BH.Services.Shared;
 using BH.Services.Shared.Progress;
 using BH.Services.Shared.UI;
+using BH.Shared.Async;
 using BH.Shared.Collections;
 using BH.Shared.Extensions;
 using BH.Shared.Logging;
@@ -69,6 +70,21 @@ namespace BH.Services.GameEditor.Views
         private readonly LevelDangerousView _dangerousView;
         private readonly LevelBackupsView _backupsView;
 
+        // THE FOUR DEVICE-WIDE LIBRARIES, refreshed when this screen comes up. Each browser modal
+        // already fetches on its own Show, which is what made the miss invisible: the list was
+        // current the moment it was opened and stale everywhere else, so a shape saved from another
+        // level - or a file dropped into `resources/` between two sessions of this screen - was
+        // absent from every count and every picker until the browser itself was opened once.
+        //
+        // ONE RUNNER PER SERVICE rather than one for all four: a Fetch clears its own list and
+        // appends to it across awaits, so two overlapping runs against the same service interleave
+        // into duplicates. A runner cancels the run it already has before starting another, which is
+        // exactly the guard that needs to be per-service.
+        private readonly AsyncRunner _shapeLibraryFetch;
+        private readonly AsyncRunner _themeLibraryFetch;
+        private readonly AsyncRunner _effectLibraryFetch;
+        private readonly AsyncRunner _prefabLibraryFetch;
+
         private readonly CompositeDisposable _disposables;
 
         // The tab names, as the UXML spells them, so a caller sending the author to one does not have
@@ -98,7 +114,10 @@ namespace BH.Services.GameEditor.Views
             EditorService editor, UnsavedChangesGuard unsavedChanges,
             KeybindingsService keybindings, FileSystemService fileSystem,
             ScopeManager scopeManager, GameData gameData, BusyGateService busy,
-            EditorReadOnlyService readOnly, VisualElement root) : base(root)
+            EditorReadOnlyService readOnly,
+            ShapeLibraryService shapeLibrary, ThemeLibraryService themeLibrary,
+            EffectLibraryService effectLibrary, PrefabLibraryService prefabLibrary,
+            VisualElement root) : base(root)
         {
             _editor = editor;
             _unsavedChanges = unsavedChanges;
@@ -138,6 +157,11 @@ namespace BH.Services.GameEditor.Views
             _rawAddView = rawAddView;
             _dangerousView = dangerousView;
             _backupsView = backupsView;
+
+            _shapeLibraryFetch = new AsyncRunner(shapeLibrary.Fetch);
+            _themeLibraryFetch = new AsyncRunner(themeLibrary.Fetch);
+            _effectLibraryFetch = new AsyncRunner(effectLibrary.Fetch);
+            _prefabLibraryFetch = new AsyncRunner(prefabLibrary.Fetch);
 
             AddChild(_levelView);
             AddChild(_coreView);
@@ -272,6 +296,11 @@ namespace BH.Services.GameEditor.Views
         {
             base.DisposeImpl();
             _disposables.Dispose();
+
+            _shapeLibraryFetch.Dispose();
+            _themeLibraryFetch.Dispose();
+            _effectLibraryFetch.Dispose();
+            _prefabLibraryFetch.Dispose();
         }
 
         private IDisposable _cancelDisposable;
@@ -291,6 +320,8 @@ namespace BH.Services.GameEditor.Views
             base.ShowImpl();
             _cancelDisposable = _keybindings.SubscribeCancelWindow(Close);
 
+            RefreshLibraries();
+
             // Pushed on every open rather than once at build: this screen outlives the level it
             // describes, and whether that level has a folder at all is the level's answer.
             PushOpenLevelFolderEnabled();
@@ -300,6 +331,31 @@ namespace BH.Services.GameEditor.Views
         {
             base.HideImpl();
             _cancelDisposable?.Dispose();
+
+            // Cancelled rather than left running: the screen is DETACHED when hidden
+            // (DetachWhenHidden), so a fetch still walking the disk is filling lists nothing is
+            // showing, and the next Show starts a fresh one anyway.
+            CancelLibraryFetches();
+        }
+
+        // Fire and forget, like every other fetch of these four: a library that cannot be read logs
+        // its own line and leaves the list as it was, and the screen has nothing useful to do about
+        // it either way. Not gated on the busy slot - these read `resources/`, never the level's own
+        // folder, which is the same reasoning AutosaveService's header spells out for backups.
+        private void RefreshLibraries()
+        {
+            _shapeLibraryFetch.CallAsync();
+            _themeLibraryFetch.CallAsync();
+            _effectLibraryFetch.CallAsync();
+            _prefabLibraryFetch.CallAsync();
+        }
+
+        private void CancelLibraryFetches()
+        {
+            _shapeLibraryFetch.Cancel();
+            _themeLibraryFetch.Cancel();
+            _effectLibraryFetch.Cancel();
+            _prefabLibraryFetch.Cancel();
         }
 
         private void Close()

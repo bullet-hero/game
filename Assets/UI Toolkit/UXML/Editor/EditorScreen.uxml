@@ -203,6 +203,11 @@
                                                 <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(32998781870923778)"/>
                                             </Bindings>
                                         </ui:Button>
+                                        <ui:Button name="gizmos-hidden" tooltip="Keep the selection but draw nothing over it - no handles, no border" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/StatusHide.svg?fileID=7388822144124034973&amp;guid=6d19e232d702f234cae3d303e5a54944&amp;type=3#StatusHide&quot;);">
+                                            <Bindings>
+                                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(34077821121847296)"/>
+                                            </Bindings>
+                                        </ui:Button>
                                     </ui:VisualElement>
                                 </ui:VisualElement>
                                 <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row;">

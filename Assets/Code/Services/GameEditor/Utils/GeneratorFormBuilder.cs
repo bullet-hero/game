@@ -52,6 +52,15 @@ namespace BH.Services.GameEditor.Utils
     /// <summary> Builds a live editing form for a generator's parameters object. </summary>
     public class GeneratorFormBuilder
     {
+        /// <summary>Captions of the Main section - see SectionClass.</summary>
+        public const string MainUssClassName = "gen-section--main";
+
+        /// <summary>Captions of the Additional section, and of anything unassigned.</summary>
+        public const string AdditionalUssClassName = "gen-section--additional";
+
+        /// <summary>On the section header alone, so it can take the saturated end of its own hue.</summary>
+        public const string HeaderUssClassName = "gen-section__header";
+
         private readonly EditorSettings _settings;
         private readonly RegistryManager _registryManager;
         private readonly GameResources _gameResources;
@@ -139,6 +148,8 @@ namespace BH.Services.GameEditor.Utils
         {
             var header = new Label(GeneratorTextService.SectionLabel(sectionKey, _loc));
             header.AddToClassList("text1");
+            header.AddToClassList(SectionClass(sectionKey));
+            header.AddToClassList(HeaderUssClassName);
             header.style.unityFontStyleAndWeight = FontStyle.Bold;
             header.style.flexGrow = 1;
 
@@ -178,6 +189,7 @@ namespace BH.Services.GameEditor.Utils
 
             var label = new Label(BuildLabel(generator, field));
             label.AddToClassList("text1");
+            label.AddToClassList(SectionClass(sectionKey));
             root.Add(label);
 
             var row = new GeneratorForm.Row(field, root, sectionKey);
@@ -191,6 +203,22 @@ namespace BH.Services.GameEditor.Utils
             root.Add(editor);
             return row;
         }
+
+        // COLOUR IS THE ONLY THING SEPARATING THE TWO GROUPS, and it had to become something: a
+        // generator's form is a column of caption-over-editor pairs, a dozen of them, and two bold
+        // headers in the middle of it were the whole of the structure - so the block read as one
+        // list and the author had to count rows back to the last header to know which half they were
+        // in. Every caption now carries its section's hue, header included, so the group is readable
+        // from any row in it.
+        //
+        // THE CLASS IS ON THE LABEL, NOT ON A WRAPPER, and the section is the class rather than an
+        // inline colour, so the palette stays in EditorStyle.uss with the rest of the screen's.
+        // A section this table does not know falls back to Additional's, which is exactly where
+        // GeneratorHints.SectionOf puts a field nobody assigned (GeneratorSections.Default).
+
+        /// <summary> The USS class one section's captions wear. </summary>
+        private static string SectionClass(string sectionKey)
+            => sectionKey == GeneratorSections.Main ? MainUssClassName : AdditionalUssClassName;
 
         private static string BuildLabel(IGenerator generator, FieldInfo field)
         {

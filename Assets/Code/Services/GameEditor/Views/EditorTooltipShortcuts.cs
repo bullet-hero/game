@@ -58,6 +58,14 @@ namespace BH.Services.GameEditor.Views
             // localized text - in two languages, and wrong the moment the author rebound it.
             { "beat-tap", ShortcutId.EditorBeatTap },
 
+            // The five tab headers themselves. A Tab element takes a tooltip like any other, and
+            // the letter is the whole reason the row exists - nothing on the header says it.
+            { "timeline-level-tab", ShortcutId.EditorTabTimelineLevel },
+            { "timeline-local-tab", ShortcutId.EditorTabTimelineLocal },
+            { "timeline-audio-tab", ShortcutId.EditorTabTimelineAudio },
+            { "timeline-events-tab", ShortcutId.EditorTabTimelineEvents },
+            { "timeline-prefab-tab", ShortcutId.EditorTabTimelinePrefab },
+
             // Gizmo modes. GizmoNone is the selection gizmo, which is what `gizmos-selection` is.
             { "gizmos-selection", ShortcutId.GizmoNone },
             { "gizmos-position", ShortcutId.GizmoPosition },
@@ -66,6 +74,7 @@ namespace BH.Services.GameEditor.Views
             { "gizmos-size", ShortcutId.GizmoSize },
             { "gizmos-anchors", ShortcutId.GizmoAnchors },
             { "gizmos-pivot", ShortcutId.GizmoPivot },
+            { "gizmos-hidden", ShortcutId.GizmoHidden },
         };
     }
 }

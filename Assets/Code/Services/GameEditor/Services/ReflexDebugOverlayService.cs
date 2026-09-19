@@ -42,6 +42,7 @@ namespace BH.Services.GameEditor.Services
         private const int LayerPoolCapacity = 4096;
 
         private readonly EditorPreviewModeService _preview;
+        private readonly EditorAvatarService _avatar;
         private readonly BotService _bot;
         private readonly LevelStateBuilder _builder;
         private readonly InframeObjectIdPool _idPool;
@@ -65,10 +66,11 @@ namespace BH.Services.GameEditor.Services
 
         public ReflexDebugOverlayService(BotService bot, LevelStateBuilder builder,
             InframeObjectIdPool idPool, GameData gameData, LevelPlayer player,
-            EditorPreviewModeService preview)
+            EditorPreviewModeService preview, EditorAvatarService avatar)
             : base(gameData, player)
         {
             _preview = preview;
+            _avatar = avatar;
             _bot = bot;
             _builder = builder;
             _idPool = idPool;
@@ -103,7 +105,13 @@ namespace BH.Services.GameEditor.Services
             var reflex = _bot.Reflex;
             var lookahead = reflex?.Lookahead;
 
-            if (!preferences.BotDebug || lookahead == null || reflex.Horizon <= 0)
+            // AND THE PREVIEW PLAYER HAS TO STILL BE THERE. A driver outlives the avatar it drove -
+            // BotService keeps every one it has built for the session - so the lookahead filled in on
+            // the last frame the bot ran stays perfectly readable after the author switches the
+            // player off, and this went on drawing a decision nothing was acting on. Asked of the
+            // avatar service rather than of the driver, since whether there is a bot at all is that
+            // service's own answer (EditorAvatarService.ActiveBot).
+            if (!preferences.BotDebug || !_avatar.Active || lookahead == null || reflex.Horizon <= 0)
             {
                 ReleaseAll(ref levelState);
                 return;

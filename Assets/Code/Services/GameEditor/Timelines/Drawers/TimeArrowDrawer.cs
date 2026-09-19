@@ -55,6 +55,27 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         /// </summary>
         public int MaxFrame { get; set; } = int.MaxValue;
 
+        // A SURFACE WITH NO CLOCK BEHIND IT MUST NOT SHOW ONE, and Prefab Mode is that surface: it
+        // has no live preview at all (PrefabTimelineView's header), so both frame<->clock
+        // conversions in LocalTimelineView already refuse to run there. Left drawn, the playhead was
+        // a handle that scrubbed nothing. Hidden rather than unregistered, because the drawer owns
+        // its layers and the mode is entered and left constantly.
+
+        /// <summary> Whether the playhead is drawn at all - the line, the handle and the frame bar
+        /// together. CurrentFrame keeps moving while it is off. </summary>
+        public bool Visible
+        {
+            get => _visible;
+            set
+            {
+                if (_visible == value) return;
+                _visible = value;
+                ApplyVisibility();
+            }
+        }
+
+        private bool _visible = true;
+
         /// <summary> Нужен BaseTimelineView.Focus() для конвертации кадра в content-пиксели. </summary>
         public float PixelsPerFrame => _config.pixelsPerFrame;
 
@@ -87,11 +108,26 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             _handle = CreateHandle();
             handleLayer.Add(_handle);
 
+            ApplyVisibility();
+
             SetupHandleDrag();
 
             _view.HorizontalAreaScrubbed.Subscribe(OnHorizontalAreaScrubbed).AddTo(_disposables);
             _currentFrameChanged.AddTo(_disposables);
         }
+
+        // Initialize may run after the owner has already set Visible, so this is called from there
+        // too rather than only from the setter.
+        private void ApplyVisibility()
+        {
+            if (_line == null) return;
+
+            var display = _visible ? DisplayStyle.Flex : DisplayStyle.None;
+            _line.style.display = display;
+            _handle.style.display = display;
+            _frameBar.style.display = display;
+        }
+
         public void Dispose()
         {
             _disposables.Dispose();

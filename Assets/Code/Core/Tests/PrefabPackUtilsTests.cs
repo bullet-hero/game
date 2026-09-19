@@ -372,12 +372,12 @@ namespace BH.Core.Tests
 
             var prefab = PrefabPackUtils.Pack(PrefabId.NewGuid(), "Packed", source, out _, out var layer);
 
-            // LAYERS ARE REBASED LIKE SPANS ARE, onto the template's own root - which sits on layer
-            // zero, so the lowest packed root lands there and the offset goes to the placement. The
-            // draw order is preserved by the sum, exactly as before: the placement is created on the
-            // layer reported back, and an effective layer is the sum of the chain.
-            Assert.AreEqual(0, FindByName(prefab, "root").Layer, "relative to the root, not to the level");
-            Assert.AreEqual(5, layer, "and what it used to be goes to the placement");
+            // LAYERS ARE REBASED LIKE SPANS ARE, onto the template's own root - which OCCUPIES layer
+            // zero, so the lowest packed root lands one above it and the rest of the offset goes to
+            // the placement. The draw order is preserved by the sum, exactly as before: the placement
+            // is created on the layer reported back, and an effective layer is the sum of the chain.
+            Assert.AreEqual(1, FindByName(prefab, "root").Layer, "relative to the root, not to the level");
+            Assert.AreEqual(4, layer, "and the rest of what it used to be goes to the placement");
         }
 
         // The invariant the rebase has to keep, stated on a selection where it can actually break:
@@ -396,7 +396,8 @@ namespace BH.Core.Tests
 
             var prefab = PrefabPackUtils.Pack(PrefabId.NewGuid(), "Packed", source, out _, out var layer);
 
-            Assert.AreEqual(5, layer);
+            Assert.AreEqual(4, layer);
+            Assert.AreEqual(1, FindByName(prefab, "low").Layer, "the lowest root sits above the template root");
             Assert.AreEqual(5, layer + FindByName(prefab, "low").Layer, "low draws where it did");
             Assert.AreEqual(9, layer + FindByName(prefab, "high").Layer, "and so does high");
         }
@@ -416,8 +417,8 @@ namespace BH.Core.Tests
 
             var prefab = PrefabPackUtils.Pack(PrefabId.NewGuid(), "Packed", source, out _, out var layer);
 
-            Assert.AreEqual(5, layer);
-            Assert.AreEqual(0, FindByName(prefab, "root").Layer);
+            Assert.AreEqual(4, layer);
+            Assert.AreEqual(1, FindByName(prefab, "root").Layer);
             Assert.AreEqual(3, FindByName(prefab, "child").Layer, "still three above its own parent");
         }
 

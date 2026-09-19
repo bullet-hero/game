@@ -75,6 +75,17 @@ namespace BH.Services.Shared.Tests
             foreach (var entry in ShortcutCatalog.Entries)
             {
                 Assert.IsTrue(resolved.TryGetValue(entry.Id, out var bindings), entry.Id);
+
+                // AN EMPTY DEFAULT IS A DECISION, not a gap, and resolving to nothing is what it
+                // means - see ShortcutCatalog's note on Tap Tempo, which gave its bare letter to the
+                // timeline tabs. Asserted the other way round rather than skipped, so an entry that
+                // ships unbound and somehow resolves to a key still fails here.
+                if (string.IsNullOrEmpty(entry.DefaultBinding))
+                {
+                    Assert.IsEmpty(bindings, $"'{entry.Id}' ships unbound yet resolved to something");
+                    continue;
+                }
+
                 Assert.IsNotEmpty(bindings, $"'{entry.Id}' default '{entry.DefaultBinding}' resolved to nothing");
             }
         }

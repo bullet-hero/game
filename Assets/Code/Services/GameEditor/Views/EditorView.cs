@@ -139,6 +139,7 @@ namespace BH.Services.GameEditor.Views
         private readonly Button _gizmosSize;
         private readonly Button _gizmosAnchors;
         private readonly Button _gizmosPivot;
+        private readonly Button _gizmosHidden;
         private readonly Button _gizmosMagnet;
         private readonly Button _viewportGrid;
         private readonly Button _viewportColliders;
@@ -317,6 +318,7 @@ namespace BH.Services.GameEditor.Views
             _gizmosSize = root.Q<Button>("gizmos-size");
             _gizmosAnchors = root.Q<Button>("gizmos-anchors");
             _gizmosPivot = root.Q<Button>("gizmos-pivot");
+            _gizmosHidden = root.Q<Button>("gizmos-hidden");
             _gizmosMagnet = root.Q<Button>("gizmos-magnet");
             _viewportGrid = root.Q<Button>("viewport-grid");
             _viewportColliders = root.Q<Button>("viewport-colliders");
@@ -477,9 +479,11 @@ namespace BH.Services.GameEditor.Views
             _prefabModeService.ModeChanged.Subscribe(_ => _multiSelectMode.Exit()).AddTo(_disposables);
             RefreshMultiSelectStatus();
 
-            // The 7 gizmos-* mode buttons are a radio group (exactly one active at a time,
+            // The 8 gizmos-* mode buttons are a radio group (exactly one active at a time,
             // "gizmos-selection" = GizmosMode.None) - not a fit for ButtonMaskGroupWrapper (that's
             // N-independent-toggles, not a radio). gizmos-magnet is a separate, independent toggle.
+            // "gizmos-hidden" is the last of the radio group and the only one that draws nothing
+            // at all - see GizmosMode.Hidden for what it is for.
             _gizmosSelection.SubscribeCallback<ClickEvent>(_ => _gizmosMode.SetMode(GizmosMode.None))
                 .AddTo(_disposables);
             _gizmosPosition.SubscribeCallback<ClickEvent>(_ => _gizmosMode.SetMode(GizmosMode.Position))
@@ -491,6 +495,8 @@ namespace BH.Services.GameEditor.Views
             _gizmosAnchors.SubscribeCallback<ClickEvent>(_ => _gizmosMode.SetMode(GizmosMode.Anchors))
                 .AddTo(_disposables);
             _gizmosPivot.SubscribeCallback<ClickEvent>(_ => _gizmosMode.SetMode(GizmosMode.Pivot)).AddTo(_disposables);
+            _gizmosHidden.SubscribeCallback<ClickEvent>(_ => _gizmosMode.SetMode(GizmosMode.Hidden))
+                .AddTo(_disposables);
             _gizmosMode.OnModeChanged.Subscribe(RefreshGizmosMode).AddTo(_disposables);
             RefreshGizmosMode(_gizmosMode.ActiveMode);
 
@@ -971,6 +977,8 @@ namespace BH.Services.GameEditor.Views
             RegisterGizmoCommand(EditorCommandIds.GizmoAnchors, "Gizmo: Anchors", GizmosMode.Anchors,
                 ShortcutId.GizmoAnchors);
             RegisterGizmoCommand(EditorCommandIds.GizmoPivot, "Gizmo: Pivot", GizmosMode.Pivot, ShortcutId.GizmoPivot);
+            RegisterGizmoCommand(EditorCommandIds.GizmoHidden, "Gizmo: Hidden", GizmosMode.Hidden,
+                ShortcutId.GizmoHidden);
 
             _commands.Register(EditorCommandIds.GizmoMagnet, "Gizmo: Toggle Snapping",
                 () => _gizmosMode.ToggleSnap(), EditorCommandIds.Category.Gizmos);
@@ -1243,6 +1251,7 @@ namespace BH.Services.GameEditor.Views
             _gizmosSize.SetCheckedPseudoState(mode == GizmosMode.Size);
             _gizmosAnchors.SetCheckedPseudoState(mode == GizmosMode.Anchors);
             _gizmosPivot.SetCheckedPseudoState(mode == GizmosMode.Pivot);
+            _gizmosHidden.SetCheckedPseudoState(mode == GizmosMode.Hidden);
         }
 
         // THE SIX "+" BUTTONS ARE ONE BUTTON NOW. Each of them drew the same Plus icon with a small
