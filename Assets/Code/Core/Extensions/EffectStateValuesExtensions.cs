@@ -144,6 +144,11 @@ namespace BH.Core.Extensions
                     var min = state.GetValue();
                     var max = state.GetValue2();
                     return new Color4MinMax(min.x, min.y, min.z, min.w, max.x, max.y, max.z, max.w);
+                case ColorType.RandomMinMaxUniform:
+                    var minUniform = state.GetValue();
+                    var maxUniform = state.GetValue2();
+                    return new Color4MinMaxUniform(minUniform.x, minUniform.y, minUniform.z, minUniform.w,
+                        maxUniform.x, maxUniform.y, maxUniform.z, maxUniform.w);
                 default:
                     throw new ArgumentOutOfRangeException();
             }

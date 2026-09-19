@@ -60,6 +60,18 @@ namespace BH.Core.Models.States
                     value2 = randomRectStep.MaxToFloat2();
                     additional = randomRectStep.Step;
                     break;
+                case VectorType.RandomRectUniform:
+                    var randomRectUniform = (Vector2RectUniform)value;
+                    value1 = randomRectUniform.MinToFloat2();
+                    value2 = randomRectUniform.MaxToFloat2();
+                    additional = 0f;
+                    break;
+                case VectorType.RandomRectStepUniform:
+                    var randomRectStepUniform = (Vector2RectStepUniform)value;
+                    value1 = randomRectStepUniform.MinToFloat2();
+                    value2 = randomRectStepUniform.MaxToFloat2();
+                    additional = randomRectStepUniform.Step;
+                    break;
                 case VectorType.RandomCircle:
                     var randomCircle = (Vector2Circle)value;
                     value1 = randomCircle.CenterToFloat2();

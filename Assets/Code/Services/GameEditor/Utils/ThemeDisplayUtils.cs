@@ -1,5 +1,6 @@
 using BH.Core;
 using BH.SDK.Models.Primitives;
+using BH.SDK.Rules;
 using BH.Services.Shared;
 
 namespace BH.Services.GameEditor.Utils
@@ -42,6 +43,28 @@ namespace BH.Services.GameEditor.Utils
                 return true;
             }
             return false;
+        }
+
+        // A SLOT name answers only from the level's own themes, and that is not the gap it looks
+        // like: a game-defined preset is a SerializableGuid and a float4[], with no ThemeData
+        // anywhere, so there is nowhere for a slot name to live on one. Callers show nothing rather
+        // than a placeholder - "(unnamed)" in a label beside a swatch reads as data.
+
+        /// <summary> The author's label for one slot of a level theme, if there is one. </summary>
+        public static bool TryGetSlotName(GameData gameData, ThemeId themeId, int index, out string name)
+        {
+            name = null;
+            if (!themeId.IsEnabled()) return false;
+            if (index < ValueRules.MinThemeIndex || index > ValueRules.MaxThemeIndex) return false;
+            if (!gameData.ValidLevel) return false;
+            if (!gameData.Level.Resources.Themes.TryGetValue(themeId, out var theme)) return false;
+            if (theme.ColorNames == null || index >= theme.ColorNames.Count) return false;
+
+            name = theme.ColorNames[index];
+
+            // Whitespace is not a name. The editor already trims what it writes, but a file can be
+            // hand-edited and the caller's fallback has to win over a label made of three spaces.
+            return !string.IsNullOrWhiteSpace(name);
         }
     }
 }

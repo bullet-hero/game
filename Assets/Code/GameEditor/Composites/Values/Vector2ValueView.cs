@@ -21,8 +21,8 @@ namespace BH.GameEditor.Composites.Values
         // wrapper indexes this array, so it is what the value is read back out of.
         private static readonly VectorType[] TypeValues =
         {
-            VectorType.Value, VectorType.RandomRect,
-            VectorType.RandomRectStep, VectorType.RandomCircle,
+            VectorType.Value, VectorType.RandomRect, VectorType.RandomRectUniform,
+            VectorType.RandomRectStep, VectorType.RandomRectStepUniform, VectorType.RandomCircle,
         };
 
         private readonly DropdownField _type;
@@ -157,12 +157,22 @@ namespace BH.GameEditor.Composites.Values
                     _valueX.SetValueWithoutNotify(v.X);
                     _valueY.SetValueWithoutNotify(v.Y);
                     break;
+                // The uniform variants hold exactly the same fields and reuse the same panel;
+                // only the tag differs. The interface carries no members, so the cast cannot be
+                // shared and the arm is spelled twice.
                 case VectorType.RandomRect:
                     var rect = (Vector2Rect)value;
                     _rectMinX.SetValueWithoutNotify(rect.MinX);
                     _rectMinY.SetValueWithoutNotify(rect.MinY);
                     _rectMaxX.SetValueWithoutNotify(rect.MaxX);
                     _rectMaxY.SetValueWithoutNotify(rect.MaxY);
+                    break;
+                case VectorType.RandomRectUniform:
+                    var rectUniform = (Vector2RectUniform)value;
+                    _rectMinX.SetValueWithoutNotify(rectUniform.MinX);
+                    _rectMinY.SetValueWithoutNotify(rectUniform.MinY);
+                    _rectMaxX.SetValueWithoutNotify(rectUniform.MaxX);
+                    _rectMaxY.SetValueWithoutNotify(rectUniform.MaxY);
                     break;
                 case VectorType.RandomRectStep:
                     var rectStep = (Vector2RectStep)value;
@@ -171,6 +181,14 @@ namespace BH.GameEditor.Composites.Values
                     _rectStepMaxX.SetValueWithoutNotify(rectStep.MaxX);
                     _rectStepMaxY.SetValueWithoutNotify(rectStep.MaxY);
                     _rectStepStep.SetValueWithoutNotify(rectStep.Step);
+                    break;
+                case VectorType.RandomRectStepUniform:
+                    var rectStepUniform = (Vector2RectStepUniform)value;
+                    _rectStepMinX.SetValueWithoutNotify(rectStepUniform.MinX);
+                    _rectStepMinY.SetValueWithoutNotify(rectStepUniform.MinY);
+                    _rectStepMaxX.SetValueWithoutNotify(rectStepUniform.MaxX);
+                    _rectStepMaxY.SetValueWithoutNotify(rectStepUniform.MaxY);
+                    _rectStepStep.SetValueWithoutNotify(rectStepUniform.Step);
                     break;
                 case VectorType.RandomCircle:
                     var circle = (Vector2Circle)value;
@@ -183,8 +201,10 @@ namespace BH.GameEditor.Composites.Values
         private void UpdatePanels()
         {
             _panelValue.style.display = _currentType == VectorType.Value ? DisplayStyle.Flex : DisplayStyle.None;
-            _panelRect.style.display = _currentType == VectorType.RandomRect ? DisplayStyle.Flex : DisplayStyle.None;
-            _panelRectStep.style.display = _currentType == VectorType.RandomRectStep ? DisplayStyle.Flex : DisplayStyle.None;
+            _panelRect.style.display = _currentType is VectorType.RandomRect or VectorType.RandomRectUniform
+                ? DisplayStyle.Flex : DisplayStyle.None;
+            _panelRectStep.style.display = _currentType is VectorType.RandomRectStep or VectorType.RandomRectStepUniform
+                ? DisplayStyle.Flex : DisplayStyle.None;
             _panelCircle.style.display = _currentType == VectorType.RandomCircle ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
@@ -199,8 +219,8 @@ namespace BH.GameEditor.Composites.Values
             var (seedX, seedY) = _currentType switch
             {
                 VectorType.Value => (_valueX.value, _valueY.value),
-                VectorType.RandomRect => (_rectMinX.value, _rectMinY.value),
-                VectorType.RandomRectStep => (_rectStepMinX.value, _rectStepMinY.value),
+                VectorType.RandomRect or VectorType.RandomRectUniform => (_rectMinX.value, _rectMinY.value),
+                VectorType.RandomRectStep or VectorType.RandomRectStepUniform => (_rectStepMinX.value, _rectStepMinY.value),
                 VectorType.RandomCircle => (_circleX.value, _circleY.value),
                 _ => (0f, 0f),
             };
@@ -208,7 +228,9 @@ namespace BH.GameEditor.Composites.Values
             {
                 VectorType.Value => new Vector2Value(seedX, seedY),
                 VectorType.RandomRect => new Vector2Rect(seedX, seedY, seedX, seedY),
+                VectorType.RandomRectUniform => new Vector2RectUniform(seedX, seedY, seedX, seedY),
                 VectorType.RandomRectStep => new Vector2RectStep(seedX, seedY, seedX, seedY, 0f),
+                VectorType.RandomRectStepUniform => new Vector2RectStepUniform(seedX, seedY, seedX, seedY, 0f),
                 VectorType.RandomCircle => new Vector2Circle(seedX, seedY, 0f),
                 _ => new Vector2Value(seedX, seedY),
             };
@@ -229,7 +251,12 @@ namespace BH.GameEditor.Composites.Values
                 VectorType.Value => new Vector2Value(C(_valueX, "x"), C(_valueY, "y")),
                 VectorType.RandomRect => new Vector2Rect(
                     C(_rectMinX, "minX"), C(_rectMinY, "minY"), C(_rectMaxX, "maxX"), C(_rectMaxY, "maxY")),
+                VectorType.RandomRectUniform => new Vector2RectUniform(
+                    C(_rectMinX, "minX"), C(_rectMinY, "minY"), C(_rectMaxX, "maxX"), C(_rectMaxY, "maxY")),
                 VectorType.RandomRectStep => new Vector2RectStep(
+                    C(_rectStepMinX, "minX"), C(_rectStepMinY, "minY"), C(_rectStepMaxX, "maxX"), C(_rectStepMaxY, "maxY"),
+                    M(_rectStepStep, "step")),
+                VectorType.RandomRectStepUniform => new Vector2RectStepUniform(
                     C(_rectStepMinX, "minX"), C(_rectStepMinY, "minY"), C(_rectStepMaxX, "maxX"), C(_rectStepMaxY, "maxY"),
                     M(_rectStepStep, "step")),
                 VectorType.RandomCircle => new Vector2Circle(

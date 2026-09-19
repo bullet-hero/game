@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+- A theme slot carries a name now. The theme editor names whichever swatch is selected, the ThemeRef
+  picker shows that name under the index, and a colour field pointing at slot 12 reads
+  `12 - background` instead of `12`. A palette nobody named costs one null in the file, and a fully
+  transparent slot reads as an empty box rather than as a hole in the grid
+
+- A random vector or colour can roll ONE number for the whole value instead of one per component.
+  Under "Rnd in Rect, Uniform" a rect range travels its diagonal and a colour range stays on the
+  line between its two ends, which is what makes a random tint read as a tint. The four corners of a
+  texture colour still roll separately, or a gradient written with one range on every corner would
+  come out flat
+
+- `Vector4` and `Int` parameters draw a real editor. Both had none at all, so a generator taking one
+  showed a placeholder and `Vector4Rect`'s W bounds could not be typed in the editor at any point
+
 - A curve is edited by its tangents now, not just by where its points sit. The selected key grows a
   handle on each side, a broken-tangents toggle makes it a corner instead of a smooth pass, and a
   weighted side is dragged longer or shorter - the handle's distance from its key IS the weight. The

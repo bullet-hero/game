@@ -153,7 +153,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             element.Q<Label>("name").text = $"{name} ({theme.ThemeId.value})";
 
             var state = (ItemState)element.userData;
-            state.OnEdit = () => _editor.OpenExisting(theme.ThemeId, theme.Name, theme.Matrix, Refresh);
+            state.OnEdit = () => _editor.OpenExisting(theme.ThemeId, theme.Name, theme.Matrix, theme.ColorNames, Refresh);
             state.OnExport = () => ExportTheme(theme.ThemeId);
             // ASKED ONLY WHEN SOMETHING STILL POINTS AT IT - a resource nothing references is
             // deleted straight through, since a confirmation that always appears is one an

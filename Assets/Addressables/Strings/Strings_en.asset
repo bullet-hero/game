@@ -1001,7 +1001,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380259
-    m_Localized: Master, game, interface and editor interface volumes. The game volume scales what a level plays. The other two scale the game's own sounds, outside and inside the level editor
+    m_Localized: Master volume, what a level plays in the game and in the editor, and the interface's own sounds outside and inside the level editor
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380260
@@ -14143,7 +14143,8 @@ MonoBehaviour:
   - m_Id: 33269105384480770
     m_Localized: Only .mp3, .wav and .ogg are supported, not {0}
     m_Metadata:
-      m_Items: []
+      m_Items:
+      - rid: 8394835541296415184
   - m_Id: 33290963257384960
     m_Localized: Fold every section / unfold everything
     m_Metadata:
@@ -14267,7 +14268,8 @@ MonoBehaviour:
   - m_Id: 34096179275882496
     m_Localized: '{0} still points at this. Deleting it leaves those references resolving to nothing, and undo puts the resource back but not what it was reimported from'
     m_Metadata:
-      m_Items: []
+      m_Items:
+      - rid: 8394835541296415184
   - m_Id: 34096179275882497
     m_Localized: Delete
     m_Metadata:
@@ -14326,6 +14328,166 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 34149355068841988
     m_Localized: Both
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963287068672
+    m_Localized: Type
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428800
+    m_Localized: Value
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428801
+    m_Localized: Min
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428802
+    m_Localized: Max
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428803
+    m_Localized: Min
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428804
+    m_Localized: Max
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428805
+    m_Localized: Step
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428806
+    m_Localized: Type
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428807
+    m_Localized: X
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428808
+    m_Localized: Y
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428809
+    m_Localized: Z
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428810
+    m_Localized: Min X
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428811
+    m_Localized: Min Y
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428812
+    m_Localized: Min Z
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428813
+    m_Localized: Max X
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428814
+    m_Localized: Max Y
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428815
+    m_Localized: Max Z
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428816
+    m_Localized: Min X
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428817
+    m_Localized: Min Y
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428818
+    m_Localized: Min Z
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428819
+    m_Localized: Max X
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428820
+    m_Localized: Max Y
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428821
+    m_Localized: Max Z
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428822
+    m_Localized: Step
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428823
+    m_Localized: X
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428824
+    m_Localized: Y
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428825
+    m_Localized: Z
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428826
+    m_Localized: Radius
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428827
+    m_Localized: W
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428828
+    m_Localized: Min W
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428829
+    m_Localized: Max W
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428830
+    m_Localized: Min W
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428831
+    m_Localized: Max W
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428832
+    m_Localized: W
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428833
+    m_Localized: Rnd in Rect, Uniform
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428834
+    m_Localized: Rnd in Rect, Step, Uniform
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428835
+    m_Localized: Rnd Min-Max, Uniform
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428836
+    m_Localized: Slot name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428837
+    m_Localized: Slot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34168900751974400
+    m_Localized: Volume of what a level plays inside the editor - the same level through the same path, listened to for hours instead of once, so the game's own volume is left where it is
     m_Metadata:
       m_Items: []
   references:
@@ -14470,3 +14632,5 @@ MonoBehaviour:
         - id: 33243523472941079
         - id: 33243523502301184
         - id: 33243523502301185
+        - id: 33269105384480770
+        - id: 34096179275882496

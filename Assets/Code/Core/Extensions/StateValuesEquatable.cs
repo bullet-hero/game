@@ -64,6 +64,12 @@ namespace BH.Core.Extensions
             };
         }
         
+        // A UNIFORM VARIANT SHARES ITS SIBLING'S ARM, and may, because every Equals below
+        // compares selfType for equality BEFORE the switch runs - so an or-arm can never
+        // conflate two variants, only spare them a duplicated body. They read the same
+        // slots by construction: uniform is a difference in how the value RESOLVES, not in
+        // what is stored.
+
         public static bool EqualsVector2<T>(ref T self, ref T other) where T : unmanaged, IVector2State
         {
             var selfType = self.GetStateType();
@@ -72,9 +78,9 @@ namespace BH.Core.Extensions
             return selfType switch
             {
                 VectorType.Value => self.GetValue().Equals(other.GetValue()),
-                VectorType.RandomRect => self.GetValue().Equals(other.GetValue())
+                VectorType.RandomRect or VectorType.RandomRectUniform => self.GetValue().Equals(other.GetValue())
                                          && self.GetValue2().Equals(other.GetValue2()),
-                VectorType.RandomRectStep => self.GetValue().Equals(other.GetValue())
+                VectorType.RandomRectStep or VectorType.RandomRectStepUniform => self.GetValue().Equals(other.GetValue())
                                              && self.GetValue2().Equals(other.GetValue2())
                                              && self.GetAdditional().Equals(other.GetAdditional()),
                 VectorType.RandomCircle => self.GetValue().Equals(other.GetValue())
@@ -89,8 +95,8 @@ namespace BH.Core.Extensions
             return selfType switch
             {
                 VectorType.Value => HashCode.Combine(selfType, self.GetValue()),
-                VectorType.RandomRect => HashCode.Combine(selfType, self.GetValue(), self.GetValue2()),
-                VectorType.RandomRectStep => HashCode.Combine(selfType, self.GetValue(), self.GetValue2(), self.GetAdditional()),
+                VectorType.RandomRect or VectorType.RandomRectUniform => HashCode.Combine(selfType, self.GetValue(), self.GetValue2()),
+                VectorType.RandomRectStep or VectorType.RandomRectStepUniform => HashCode.Combine(selfType, self.GetValue(), self.GetValue2(), self.GetAdditional()),
                 VectorType.RandomCircle => HashCode.Combine(selfType, self.GetValue(), self.GetAdditional()),
                 _ => throw new ArgumentOutOfRangeException()
             };
@@ -104,9 +110,9 @@ namespace BH.Core.Extensions
             return selfType switch
             {
                 VectorType.Value => self.GetValue().Equals(other.GetValue()),
-                VectorType.RandomRect => self.GetValue().Equals(other.GetValue())
+                VectorType.RandomRect or VectorType.RandomRectUniform => self.GetValue().Equals(other.GetValue())
                                          && self.GetValue2().Equals(other.GetValue2()),
-                VectorType.RandomRectStep => self.GetValue().Equals(other.GetValue())
+                VectorType.RandomRectStep or VectorType.RandomRectStepUniform => self.GetValue().Equals(other.GetValue())
                                              && self.GetValue2().Equals(other.GetValue2())
                                              && self.GetAdditional().Equals(other.GetAdditional()),
                 VectorType.RandomCircle => self.GetValue().Equals(other.GetValue())
@@ -121,8 +127,8 @@ namespace BH.Core.Extensions
             return selfType switch
             {
                 VectorType.Value => HashCode.Combine(selfType, self.GetValue()),
-                VectorType.RandomRect => HashCode.Combine(selfType, self.GetValue(), self.GetValue2()),
-                VectorType.RandomRectStep => HashCode.Combine(selfType, self.GetValue(), self.GetValue2(), self.GetAdditional()),
+                VectorType.RandomRect or VectorType.RandomRectUniform => HashCode.Combine(selfType, self.GetValue(), self.GetValue2()),
+                VectorType.RandomRectStep or VectorType.RandomRectStepUniform => HashCode.Combine(selfType, self.GetValue(), self.GetValue2(), self.GetAdditional()),
                 VectorType.RandomCircle => HashCode.Combine(selfType, self.GetValue(), self.GetAdditional()),
                 _ => throw new ArgumentOutOfRangeException()
             };
@@ -136,9 +142,9 @@ namespace BH.Core.Extensions
             return selfType switch
             {
                 VectorType.Value => self.GetValue().Equals(other.GetValue()),
-                VectorType.RandomRect => self.GetValue().Equals(other.GetValue())
+                VectorType.RandomRect or VectorType.RandomRectUniform => self.GetValue().Equals(other.GetValue())
                                          && self.GetValue2().Equals(other.GetValue2()),
-                VectorType.RandomRectStep => self.GetValue().Equals(other.GetValue())
+                VectorType.RandomRectStep or VectorType.RandomRectStepUniform => self.GetValue().Equals(other.GetValue())
                                              && self.GetValue2().Equals(other.GetValue2())
                                              && self.GetAdditional().Equals(other.GetAdditional()),
                 VectorType.RandomCircle => self.GetValue().Equals(other.GetValue())
@@ -153,8 +159,8 @@ namespace BH.Core.Extensions
             return selfType switch
             {
                 VectorType.Value => HashCode.Combine(selfType, self.GetValue()),
-                VectorType.RandomRect => HashCode.Combine(selfType, self.GetValue(), self.GetValue2()),
-                VectorType.RandomRectStep => HashCode.Combine(selfType, self.GetValue(), self.GetValue2(), self.GetAdditional()),
+                VectorType.RandomRect or VectorType.RandomRectUniform => HashCode.Combine(selfType, self.GetValue(), self.GetValue2()),
+                VectorType.RandomRectStep or VectorType.RandomRectStepUniform => HashCode.Combine(selfType, self.GetValue(), self.GetValue2(), self.GetAdditional()),
                 VectorType.RandomCircle => HashCode.Combine(selfType, self.GetValue(), self.GetAdditional()),
                 _ => throw new ArgumentOutOfRangeException()
             };
@@ -169,7 +175,7 @@ namespace BH.Core.Extensions
             {
                 ColorType.Value => self.GetValue().Equals(other.GetValue()),
                 ColorType.ThemeRef => self.GetAdditional().Equals(other.GetAdditional()),
-                ColorType.RandomMinMax => self.GetValue().Equals(other.GetValue()) &&
+                ColorType.RandomMinMax or ColorType.RandomMinMaxUniform => self.GetValue().Equals(other.GetValue()) &&
                                           self.GetValue2().Equals(other.GetValue2()),
                 _ => throw new ArgumentOutOfRangeException()
             };
@@ -182,7 +188,7 @@ namespace BH.Core.Extensions
             {
                 ColorType.Value => HashCode.Combine(selfType, self.GetValue()),
                 ColorType.ThemeRef => HashCode.Combine(selfType, self.GetAdditional()),
-                ColorType.RandomMinMax => HashCode.Combine(selfType, self.GetValue(), self.GetValue2()),
+                ColorType.RandomMinMax or ColorType.RandomMinMaxUniform => HashCode.Combine(selfType, self.GetValue(), self.GetValue2()),
                 _ => throw new ArgumentOutOfRangeException()
             };
         }
@@ -196,7 +202,7 @@ namespace BH.Core.Extensions
             {
                 ColorType.Value => self.GetValue().Equals(other.GetValue()),
                 ColorType.ThemeRef => self.GetAdditional().Equals(other.GetAdditional()),
-                ColorType.RandomMinMax => self.GetValue().Equals(other.GetValue()) &&
+                ColorType.RandomMinMax or ColorType.RandomMinMaxUniform => self.GetValue().Equals(other.GetValue()) &&
                                           self.GetValue2().Equals(other.GetValue2()),
                 _ => throw new ArgumentOutOfRangeException()
             };
@@ -209,7 +215,7 @@ namespace BH.Core.Extensions
             {
                 ColorType.Value => HashCode.Combine(selfType, self.GetValue()),
                 ColorType.ThemeRef => HashCode.Combine(selfType, self.GetAdditional()),
-                ColorType.RandomMinMax => HashCode.Combine(selfType, self.GetValue(), self.GetValue2()),
+                ColorType.RandomMinMax or ColorType.RandomMinMaxUniform => HashCode.Combine(selfType, self.GetValue(), self.GetValue2()),
                 _ => throw new ArgumentOutOfRangeException()
             };
         }
@@ -232,7 +238,7 @@ namespace BH.Core.Extensions
             {
                 ColorType.Value => self.GetValueBL1().Equals(other.GetValueBL1()),
                 ColorType.ThemeRef => self.GetAdditionalBL().Equals(other.GetAdditionalBL()),
-                ColorType.RandomMinMax => self.GetValueBL1().Equals(other.GetValueBL1())
+                ColorType.RandomMinMax or ColorType.RandomMinMaxUniform => self.GetValueBL1().Equals(other.GetValueBL1())
                                           && self.GetValueBL2().Equals(other.GetValueBL2()),
                 _ => throw new ArgumentOutOfRangeException()
             };
@@ -242,7 +248,7 @@ namespace BH.Core.Extensions
             {
                 ColorType.Value => self.GetValueBR1().Equals(other.GetValueBR1()),
                 ColorType.ThemeRef => self.GetAdditionalBR().Equals(other.GetAdditionalBR()),
-                ColorType.RandomMinMax => self.GetValueBR1().Equals(other.GetValueBR1())
+                ColorType.RandomMinMax or ColorType.RandomMinMaxUniform => self.GetValueBR1().Equals(other.GetValueBR1())
                                           && self.GetValueBR2().Equals(other.GetValueBR2()),
                 _ => throw new ArgumentOutOfRangeException()
             };
@@ -252,7 +258,7 @@ namespace BH.Core.Extensions
             {
                 ColorType.Value => self.GetValueTL1().Equals(other.GetValueTL1()),
                 ColorType.ThemeRef => self.GetAdditionalTL().Equals(other.GetAdditionalTL()),
-                ColorType.RandomMinMax => self.GetValueTL1().Equals(other.GetValueTL1())
+                ColorType.RandomMinMax or ColorType.RandomMinMaxUniform => self.GetValueTL1().Equals(other.GetValueTL1())
                                           && self.GetValueTL2().Equals(other.GetValueTL2()),
                 _ => throw new ArgumentOutOfRangeException()
             };
@@ -262,7 +268,7 @@ namespace BH.Core.Extensions
             {
                 ColorType.Value => self.GetValueTR1().Equals(other.GetValueTR1()),
                 ColorType.ThemeRef => self.GetAdditionalTR().Equals(other.GetAdditionalTR()),
-                ColorType.RandomMinMax => self.GetValueTR1().Equals(other.GetValueTR1())
+                ColorType.RandomMinMax or ColorType.RandomMinMaxUniform => self.GetValueTR1().Equals(other.GetValueTR1())
                                           && self.GetValueTR2().Equals(other.GetValueTR2()),
                 _ => throw new ArgumentOutOfRangeException()
             };
@@ -280,28 +286,28 @@ namespace BH.Core.Extensions
             {
                 ColorType.Value => HashCode.Combine(selfType1, self.GetValueBL1()),
                 ColorType.ThemeRef => HashCode.Combine(selfType1, self.GetAdditionalBL()),
-                ColorType.RandomMinMax => HashCode.Combine(selfType1, self.GetValueBL1(), self.GetValueBL2()),
+                ColorType.RandomMinMax or ColorType.RandomMinMaxUniform => HashCode.Combine(selfType1, self.GetValueBL1(), self.GetValueBL2()),
                 _ => throw new ArgumentOutOfRangeException()
             };
             var hashCode2 = selfType2 switch
             {
                 ColorType.Value => HashCode.Combine(selfType2, self.GetValueBR1()),
                 ColorType.ThemeRef => HashCode.Combine(selfType2, self.GetAdditionalBR()),
-                ColorType.RandomMinMax => HashCode.Combine(selfType2, self.GetValueBR1(), self.GetValueBR2()),
+                ColorType.RandomMinMax or ColorType.RandomMinMaxUniform => HashCode.Combine(selfType2, self.GetValueBR1(), self.GetValueBR2()),
                 _ => throw new ArgumentOutOfRangeException()
             };
             var hashCode3 = selfType3 switch
             {
                 ColorType.Value => HashCode.Combine(selfType3, self.GetValueTL1()),
                 ColorType.ThemeRef => HashCode.Combine(selfType3, self.GetAdditionalTL()),
-                ColorType.RandomMinMax => HashCode.Combine(selfType3, self.GetValueTL1(), self.GetValueTL2()),
+                ColorType.RandomMinMax or ColorType.RandomMinMaxUniform => HashCode.Combine(selfType3, self.GetValueTL1(), self.GetValueTL2()),
                 _ => throw new ArgumentOutOfRangeException()
             };
             var hashCode4 = selfType4 switch
             {
                 ColorType.Value => HashCode.Combine(selfType4, self.GetValueTR1()),
                 ColorType.ThemeRef => HashCode.Combine(selfType4, self.GetAdditionalTR()),
-                ColorType.RandomMinMax => HashCode.Combine(selfType4, self.GetValueTR1(), self.GetValueTR2()),
+                ColorType.RandomMinMax or ColorType.RandomMinMaxUniform => HashCode.Combine(selfType4, self.GetValueTR1(), self.GetValueTR2()),
                 _ => throw new ArgumentOutOfRangeException()
             };
             return HashCode.Combine(hashCode1, hashCode2, hashCode3, hashCode4);

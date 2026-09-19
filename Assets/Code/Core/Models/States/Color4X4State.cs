@@ -79,6 +79,12 @@ namespace BH.Core.Models.States
                     valueBL2 = colorRandomMinMax.MaxToFloat4();
                     additionalBL = 0;
                     break;
+                case ColorType.RandomMinMaxUniform:
+                    var colorRandomMinMaxUniform = (Color4MinMaxUniform)color4BL;
+                    valueBL1 = colorRandomMinMaxUniform.MinToFloat4();
+                    valueBL2 = colorRandomMinMaxUniform.MaxToFloat4();
+                    additionalBL = 0;
+                    break;
                 default: throw new ArgumentOutOfRangeException();
             }
             
@@ -100,6 +106,12 @@ namespace BH.Core.Models.States
                     var colorRandomMinMax = (Color4MinMax)color4BR;
                     valueBR1 = colorRandomMinMax.MinToFloat4();
                     valueBR2 = colorRandomMinMax.MaxToFloat4();
+                    additionalBR = 0;
+                    break;
+                case ColorType.RandomMinMaxUniform:
+                    var colorRandomMinMaxUniform = (Color4MinMaxUniform)color4BR;
+                    valueBR1 = colorRandomMinMaxUniform.MinToFloat4();
+                    valueBR2 = colorRandomMinMaxUniform.MaxToFloat4();
                     additionalBR = 0;
                     break;
                 default: throw new ArgumentOutOfRangeException();
@@ -125,6 +137,12 @@ namespace BH.Core.Models.States
                     valueTL2 = colorRandomMinMax.MaxToFloat4();
                     additionalTL = 0;
                     break;
+                case ColorType.RandomMinMaxUniform:
+                    var colorRandomMinMaxUniform = (Color4MinMaxUniform)color4TL;
+                    valueTL1 = colorRandomMinMaxUniform.MinToFloat4();
+                    valueTL2 = colorRandomMinMaxUniform.MaxToFloat4();
+                    additionalTL = 0;
+                    break;
                 default: throw new ArgumentOutOfRangeException();
             }
             
@@ -146,6 +164,12 @@ namespace BH.Core.Models.States
                     var colorRandomMinMax = (Color4MinMax)color4TR;
                     valueTR1 = colorRandomMinMax.MinToFloat4();
                     valueTR2 = colorRandomMinMax.MaxToFloat4();
+                    additionalTR = 0;
+                    break;
+                case ColorType.RandomMinMaxUniform:
+                    var colorRandomMinMaxUniform = (Color4MinMaxUniform)color4TR;
+                    valueTR1 = colorRandomMinMaxUniform.MinToFloat4();
+                    valueTR2 = colorRandomMinMaxUniform.MaxToFloat4();
                     additionalTR = 0;
                     break;
                 default: throw new ArgumentOutOfRangeException();

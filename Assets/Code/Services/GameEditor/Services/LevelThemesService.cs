@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using BH.GameEditor;
 using BH.GameEditor.Operations.Resources;
@@ -37,10 +38,10 @@ namespace BH.Services.GameEditor.Services
         }
 
         /// <summary> Creates a brand new theme from the given name/matrix, returning its freshly allocated id. </summary>
-        public ThemeId AddTheme(string name, Color4Value[] matrix)
+        public ThemeId AddTheme(string name, Color4Value[] matrix, List<string> colorNames = null)
         {
             var themeId = ThemeId.NewGuid();
-            var theme = new ThemeData(themeId, name, matrix);
+            var theme = new ThemeData(themeId, name, matrix, colorNames);
 
             var operation = _operationPool.Get<OpLevelAddThemeResource>();
             operation.Init(theme);
@@ -48,10 +49,10 @@ namespace BH.Services.GameEditor.Services
             return themeId;
         }
         /// <summary> Replaces an existing theme's name/matrix in place (same id). </summary>
-        public void UpdateTheme(ThemeId themeId, string name, Color4Value[] matrix)
+        public void UpdateTheme(ThemeId themeId, string name, Color4Value[] matrix, List<string> colorNames = null)
         {
             var operation = _operationPool.Get<OpLevelUpdateThemeResource>();
-            operation.Init(themeId, name, matrix);
+            operation.Init(themeId, name, matrix, colorNames);
             _levelEditor.Execute(operation, _gameData);
         }
         public void RemoveTheme(ThemeId themeId)
@@ -67,13 +68,14 @@ namespace BH.Services.GameEditor.Services
         /// still referencing oldThemeId is left as-is and falls back to ThemeMatrix.Default at
         /// render time (see FrameMath.GetTheme) - the same as any other unregistered ThemeId.
         /// </summary>
-        public void ReplaceThemeId(ThemeId oldThemeId, ThemeId newThemeId, string name, Color4Value[] matrix)
+        public void ReplaceThemeId(ThemeId oldThemeId, ThemeId newThemeId, string name, Color4Value[] matrix,
+            List<string> colorNames = null)
         {
             var removeOperation = _operationPool.Get<OpLevelRemoveThemeResource>();
             removeOperation.Init(oldThemeId);
             _levelEditor.Execute(removeOperation, _gameData);
 
-            var theme = new ThemeData(newThemeId, name, matrix);
+            var theme = new ThemeData(newThemeId, name, matrix, colorNames);
             var addOperation = _operationPool.Get<OpLevelAddThemeResource>();
             addOperation.Init(theme);
             _levelEditor.Execute(addOperation, _gameData);

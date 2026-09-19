@@ -213,6 +213,12 @@ namespace BH.Services.GameEditor.Settings
             [SerializeField] private VisualTreeAsset _vector3ValueView;
             public VisualTreeAsset Vector3ValueView => _vector3ValueView;
 
+            [SerializeField] private VisualTreeAsset _vector4ValueView;
+            public VisualTreeAsset Vector4ValueView => _vector4ValueView;
+
+            [SerializeField] private VisualTreeAsset _intValueView;
+            public VisualTreeAsset IntValueView => _intValueView;
+
             [SerializeField] private VisualTreeAsset _color4ValueView;
             public VisualTreeAsset Color4ValueView => _color4ValueView;
 

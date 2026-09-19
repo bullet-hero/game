@@ -49,6 +49,8 @@ MonoBehaviour:
     _alignmentValueView: {fileID: 9197481963319205126, guid: 8ae7a08e4a3a7f144b0de48f9ff1c1c7, type: 3}
     _alignmentPresetsView: {fileID: 9197481963319205126, guid: 79333a72efd0ed545ac2cf29747c285c, type: 3}
     _vector3ValueView: {fileID: 9197481963319205126, guid: 66c2abd0750025f4490f103cf9d31240, type: 3}
+    _vector4ValueView: {fileID: 9197481963319205126, guid: 5116e5729d5c5ef47bc51fcb066605d8, type: 3}
+    _intValueView: {fileID: 9197481963319205126, guid: d7f3347cd8036814aa5f9e8d9de049d1, type: 3}
     _color4ValueView: {fileID: 9197481963319205126, guid: e40b1fcd793131244bb0ebae418dd421, type: 3}
     _color3ValueView: {fileID: 9197481963319205126, guid: 87ea6ffcadb0a0f4a8701bd524d99701, type: 3}
     _colorWheelView: {fileID: 9197481963319205126, guid: 9be05b378de713b498dbafc01cb9ba60, type: 3}
@@ -94,6 +96,9 @@ MonoBehaviour:
       defaultMinLane: -10
       defaultMaxLane: 10
       focusMarkerHoldDelay: 0.5
+    _edgeScrollBandPx: 48
+    _edgeScrollSpeedPx: 900
+    _edgeScrollDelaySeconds: 0.3
     _defaultMinLayer: 0
     _defaultMaxLayer: 10
     _frameLines:
@@ -164,6 +169,15 @@ MonoBehaviour:
       minSpacingPx: 4
       overscanPx: 200
       warmupCount: 32
+    _marquee:
+      pixelsPerFrame: 10
+      laneHeight: 24
+      thicknessPx: 1.5
+      dashStepPx: 6
+      speedPxPerSecond: 24
+      colorA: {r: 0.55, g: 0.76, b: 1, a: 0.8}
+      colorB: {r: 0.12, g: 0.18, b: 0.28, a: 0.55}
+      fillColor: {r: 0.55, g: 0.76, b: 1, a: 0.08}
     _prefabItemTintColor: {r: 0.55, g: 0.35, b: 0.85, a: 0.85}
     _audioLaneHeight: 64
     _audioWaveformColor: {r: 1, g: 1, b: 1, a: 1}

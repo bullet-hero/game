@@ -21,8 +21,8 @@ namespace BH.GameEditor.Composites.Values
         // wrapper indexes this array, so it is what the value is read back out of.
         private static readonly VectorType[] TypeValues =
         {
-            VectorType.Value, VectorType.RandomRect,
-            VectorType.RandomRectStep, VectorType.RandomCircle,
+            VectorType.Value, VectorType.RandomRect, VectorType.RandomRectUniform,
+            VectorType.RandomRectStep, VectorType.RandomRectStepUniform, VectorType.RandomCircle,
         };
 
         private readonly DropdownField _type;
@@ -172,6 +172,9 @@ namespace BH.GameEditor.Composites.Values
                     _valueY.SetValueWithoutNotify(v.Y);
                     _valueZ.SetValueWithoutNotify(v.Z);
                     break;
+                // The uniform variants hold exactly the same fields and reuse the same panel;
+                // only the tag differs. The interface carries no members, so the cast cannot be
+                // shared and the arm is spelled twice.
                 case VectorType.RandomRect:
                     var rect = (Vector3Rect)value;
                     _rectMinX.SetValueWithoutNotify(rect.MinX);
@@ -180,6 +183,15 @@ namespace BH.GameEditor.Composites.Values
                     _rectMaxX.SetValueWithoutNotify(rect.MaxX);
                     _rectMaxY.SetValueWithoutNotify(rect.MaxY);
                     _rectMaxZ.SetValueWithoutNotify(rect.MaxZ);
+                    break;
+                case VectorType.RandomRectUniform:
+                    var rectUniform = (Vector3RectUniform)value;
+                    _rectMinX.SetValueWithoutNotify(rectUniform.MinX);
+                    _rectMinY.SetValueWithoutNotify(rectUniform.MinY);
+                    _rectMinZ.SetValueWithoutNotify(rectUniform.MinZ);
+                    _rectMaxX.SetValueWithoutNotify(rectUniform.MaxX);
+                    _rectMaxY.SetValueWithoutNotify(rectUniform.MaxY);
+                    _rectMaxZ.SetValueWithoutNotify(rectUniform.MaxZ);
                     break;
                 case VectorType.RandomRectStep:
                     var rectStep = (Vector3RectStep)value;
@@ -190,6 +202,16 @@ namespace BH.GameEditor.Composites.Values
                     _rectStepMaxY.SetValueWithoutNotify(rectStep.MaxY);
                     _rectStepMaxZ.SetValueWithoutNotify(rectStep.MaxZ);
                     _rectStepStep.SetValueWithoutNotify(rectStep.Step);
+                    break;
+                case VectorType.RandomRectStepUniform:
+                    var rectStepUniform = (Vector3RectStepUniform)value;
+                    _rectStepMinX.SetValueWithoutNotify(rectStepUniform.MinX);
+                    _rectStepMinY.SetValueWithoutNotify(rectStepUniform.MinY);
+                    _rectStepMinZ.SetValueWithoutNotify(rectStepUniform.MinZ);
+                    _rectStepMaxX.SetValueWithoutNotify(rectStepUniform.MaxX);
+                    _rectStepMaxY.SetValueWithoutNotify(rectStepUniform.MaxY);
+                    _rectStepMaxZ.SetValueWithoutNotify(rectStepUniform.MaxZ);
+                    _rectStepStep.SetValueWithoutNotify(rectStepUniform.Step);
                     break;
                 case VectorType.RandomCircle:
                     var circle = (Vector3Circle)value;
@@ -203,8 +225,10 @@ namespace BH.GameEditor.Composites.Values
         private void UpdatePanels()
         {
             _panelValue.style.display = _currentType == VectorType.Value ? DisplayStyle.Flex : DisplayStyle.None;
-            _panelRect.style.display = _currentType == VectorType.RandomRect ? DisplayStyle.Flex : DisplayStyle.None;
-            _panelRectStep.style.display = _currentType == VectorType.RandomRectStep ? DisplayStyle.Flex : DisplayStyle.None;
+            _panelRect.style.display = _currentType is VectorType.RandomRect or VectorType.RandomRectUniform
+                ? DisplayStyle.Flex : DisplayStyle.None;
+            _panelRectStep.style.display = _currentType is VectorType.RandomRectStep or VectorType.RandomRectStepUniform
+                ? DisplayStyle.Flex : DisplayStyle.None;
             _panelCircle.style.display = _currentType == VectorType.RandomCircle ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
@@ -219,8 +243,8 @@ namespace BH.GameEditor.Composites.Values
             var (seedX, seedY, seedZ) = _currentType switch
             {
                 VectorType.Value => (_valueX.value, _valueY.value, _valueZ.value),
-                VectorType.RandomRect => (_rectMinX.value, _rectMinY.value, _rectMinZ.value),
-                VectorType.RandomRectStep => (_rectStepMinX.value, _rectStepMinY.value, _rectStepMinZ.value),
+                VectorType.RandomRect or VectorType.RandomRectUniform => (_rectMinX.value, _rectMinY.value, _rectMinZ.value),
+                VectorType.RandomRectStep or VectorType.RandomRectStepUniform => (_rectStepMinX.value, _rectStepMinY.value, _rectStepMinZ.value),
                 VectorType.RandomCircle => (_circleX.value, _circleY.value, _circleZ.value),
                 _ => (0f, 0f, 0f),
             };
@@ -228,7 +252,9 @@ namespace BH.GameEditor.Composites.Values
             {
                 VectorType.Value => new Vector3Value(seedX, seedY, seedZ),
                 VectorType.RandomRect => new Vector3Rect(seedX, seedY, seedZ, seedX, seedY, seedZ),
+                VectorType.RandomRectUniform => new Vector3RectUniform(seedX, seedY, seedZ, seedX, seedY, seedZ),
                 VectorType.RandomRectStep => new Vector3RectStep(seedX, seedY, seedZ, seedX, seedY, seedZ, 0f),
+                VectorType.RandomRectStepUniform => new Vector3RectStepUniform(seedX, seedY, seedZ, seedX, seedY, seedZ, 0f),
                 VectorType.RandomCircle => new Vector3Circle(seedX, seedY, seedZ, 0f),
                 _ => new Vector3Value(seedX, seedY, seedZ),
             };
@@ -248,7 +274,14 @@ namespace BH.GameEditor.Composites.Values
                 VectorType.RandomRect => new Vector3Rect(
                     C(_rectMinX, "minX"), C(_rectMinY, "minY"), C(_rectMinZ, "minZ"),
                     C(_rectMaxX, "maxX"), C(_rectMaxY, "maxY"), C(_rectMaxZ, "maxZ")),
+                VectorType.RandomRectUniform => new Vector3RectUniform(
+                    C(_rectMinX, "minX"), C(_rectMinY, "minY"), C(_rectMinZ, "minZ"),
+                    C(_rectMaxX, "maxX"), C(_rectMaxY, "maxY"), C(_rectMaxZ, "maxZ")),
                 VectorType.RandomRectStep => new Vector3RectStep(
+                    C(_rectStepMinX, "minX"), C(_rectStepMinY, "minY"), C(_rectStepMinZ, "minZ"),
+                    C(_rectStepMaxX, "maxX"), C(_rectStepMaxY, "maxY"), C(_rectStepMaxZ, "maxZ"),
+                    M(_rectStepStep, "step")),
+                VectorType.RandomRectStepUniform => new Vector3RectStepUniform(
                     C(_rectStepMinX, "minX"), C(_rectStepMinY, "minY"), C(_rectStepMinZ, "minZ"),
                     C(_rectStepMaxX, "maxX"), C(_rectStepMaxY, "maxY"), C(_rectStepMaxZ, "maxZ"),
                     M(_rectStepStep, "step")),

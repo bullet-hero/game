@@ -156,6 +156,15 @@
                         <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_audio-game" class="hint-btn--field"/>
                     </ui:VisualElement>
                     <ui:VisualElement style="flex-direction: row;">
+                        <ui:Slider style="flex-grow: 1;" label="Editor Playback" value="42" high-value="1" name="audio-editor-game" class="slider1">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(34087646518042624)"/>
+                            </Bindings>
+                        </ui:Slider>
+                        <ui:Label name="audio-editor-game-value" text="0.00" class="text1 runtime-text settings-slider-value"/>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_audio-editor-game" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement style="flex-direction: row;">
                         <ui:Slider style="flex-grow: 1;" label="UI" value="42" high-value="1" name="audio-ui" class="slider1">
                             <Bindings>
                                 <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(71861727129600)"/>
@@ -172,14 +181,6 @@
                         </ui:Slider>
                         <ui:Label name="audio-editor-ui-value" text="0.00" class="text1 runtime-text settings-slider-value"/>
                         <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_audio-editor-ui" class="hint-btn--field"/>
-                    </ui:VisualElement>
-                    <ui:VisualElement style="flex-direction: row;">
-                        <ui:Slider style="flex-grow: 1;" label="Editor Playback" value="42" high-value="1" name="audio-editor-game" class="slider1">
-                            <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(34087646518042624)"/>
-                            </Bindings>
-                        </ui:Slider>
-                        <ui:Label name="audio-editor-game-value" text="0.00" class="text1 runtime-text settings-slider-value"/>
                     </ui:VisualElement>
                 </ui:ScrollView>
                 <Bindings>

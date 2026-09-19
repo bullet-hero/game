@@ -12015,6 +12015,166 @@ MonoBehaviour:
     m_Key: enum_curve-weighted-mode_both
     m_Metadata:
       m_Items: []
+  - m_Id: 34155963287068672
+    m_Key: editor_int-value-view_value-type
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428800
+    m_Key: editor_int-value-view_value-single
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428801
+    m_Key: editor_int-value-view_minmax-min
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428802
+    m_Key: editor_int-value-view_minmax-max
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428803
+    m_Key: editor_int-value-view_minmaxstep-min
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428804
+    m_Key: editor_int-value-view_minmaxstep-max
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428805
+    m_Key: editor_int-value-view_minmaxstep-step
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428806
+    m_Key: editor_vector4-value-view_value-type
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428807
+    m_Key: editor_vector4-value-view_value-x
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428808
+    m_Key: editor_vector4-value-view_value-y
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428809
+    m_Key: editor_vector4-value-view_value-z
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428810
+    m_Key: editor_vector4-value-view_rect-minx
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428811
+    m_Key: editor_vector4-value-view_rect-miny
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428812
+    m_Key: editor_vector4-value-view_rect-minz
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428813
+    m_Key: editor_vector4-value-view_rect-maxx
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428814
+    m_Key: editor_vector4-value-view_rect-maxy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428815
+    m_Key: editor_vector4-value-view_rect-maxz
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428816
+    m_Key: editor_vector4-value-view_rectstep-minx
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428817
+    m_Key: editor_vector4-value-view_rectstep-miny
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428818
+    m_Key: editor_vector4-value-view_rectstep-minz
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428819
+    m_Key: editor_vector4-value-view_rectstep-maxx
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428820
+    m_Key: editor_vector4-value-view_rectstep-maxy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428821
+    m_Key: editor_vector4-value-view_rectstep-maxz
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428822
+    m_Key: editor_vector4-value-view_rectstep-step
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428823
+    m_Key: editor_vector4-value-view_circle-x
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428824
+    m_Key: editor_vector4-value-view_circle-y
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428825
+    m_Key: editor_vector4-value-view_circle-z
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428826
+    m_Key: editor_vector4-value-view_circle-radius
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428827
+    m_Key: editor_vector4-value-view_value-w
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428828
+    m_Key: editor_vector4-value-view_rect-minw
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428829
+    m_Key: editor_vector4-value-view_rect-maxw
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428830
+    m_Key: editor_vector4-value-view_rectstep-minw
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428831
+    m_Key: editor_vector4-value-view_rectstep-maxw
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428832
+    m_Key: editor_vector4-value-view_circle-w
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428833
+    m_Key: enum_vector-type_random-rect-uniform
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428834
+    m_Key: enum_vector-type_random-rect-step-uniform
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428835
+    m_Key: enum_color-type_random-min-max-uniform
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428836
+    m_Key: editor_theme-editor_color-name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34155963316428837
+    m_Key: editor_theme-ref-index_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34168900751974400
+    m_Key: hint_settings_audio-editor-game
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

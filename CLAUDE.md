@@ -291,6 +291,18 @@ A `RandomMinMax[Step]`/`RandomRect[Step]`/`RandomCircle` value resolves to
 so the same level plays the same on any device, in any job order (`Shared`'s `HashRandom`, `Core`'s
 `RandomSource`/`RandomKey`/`RandomTracks`).
 
+**A value may share ONE roll across its components instead of drawing one each.** The `*Uniform`
+variants (`VectorType.RandomRectUniform`/`RandomRectStepUniform`, `ColorType.RandomMinMaxUniform`)
+put every component at the same `t` along its own range - a rect becomes its diagonal, a colour range
+becomes the line between its two ends. They are separate enum members rather than a flag, which costs
+nothing on the wire and nothing in the `*KeyState` structs, and they draw from `ChannelX` alone.
+**The existing per-component forms keep the channels they have** (`ChannelX..W`, `ChannelRadius`,
+`ChannelAngle`, `CornerStride`), or every level already authored rerolls - that is the one thing this
+area may not change. `Color4X4` stays per-CORNER: four corners with one identical uniform range still
+draw four colours, which is what `CornerStride` exists for. `RandomCircle` has no uniform sibling (one
+roll collapses it to a spiral), and neither does a float or an int - a single component already draws
+exactly one number.
+
 The key is built from numbers the **author edits in the editor**, never from an `ObjectId`, so a run
 is reproduced by reproducing the layout. The layer is the effective one
 (`LayerMath.GetGlobalLayer`, parent chain summed — so reparenting rerolls a subtree, same as it moves

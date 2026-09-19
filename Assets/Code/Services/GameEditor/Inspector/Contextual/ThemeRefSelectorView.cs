@@ -40,8 +40,12 @@ namespace BH.Services.GameEditor.Inspector.Contextual
 
         private readonly VisualElement _grid;
         private readonly Label _prevThemeLabel;
+        private readonly Label _prevIdLabel;
+        private readonly Label _prevNameLabel;
         private readonly VisualElement _prevSwatch;
         private readonly Label _nextThemeLabel;
+        private readonly Label _nextIdLabel;
+        private readonly Label _nextNameLabel;
         private readonly VisualElement _nextSwatch;
         private readonly Label _indexLabel;
         private readonly IntegerField _indexField;
@@ -50,8 +54,12 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         private readonly Button _cancel;
         private readonly Button _close;
 
-        private readonly VisualElement[] _cells = new VisualElement[ValueRules.ThemeCount];
+        private readonly ThemeSlotCell[] _cells = new ThemeSlotCell[ValueRules.ThemeCount];
         private readonly CompositeDisposable _disposables = new(8);
+
+        // Not localized on purpose: it is punctuation standing in for a name, and every locale
+        // spells that the same way.
+        private const string UnnamedSlot = "-";
 
         private int _globalFrame;
         private int _selectedIndex;
@@ -69,8 +77,12 @@ namespace BH.Services.GameEditor.Inspector.Contextual
 
             _grid = Root.Q<VisualElement>("theme-ref-selector-grid");
             _prevThemeLabel = Root.Q<Label>("theme-ref-prev-theme");
+            _prevIdLabel = Root.Q<Label>("theme-ref-prev-id");
+            _prevNameLabel = Root.Q<Label>("theme-ref-prev-name");
             _prevSwatch = Root.Q<VisualElement>("theme-ref-prev-swatch");
             _nextThemeLabel = Root.Q<Label>("theme-ref-next-theme");
+            _nextIdLabel = Root.Q<Label>("theme-ref-next-id");
+            _nextNameLabel = Root.Q<Label>("theme-ref-next-name");
             _nextSwatch = Root.Q<VisualElement>("theme-ref-next-swatch");
             _indexLabel = Root.Q<Label>("theme-ref-index-label");
             _indexField = Root.Q<IntegerField>("theme-ref-index-field");
@@ -80,7 +92,10 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             _close = Root.Q<Button>("close");
 
             for (var i = 0; i < ValueRules.ThemeCount; i++)
-                _cells[i] = CreateCell(i);
+            {
+                _cells[i] = new ThemeSlotCell(i, SelectCell);
+                _grid.Add(_cells[i].Root);
+            }
         }
 
         protected override void InitializeImpl()
@@ -117,9 +132,16 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             _selectedIndex = Mathf.Clamp(currentIndex, ValueRules.MinThemeIndex, ValueRules.MaxThemeIndex);
             _onPicked = onPicked;
 
+            // Shown BEFORE it is filled, and that order is the fix for a first open that came up
+            // stale. This view detaches itself while hidden (DetachWhenHidden), so Show() is an
+            // ATTACH, and UI Toolkit resolves the two side labels' localized text bindings against
+            // the panel at attach time - filling them first meant the binding's own "None prev"
+            // landed on top of the theme just written there. The bindings stay (every authored
+            // `text` in a uxml is bound, LocalizationCoverageTests enforces it); what changes is
+            // that this view now writes after the attach rather than before it.
+            Show();
             RebuildGrid();
             RefreshSelection();
-            Show();
         }
 
         // Same resolver the game itself uses every frame (BuildThemeJob -> FrameMath.GetTheme),
@@ -135,25 +157,10 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             return new Color(value.x, value.y, value.z, value.w);
         }
 
-        private VisualElement CreateCell(int index)
-        {
-            var cell = new VisualElement();
-            cell.AddToClassList("img1");
-            cell.style.width = 40;
-            cell.style.height = 40;
-            cell.style.marginTop = 2;
-            cell.style.marginRight = 2;
-            cell.style.marginBottom = 2;
-            cell.style.marginLeft = 2;
-            cell.RegisterCallback<ClickEvent>(_ => SelectCell(index));
-            _grid.Add(cell);
-            return cell;
-        }
-
         private void RebuildGrid()
         {
             for (var i = 0; i < ValueRules.ThemeCount; i++)
-                SetSwatch(_cells[i], ResolveColor(_globalFrame, i));
+                _cells[i].SetColor(ResolveColor(_globalFrame, i));
         }
 
         private void SelectCell(int index)
@@ -171,15 +178,22 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             RefreshSelection();
         }
 
+        /// <summary> IThemeRefPicker: the slot label of whatever theme is active at that frame. </summary>
+        public bool TryGetSlotName(int globalFrame, int index, out string name)
+        {
+            name = null;
+            if (!_gameData.ValidLevel) return false;
+
+            GetSurroundingThemeIds(globalFrame, out var activeId, out _);
+            return activeId.HasValue && ThemeDisplayUtils.TryGetSlotName(_gameData, activeId.Value, index, out name);
+        }
+
         private void RefreshSelection()
         {
             for (var i = 0; i < ValueRules.ThemeCount; i++)
             {
-                if (i == _selectedIndex)
-                    _cells[i].SetBorderColor(_editorSettings.Selectors.CurrentColor,
-                        _editorSettings.Selectors.CurrentBorderWidth);
-                else
-                    _cells[i].SetBorderColor(Color.clear, 0f);
+                _cells[i].SetSelected(i == _selectedIndex, _editorSettings.Selectors.CurrentColor,
+                    _editorSettings.Selectors.CurrentBorderWidth);
             }
 
             _indexLabel.text = _text.Get("editor_theme-ref-index_label", _selectedIndex);
@@ -188,14 +202,19 @@ namespace BH.Services.GameEditor.Inspector.Contextual
 
             if (!_gameData.ValidLevel)
             {
-                RefreshSide(null, _prevThemeLabel, _prevSwatch, "editor_theme-ref-prev_theme");
-                RefreshSide(null, _nextThemeLabel, _nextSwatch, "editor_theme-ref-next_theme");
+                RefreshSide(null, _prevThemeLabel, _prevIdLabel, _prevNameLabel, _prevSwatch,
+                    "editor_theme-ref-prev_theme");
+                RefreshSide(null, _nextThemeLabel, _nextIdLabel, _nextNameLabel, _nextSwatch,
+                    "editor_theme-ref-next_theme");
                 return;
             }
 
             GetSurroundingThemeIds(_globalFrame, out var prevId, out var nextId);
-            RefreshSide(prevId, _prevThemeLabel, _prevSwatch, "editor_theme-ref-prev_theme");
-            RefreshSide(nextId, _nextThemeLabel, _nextSwatch, "editor_theme-ref-next_theme");
+
+            RefreshSide(prevId, _prevThemeLabel, _prevIdLabel, _prevNameLabel, _prevSwatch,
+                "editor_theme-ref-prev_theme");
+            RefreshSide(nextId, _nextThemeLabel, _nextIdLabel, _nextNameLabel, _nextSwatch,
+                "editor_theme-ref-next_theme");
         }
 
         // Prev = latest ThemeState at-or-before `frame`, Next = earliest strictly after - read
@@ -226,11 +245,19 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         // alone made every game-defined prev/next side read as "not found" even when it resolves
         // and renders fine. The display NAME still needs ThemeDisplayUtils, since Matrices itself
         // carries no names (unmanaged).
-        private void RefreshSide(ThemeId? themeId, Label themeLabel, VisualElement swatch, string noneKey)
+        // Three lines per side, and the third one is per THEME rather than per index: two themes
+        // can name the same slot differently, so "what is colour 12 called" has two answers here and
+        // showing one of them beside the index would have been the wrong one half the time. The id
+        // gets a line of its own because a ThemeId is a guid - appended to the name in brackets it
+        // wrapped across four lines and pushed everything else off the panel.
+        private void RefreshSide(ThemeId? themeId, Label themeLabel, Label idLabel, Label nameLabel,
+            VisualElement swatch, string noneKey)
         {
             if (themeId == null || !_gameData.LevelState.Themes.Matrices.TryGetValue(themeId.Value, out var matrix))
             {
                 themeLabel.text = _text.Get(noneKey);
+                idLabel.text = string.Empty;
+                nameLabel.text = string.Empty;
                 swatch.style.display = DisplayStyle.None;
                 return;
             }
@@ -239,7 +266,15 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             var themeName = hasName && !string.IsNullOrEmpty(name)
                 ? name
                 : _text.Get("editor_theme-ref_unnamed");
-            themeLabel.text = $"{themeName} ({themeId.Value.value})";
+            themeLabel.text = themeName;
+            idLabel.text = themeId.Value.value.ToString();
+
+            // A theme that EXISTS always says something about the slot, even if that is only a dash:
+            // the line is a row of the panel, and a blank one reads as a missing field rather than
+            // as an unnamed slot. Blank is still the answer when there is no theme at all above.
+            nameLabel.text = ThemeDisplayUtils.TryGetSlotName(_gameData, themeId.Value, _selectedIndex, out var slotName)
+                ? slotName
+                : UnnamedSlot;
 
             var value = matrix[_selectedIndex];
             swatch.style.display = DisplayStyle.Flex;

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using BH.GameEditor.Composites.Values;
 using BH.SDK.Models.Primitives;
@@ -6,6 +7,7 @@ using BH.SDK.Models.Values;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
+using BH.Services.GameEditor.Utils;
 using BH.Shared.Extensions;
 using BH.Shared.Localization;
 using SimpleUITK;
@@ -32,13 +34,14 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private readonly TextField _nameField;
         private readonly Label _themeIdLabel;
         private readonly Label _selectedIndexLabel;
+        private readonly TextField _slotNameField;
         private readonly ColorWheelView _colorWheel;
         private readonly Button _save;
         private readonly Button _cancel;
         private readonly Button _close;
         private readonly Button _regenerateId;
 
-        private readonly VisualElement[] _cells = new VisualElement[ValueRules.ThemeCount];
+        private readonly ThemeSlotCell[] _cells = new ThemeSlotCell[ValueRules.ThemeCount];
         private readonly CompositeDisposable _disposables = new(8);
 
         private ThemeId _themeId;
@@ -47,6 +50,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         // remove-then-add under the new id instead of a plain in-place update.
         private ThemeId _originalThemeId;
         private Color4Value[] _matrix;
+        // Null until a slot is actually named, and collapsed back to null on Save when every
+        // entry is empty again - an unnamed palette has to keep costing nothing in the file.
+        private List<string> _colorNames;
         private int _selectedIndex;
         private Action _onSaved;
 
@@ -63,6 +69,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _nameField = Root.Q<TextField>("theme-editor-name");
             _themeIdLabel = Root.Q<Label>("theme-editor-theme-id");
             _selectedIndexLabel = Root.Q<Label>("theme-editor-color-index");
+            _slotNameField = Root.Q<TextField>("theme-editor-color-name");
+            _slotNameField.maxLength = ValueRules.MaxEditorName;
+            _slotNameField.isDelayed = true;
             _save = Root.Q<Button>("save");
             _cancel = Root.Q<Button>("cancel");
             _close = Root.Q<Button>("close");
@@ -75,7 +84,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _colorWheel = new ColorWheelView(Root.Q<VisualElement>("theme-editor-wheel-container"), includeAlpha: true);
 
             for (var i = 0; i < ValueRules.ThemeCount; i++)
-                _cells[i] = CreateCell(i);
+            {
+                _cells[i] = new ThemeSlotCell(i, SelectCell);
+                _grid.Add(_cells[i].Root);
+            }
         }
 
         protected override void InitializeImpl()
@@ -87,6 +99,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             Root.SubscribeBackdropClose(Hide).AddTo(_disposables);
             _regenerateId.SubscribeCallback<ClickEvent>(OnRegenerateIdClicked).AddTo(_disposables);
             _colorWheel.ColorChanged.Subscribe(OnColorWheelChanged).AddTo(_disposables);
+            _slotNameField.SubscribeCallbackValue(OnSlotNameChanged).AddTo(_disposables);
         }
         protected override void DisposeImpl()
         {
@@ -100,9 +113,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _themeId = ThemeId.Null;
             _originalThemeId = ThemeId.Null;
             _matrix = null;
+            _colorNames = null;
             _selectedIndex = -1;
             _onSaved = null;
             _nameField.SetValueWithoutNotify(string.Empty);
+            _slotNameField.SetValueWithoutNotify(string.Empty);
         }
 
         /// <summary> Opens the editor empty (all 64 cells white, matching Theme()'s own default), for authoring a brand new theme. </summary>
@@ -112,6 +127,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _originalThemeId = ThemeId.Null;
             _matrix = new Color4Value[ValueRules.ThemeCount];
             for (var i = 0; i < _matrix.Length; i++) _matrix[i] = Color4Value.white;
+            _colorNames = null;
             _onSaved = onSaved;
             _selectedIndex = -1;
 
@@ -122,11 +138,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             Show();
         }
         /// <summary> Opens the editor pre-loaded with an existing theme's name/matrix (deep-copied - nothing here touches the level until Save). </summary>
-        public void OpenExisting(ThemeId themeId, string name, Color4Value[] matrix, Action onSaved = null)
+        public void OpenExisting(ThemeId themeId, string name, Color4Value[] matrix,
+            List<string> colorNames = null, Action onSaved = null)
         {
             _themeId = themeId;
             _originalThemeId = themeId;
             _matrix = matrix.Select(c => c.Copy()).ToArray();
+            _colorNames = colorNames == null ? null : new List<string>(colorNames);
             _onSaved = onSaved;
             _selectedIndex = -1;
 
@@ -136,30 +154,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             Show();
         }
 
-        private VisualElement CreateCell(int index)
-        {
-            var cell = new VisualElement();
-            cell.style.width = 40;
-            cell.style.height = 40;
-            // The grid is built here rather than from a template, so it is also the one place the
-            // shared `--radius-small` rung has to be spelled out as a number - a swatch left square
-            // is the only hard corner in a screen full of rounded ones.
-            cell.style.borderTopLeftRadius = 4;
-            cell.style.borderTopRightRadius = 4;
-            cell.style.borderBottomLeftRadius = 4;
-            cell.style.borderBottomRightRadius = 4;
-            cell.style.marginTop = 2;
-            cell.style.marginRight = 2;
-            cell.style.marginBottom = 2;
-            cell.style.marginLeft = 2;
-            cell.RegisterCallback<ClickEvent>(_ => SelectCell(index));
-            _grid.Add(cell);
-            return cell;
-        }
         private void RebuildGrid()
         {
             for (var i = 0; i < ValueRules.ThemeCount; i++)
-                _cells[i].style.backgroundColor = ToColor(_matrix[i]);
+                _cells[i].SetColor(ToColor(_matrix[i]));
         }
 
         private void SelectCell(int index)
@@ -172,10 +170,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         {
             for (var i = 0; i < ValueRules.ThemeCount; i++)
             {
-                if (i == _selectedIndex)
-                    _cells[i].SetBorderColor(_editorSettings.Selectors.CurrentColor, _editorSettings.Selectors.CurrentBorderWidth);
-                else
-                    _cells[i].SetBorderColor(Color.clear, 0f);
+                _cells[i].SetSelected(i == _selectedIndex, _editorSettings.Selectors.CurrentColor,
+                    _editorSettings.Selectors.CurrentBorderWidth);
             }
 
             var hasSelection = _selectedIndex >= 0;
@@ -190,6 +186,41 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _colorWheel.SetWheelEnabled(hasSelection);
             if (hasSelection)
                 _colorWheel.SetColor(ToColor(_matrix[_selectedIndex]));
+
+            _slotNameField.SetEnabled(hasSelection);
+            _slotNameField.SetValueWithoutNotify(hasSelection ? SlotName(_selectedIndex) : string.Empty);
+        }
+
+        private string SlotName(int index) =>
+            _colorNames == null ? string.Empty : _colorNames[index] ?? string.Empty;
+
+        // The list is materialized on the first name typed, not on open: a palette nobody names
+        // must reach Save still null, so it writes no key at all.
+        private void OnSlotNameChanged(ChangeEvent<string> evt)
+        {
+            if (_selectedIndex < 0) return;
+
+            // Trimmed on the way in, so a slot named with spaces alone stays unnamed - otherwise it
+            // materializes the list and ships 64 entries for a palette nobody actually named.
+            var name = evt.newValue?.Trim() ?? string.Empty;
+            if (_colorNames == null)
+            {
+                if (name.Length == 0) return;
+                _colorNames = new List<string>(ValueRules.ThemeCount);
+                for (var i = 0; i < ValueRules.ThemeCount; i++) _colorNames.Add(string.Empty);
+            }
+            _colorNames[_selectedIndex] = name;
+        }
+
+        /// <summary> The list as it should be STORED: null once every slot is unnamed again, so
+        /// clearing the last name costs the file nothing rather than leaving 64 empty strings. </summary>
+        private List<string> ComposeColorNames()
+        {
+            if (_colorNames == null) return null;
+            foreach (var name in _colorNames)
+                if (!string.IsNullOrEmpty(name))
+                    return new List<string>(_colorNames);
+            return null;
         }
 
         private static Color ToColor(Color4Value value) => new(value.R, value.G, value.B, value.A);
@@ -199,20 +230,21 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             if (_selectedIndex < 0) return;
 
             _matrix[_selectedIndex] = new Color4Value(color.r, color.g, color.b, color.a);
-            _cells[_selectedIndex].style.backgroundColor = color;
+            _cells[_selectedIndex].SetColor(color);
         }
 
         private void OnSaveClicked(ClickEvent evt)
         {
             var name = _nameField.value;
             var matrix = _matrix.Select(c => c.Copy()).ToArray();
+            var colorNames = ComposeColorNames();
 
             if (_originalThemeId.IsEnabled() && _originalThemeId != _themeId)
-                _themesService.ReplaceThemeId(_originalThemeId, _themeId, name, matrix);
+                _themesService.ReplaceThemeId(_originalThemeId, _themeId, name, matrix, colorNames);
             else if (_themeId.IsEnabled())
-                _themesService.UpdateTheme(_themeId, name, matrix);
+                _themesService.UpdateTheme(_themeId, name, matrix, colorNames);
             else
-                _themesService.AddTheme(name, matrix);
+                _themesService.AddTheme(name, matrix, colorNames);
 
             var callback = _onSaved;
             Hide();

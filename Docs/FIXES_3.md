@@ -1,10 +1,10 @@
 # Fixes, round 3
 
-**Status:** Easy done (2026-09-19). Medium done (2026-09-19) except the two items that moved to
-Hard and the two viewport symptoms noted below; the plan is
-`Docs/Plans/FIXES_3_MEDIUM_PLAN_COMPLETED.md`. Hard: seven of ten done, three open (theme colour
-names, per-value random, and the hand-built level - whose model changes HAVE now landed, so it is
-unblocked).
+**Status:** DONE (2026-09-20). Easy and Medium closed 2026-09-19 (the Medium plan is
+`Docs/Plans/FIXES_3_MEDIUM_PLAN_COMPLETED.md`, and two viewport symptoms there are marked done on
+their CAUSE rather than on the symptom - see that section). The last three Hard items landed
+together in one plan, `Docs/Plans/THEME_COLOR_NAMES_AND_UNIFORM_RANDOM_PLAN_COMPLETED.md`, because
+two of them changed the model and the third waited on both.
 
 The author's third pass over the in-game editor. Like `TODO-TRIAGE.md` this is a **queue, not a
 plan** — it sorts the items by how a session should approach them, and an item becomes a plan in
@@ -178,13 +178,37 @@ model, which cannot be migrated after release (rule 11 buys the freedom to break
       comes back paused, with the playhead and its own speed restored through
       `EditorPlaybackHandoff`, and with `GameData`'s object scope reset off whatever template Prefab
       Mode had open. The plan is `Docs/Plans/EDITOR_GAME_ROUND_TRIP_PLAN_COMPLETED.md`.
-- [ ] **Name every colour in the theme resource.** Displaying colours without names is too hard to
-      work with.
-- [ ] **Random resolves per number, not per value.** Specifying a random currently rolls each
-      component separately; it must be possible to roll **one** number for the whole value. Best
-      option: a new type that everything else derives from, leaving the numeric enum stable.
-      Preferably available for every key type — produce the full list before starting, and do not
-      forget the whole UI surface it needs.
+- [x] **Name every colour in the theme resource** (2026-09-20). `ThemeData.ColorNames` (`clrn`), a
+      nullable `List<string>` of `ValueRules.ThemeCount`, written and undone by the theme edit that
+      already existed rather than by an operation of its own. **Null is the normal state**: a palette
+      nobody named writes one null, and the editor collapses an all-empty list back to null on Save,
+      so naming costs nothing until it is used. A fixed built-in table was considered and refused -
+      `ThemeData.cs`'s band comment says what a slot is FOR, while the shipped `Balanced` preset
+      names its 64 slots by HUE and ignores the bands entirely, so two naming schemes would have
+      written into one field. The Afterbeat importer seeds nothing for the same reason. Shown in the
+      theme editor (a name field beside the selected swatch), in the ThemeRef picker (beside the
+      index) and on the ThemeRef button in the colour inspector, which now reads `12 - background`.
+      It also found the first member of the format that is both a COLLECTION and legally null, which
+      `RuleWalk`'s three `Descend*` answered with a `NullReferenceException`.
+- [x] **Random resolves per VALUE, not per number** (2026-09-20). Spelled as APPENDED enum members
+      rather than as a shared base with a flag, which was the cheaper of the two once both were
+      measured: zero bytes on the wire, zero change to the `*State`/`*KeyState` structs (the existing
+      `value1`/`value2`/`additional` layout already fits), blob append-only respected, and the
+      project's own vocabulary reused - `IEffectColor`/`IEffectScale` have distinguished
+      `RandomUniform` from `RandomPerComponent` all along. Eight new sealed models:
+      `Vector2/3/4RectUniform`, `Vector2/3/4RectStepUniform`, `Color3/4MinMaxUniform`.
+      **`RandomCircle` is excluded** (one roll collapses a disc to a spiral line) and float/int
+      unchanged (one component already draws one number). The step form still quantizes PER AXIS: the
+      shared roll picks the point on the diagonal, the grid decides where it lands.
+      **`Color4X4` stays per-corner** - four corners with one identical uniform range must still draw
+      four colours, which is what `CornerStride` exists for, and it has a comment saying so.
+      The channel invariant held: every existing per-component form reads the channels it always did,
+      pinned by a test, so nothing already authored rerolls. The full UI surface went with it,
+      including the two views that never existed - `Vector4ValueView` (so `Vector4Rect.MinW`/`MaxW`
+      are reachable at all, closing `Docs/Issues/LEVEL_MODEL_ANALYSIS.md`'s line 99) and
+      `IntValueView`, both registered on `EditorSettings` and both now dispatched by
+      `GeneratorFormBuilder`. `ValueViewTemplateCoverageTests` is what stops the next missing view
+      living as long as those two did.
 - [x] **Final analysis of the level model** (2026-09-20) - `Docs/Issues/LEVEL_MODEL_ANALYSIS.md`.
       The successor to `PRE_RELEASE_STRUCTURAL_ANALYSIS.md`, which swept the systems and excluded
       the fields; this one sweeps all 833 serialized properties and sorts what it finds by whether
@@ -218,5 +242,15 @@ model, which cannot be migrated after release (rule 11 buys the freedom to break
       and one additive field - `CurveKeyframeValue.BrokenTangents` - without which a drag would
       silently straighten a corner imported from a Unity preset or from Afterbeat.
 
-- [ ] **Level `3a3c260c-5d3f-41ff-a660-80c54cf9feda`** was built by hand and must not be lost. After
-      the model changes land, fix its JSON by hand. Bumping `mg` is forbidden — this is not a release.
+- [x] **Level `3a3c260c-5d3f-41ff-a660-80c54cf9feda`** (2026-09-20) - **nothing had to be fixed by
+      hand, and the reason is the useful half.** Every change above is additive (a nullable member, two
+      appended enum members), so the file loads unchanged: verified by deserializing it against this
+      build - 282 objects, 238 placements, **4554 id-remap pairs**, 1 theme, and a re-serialize/re-read
+      round trip that comes back `Equals`. What WAS wrong with its JSON is the thing `Docs/NAMING.md`
+      already calls a bug: its id-remap pairs are spelled `{"K":…,"V":…}` with capitals, because
+      `ModelJsonEmitter` emitted them that way while `DictionaryAsPairListConverter` had been fixed to
+      `Names.KeyShort`/`ValueShort` (`k`/`v`). The two codecs disagreed on case for every remap table in
+      the format, and it was invisible because each read back exactly what it wrote. The generator now
+      writes lowercase and reads either case, so this level - and all five `TestLevels/BotCorpus`
+      levels, which carry the same capitals - open correctly and normalise on the next ordinary save.
+      `JsonParityTests` pins both halves. `mg` was not bumped.

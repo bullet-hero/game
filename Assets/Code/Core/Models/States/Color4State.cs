@@ -50,6 +50,12 @@ namespace BH.Core.Models.States
                     value2 = randomMinMax.MaxToFloat4();
                     additional = 0;
                     break;
+                case ColorType.RandomMinMaxUniform:
+                    var randomMinMaxUniform = (Color4MinMaxUniform)value;
+                    value1 = randomMinMaxUniform.MinToFloat4();
+                    value2 = randomMinMaxUniform.MaxToFloat4();
+                    additional = 0;
+                    break;
                 default:
                     throw new ArgumentOutOfRangeException();
             }

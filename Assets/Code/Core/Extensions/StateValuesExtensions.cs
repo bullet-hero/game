@@ -142,6 +142,31 @@ namespace BH.Core.Extensions
 
                     return new float2(xRect, yRect);
                 }
+                // ONE roll, shared by every axis: the point slides along the rect's diagonal
+                // instead of landing anywhere inside it. The step form still quantizes PER AXIS -
+                // the shared roll decides the point, the grid decides where it lands, and
+                // quantizing the roll itself would make one step mean a different distance on each
+                // axis. Both draw from ChannelX, the same channel their per-component sibling's x
+                // uses: a value is only ever one variant at a time, so the two can never collide.
+                case VectorType.RandomRectUniform:
+                {
+                    var value = state.GetValue();
+                    var value2 = state.GetValue2();
+
+                    return math.lerp(value, value2, key.Next(ChannelX));
+                }
+                case VectorType.RandomRectStepUniform:
+                {
+                    var value = state.GetValue();
+                    var value2 = state.GetValue2();
+                    var step = state.GetAdditional();
+
+                    var rect = math.lerp(value, value2, key.Next(ChannelX));
+                    rect.x = BHMath.ClampStep(rect.x, value.x, value2.x, step);
+                    rect.y = BHMath.ClampStep(rect.y, value.y, value2.y, step);
+
+                    return rect;
+                }
                 case VectorType.RandomCircle:
                 {
                     var value = state.GetValue();
@@ -203,6 +228,26 @@ namespace BH.Core.Extensions
 
                     return new float3(xRect, yRect, zRect);
                 }
+                case VectorType.RandomRectUniform:
+                {
+                    var value = state.GetValue();
+                    var value2 = state.GetValue2();
+
+                    return math.lerp(value, value2, key.Next(ChannelX));
+                }
+                case VectorType.RandomRectStepUniform:
+                {
+                    var value = state.GetValue();
+                    var value2 = state.GetValue2();
+                    var step = state.GetAdditional();
+
+                    var rect = math.lerp(value, value2, key.Next(ChannelX));
+                    rect.x = BHMath.ClampStep(rect.x, value.x, value2.x, step);
+                    rect.y = BHMath.ClampStep(rect.y, value.y, value2.y, step);
+                    rect.z = BHMath.ClampStep(rect.z, value.z, value2.z, step);
+
+                    return rect;
+                }
                 case VectorType.RandomCircle:
                 {
                     const float sqrt3 = 1f / 3f;
@@ -262,6 +307,27 @@ namespace BH.Core.Extensions
 
                     return new float4(xRect, yRect, zRect, wRect);
                 }
+                case VectorType.RandomRectUniform:
+                {
+                    var value = state.GetValue();
+                    var value2 = state.GetValue2();
+
+                    return math.lerp(value, value2, key.Next(ChannelX));
+                }
+                case VectorType.RandomRectStepUniform:
+                {
+                    var value = state.GetValue();
+                    var value2 = state.GetValue2();
+                    var step = state.GetAdditional();
+
+                    var rect = math.lerp(value, value2, key.Next(ChannelX));
+                    rect.x = BHMath.ClampStep(rect.x, value.x, value2.x, step);
+                    rect.y = BHMath.ClampStep(rect.y, value.y, value2.y, step);
+                    rect.z = BHMath.ClampStep(rect.z, value.z, value2.z, step);
+                    rect.w = BHMath.ClampStep(rect.w, value.w, value2.w, step);
+
+                    return rect;
+                }
                 case VectorType.RandomCircle:
                 {
                     const float sqrt4 = 1f / 4f;
@@ -303,6 +369,16 @@ namespace BH.Core.Extensions
                     var b = math.lerp(value1.z, value2.z, key.Next(channelOffset + ChannelZ));
                     return new float4(r, g, b, 1f);
                 }
+                // ONE roll for every channel, so the result is always a colour on the LINE between
+                // the two bounds rather than a mix of three unrelated draws. Still offset by
+                // channelOffset, which is what keeps a Color4X4's four corners independent of each
+                // other while each of them is internally uniform.
+                case ColorType.RandomMinMaxUniform:
+                {
+                    var t = key.Next(channelOffset + ChannelX);
+                    var rgb = math.lerp(value1, value2, t);
+                    return new float4(rgb.x, rgb.y, rgb.z, 1f);
+                }
                 default: throw new ArgumentOutOfRangeException();
             }
         }
@@ -329,6 +405,11 @@ namespace BH.Core.Extensions
                     var a = math.lerp(value1.w, value2.w, key.Next(channelOffset + ChannelW));
                     return new float4(r, g, b, a);
                 }
+                case ColorType.RandomMinMaxUniform:
+                {
+                    var t = key.Next(channelOffset + ChannelX);
+                    return math.lerp(value1, value2, t);
+                }
                 default: throw new ArgumentOutOfRangeException();
             }
         }
@@ -350,6 +431,11 @@ namespace BH.Core.Extensions
         // The four corners are the one place a single value draws four independent colours, so each
         // gets its own block of channels - sharing them made a gradient rect authored with one
         // range on every corner come out flat, every corner landing on the same colour.
+        // A UNIFORM CORNER IS UNIFORM WITHIN ITSELF, NOT ACROSS THE FOUR. Each corner resolves at
+        // its own channelOffset = corner * CornerStride, so four corners authored with the same
+        // uniform range still draw four different colours. Collapsing them to one roll would flatten
+        // every gradient rect written that way, which is the defect CornerStride exists to prevent -
+        // so this method needs no case of its own, and must not grow one.
         public static float4x4 GetColor4X4<T>(this T state, in RandomKey key, ref ThemeMatrix themeMatrix)
             where T : unmanaged, IColor4X4State
         {

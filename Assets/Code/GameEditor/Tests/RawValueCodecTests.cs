@@ -134,6 +134,26 @@ namespace BH.GameEditor.Tests
             Assert.AreEqual(2.5f, value.Value);
         }
 
+        // The uniform variants needed no change in this codec, and this is what pins that: a variant
+        // is the number at the head of [tag, payload], so a new one round-trips for free. A switch
+        // added here later would be the regression.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void RoundTrip_UniformVariantKeepsItsOwnTag()
+        {
+            var serializer = Serializer();
+            var text = RawValueCodec.ToText(
+                new Vector2RectUniform(0f, 0f, 1f, 1f), typeof(IVector2), serializer);
+
+            Assert.IsTrue(text.StartsWith("[" + (int)VectorType.RandomRectUniform),
+                "the uniform variant did not write its own tag: " + text);
+            Assert.IsTrue(RawValueCodec.TryParse(text, typeof(IVector2), serializer, out var parsed, out var error),
+                error);
+            Assert.IsInstanceOf<Vector2RectUniform>(parsed);
+        }
+
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

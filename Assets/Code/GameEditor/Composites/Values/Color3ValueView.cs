@@ -33,6 +33,7 @@ namespace BH.GameEditor.Composites.Values
         private static readonly ColorType[] TypeValues =
         {
             ColorType.Value, ColorType.ThemeRef, ColorType.RandomMinMax,
+            ColorType.RandomMinMaxUniform,
         };
 
         private readonly DropdownField _type;
@@ -146,10 +147,17 @@ namespace BH.GameEditor.Composites.Values
                     _themeIndexValue = ((Color3ThemeRef)value).ThemeColorIndex;
                     RefreshThemeRefDisplay();
                     break;
+                // The uniform form holds the same two colours and reuses the same panel; only
+                // the tag differs, and the interface carries no members to cast through.
                 case ColorType.RandomMinMax:
                     var minMax = (Color3MinMax)value;
                     _wheelMin.SetColor(new Color(minMax.MinR, minMax.MinG, minMax.MinB));
                     _wheelMax.SetColor(new Color(minMax.MaxR, minMax.MaxG, minMax.MaxB));
+                    break;
+                case ColorType.RandomMinMaxUniform:
+                    var minMaxUniform = (Color3MinMaxUniform)value;
+                    _wheelMin.SetColor(new Color(minMaxUniform.MinR, minMaxUniform.MinG, minMaxUniform.MinB));
+                    _wheelMax.SetColor(new Color(minMaxUniform.MaxR, minMaxUniform.MaxG, minMaxUniform.MaxB));
                     break;
             }
         }
@@ -157,12 +165,17 @@ namespace BH.GameEditor.Composites.Values
         {
             _panelValue.style.display = _currentType == ColorType.Value ? DisplayStyle.Flex : DisplayStyle.None;
             _panelThemeRef.style.display = _currentType == ColorType.ThemeRef ? DisplayStyle.Flex : DisplayStyle.None;
-            _panelMinMax.style.display = _currentType == ColorType.RandomMinMax ? DisplayStyle.Flex : DisplayStyle.None;
+            _panelMinMax.style.display = _currentType is ColorType.RandomMinMax or ColorType.RandomMinMaxUniform
+                ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         private void RefreshThemeRefDisplay()
         {
-            _themeButton.text = _themeIndexValue.ToString();
+            // The index stays FIRST: it is what the value actually stores, and it is what the
+            // picker and the inspector's own field both show. A name is an annotation on it.
+            _themeButton.text = _themeRefPicker.TryGetSlotName(_globalFrame, _themeIndexValue, out var slotName)
+                ? _themeIndexValue + " - " + slotName
+                : _themeIndexValue.ToString();
 
             // Color3's ThemeRef still resolves against the full RGBA theme matrix (Color3ThemeRef
             // just drops A when the value is consumed - see StateValuesExtensions) - the preview
@@ -182,7 +195,7 @@ namespace BH.GameEditor.Composites.Values
             var seed = _currentType switch
             {
                 ColorType.Value => _wheelValue.CurrentColor,
-                ColorType.RandomMinMax => _wheelMin.CurrentColor,
+                ColorType.RandomMinMax or ColorType.RandomMinMaxUniform => _wheelMin.CurrentColor,
                 _ => Color.white,
             };
             IColor3 newValue = newType switch
@@ -190,6 +203,7 @@ namespace BH.GameEditor.Composites.Values
                 ColorType.Value => new Color3Value(seed.r, seed.g, seed.b),
                 ColorType.ThemeRef => new Color3ThemeRef(ValueRules.MinThemeIndex),
                 ColorType.RandomMinMax => new Color3MinMax(seed.r, seed.g, seed.b, seed.r, seed.g, seed.b),
+                ColorType.RandomMinMaxUniform => new Color3MinMaxUniform(seed.r, seed.g, seed.b, seed.r, seed.g, seed.b),
                 _ => new Color3Value(seed.r, seed.g, seed.b),
             };
 
@@ -204,11 +218,13 @@ namespace BH.GameEditor.Composites.Values
         }
         private void OnMinMaxChanged()
         {
-            if (!IsBind || _currentType != ColorType.RandomMinMax) return;
+            if (!IsBind || _currentType is not (ColorType.RandomMinMax or ColorType.RandomMinMaxUniform)) return;
 
             var min = _wheelMin.CurrentColor;
             var max = _wheelMax.CurrentColor;
-            _valueChanged.OnNext(new Color3MinMax(min.r, min.g, min.b, max.r, max.g, max.b));
+            _valueChanged.OnNext(_currentType == ColorType.RandomMinMaxUniform
+                ? (IColor3)new Color3MinMaxUniform(min.r, min.g, min.b, max.r, max.g, max.b)
+                : new Color3MinMax(min.r, min.g, min.b, max.r, max.g, max.b));
         }
 
         private void OnThemeButtonClicked(ClickEvent evt)

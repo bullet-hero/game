@@ -27,5 +27,10 @@ namespace BH.GameEditor.Composites.Values
         /// <summary> The theme color resolved for `index` at globalFrame, or null if no level is
         /// loaded at all. </summary>
         Color? ResolveColor(int globalFrame, int index);
+
+        /// <summary> The author's label for that slot of the theme active at globalFrame, when there
+        /// is one. False for an unnamed slot, for a game-defined theme (a preset carries colours and
+        /// no ThemeData, so a slot name has nowhere to live on one) and for no level at all. </summary>
+        bool TryGetSlotName(int globalFrame, int index, out string name);
     }
 }

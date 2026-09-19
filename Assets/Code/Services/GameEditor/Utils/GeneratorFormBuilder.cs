@@ -335,6 +335,12 @@ namespace BH.Services.GameEditor.Utils
 
             // The SDK's polymorphic value interfaces already have full editors - reuse them rather
             // than flattening a themeable color or a random-range float down to a plain number.
+            if (typeof(IInt).IsAssignableFrom(type))
+                return Bind(
+                    new IntValueView(_settings.Templates.IntValueView,
+                        _gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _loc,
+                        ValueRange.Unbounded, field.Name),
+                    (IInt)value, field, form, row);
             if (typeof(IFloat).IsAssignableFrom(type))
                 return Bind(
                     new FloatValueView(_settings.Templates.FloatValueView,
@@ -353,6 +359,12 @@ namespace BH.Services.GameEditor.Utils
                         _gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _loc,
                         ValueRange.Unbounded, field.Name),
                     (IVector3)value, field, form, row);
+            if (typeof(IVector4).IsAssignableFrom(type))
+                return Bind(
+                    new Vector4ValueView(_settings.Templates.Vector4ValueView,
+                        _gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _loc,
+                        ValueRange.Unbounded, field.Name),
+                    (IVector4)value, field, form, row);
             if (typeof(IColor4).IsAssignableFrom(type))
                 return Bind(new Color4ValueView(_settings.Templates.Color4ValueView, _settings.Templates.ColorWheelView,
                     _themeRefPicker, _loc), (IColor4)value, field, form, row);

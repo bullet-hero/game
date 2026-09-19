@@ -71,6 +71,18 @@ namespace BH.Core.Models.KeyStates
                     value2 = vectorRandomRectStep.MaxToFloat2();
                     additional = vectorRandomRectStep.Step;
                     break;
+                case VectorType.RandomRectUniform:
+                    var vectorRandomRectUniform = (Vector2RectUniform)value;
+                    value1 = vectorRandomRectUniform.MinToFloat2();
+                    value2 = vectorRandomRectUniform.MaxToFloat2();
+                    additional = 0f;
+                    break;
+                case VectorType.RandomRectStepUniform:
+                    var vectorRandomRectStepUniform = (Vector2RectStepUniform)value;
+                    value1 = vectorRandomRectStepUniform.MinToFloat2();
+                    value2 = vectorRandomRectStepUniform.MaxToFloat2();
+                    additional = vectorRandomRectStepUniform.Step;
+                    break;
                 case VectorType.RandomCircle:
                     var vectorRandomCircle = (Vector2Circle)value;
                     value1 = vectorRandomCircle.CenterToFloat2();

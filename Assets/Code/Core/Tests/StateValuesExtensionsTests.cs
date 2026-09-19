@@ -4,6 +4,8 @@ using BH.Core.Models.KeyStates;
 using BH.Core.Models.States;
 using BH.SDK.Models.Enums.Values;
 using BH.SDK.Rules;
+using BH.SDK.Models.Values;
+using BH.Shared.Utils;
 using NUnit.Framework;
 using Unity.Mathematics;
 
@@ -391,6 +393,208 @@ namespace BH.Core.Tests
 
             Assert.AreNotEqual(atLayer3, atLayer4);
             Assert.AreNotEqual(atLayer3, atStart8);
+        }
+
+        // ------------------------------------------------------------------------------------
+        // Uniform variants - ONE roll shared by every component
+        // ------------------------------------------------------------------------------------
+        //
+        // The property that separates them from their per-component siblings is a RELATION between
+        // the components rather than a value: every component sits at the same t along its own
+        // range, so a range of (0,0)..(1,10) can only ever produce y == x * 10. A per-component
+        // roll satisfies that with probability zero, which is what makes the pair of tests below a
+        // real check rather than a restatement of the implementation.
+
+        private static Float2KeyState Uniform2(float2 min, float2 max) =>
+            new(new Vector2RectUniform(min.x, min.y, max.x, max.y),
+                FrameRules.MinFrame, 0f, FrameRules.DefaultEase);
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void GetFloat2_RandomRectUniform_MovesBothAxesByOneRoll()
+        {
+            var state = Uniform2(new float2(0f, 0f), new float2(1f, 10f));
+
+            for (var frame = 0; frame < 16; frame++)
+            {
+                var value = state.GetFloat2(Key(frame));
+                Assert.AreEqual(value.x * 10f, value.y, Tolerance,
+                    "the two axes did not share one roll at frame " + frame);
+            }
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void GetFloat2_RandomRect_StillRollsEachAxisSeparately()
+        {
+            var state = new Float2KeyState(new float2(0f, 0f), new float2(1f, 10f));
+
+            var shared = 0;
+            for (var frame = 0; frame < 16; frame++)
+            {
+                var value = state.GetFloat2(Key(frame));
+                if (math.abs(value.x * 10f - value.y) < Tolerance) shared++;
+            }
+
+            Assert.AreEqual(0, shared, "the per-component form drew one roll for both axes");
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void GetFloat2_RandomRectUniform_StaysInsideTheRect()
+        {
+            var state = Uniform2(new float2(-2f, 5f), new float2(2f, 9f));
+
+            for (var frame = 0; frame < 32; frame++)
+            {
+                var value = state.GetFloat2(Key(frame));
+                Assert.GreaterOrEqual(value.x, -2f - Tolerance);
+                Assert.LessOrEqual(value.x, 2f + Tolerance);
+                Assert.GreaterOrEqual(value.y, 5f - Tolerance);
+                Assert.LessOrEqual(value.y, 9f + Tolerance);
+            }
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void GetFloat2_RandomRectUniform_IsAddressedNotDrawn()
+        {
+            var state = Uniform2(new float2(0f, 0f), new float2(1f, 10f));
+
+            var first = state.GetFloat2(Key(4));
+            var second = state.GetFloat2(Key(4));
+
+            Assert.AreEqual(first.x, second.x, Tolerance);
+            Assert.AreEqual(first.y, second.y, Tolerance);
+        }
+
+        // The step form quantizes PER AXIS on purpose: the shared roll decides the point on the
+        // diagonal, the grid decides where it lands, so one step is the same distance on both.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void GetFloat2_RandomRectStepUniform_LandsOnTheGrid()
+        {
+            var state = new Float2KeyState(
+                new Vector2RectStepUniform(0f, 0f, 4f, 4f, 1f),
+                FrameRules.MinFrame, 0f, FrameRules.DefaultEase);
+
+            for (var frame = 0; frame < 32; frame++)
+            {
+                var value = state.GetFloat2(Key(frame));
+                Assert.AreEqual(math.round(value.x), value.x, Tolerance);
+                Assert.AreEqual(math.round(value.y), value.y, Tolerance);
+            }
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void GetFloat3_RandomRectUniform_MovesEveryAxisByOneRoll()
+        {
+            var state = new Float3KeyState(
+                new Vector3RectUniform(0f, 0f, 0f, 1f, 10f, 100f),
+                FrameRules.MinFrame, 0f, FrameRules.DefaultEase);
+
+            for (var frame = 0; frame < 16; frame++)
+            {
+                var value = state.GetFloat3(Key(frame));
+                Assert.AreEqual(value.x * 10f, value.y, Tolerance);
+                Assert.AreEqual(value.x * 100f, value.z, 1e-3f);
+            }
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void GetFloat4_RandomRectUniform_MovesEveryAxisByOneRoll()
+        {
+            var state = new Float4KeyState(
+                new Vector4RectUniform(0f, 0f, 0f, 0f, 1f, 2f, 3f, 4f),
+                FrameRules.MinFrame, 0f, FrameRules.DefaultEase);
+
+            for (var frame = 0; frame < 16; frame++)
+            {
+                var value = state.GetFloat4(Key(frame));
+                Assert.AreEqual(value.x * 2f, value.y, Tolerance);
+                Assert.AreEqual(value.x * 3f, value.z, Tolerance);
+                Assert.AreEqual(value.x * 4f, value.w, Tolerance);
+            }
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void GetColor4_RandomMinMaxUniform_PutsTheResultOnTheLineBetweenTheBounds()
+        {
+            var state = new Color4KeyState(
+                new Color4MinMaxUniform(0f, 0f, 0f, 0f, 1f, 0.5f, 0.25f, 1f),
+                FrameRules.MinFrame, 0f, FrameRules.DefaultEase);
+            var themes = ThemeMatrix.Default;
+
+            for (var frame = 0; frame < 16; frame++)
+            {
+                var color = state.GetColor4(Key(frame), ref themes);
+                Assert.AreEqual(color.x * 0.5f, color.y, Tolerance);
+                Assert.AreEqual(color.x * 0.25f, color.z, Tolerance);
+                Assert.AreEqual(color.x, color.w, Tolerance);
+            }
+        }
+
+        // A UNIFORM CORNER IS UNIFORM WITHIN ITSELF, NOT ACROSS THE FOUR. Four corners authored with
+        // one identical range must still draw four different colours, or every gradient rect written
+        // that way comes out flat - which is the defect CornerStride exists to prevent.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void GetColor4X4_UniformCorners_StillDrawIndependently()
+        {
+            var state = new Color4X4KeyState(
+                new Color4MinMaxUniform(0f, 0f, 0f, 1f, 1f, 1f, 1f, 1f),
+                new Color4MinMaxUniform(0f, 0f, 0f, 1f, 1f, 1f, 1f, 1f),
+                new Color4MinMaxUniform(0f, 0f, 0f, 1f, 1f, 1f, 1f, 1f),
+                new Color4MinMaxUniform(0f, 0f, 0f, 1f, 1f, 1f, 1f, 1f),
+                FrameRules.MinFrame, 0f, FrameRules.DefaultEase);
+            var themes = ThemeMatrix.Default;
+
+            var colors = state.GetColor4X4(Key(), ref themes);
+
+            Assert.AreNotEqual(colors.c0.x, colors.c1.x);
+            Assert.AreNotEqual(colors.c0.x, colors.c2.x);
+            Assert.AreNotEqual(colors.c0.x, colors.c3.x);
+        }
+
+        // THE CHANNEL INVARIANT. Adding a variant must not move the channels an existing one reads,
+        // or every level already authored rerolls. This pins the per-component rect against a fixed
+        // seed/layer/startFrame/track/frame, so a channel renumbering anywhere shows up here.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void GetFloat2_RandomRect_ReadsTheSameChannelsAsBefore()
+        {
+            var state = new Float2KeyState(new float2(0f, 0f), new float2(1f, 1f));
+
+            var expectedX = HashRandom.ToFloat01(HashRandom.Hash(Seed, 11, 3, 7, TrackB, 0));
+            var expectedY = HashRandom.ToFloat01(HashRandom.Hash(Seed, 11, 3, 7, TrackB, 1));
+
+            var value = state.GetFloat2(Key(11, TrackB));
+
+            Assert.AreEqual(expectedX, value.x, Tolerance);
+            Assert.AreEqual(expectedY, value.y, Tolerance);
         }
 
         [Test]
