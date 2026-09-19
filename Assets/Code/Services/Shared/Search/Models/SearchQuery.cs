@@ -38,6 +38,15 @@ namespace BH.Services.Shared.Search.Models
         /// <summary> Drop this object and every descendant of it (an object may not become its own parent). </summary>
         public readonly ObjectId ExcludeSubtreeRoot;
 
+        // SEPARATE FROM ExcludeSubtreeRoot although a parent picker sets both to the same object,
+        // because they are two different questions about it: one is "what may not be my parent by
+        // graph shape", the other "what may not be my parent by depth budget". A picker that
+        // excluded a subtree for some other reason would want the first and not the second.
+
+        /// <summary> Drop candidates that would push a chain past LevelRules.MaxObjectDepth once
+        /// this object - with everything under it - is parented to them. </summary>
+        public readonly ObjectId DepthFitRoot;
+
         /// <summary> Which built-in shape parameters survive, or null for the whole catalogue. </summary>
         public readonly ShapeFacetFilter? ShapeFacets;
 
@@ -49,7 +58,7 @@ namespace BH.Services.Shared.Search.Models
             SearchOriginMask origins = SearchOriginMask.All,
             SearchTag requiredTags = SearchTag.None, SearchTag excludedTags = SearchTag.None,
             FrameSpan? spanFilter = null, ObjectId excludeSubtreeRoot = default,
-            ShapeFacetFilter? shapeFacets = null,
+            ObjectId depthFitRoot = default, ShapeFacetFilter? shapeFacets = null,
             SearchDomainMask lockedDomains = SearchDomainMask.None)
         {
             Text = text ?? string.Empty;
@@ -60,6 +69,7 @@ namespace BH.Services.Shared.Search.Models
             ExcludedTags = excludedTags;
             SpanFilter = spanFilter;
             ExcludeSubtreeRoot = excludeSubtreeRoot;
+            DepthFitRoot = depthFitRoot;
             ShapeFacets = shapeFacets;
             LockedDomains = lockedDomains;
         }
@@ -78,38 +88,44 @@ namespace BH.Services.Shared.Search.Models
 
         public SearchQuery WithText(string text)
             => new(text, Domains, Kinds, Origins, RequiredTags, ExcludedTags, SpanFilter,
-                ExcludeSubtreeRoot, ShapeFacets, LockedDomains);
+                ExcludeSubtreeRoot, DepthFitRoot, ShapeFacets, LockedDomains);
 
         public SearchQuery WithDomains(SearchDomainMask domains)
             => new(Text, Narrow(domains), Kinds, Origins, RequiredTags, ExcludedTags, SpanFilter,
-                ExcludeSubtreeRoot, ShapeFacets, LockedDomains);
+                ExcludeSubtreeRoot, DepthFitRoot, ShapeFacets, LockedDomains);
 
         public SearchQuery WithKinds(SearchContentKindMask kinds)
             => new(Text, Domains, kinds, Origins, RequiredTags, ExcludedTags, SpanFilter,
-                ExcludeSubtreeRoot, ShapeFacets, LockedDomains);
+                ExcludeSubtreeRoot, DepthFitRoot, ShapeFacets, LockedDomains);
 
         public SearchQuery WithOrigins(SearchOriginMask origins)
             => new(Text, Domains, Kinds, origins, RequiredTags, ExcludedTags, SpanFilter,
-                ExcludeSubtreeRoot, ShapeFacets, LockedDomains);
+                ExcludeSubtreeRoot, DepthFitRoot, ShapeFacets, LockedDomains);
 
         public SearchQuery WithTags(SearchTag required, SearchTag excluded)
             => new(Text, Domains, Kinds, Origins, required, excluded, SpanFilter,
-                ExcludeSubtreeRoot, ShapeFacets, LockedDomains);
+                ExcludeSubtreeRoot, DepthFitRoot, ShapeFacets, LockedDomains);
 
         public SearchQuery WithSpanFilter(FrameSpan? spanFilter)
             => new(Text, Domains, Kinds, Origins, RequiredTags, ExcludedTags, spanFilter,
-                ExcludeSubtreeRoot, ShapeFacets, LockedDomains);
+                ExcludeSubtreeRoot, DepthFitRoot, ShapeFacets, LockedDomains);
 
         public SearchQuery WithFrameFilter(int frame)
             => WithSpanFilter(new FrameSpan(frame, 1));
 
         public SearchQuery WithExcludedSubtree(ObjectId root)
             => new(Text, Domains, Kinds, Origins, RequiredTags, ExcludedTags, SpanFilter, root,
-                ShapeFacets, LockedDomains);
+                DepthFitRoot, ShapeFacets, LockedDomains);
+
+        /// <summary> Narrow to the parents this object can actually be moved under without breaching
+        /// LevelRules.MaxObjectDepth. </summary>
+        public SearchQuery WithDepthFit(ObjectId root)
+            => new(Text, Domains, Kinds, Origins, RequiredTags, ExcludedTags, SpanFilter,
+                ExcludeSubtreeRoot, root, ShapeFacets, LockedDomains);
 
         public SearchQuery WithShapeFacets(ShapeFacetFilter? facets)
             => new(Text, Domains, Kinds, Origins, RequiredTags, ExcludedTags, SpanFilter,
-                ExcludeSubtreeRoot, facets, LockedDomains);
+                ExcludeSubtreeRoot, DepthFitRoot, facets, LockedDomains);
 
         /// <summary> Requested domains clipped to what the lock allows - a lock can only ever narrow. </summary>
         public SearchDomainMask Narrow(SearchDomainMask requested)

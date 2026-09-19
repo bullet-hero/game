@@ -2,7 +2,9 @@
 
 **Status:** Easy done (2026-09-19). Medium done (2026-09-19) except the two items that moved to
 Hard and the two viewport symptoms noted below; the plan is
-`Docs/Plans/FIXES_3_MEDIUM_PLAN_COMPLETED.md`. Hard open.
+`Docs/Plans/FIXES_3_MEDIUM_PLAN_COMPLETED.md`. Hard: seven of ten done, three open (theme colour
+names, per-value random, and the hand-built level - whose model changes HAVE now landed, so it is
+unblocked).
 
 The author's third pass over the in-game editor. Like `TODO-TRIAGE.md` this is a **queue, not a
 plan** — it sorts the items by how a session should approach them, and an item becomes a plan in
@@ -118,15 +120,64 @@ model, which cannot be migrated after release (rule 11 buys the freedom to break
       crossing reads them too. The timeline's default visible range **stays** `0 … 10`: that widening
       was a consequence of the other answer, and under this one the player line is already inside the
       default window while real content still expands the lanes downwards on its own.
-- [ ] **A prefab inside a prefab** cannot be edited. The reason it was forbidden is no longer
-      remembered; make it possible again.
-- [ ] **Dragging a parent must carry its children.** Children of a prefab are already bound to the
-      prefab and behave exactly as wanted — ordinary objects must do the same. Dragging changes the
-      parent's frame span; the children's spans are local, so they must not change but must update
-      automatically. This is a bug, and it needs its own plan.
-- [ ] **The inheritance limit is 16** and the core throws past it. The editor must refuse to build
-      such a hierarchy — block the operation when its result would exceed 16 parents. New feature,
-      and this is its first use.
+- [x] **A prefab inside a prefab** can be edited (2026-09-20). The reason WAS remembered, in
+      `PrefabModeService` itself: there was no context stack, so `Exit` always returned to the level
+      rather than to whichever outer template was open, and refusing to re-enter was safer than
+      silently losing that context. The model, the materializer, the expander and all three
+      timelines already handled nesting — only the session stack was missing. `PrefabModeStack` is
+      it: `ExitPrefabMode` pops one template, `ExitAllPrefabModes` (the toolbar status) pops the
+      lot, and the Prefab timeline's highlight comes back with the outer template. Two refusals
+      remain — a template already open further out, and a descent past
+      `PrefabRules.MaxInheritanceLevel`. The plan is
+      `Docs/Plans/NESTED_PREFAB_MODE_PLAN_COMPLETED.md`.
+- [x] **`PrefabMaterializer.WouldCreateCycle` was called from nowhere** (2026-09-20). Found while
+      doing the item above: the comment naming its call site pointed at `PrefabSelectorView`, which
+      no longer exists, so a cycle was only reported after the fact by `LevelGraphAnalyzer` — on a
+      level already saved with it. Wired at three altitudes, which is the shape the depth refusal
+      already had: `OpLevelObjectPrefabId` refuses the assignment (a no-op Redo, consistent under
+      Undo) and is the authoritative one, since it is the only place a prefab edge is ADDED;
+      `PrefabMaterializer.RefuseCycle` is the backstop for an edge that arrives COPIED rather than
+      assigned (a paste, a duplicate, a library import); `PrefabSearchProvider` stops offering a
+      template that would close a loop, which is an affordance and never the check. Covered by
+      `PrefabCycleRefusalTests` and `OpLevelObjectPrefabIdTests`.
+- [x] **Dragging a parent must carry its children** (2026-09-20). A move is a TRANSLATION of the
+      whole subtree — `OpLevelObjectMove` shifts every descendant's authored span by the same delta
+      and the clamp spans the subtree, so the offsets the author built survive the drag. A
+      materialized child is still never written to: the placement's own span is what places it. Both
+      timelines and the drag preview follow. The plan is
+      `Docs/Plans/PARENT_DRAG_CARRIES_CHILDREN_PLAN_COMPLETED.md`.
+- [x] **The inheritance limit is 16** — already in place (verified 2026-09-19), it just was never
+      ticked here. `LevelRules.MaxObjectDepth` (15, the runtime's `MaxChildInherit` minus the level
+      the editor's own overlays take) is the authored cap, and `ObjectDepthUtils` in the SDK is the
+      one answer every edit that can deepen a chain asks: `OpLevelObjectParent` refuses the
+      reparent (no-op Redo, consistent under Undo), `HierarchyDropRules` refuses the drag before
+      it, `PrefabPackService` refuses a pack, `PrefabMaterializer` and the load-time
+      `PrefabVirtualizationUtils` refuse a placement whose template would breach it, and
+      `GraphRule` reports an already-deep chain on load. Covered by `HierarchyMathTests`,
+      `HierarchyDropRulesTests`, `ParentDepthBudgetTests` (which pins
+      `MaxChildInherit - 1 == MaxObjectDepth`) and `PrefabVirtualizationTests`.
+- [x] **Multiselect does not work in Prefab Mode at all**, and rect selection (the level
+      timeline's Marquee) is missing there because of it. Fix the selection first: the Prefab
+      timeline highlights exactly one object today, which is a recorded decision, so reversing
+      it reaches `SelectionService`, the inspector and the Local timeline at once. Moved out of
+      Medium on 2026-09-19. Done 2026-09-20 -
+      `Docs/Plans/PREFAB_MODE_MULTISELECT_PLAN_COMPLETED.md`. `SelectionService` is scope-relative
+      now and the guard moved to the consumers that resolve against `LevelState`. NOT covered, all
+      three deliberately: the viewport inside Prefab Mode (still no picking, no gizmos), packing or
+      flattening inside a template (explicitly refused), and the frame hierarchy, whose rows still
+      come from the level's frame.
+- [x] **Entering the game and returning to the editor produces bugs** (2026-09-20). Not a scope
+      lifecycle race at all: `PlayData` and `PlayerService`'s flags are ROOT state that survives the
+      swap, and everything that re-establishes them lives in `InitLevel`, which the round trip skips
+      on purpose. `GameEntryPoint.Dispose` left through `Stop()`, which clears `playInframe` where
+      the ordinary exit's `Exit()` leaves it set - and `MarchingLinesPool.LateTick` returns on that
+      flag, so the camera rect, the selection outline and the gizmo dashes all went quiet at once.
+      The same `Stop()` cleared `IsStarted`, and `LevelStarted` never fired again in the new scope,
+      which is the only way `EditorAvatarService` ever creates the preview player. `PlayerService
+      .ResumeEditingExistingLevel` is the return leg `ResumeExistingLevel` was missing: the editor
+      comes back paused, with the playhead and its own speed restored through
+      `EditorPlaybackHandoff`, and with `GameData`'s object scope reset off whatever template Prefab
+      Mode had open. The plan is `Docs/Plans/EDITOR_GAME_ROUND_TRIP_PLAN_COMPLETED.md`.
 - [ ] **Name every colour in the theme resource.** Displaying colours without names is too hard to
       work with.
 - [ ] **Random resolves per number, not per value.** Specifying a random currently rolls each
@@ -134,19 +185,38 @@ model, which cannot be migrated after release (rule 11 buys the freedom to break
       option: a new type that everything else derives from, leaving the numeric enum stable.
       Preferably available for every key type — produce the full list before starting, and do not
       forget the whole UI surface it needs.
-- [ ] **Multiselect does not work in Prefab Mode at all**, and rect selection (the level
-      timeline's Marquee) is missing there because of it. Fix the selection first: the Prefab
-      timeline highlights exactly one object today, which is a recorded decision, so reversing
-      it reaches `SelectionService`, the inspector and the Local timeline at once. Moved out of
-      Medium on 2026-09-19.
-- [ ] **Entering the game and returning to the editor produces bugs.** The camera and the
-      selection disappear (services look broken) and the player is not rendered. The cause is
-      unknown — the round trip deliberately keeps the level in memory and swaps scopes, so this
-      needs empirical diagnosis of the scope lifecycle before anything is changed. Moved out of
-      Medium on 2026-09-19.
-- [ ] **Final analysis of the level model**: what else is worth fixing for version 1. There is no
-      release yet, so anything may still be changed. Some items are meant for a model update and some
-      would break the game at the first sign of trouble — the game can always be updated, the level
-      model cannot.
+- [x] **Final analysis of the level model** (2026-09-20) - `Docs/Issues/LEVEL_MODEL_ANALYSIS.md`.
+      The successor to `PRE_RELEASE_STRUCTURAL_ANALYSIS.md`, which swept the systems and excluded
+      the fields; this one sweeps all 833 serialized properties and sorts what it finds by whether
+      release closes the door on it. **Most of it closed the same day, which is the useful half of
+      the result.** The dead format surface is not current and stays. Per-axis parent inheritance
+      and parent time offsets are refused on a corpus count - 2.3% and 1.1% of 14 208 parented
+      objects, both concentrated in a single level - so `RectTransform2D.Apply` and the frame
+      pipeline stay shut. The screen gradient was withdrawn: a stretched `ShapeObject` with a
+      two-corner colour key already expresses it. Radial gradients are refused on the fragment
+      shader rather than on the format - the corner fill is three lerps and that is the mobile
+      ceiling, so the enum member was never the cost. And an animated `Layer` was never planned, so
+      `LayerKey` is **deleted** - it was the only thing in the tree promising one, and it would have
+      silently rerolled every random value under the object, `RandomKey` being hashed on the
+      effective layer (2169 SDK tests pass after the deletion).
+      **The rest was BUILT the same day, so the page is closed whole.** The one live defect was
+      `LevelSettings.ObjectIdCounter`, bounded by how many objects may EXIST while ids are never
+      reused - and `RuleInRange` being an Error, its `Fix` clamped the counter back down and
+      re-issued ids that were already live. Both counters now point at `MaxObjectIds`
+      (`int.MaxValue`), which moves the wall from one an ordinary author reaches to one nobody does.
+      Past it the answer is to REFUSE, in the no-op-`Redo` shape `OpLevelObjectPrefabId` already
+      uses: `IObjectIdCounter.CanMintObjectIds` plus `Core`'s `ObjectIdBudget`, asked before anything
+      is written by every minting path, with a generator reserving a whole scope's object budget up
+      front so it cannot commit half a run, and `GraphRule.IdCounterNearExhaustion` warning at 75% of
+      the range long before any of it bites. Ids stay sparse and that costs nothing - every id-keyed
+      structure is a `NativeHashMap` sized by count - so the compaction generator is a safety valve,
+      designed in D2 and deliberately not built.
+      The two editor gaps closed too. `TextureResourceUV` has four fields in the texture-resource row
+      now, applied without a reimport (it is the one image field that is not a load input) and
+      bounded like `UVKey`. And the curve editor edits tangents and weights: handles at the Bezier
+      control points, `CurveMath` honouring `WeightedMode` so the preview draws what Unity will play,
+      and one additive field - `CurveKeyframeValue.BrokenTangents` - without which a drag would
+      silently straighten a corner imported from a Unity preset or from Afterbeat.
+
 - [ ] **Level `3a3c260c-5d3f-41ff-a660-80c54cf9feda`** was built by hand and must not be lost. After
       the model changes land, fix its JSON by hand. Bumping `mg` is forbidden — this is not a release.

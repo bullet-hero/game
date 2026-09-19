@@ -1,4 +1,4 @@
-# CLAUDE.md — Assets/Code/Services/GameEditor/Services
+﻿# CLAUDE.md — Assets/Code/Services/GameEditor/Services
 
 Read `Assets/Code/Services/GameEditor/CLAUDE.md` first — it carries the composition root, the folder map and the assembly-wide conventions. This file is folder-local.
 
@@ -29,7 +29,9 @@ direction.
   repeat this service swallows. It pushes into the same channel rather than adding a second one.
 - Consumers today are `LevelTimelineView` (clips) and `FrameHierarchyView` (rows). `LocalTimelineView`
   is deliberately not one — it shows the selected object's own tracks, so there is nothing in it to
-  scroll TO — and Prefab Mode has its own highlight rather than a `SelectionService` selection.
+  scroll TO. **The channel is LEVEL-ONLY, and the reason is its consumers rather than Prefab Mode**:
+  both of them are level surfaces, and a selection made inside a template carries ids unique only to
+  that template, so `OnAdd` drops everything raised while `GameData.ActivePrefabId` is set.
 
 ## Services/
 
@@ -114,9 +116,10 @@ DI singletons with editor-domain logic (selection, camera input, resource
   one ends in `ResetExceptions` + `Notify` rather than a full `Clear`.
 - `TimelineFoldService` — "fold what I have in front of me", for the surfaces with no clip to
   double-click (the command palette, `Ctrl+E`). `DeleteSelectionService`'s shape exactly, including
-  the reason: **two sources of "what is pointed at"** - `SelectionService` at level scope and
-  `PrefabTimelineView`'s own highlight inside Prefab Mode, where `SelectionService` is a deliberate
-  no-op. A mixed selection is driven to ONE state rather than flipped per object (a press that
+  what it no longer has: there was **a second source of "what is pointed at"** here, the Prefab
+  timeline's own single highlight, because `SelectionService` used to be a no-op inside a template.
+  `SelectionService` is scope-relative now, so both services ask it and nothing else.
+  A mixed selection is driven to ONE state rather than flipped per object (a press that
   closed half of what it opened would be unrepeatable), and it writes nothing to the level - no
   operation, no undo step, no busy slot.
 - `KeySelectionService` — same shape as `SelectionService` but for individual keyframes (`KeyId`),
@@ -249,7 +252,12 @@ DI singletons with editor-domain logic (selection, camera input, resource
   tool chosen for the Level tab. Polled without focus like Delete, and refused while a text field has
   focus for the same reason - they are bare letters.
 - `ClipboardService` — Ctrl+C/Ctrl+V/Ctrl+D plus the toolbar's own Copy/Paste buttons. See `Docs/Editor/CLIPBOARD_AND_MULTISELECT.md`.
-- `PrefabModeService` — enters/exits **Prefab Mode**: editing a `Prefab` template's content. Doesn't. See `Docs/Editor/PREFAB_MODE.md`.
+- `PrefabModeService` — enters/exits **Prefab Mode**: editing a `Prefab` template's content. Sessions
+  NEST, through its own `PrefabModeStack`: `ExitPrefabMode` pops one template, `ExitAllPrefabModes`
+  pops the lot, and `ActivePrefab`/`ActivePlacement` are the top of that stack. **It clears the
+  selection on EVERY transition, and that is what keeps the scopes from mixing** - an id selected in
+  one scope is meaningless in another. What a pop restores is the frame's own remembered set
+  (`ReportSelection` / `PrefabModeFrame.Selection`). See `Docs/Editor/PREFAB_MODE.md`.
 - `PrefabFlattenService` — **the only place a placement is flattened from**, and the reason is that. See `Docs/Editor/PREFAB_MODE.md`.
 - `PrefabPackService` — **the only place a selection becomes a template**, its inverse, on four
   surfaces. `CanPack` refuses a placement and every materialized child of one; what those objects are

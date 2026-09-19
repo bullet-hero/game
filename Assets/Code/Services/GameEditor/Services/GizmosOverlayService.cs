@@ -178,10 +178,17 @@ namespace BH.Services.GameEditor.Services
             for (var i = 0; i < frameIds.InstanceCount; i++)
                 _framePresentIds.Add(frameIds.Ids[i]);
 
+            // Read as empty inside Prefab Mode: SelectedIds then holds the open TEMPLATE's ids, which
+            // are unique only within that scope and can numerically equal a level object's, so a
+            // handle built off one would grab the wrong object. Reading it as empty rather than
+            // returning early lets the teardown below clear what the transition left behind.
+            var selectionApplies = GameData.ActivePrefabId == null;
+
             _toRemoveBuffer.Clear();
             foreach (var objectId in _handles.Keys)
             {
-                if (!_selection.IsSelected(objectId) || !_framePresentIds.Contains(objectId))
+                if (!selectionApplies || !_selection.IsSelected(objectId)
+                                      || !_framePresentIds.Contains(objectId))
                     _toRemoveBuffer.Add(objectId);
             }
 
@@ -190,6 +197,8 @@ namespace BH.Services.GameEditor.Services
                 DestroyHandles(_handles[objectId], ref levelState);
                 _handles.Remove(objectId);
             }
+
+            if (!selectionApplies) return;
 
             var sizeMultiplier = ComputeSizeMultiplier();
 

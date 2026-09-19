@@ -1,4 +1,4 @@
-# CLAUDE.md — Assets/Code/Services/GameEditor/Inspector
+﻿# CLAUDE.md — Assets/Code/Services/GameEditor/Inspector
 
 Read `Assets/Code/Services/GameEditor/CLAUDE.md` first — it carries the composition root, the folder index and the assembly-wide conventions. This file is folder-local.
 
@@ -37,9 +37,10 @@ right-panel "Object" tab: `InspectorView` routes to one/more
   `Inspector`/`InspectorKey`/`InspectorEffect`/`InspectorAudio`): the *active template's* own
   resource-level settings (`PrefabId`, the root's `Name`, the root's own span length) plus a
   collapsed-by-default list of every
-  object in it, each clickable to highlight via `PrefabTimelineView.HighlightObject` — the single
-  owner of Prefab Mode's local highlight state, since Prefab Mode never shares `SelectionService`
-  with the rest of the editor. Shown only while `PrefabModeService.IsActive`; a placeholder covers it
+  object in it, each clickable to select via `PrefabTimelineView.SelectObject` — the ordinary
+  scope-relative selection, which inside a template holds that template's own ids. A row REPLACES
+  the selection rather than adding to it: the list is a jump-to surface, not a picking one.
+  Shown only while `PrefabModeService.IsActive`; a placeholder covers it
   otherwise, same as every other "nothing to show yet" tab here. Also `InspectorObjectEffectView` (a
   duplicate quick-params box for `EffectObject`, linked to/from `InspectorEffectView`'s "To Object"
   button) and `TextAlignmentGridWrapper` (Text object's 3x3 alignment picker, manually-`new`'d like

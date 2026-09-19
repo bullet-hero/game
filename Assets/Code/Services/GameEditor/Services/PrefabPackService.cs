@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using BH.Core.Services;
 using BH.Core.Utils;
 using BH.GameEditor;
@@ -69,6 +69,14 @@ namespace BH.Services.GameEditor.Services
         /// <summary> Whether this object is one the author may pack. </summary>
         public bool CanPack(ObjectId id)
         {
+            // REFUSED INSIDE A TEMPLATE, and deliberately so rather than by accident. This was
+            // unreachable only because the selection was always empty there; it became reachable the
+            // moment Prefab Mode got one. Packing a sub-selection of a template into a nested
+            // template is a real feature, but it has to be reasoned against PrefabRules
+            // .MaxInheritanceLevel and HierarchyMath's depth budget first, so it is not one this
+            // side effect gets to introduce.
+            if (_gameData.ActivePrefabId != null) return false;
+
             var scope = ActiveScope;
             if (scope == null) return false;
             if (!scope.Objects.TryGetValue(id, out var obj)) return false;

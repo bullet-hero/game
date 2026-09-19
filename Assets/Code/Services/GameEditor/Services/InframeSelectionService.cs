@@ -148,26 +148,38 @@ namespace BH.Services.GameEditor.Services
         // managed HashSet. That scan was O(objects in frame) with a GC-allocating set every tick,
         // and the overlay's own dashes are themselves objects in the frame - so a large selection
         // made the set it had to rebuild grow with the very thing it was there to manage.
-        private void Reconcile(float thickness, float step, ref LevelState levelState, ref LevelFrameState levelFrameState)
+        private void Reconcile(float thickness, float step, ref LevelState levelState,
+            ref LevelFrameState levelFrameState)
         {
             var frameIds = levelFrameState.FrameIds;
 
+            // INSIDE PREFAB MODE THE SELECTION IS READ AS EMPTY rather than skipped over, and the
+            // difference matters: SelectedIds then holds ids of the open TEMPLATE, which are unique
+            // only within that scope (see ObjectId's own doc comment) and can numerically equal an
+            // unrelated level object's id - an overlay drawn off one would outline the wrong object.
+            // Reading it as empty lets the teardown loop below run normally, so nothing survives the
+            // transition; an early return would have frozen whatever was on screen.
+            var selectionApplies = GameData.ActivePrefabId == null;
+
             // drop overlays for objects that got deselected OR fell out of the current frame -
-            // objectId is always a real LEVEL-scope id now (SelectionService is a no-op while Prefab
-            // Mode is active, see SelectionService.Select's own comment), so no translation is needed
-            // any more (used to go through the since removed GameData.TryResolveFrameId).
+            // objectId is always a real LEVEL-scope id here, so no translation is needed any more
+            // (used to go through the since removed GameData.TryResolveFrameId).
             _toRemoveBuffer.Clear();
             foreach (var objectId in _lines.Keys)
             {
-                if (!_selection.IsSelected(objectId) || !frameIds.Id2Index.ContainsKey(objectId))
+                if (!selectionApplies || !_selection.IsSelected(objectId)
+                                      || !frameIds.Id2Index.ContainsKey(objectId))
                     _toRemoveBuffer.Add(objectId);
             }
+
             foreach (var objectId in _toRemoveBuffer)
             {
                 DestroyLines(_lines[objectId], ref levelState);
                 _lines.Remove(objectId);
                 _effectBoxes.Remove(objectId);
             }
+
+            if (!selectionApplies) return;
 
             // create overlays for selected objects that ARE present this frame and don't have one yet
             using var enumerator = _selection.SelectedIds.GetEnumerator();
@@ -232,6 +244,7 @@ namespace BH.Services.GameEditor.Services
                         ref levelState);
                     lines.Add(handle);
                 }
+
                 return;
             }
 
@@ -254,6 +267,7 @@ namespace BH.Services.GameEditor.Services
                 var handle = lines[i];
                 _pool.Destroy(ref handle, ref levelState);
             }
+
             lines.Clear();
         }
 

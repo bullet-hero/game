@@ -3,6 +3,7 @@ using BH.Core.Utils;
 using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
+using BH.SDK.Rules;
 using NUnit.Framework;
 
 namespace BH.Core.Tests
@@ -21,6 +22,8 @@ namespace BH.Core.Tests
         {
             private int _next = 100;
             public ObjectId GetNextObjectId() => new(_next++);
+            public long GetRemainingObjectIds() => LevelRules.RemainingObjectIds(_next);
+            public bool CanMintObjectIds(int count) => LevelRules.CanMintObjectIds(_next, count);
         }
 
         private static RectObject AddObject(TestScope scope, int id, int parentId = 0,

@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Threading;
 using BH.Core.Utils;
 using BH.GameEditor;
@@ -223,7 +223,7 @@ namespace BH.Services.GameEditor.Inspector
 
             // Leads somewhere singular - one parent to select - so a multi-selection has no answer.
             _selectParent.SetEnabled(!isRoot && !IsMulti
-                                     && (TryResolveSelectableParentId(out _) || IsUnparentedInPrefabMode()));
+                                             && (TryResolveSelectableParentId(out _) || IsUnparentedInPrefabMode()));
 
             // A PrefabObject placement can't be swapped to/from another type via this generic
             // dropdown (it needs a PrefabId at creation, and carries a materialized subtree - see
@@ -401,7 +401,9 @@ namespace BH.Services.GameEditor.Inspector
             }
 
             _picker.Open(new SearchPickerRequest(
-                SearchQuery.Locked(SearchDomain.Object).WithExcludedSubtree(Object.ObjectId),
+                SearchQuery.Locked(SearchDomain.Object)
+                    .WithExcludedSubtree(Object.ObjectId)
+                    .WithDepthFit(Object.ObjectId),
                 SearchPayload.Of(Object.ParentObjectId),
                 payload => OnParentPicked(payload.AsObjectId()),
                 Loc.Get("editor_picker_select-parent"),
@@ -417,13 +419,15 @@ namespace BH.Services.GameEditor.Inspector
                 return;
             }
 
-            // THE TEMPLATE'S ROOT IS SELECTABLE NOW, so this goes somewhere rather than clearing:
-            // an object at a template's top level hangs off Prefab.Root, a real object with its own
-            // id, and the row for it is what Prefab Mode highlights. SelectionService is a no-op
-            // inside Prefab Mode by design, hence the bridge (PrefabModeService.RequestHighlight)
-            // rather than a Select call.
+            // THE TEMPLATE'S ROOT IS SELECTABLE, so this goes somewhere rather than clearing: an
+            // object at a template's top level hangs off Prefab.Root, a real object with its own id.
+            // It takes the ordinary Select path - the selection is scope-relative now, so the bridge
+            // this used to need (PrefabModeService.RequestSelection) buys nothing here any more.
             if (IsUnparentedInPrefabMode())
-                _prefabModeService.RequestHighlight(ObjectId.PrefabRoot);
+            {
+                _selection.DeselectAll();
+                _selection.Select(ObjectId.PrefabRoot);
+            }
         }
 
         // True (with the concrete id to select) when Object's ParentObjectId refers to something

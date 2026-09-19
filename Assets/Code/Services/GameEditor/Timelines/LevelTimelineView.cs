@@ -85,6 +85,13 @@ namespace BH.Services.GameEditor.Timelines
         // everything else in RebuildFromLevelState, consumed by GetItemTint.
         private readonly HashSet<ObjectId> _prefabTaggedIds = new();
 
+        // A drag's own working sets, reused rather than allocated per gesture: the dragged objects
+        // in the order the drawer named them, and what those drags carry (see CollectCarriedItems).
+        private readonly List<ObjectId> _draggedObjects = new();
+        private readonly List<ObjectId> _carriedBuffer = new();
+        private readonly HashSet<ObjectId> _carriedObjects = new();
+        private readonly List<int> _carriedItems = new();
+
         // FOLDING, in the two sets one pass fills: which ids a collapsed ancestor hides (they get
         // no clip at all) and which ids are somebody's parent (they get a fold arrow in their
         // label, and folding them hides something). TimelineCollapseRules owns both answers -
@@ -101,9 +108,10 @@ namespace BH.Services.GameEditor.Timelines
         private readonly List<TimelineMarker> _markers = new();
 
         private int _dataVersion;
-        
+
         /// <summary> Current playhead frame. See TimeArrowDrawer.CurrentFrame/SetFrame. </summary>
         public int CurrentFrame => _timeArrowDrawer.CurrentFrame;
+
         public void SetCurrentFrame(int frame) => _timeArrowDrawer.SetFrame(frame);
 
         public LevelTimelineView(GameData gameData, PlayData playData, SelectionService selection,
@@ -115,7 +123,8 @@ namespace BH.Services.GameEditor.Timelines
             EditorCommandRegistry commands, VisualElement root)
             : base(keybindings, toolMode, contextMenu, avatar, settings.Timeline.Config,
                 settings.Timeline,
-                gameData.Settings.GameEditor.Timeline.SnapThresholdPx, gameData.Settings.GameEditor.Selection.LongPressMoveThreshold, root)
+                gameData.Settings.GameEditor.Timeline.SnapThresholdPx,
+                gameData.Settings.GameEditor.Selection.LongPressMoveThreshold, root)
         {
             _gameData = gameData;
             _playData = playData;
@@ -179,7 +188,7 @@ namespace BH.Services.GameEditor.Timelines
         protected override void InitializeImpl()
         {
             base.InitializeImpl();
-            
+
             // Registration order = z-order of layers within each container:
             //   main (_view):        FrameLines < LaneLines < Markers.line < Items < TimeArrow.line   (arrow line drawn ON TOP of clips)
             //   ruler (_viewHorizontal): Markers.flag < FrameText < TimeArrow.handle      (arrow handle drawn ON TOP of frame labels)
@@ -316,7 +325,10 @@ namespace BH.Services.GameEditor.Timelines
             TimelineMarkerMath.CollectGlobal(_gameData.Level.Game.Events.Markers, _markers);
             _beats.RebuildGlobal();
 
-            unchecked { _dataVersion++; }
+            unchecked
+            {
+                _dataVersion++;
+            }
         }
 
         // ==================== Selection ====================
@@ -350,6 +362,7 @@ namespace BH.Services.GameEditor.Timelines
         // the first. Clearing is a click on empty space, Escape, or leaving the tool.
         protected override void OnMarqueeSelected(IReadOnlyList<int> ids)
         {
+            if (!SelectionApplies) return;
             for (var i = 0; i < ids.Count; i++)
             {
                 if (!_bindings.TryGet(ids[i], out var objectId)) continue;
@@ -374,6 +387,7 @@ namespace BH.Services.GameEditor.Timelines
         {
             _itemsDrawer.ToolMode = ActiveTool;
             _itemsDrawer.GestureStarted = RebuildSnapCandidates;
+            _itemsDrawer.CollectCarriedItems = CollectCarriedItems;
             _itemsDrawer.SnapFrame = SnapFrame;
             _itemsDrawer.SnapSpanStart = SnapSpanStart;
 
@@ -384,7 +398,9 @@ namespace BH.Services.GameEditor.Timelines
 
         // Every clip's own two edges, the level's markers, and - while beat snapping is on - the
         // beat grid itself (TimelineBeatBinding decides that, so the toggle is honoured in one
-        // place). The dragged clip contributes nothing: an edge cannot usefully snap to itself.
+        // place). The dragged clip contributes nothing: an edge cannot usefully snap to itself,
+        // and neither can a child it carries - the drawer asks for those before it raises
+        // GestureStarted, so _carriedObjects is already this gesture's own answer here.
         protected override void CollectSnapFrames(List<int> buffer)
         {
             base.CollectSnapFrames(buffer);
@@ -392,8 +408,10 @@ namespace BH.Services.GameEditor.Timelines
 
             foreach (var pair in _items)
             {
-                if (_selection.SelectedCount > 0 && _bindings.TryGet(pair.Key, out var objectId)
-                                                 && _selection.IsSelected(objectId)) continue;
+                if (SelectionApplies && _selection.SelectedCount > 0
+                                     && _bindings.TryGet(pair.Key, out var objectId)
+                                                 && (_selection.IsSelected(objectId)
+                                                     || _carriedObjects.Contains(objectId))) continue;
 
                 TimelineSnapMath.AddCandidate(buffer, (int)math.round(pair.Value.StartX));
                 TimelineSnapMath.AddCandidate(buffer, (int)math.round(pair.Value.EndX));
@@ -475,6 +493,7 @@ namespace BH.Services.GameEditor.Timelines
                 var operation = group.Add<OpLevelObjectSlip>();
                 operation.Init(objectId, slip.deltaFrame);
             }
+
             group.Commit();
         }
 
@@ -500,8 +519,19 @@ namespace BH.Services.GameEditor.Timelines
 
         protected override bool IsOverItem(float2 contentPosition)
             => _itemsDrawer.TryGetItemAt(contentPosition, out _);
+
+        // THIS IS A LEVEL SURFACE AND THE SELECTION IS SCOPE-RELATIVE, so while a template is open
+        // it neither reads nor writes the selection. Reading it would resolve the template's own ids
+        // against _bindings, which map LEVEL ids and are unique only within their own scope, so a
+        // coinciding number would highlight an unrelated clip; writing it would put a level id into
+        // a set that means template ids right now. Entering Prefab Mode moves the bottom panel to
+        // the Prefab tab but does not lock it there, so this timeline stays reachable - which is
+        // exactly why the guard lives here rather than being assumed away.
+        private bool SelectionApplies => _gameData.ActivePrefabId == null;
+
         private void OnTimelineItemClicked(int id)
         {
+            if (!SelectionApplies) return;
             if (!_bindings.TryGet(id, out var objectId)) return;
 
             // Ctrl-clicking is also how the sticky mode is ENTERED, not just how one click is
@@ -525,6 +555,7 @@ namespace BH.Services.GameEditor.Timelines
                 _selection.Select(objectId);
             }
         }
+
         // THE TIMELINE-NATIVE WAY TO FOLD, and it is the one gesture here that is not also an
         // edit: nothing is written to the level, so it takes no undo step and no busy slot. An
         // object nothing hangs off is left alone rather than answered with an empty fold - the
@@ -551,6 +582,7 @@ namespace BH.Services.GameEditor.Timelines
         // GameData.TryResolveFrameId).
         private void OnSelectionAdd(ObjectId objectId)
         {
+            if (!SelectionApplies) return;
             if (_objectIdToTimelineId.TryGetValue(objectId, out var id))
                 _itemsDrawer.SetItemSelected(id, true);
         }
@@ -590,8 +622,10 @@ namespace BH.Services.GameEditor.Timelines
             if (_gameData.Level != null && _gameData.Level.Game.Objects.TryGetValue(objectId, out var obj))
                 FocusLane(LayerMath.GetGlobalLayer(obj, _gameData.Level.Game));
         }
+
         private void OnSelectionRemove(ObjectId objectId)
         {
+            if (!SelectionApplies) return;
             if (_objectIdToTimelineId.TryGetValue(objectId, out var id))
                 _itemsDrawer.SetItemSelected(id, false);
         }
@@ -609,6 +643,7 @@ namespace BH.Services.GameEditor.Timelines
         // could never produce.
         protected override void CollectNavigationOrigins(List<TimelineItem> buffer)
         {
+            if (!SelectionApplies) return;
             foreach (var objectId in _selection.SelectedIds)
             {
                 if (_objectIdToTimelineId.TryGetValue(objectId, out var id) && _items.TryGetValue(id, out var item))
@@ -620,18 +655,19 @@ namespace BH.Services.GameEditor.Timelines
         // too", and landing on a clip that happens to be selected already must not deselect it.
         protected override void NavigateToItem(int id)
         {
+            if (!SelectionApplies) return;
             if (!_bindings.TryGet(id, out var objectId)) return;
 
             _selection.DeselectAll();
             _selection.Select(objectId);
         }
 
-        // Drag-to-move: commits one OpLevelObjectMove per dragged object (so N simultaneously
-        // dragged clips need N undos to fully revert — no batch/transaction operation exists
-        // yet, see OpLevelObjectMove). The requested delta is clamped independently per object
-        // against level bounds (frame [0, +inf) - the upper FrameDuration bound is intentionally
-        // not enforced, layer [MinLayer, MaxLayer]) so an object already near an edge just stops
-        // there instead of the whole group refusing to move.
+        // Drag-to-move: commits one OpLevelObjectMove per dragged ROOT - each one carries its own
+        // descendants, so a child dragged together with its parent is skipped here rather than
+        // moved twice. The requested delta is clamped independently per root against level bounds
+        // (frame [0, +inf) - the upper FrameDuration bound is intentionally not enforced, layer
+        // [MinLayer, MaxLayer]) so an object already near an edge just stops there instead of the
+        // whole group refusing to move.
         private void OnItemsDragged((int[] ids, int deltaFrame, int deltaLane) drag)
         {
             if (_gameData.Level == null) return;
@@ -642,18 +678,25 @@ namespace BH.Services.GameEditor.Timelines
             // contributing a no-op child.
             using var group = _levelEditor.BeginGroup(_operationPool, _gameData, "op_level_object_move");
 
-            foreach (var id in drag.ids)
+            var scope = _gameData.Level.Game;
+            var draggedIds = ResolveDraggedObjects(drag.ids);
+
+            foreach (var objectId in draggedIds)
             {
-                if (!_bindings.TryGet(id, out var objectId)) continue;
-                if (!_gameData.Level.Game.Objects.TryGetValue(objectId, out var obj)) continue;
+                if (!scope.Objects.TryGetValue(objectId, out var obj)) continue;
+
+                // An object some other dragged clip already carries gets no operation of its own -
+                // see OpLevelObjectMove.IsCarried. Two of them would shift it twice.
+                if (OpLevelObjectMove.IsCarried(scope, objectId, draggedIds)) continue;
 
                 var deltaFrame = drag.deltaFrame;
                 var deltaLane = drag.deltaLane;
 
                 // Only the lower bound (can't start before frame 0) is enforced - dragging past
-                // the level's own FrameDuration on the other end is intentionally allowed.
-                var newStart = obj.Span.StartFrame + deltaFrame;
-                if (newStart < FrameRules.MinFrame) deltaFrame -= newStart - FrameRules.MinFrame;
+                // the level's own FrameDuration on the other end is intentionally allowed. The
+                // clamp spans the whole carried subtree, so the offsets inside it survive the drag.
+                deltaFrame = OpLevelObjectMove.ClampDelta(scope, objectId, deltaFrame,
+                    FrameRules.MinFrame, int.MaxValue);
 
                 var newLayer = obj.Layer + deltaLane;
                 if (newLayer < ValueRules.MinLayer) deltaLane -= newLayer - ValueRules.MinLayer;
@@ -667,6 +710,42 @@ namespace BH.Services.GameEditor.Timelines
             }
 
             group.Commit();
+        }
+
+        private List<ObjectId> ResolveDraggedObjects(int[] ids)
+        {
+            _draggedObjects.Clear();
+            foreach (var id in ids)
+                if (_bindings.TryGet(id, out var objectId))
+                    _draggedObjects.Add(objectId);
+            return _draggedObjects;
+        }
+
+        // The clips the CURRENT gesture drags without them being selected: everything the dragged
+        // roots carry. The drawer previews them alongside the selection, so a child slides with its
+        // parent instead of jumping into place the moment the pointer is released - and
+        // CollectSnapFrames drops them for the reason it drops the selection, a clip on the move
+        // cannot be its own magnet.
+        private List<int> CollectCarriedItems()
+        {
+            _carriedItems.Clear();
+            _carriedObjects.Clear();
+            if (!SelectionApplies || _gameData.Level == null) return _carriedItems;
+
+            var scope = _gameData.Level.Game;
+            foreach (var objectId in _selection.SelectedIds)
+            {
+                OpLevelObjectMove.CollectCarried(scope, objectId, _carriedBuffer);
+                foreach (var carriedId in _carriedBuffer)
+                {
+                    if (_selection.IsSelected(carriedId)) continue;
+                    if (!_carriedObjects.Add(carriedId)) continue;
+                    if (_objectIdToTimelineId.TryGetValue(carriedId, out var itemId))
+                        _carriedItems.Add(itemId);
+                }
+            }
+
+            return _carriedItems;
         }
 
         // ==================== Context menu (right-click -> create object here) ====================
@@ -729,6 +808,7 @@ namespace BH.Services.GameEditor.Timelines
             operation.Init(frame, layer, parentId, _hiddenIds);
             _levelEditor.Execute(operation, _gameData);
         }
+
         // Created empty (PrefabId.Null) - pick which Prefab it references afterward via the
         // Inspector's PrefabSelectorView (see InspectorPrefabView/OpLevelObjectPrefabId).
         private void OnAddPrefabFromContext()
@@ -738,6 +818,7 @@ namespace BH.Services.GameEditor.Timelines
             operation.Init(frame, layer, parentId, _hiddenIds);
             _levelEditor.Execute(operation, _gameData);
         }
+
         private void OnAddShapeFromContext()
         {
             if (!TryGetContextFrameLocalLayer(out var frame, out var layer, out var parentId)) return;
@@ -745,6 +826,7 @@ namespace BH.Services.GameEditor.Timelines
             operation.Init(frame, layer, parentId, _hiddenIds);
             _levelEditor.Execute(operation, _gameData);
         }
+
         private void OnAddEffectFromContext()
         {
             if (!TryGetContextFrameLocalLayer(out var frame, out var layer, out var parentId)) return;
@@ -752,6 +834,7 @@ namespace BH.Services.GameEditor.Timelines
             operation.Init(frame, layer, parentId, _hiddenIds);
             _levelEditor.Execute(operation, _gameData);
         }
+
         private void OnAddTextFromContext()
         {
             if (!TryGetContextFrameLocalLayer(out var frame, out var layer, out var parentId)) return;
@@ -773,7 +856,8 @@ namespace BH.Services.GameEditor.Timelines
             layer = ValueRules.DefaultLayer;
             parentId = ObjectId.Null;
             if (_gameData.Level == null) return false;
-            if (!_itemsDrawer.TryContentToFrameLane(ContextMenuClickPosition, out var frameFloat, out var lane)) return false;
+            if (!_itemsDrawer.TryContentToFrameLane(ContextMenuClickPosition, out var frameFloat, out var lane))
+                return false;
 
             frame = Mathf.Clamp(Mathf.RoundToInt(frameFloat), FrameRules.MinFrame,
                 FrameRules.LastFrameOf(_gameData.Level.Settings.FrameDuration));
@@ -787,6 +871,7 @@ namespace BH.Services.GameEditor.Timelines
         // Only unambiguous with exactly one object selected - mirrors EditorView.GetSelectedParentId.
         private ObjectId GetSelectedParentId()
         {
+            if (!SelectionApplies) return ObjectId.Null;
             if (_selection.SelectedCount != 1) return ObjectId.Null;
 
             using var ids = _selection.SelectedIds.ToNativeArray(Allocator.Temp);
@@ -795,7 +880,8 @@ namespace BH.Services.GameEditor.Timelines
 
         // ==================== Time cursor <-> PlayData ====================
 
-        private const int TimeSyncIntervalMs = 33; // ~30Hz — PlayData.timeLevel changes every simulation Tick, outside any UI event
+        private const int
+            TimeSyncIntervalMs = 33; // ~30Hz — PlayData.timeLevel changes every simulation Tick, outside any UI event
 
         private void SetupTimeArrowSync()
         {
@@ -806,7 +892,7 @@ namespace BH.Services.GameEditor.Timelines
 
             SyncArrowFromPlayData(); // reflect the current time immediately, don't wait for the first poll tick
         }
-        
+
         private void OnArrowFrameChanged(int frame)
         {
             if (_gameData.Level == null) return; // no level loaded yet — nothing to write into
@@ -814,12 +900,14 @@ namespace BH.Services.GameEditor.Timelines
             var framerate = _gameData.Level.Settings.Fps;
             _playData.timeLevel = FrameUtils.ToTime(frame, framerate);
         }
+
         private void SyncArrowFromPlayData()
         {
             if (_gameData.Level == null) return;
 
             var frame = _playData.frameLevel;
-            if (frame == _timeArrowDrawer.CurrentFrame) return; // already correct — SetFrame() below would also no-op, but skip the call entirely for clarity
+            if (frame == _timeArrowDrawer.CurrentFrame)
+                return; // already correct — SetFrame() below would also no-op, but skip the call entirely for clarity
 
             // WithoutNotify: this direction is the clock driving the cursor, and reporting it back
             // would have OnArrowFrameChanged snap the clock onto the frame grid - see
@@ -841,7 +929,8 @@ namespace BH.Services.GameEditor.Timelines
         string ITimelineItemsSource.GetItemText(int id)
         {
             return _bindings.TryGet(id, out var objectId)
-                ? GetObjectText(objectId) : id.ToString();
+                ? GetObjectText(objectId)
+                : id.ToString();
         }
 
         private string GetObjectText(ObjectId objectId)
@@ -895,7 +984,10 @@ namespace BH.Services.GameEditor.Timelines
             RemoveTimelineItem(item.Id);
             AddTimelineItem(item);
             _items[item.Id] = item;
-            unchecked { _dataVersion++; }
+            unchecked
+            {
+                _dataVersion++;
+            }
         }
 
         private void BindItem(int id, ObjectId objectId)

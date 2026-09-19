@@ -102,11 +102,17 @@ namespace BH.GameEditor.Operations.Objects
                 DropUncutSides(source, sides);
                 if (source.Count == 0) return;
 
+                // Reserved for the whole right half before a single copy is written - a cut that
+                // minted part of a subtree and then refused would leave the object split into
+                // something neither half of it. Nothing is cached yet, so Undo is already a no-op.
+                var counter = TargetCounter ?? (IObjectIdCounter)level.Settings;
+                if (!ObjectIdBudget.TryReserve(counter, source.Count, "Splitting an object")) return;
+
                 foreach (var pair in source)
                     MakeRightHalf(pair.Value, sides[pair.Key]);
 
                 created = new List<RectObject>(source.Count);
-                ObjectSubtreeUtils.MaterializePreserving(source, scope, TargetCounter ?? level.Settings,
+                ObjectSubtreeUtils.MaterializePreserving(source, scope, counter,
                     root.ParentObjectId, created);
                 _createdCache.Set(created);
             }

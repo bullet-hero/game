@@ -1,4 +1,4 @@
-# Prefab Mode and flattening, from the editor's side
+﻿# Prefab Mode and flattening, from the editor's side
 
 The editor half of the prefab system. The data model is in
 `Assets/Plugins/BulletHeroSDK/Models/Resources/CLAUDE.md`; the operation layer is in
@@ -10,20 +10,56 @@ enters/exits **Prefab Mode**: editing a `Prefab` template's content. Doesn't
   build a synthetic `Level` or an isolated undo
   stack — it just repoints `GameData.ActiveObjectScope`/`ActivePrefabId` at the `Prefab`
   (see `Services.Shared`'s `GameData` "Prefab Mode surface" and `GameEditor`'s "Prefab Mode /
-  `TargetScope`" section), so every existing operation/view keeps working unmodified. Selection is
-  cleared on both `EnterPrefabMode`/`ExitPrefabMode` rather than saved/restored. Nested Prefab Mode
-  (editing a nested placement's own template while already inside another Prefab Mode session) isn't
-  supported — `CanEnter` refuses to re-enter while already active rather than silently losing the
-  outer context.
+  `TargetScope`" section), so every existing operation/view keeps working unmodified. The live
+  selection is cleared on every transition, which is what keeps one scope's ids out of another.
+  **SESSIONS NEST, through a `PrefabModeStack` of `PrefabModeFrame`s.** Entering pushes one,
+  `ExitPrefabMode` pops ONE — back to the template that opened it, not to the level — and
+  `ExitAllPrefabModes` pops the lot. That stack is the whole feature: nesting used to be refused
+  outright precisely because `Exit` had nowhere to return to but the level, so a nested session would
+  silently lose the outer context. `ActivePrefab`/`ActivePlacement` are the stack's TOP, which is why
+  the twenty-odd surfaces reading them needed no change; `GameData.ActiveObjectScope`/`ActivePrefabId`
+  are repointed on every push and pop, and `NotifyFoldScopeChanged` fires on both legs — without it a
+  folding surface draws by a state it was not built with.
+  **`ModeChanged` still carries a `bool` and still means "is a session active now"** — a pop from
+  depth 2 to depth 1 emits `true`, which is what makes `PrefabTimelineView` rebuild at the new top
+  instead of clearing itself; only a pop to depth 0 emits `false`.
+  **SELECTION IS THE ORDINARY ONE HERE, and that is the change this document's earlier shape was
+  built around.** `SelectionService` is scope-relative — inside a template `SelectedIds` holds that
+  template's own ids — so click, ctrl-click, the Marquee, the inspector's multi-edit, Delete, Copy
+  and Fold all behave exactly as they do at level scope. It used to be a deliberate no-op inside a
+  template, with `PrefabTimelineView` keeping a single local highlight instead; multi-selection was
+  impossible there as a direct consequence.
+  **What guards the scopes is the CONSUMERS, not the producer.** An `ObjectId` is unique only inside
+  its own scope, so a template's inner id can numerically equal a level object's. Every surface that
+  resolves a selected id against `LevelState`/`LevelFrameState` ignores the selection while
+  `ActivePrefabId` is set — `LevelTimelineView`, `FrameHierarchyView` (its rows come from the level's
+  frame), `SelectionRevealService`, `PingSelectionService` and the three viewport overlays. A surface
+  that resolves through `ActiveObjectScope` needs no such branch. The viewport keeps the one guard
+  left in `SelectionService` itself (`Process`): a world click picks against `LevelFrameState`, and a
+  template has no standalone materialization there to pick from.
+  **The frame's own SELECTION is restored on a pop, and it is the one thing that is.**
+  `ReportSelection` is the return leg of the `RequestSelection` bridge (the view cannot be referenced
+  from the service — the same DI cycle), recording the whole SET on the frame that owns it; `PopTo`
+  requests it back after `ModeChanged`, relying on that emission being synchronous exactly as
+  `OpenAndHighlight` does. Reports made mid-transition are DROPPED, because entering and leaving both
+  clear the selection, and that clear would erase the very frame the pop is about to restore from.
+  **Two refusals remain, both in `PrefabModeStack.CanPush`**: a template already open further out —
+  on legal data that is a navigation loop with no bottom, and illegal data is `GraphRule.PrefabCycle`'s
+  business — and a descent past `PrefabRules.MaxInheritanceLevel`, the format's own bound, since a
+  stack of open templates IS a chain of placements.
+  **The two exits differ and neither call site says so alone:** the main toolbar's status indicator
+  leaves entirely (it names the level it returns to), the Prefab tab's "Save & Close" leaves one
+  level (it sits beside the template it closes).
   **A `PrefabId` is the whole entry condition; a placement is not part of it.** There are two ways
   in — through a placed `PrefabObject` (`InspectorPrefabView`'s "Edit Prefab"), which remembers it
   as `ActivePlacement` **for labelling only**, and
   `EnterPrefabMode(PrefabId)` straight off the resource list (`LevelPrefabsView`'s per-row "Edit"),
   which leaves `ActivePlacement` null. The second exists because a template referenced by ZERO
   placements is ordinary editable content — Prefab Mode derives its range from
-  `Prefab.FrameDuration` and never reads a placement's `Span` — and because a template placed only
-  INSIDE another template was otherwise unreachable: its one placement lives in a scope that can be
-  opened only by entering Prefab Mode first, which `CanEnter` refuses.
+  `Prefab.FrameDuration` and never reads a placement's `Span`. A template placed only INSIDE another
+  template is reached by descending into the outer one now; the resource list's own "Edit" is the
+  convenience that opens either kind with no placement to enter through, and it used to be the ONLY
+  way in for that case.
   **Anything reading `ActivePlacement` must therefore null-check it while `IsActive` is true.** Two
   places do: `InspectorPrefabView`'s "am I the one being edited" comparison, and
   `Utils/EditorFrameUtils`, which answers the template's **first frame** rather than the level's
@@ -77,10 +113,11 @@ short.
   is `PrefabObject.PlacementOffset`: the two halves are one template read from two in-points, so the
   cut needs no template edit and writes no per-child override. The rule is asked by the timelines
   BEFORE the gesture is offered, so a refusal never becomes an undo step that does nothing.
-- **A create inside Prefab Mode parents to the HIGHLIGHTED row**, the root included. The toolbar's
-  own add button asked `SelectionService`, which is a no-op inside a template, so it always read
-  "nothing selected" and dropped every new object at the top level; the Prefab timeline's own
-  highlight is what "selected" means there, and it is the same source Delete already used.
+- **A create inside Prefab Mode parents to the SELECTED row**, the root included, and only when
+  exactly one is selected — "parent this under what I am pointing at" has no answer for a selection
+  of five, so those fall back to the template's top level. It asks `SelectionService` like everything
+  else; it used to ask the Prefab timeline's own highlight, because the service was a no-op inside a
+  template and answered "nothing selected" for every add.
 - **Content created inside a template spans the root, anchored at both ends**, and lands on the
   first lane ABOVE it. Neither was true before: the span came from the playhead, so a create dropped
   the object in the middle of the template and both edges had to be dragged out by hand; and the

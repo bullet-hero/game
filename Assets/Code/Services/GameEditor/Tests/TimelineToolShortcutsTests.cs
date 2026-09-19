@@ -1,4 +1,4 @@
-using BH.Services.GameEditor.Models;
+﻿using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Utils;
 using NUnit.Framework;
@@ -26,23 +26,35 @@ namespace BH.Services.GameEditor.Tests
             Assert.IsTrue(TimelineToolShortcuts.CanApply(BottomPanelTab.Events, true, TimelineToolMode.Edges));
         }
 
-        // A BOX SELECTS RATHER THAN EDITS, so it reaches the points timeline as well - and it is
-        // refused on the one tab that has no selection to add to. Prefab spells its own three flags
-        // out for exactly this case; were it still taking `All` it would have taken Marquee along
-        // with it, silently, the moment the flag was declared.
+        // A BOX SELECTS RATHER THAN EDITS, so it reaches every tab that has a selection to add to -
+        // Prefab included, since its timeline drives the ordinary scope-relative selection now. The
+        // one thing still refused is a press with the panel down.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void CanApply_Marquee_ReachesEverySelectionTimelineButPrefab()
+        public void CanApply_Marquee_ReachesEverySelectionTimeline()
         {
             Assert.IsTrue(TimelineToolShortcuts.CanApply(BottomPanelTab.Level, true, TimelineToolMode.Marquee));
             Assert.IsTrue(TimelineToolShortcuts.CanApply(BottomPanelTab.Audio, true, TimelineToolMode.Marquee));
             Assert.IsTrue(TimelineToolShortcuts.CanApply(BottomPanelTab.Events, true, TimelineToolMode.Marquee));
             Assert.IsTrue(TimelineToolShortcuts.CanApply(BottomPanelTab.Local, true, TimelineToolMode.Marquee));
+            Assert.IsTrue(TimelineToolShortcuts.CanApply(BottomPanelTab.Prefab, true, TimelineToolMode.Marquee));
 
-            Assert.IsFalse(TimelineToolShortcuts.CanApply(BottomPanelTab.Prefab, true, TimelineToolMode.Marquee));
             Assert.IsFalse(TimelineToolShortcuts.CanApply(BottomPanelTab.Level, false, TimelineToolMode.Marquee));
+        }
+
+        // Local is what keeps the mask from being vacuous now that Prefab takes all four: a tab whose
+        // items are keyframe POINTS has no span to trim and nothing to cut in half.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void CanApply_Prefab_TakesEveryTool()
+        {
+            Assert.IsTrue(TimelineToolShortcuts.CanApply(BottomPanelTab.Prefab, true, TimelineToolMode.Selection));
+            Assert.IsTrue(TimelineToolShortcuts.CanApply(BottomPanelTab.Prefab, true, TimelineToolMode.Edges));
+            Assert.IsTrue(TimelineToolShortcuts.CanApply(BottomPanelTab.Prefab, true, TimelineToolMode.Scissors));
         }
 
         [Test]

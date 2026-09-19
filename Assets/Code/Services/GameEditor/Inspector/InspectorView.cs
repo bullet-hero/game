@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using BH.Core;
 using BH.Core.Services;
 using BH.GameEditor;
@@ -174,31 +174,12 @@ namespace BH.Services.GameEditor.Inspector
             _placeholder.style.display = hasSelection ? DisplayStyle.None : DisplayStyle.Flex;
         }
 
-        /// <summary> Direct entry point for PrefabTimelineView - bypasses SelectionService entirely
-        /// (Prefab Mode never shares selection with the rest of the editor). </summary>
-        public void BindPrefabObject(RectObject obj)
-        {
-            // Drop any rebind still queued from before Prefab Mode opened - it would read
-            // SelectionService (empty in Prefab Mode) a frame later and clear what this just bound.
-            _pendingRebind?.Pause();
-            _pendingRebind = null;
-
-            _selectedIds.Clear();
-            _selectedIds.Add(obj.ObjectId);
-            SelectionBuckets.Split(_gameData.ActiveObjectScope, _selectedIds, _all, _byType);
-            BindBuckets();
-        }
-
-        public void UnbindPrefabObject()
-        {
-            _pendingRebind?.Pause();
-            _pendingRebind = null;
-
-            _selectedIds.Clear();
-            _all.Clear();
-            foreach (var bucket in _byType.Values) bucket.Clear();
-            BindBuckets();
-        }
+        // THERE IS NO SECOND BIND PATH FOR PREFAB MODE, and there used not to be a choice: the
+        // selection was a no-op inside a template, so PrefabTimelineView bound this view by hand.
+        // Rebind already answers both scopes without a branch - it copies SelectionService, which is
+        // scope-relative, and splits against GameData.ActiveObjectScope, which IS the open template.
+        // ObjectId.PrefabRoot resolves like any other id there (SelectionBuckets.Split goes through
+        // ObjectScopeExtensions.TryGetObject), so the template's root binds like an ordinary object.
 
         private void UnbindAll()
         {

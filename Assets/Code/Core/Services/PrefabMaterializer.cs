@@ -43,6 +43,8 @@ namespace BH.Core.Services
         {
             if (!level.Resources.Prefabs.TryGetValue(placement.PrefabId, out var template)) return;
             if (RefuseTooDeep(placement, template, hostScope)) return;
+            if (RefuseCycle(placement, hostScope, level)) return;
+            if (RefuseNoIds(placement, hostCounter, template.Objects.Count)) return;
 
             // OUTSIDE THE LOOP, ONCE, ONTO THE PLACEMENT ITSELF - the root is a FIELD of the
             // template and not an entry in Objects, which is the whole of what keeps the depth math
@@ -92,6 +94,50 @@ namespace BH.Core.Services
                 $"Prefab {placement.PrefabId.value} under object {placement.ObjectId.value} would " +
                 $"nest deeper than {LevelRules.MaxObjectDepth} - not materialized");
             return true;
+        }
+
+        // THE BACKSTOP UNDER THE EDGE CHECK, not a duplicate of it. GameEditor's
+        // OpLevelObjectPrefabId refuses a cyclic assignment outright and is where the author gets
+        // told, but it is not the only way a placement lands inside a template: a PASTE or a
+        // DUPLICATE carries an existing placement into whatever template is open, copying the edge
+        // rather than assigning it (OpLevelPasteObjects), and a library import brings a whole
+        // template with its own placements in it. Materializing one of those inside a template it
+        // transitively contains would build an infinite subtree, so it materializes nothing
+        // instead - visibly wrong and easy to act on, exactly as RefuseTooDeep argues.
+        //
+        // The host is a template only when the scope IS one; a level-hosted placement can never be
+        // part of a prefab cycle, which is what WouldCreateCycle's null host means.
+        private static bool RefuseCycle(PrefabObject placement, IObjectScope hostScope, Level level)
+        {
+            var hostPrefabId = (hostScope as Prefab)?.PrefabId;
+            if (!WouldCreateCycle(hostPrefabId, placement.PrefabId, level)) return false;
+
+            BHLogger.LogError<PrefabMaterializer>(
+                $"Prefab {placement.PrefabId.value} under object {placement.ObjectId.value} would " +
+                "make a template place itself - not materialized");
+            return true;
+        }
+
+        // Every copy a placement materializes takes an id from the HOST's counter, and a placement
+        // that minted half a template would leave a subtree missing whatever came after the id ran
+        // out - with the remap recording only the half that got one. So the whole placement is
+        // reserved before the first copy is written, in the same refuse-and-write-nothing shape as
+        // the two above. See Core's ObjectIdBudget.
+        private static bool RefuseNoIds(PrefabObject placement, IObjectIdCounter hostCounter, int count)
+        {
+            if (count <= 0) return false;
+            return !ObjectIdBudget.TryReserve(hostCounter, count,
+                $"Materializing prefab {placement.PrefabId.value} under object {placement.ObjectId.value}");
+        }
+
+        private static int CountNewInnerObjects(PrefabObject placement, Prefab template)
+        {
+            var count = 0;
+            foreach (var innerId in template.Objects.Keys)
+            {
+                if (!placement.ObjectIds.ContainsKey(innerId)) count++;
+            }
+            return count;
         }
 
         // Used for X -> null, and as the first half of X -> Y.
@@ -205,6 +251,14 @@ namespace BH.Core.Services
                 DestroyPlacement(placement, hostScope, syncLevelState, ref levelState);
                 return;
             }
+
+            // A resync mints only for an inner object the placement has never seen - editing what a
+            // template already holds costs nothing, which is what keeps this path proportional. The
+            // count is therefore known before anything is written, so the whole resync declines
+            // rather than refreshing some copies and failing to create others. The placement is left
+            // STALE, not destroyed: stale content still plays, and unlike a depth breach there is
+            // nothing structurally wrong with what is already on screen.
+            if (RefuseNoIds(placement, hostCounter, CountNewInnerObjects(placement, template))) return;
 
             var changedOuterIds = new List<ObjectId>();
 
@@ -375,7 +429,7 @@ namespace BH.Core.Services
         // placement is hosted directly by the level, which can never itself be part of a prefab
         // cycle) create a cycle? Checked once per edge as it's added (OpLevelObjectPrefabId), not by
         // re-validating the whole graph - the rest of the graph is assumed already-acyclic.
-        public bool WouldCreateCycle(PrefabId? hostPrefabId, PrefabId candidatePrefabId, Level level)
+        public static bool WouldCreateCycle(PrefabId? hostPrefabId, PrefabId candidatePrefabId, Level level)
         {
             if (hostPrefabId == null) return false; // level-hosted placements can't create a prefab cycle
             if (hostPrefabId.Value == candidatePrefabId) return true;
@@ -383,9 +437,15 @@ namespace BH.Core.Services
             return ContainsPrefabTransitively(candidatePrefabId, hostPrefabId.Value, level, 0);
         }
 
-        private bool ContainsPrefabTransitively(PrefabId scanId, PrefabId searchForId, Level level, int depth)
+        // THE FORMAT'S BOUND, NOT THE DEVICE'S, and that is the one place the two part company.
+        // ResourceSettings.PrefabsMaxInheritanceLevel exists to let a device nest LESS deeply than
+        // the format allows, which is a sane thing to ask of materialization and a wrong thing to
+        // ask of detection: a cycle is a property of the FILE, so a device configured lower would
+        // simply stop seeing cycles that every other consumer of the same level still has. This walk
+        // is bounded only to terminate, so the larger constant is also the safer one.
+        private static bool ContainsPrefabTransitively(PrefabId scanId, PrefabId searchForId, Level level, int depth)
         {
-            if (depth >= _resourceSettings.PrefabsMaxInheritanceLevel) return false;
+            if (depth >= PrefabRules.MaxInheritanceLevel) return false;
             if (!level.Resources.Prefabs.TryGetValue(scanId, out var scan)) return false;
 
             foreach (var obj in scan.Objects.Values)

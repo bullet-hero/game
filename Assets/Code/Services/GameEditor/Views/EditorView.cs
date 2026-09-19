@@ -484,8 +484,13 @@ namespace BH.Services.GameEditor.Views
             _selection.OnChanged.Subscribe(_ => OnAnySelectionChanged()).AddTo(_disposables);
             _keySelection.OnChanged.Subscribe(_ => OnAnySelectionChanged()).AddTo(_disposables);
             _audioSelection.OnChanged.Subscribe(_ => OnAnySelectionChanged()).AddTo(_disposables);
-            _prefabModeService.ModeChanged.Subscribe(_ => _multiSelectMode.Exit()).AddTo(_disposables);
             RefreshMultiSelectStatus();
+
+            // ENTERING OR LEAVING PREFAB MODE NO LONGER EXITS THE MODE, and re-adding that line
+            // would break the feature rather than tidy it: the mode used to be pointless inside a
+            // template, since nothing there could be multi-selected. The other rule above covers the
+            // transition on its own - PrefabModeService clears the selection on every push and pop,
+            // and OnAnySelectionChanged leaves the mode once nothing is selected.
 
             // The 8 gizmos-* mode buttons are a radio group (exactly one active at a time,
             // "gizmos-selection" = GizmosMode.None) - not a fit for ButtonMaskGroupWrapper (that's
@@ -1170,6 +1175,12 @@ namespace BH.Services.GameEditor.Views
         // Mode is active and (if so) which prefab, and doubles as a convenience "exit" shortcut
         // from the main toolbar so the author doesn't have to switch to the Prefab tab just to
         // close it. Disabled (nothing to click) while inactive.
+        //
+        // THE TWO EXITS DIFFER, and neither call site can tell you so on its own: THIS one leaves
+        // Prefab Mode ENTIRELY (ExitAllPrefabModes), because it names the level it returns to and
+        // sits nowhere near any one template; the Prefab tab's own "Save & Close" leaves ONE level,
+        // because it sits beside the template it closes. Sessions nest, so the text is the whole
+        // chain rather than one name.
         private void RefreshPrefabModeStatus()
         {
             var active = _prefabModeService.IsActive;
@@ -1182,9 +1193,8 @@ namespace BH.Services.GameEditor.Views
                 return;
             }
 
-            var prefab = _prefabModeService.ActivePrefab;
             _prefabModeStatus.text = _loc.Get("editor_prefab-mode_active",
-                string.IsNullOrEmpty(prefab.Root.Name) ? prefab.PrefabId.ToString() : prefab.Root.Name);
+                PrefabModeNames.Chain(_prefabModeService.Frames));
         }
 
         // What the button currently SHOWS - the guard that keeps Tick from rewriting its text every
@@ -1247,7 +1257,7 @@ namespace BH.Services.GameEditor.Views
 
         private void OnPrefabModeStatusClicked(ClickEvent evt)
         {
-            _prefabModeService.ExitPrefabMode();
+            _prefabModeService.ExitAllPrefabModes();
         }
 
         private void RefreshGizmosMode(GizmosMode mode)
@@ -1503,12 +1513,11 @@ namespace BH.Services.GameEditor.Views
         private void OnOpenGenerators(ClickEvent evt) => _generatorsView.Open();
         private void OnOpenBeat(ClickEvent evt) => _beatWindowView.Open();
 
-        // PREFAB MODE KEEPS ITS SELECTION SOMEWHERE ELSE, and asking the wrong service for it is
-        // silent: SelectionService is a no-op inside a template (see PrefabTimelineView's header),
-        // so it answers "nothing is selected" and every object added from the toolbar landed at the
-        // top of the template rather than under the row the author had highlighted. The Prefab
-        // timeline's own highlight is what "selected" means there - the same source Delete already
-        // uses (DeleteSelectionService). The root answers too, which is right: it is an object, and
+        // ONE QUESTION FOR BOTH SCOPES NOW. This used to ask PrefabTimelineView inside a template,
+        // because SelectionService was a no-op there and answered "nothing is selected" - so every
+        // object added from the toolbar landed at the top of the template rather than under the row
+        // the author was pointing at. The selection is scope-relative, so the ordinary path answers
+        // in a template too, and the template's ROOT answers like any other object: it is one, and
         // parenting to it is what an unset reference already meant.
         //
         // Only unambiguous with exactly one object selected - with 0 or 2+ selected there's no
@@ -1516,9 +1525,6 @@ namespace BH.Services.GameEditor.Views
         // (ObjectId.Null), same as before this existed.
         private ObjectId GetSelectedParentId()
         {
-            if (_prefabModeService.IsActive)
-                return _prefabTimeline.HighlightedObjectId ?? ObjectId.Null;
-
             if (_selection.SelectedCount != 1) return ObjectId.Null;
 
             using var ids = _selection.SelectedIds.ToNativeArray(Allocator.Temp);

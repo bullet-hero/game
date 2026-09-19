@@ -53,6 +53,14 @@
     flex-shrink: 1;
 }
 
+/* The four UV numbers are FloatFields in the same panel, so they take the same half-and-half split
+ * as the dropdowns above - a different input class, the same rule. Without it a text input keeps
+ * its own width and the numbers stop lining up with the controls they sit under. */
+.texture-details-field > .unity-base-text-field__input {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
 /* The report is a sentence, not a field: it has to wrap rather than ellipsize, since the part that
  * gets cut off is exactly the part an author is looking for. Its colour and size come from the
  * .text2 class it already carries. */

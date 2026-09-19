@@ -85,8 +85,7 @@ namespace BH.Services.GameEditor.Services
         /// <summary> Which domain a Copy or a Duplicate acts on right now. </summary>
         public ClipboardDomain CopyDomain => EditorInputRoles.ResolveCopyDomain(ActiveDomain,
             HasSelectedKeys(false), HasSelectedKeys(true), _prefabModeService.IsActive,
-            _prefabTimeline.HighlightedObjectId.HasValue, _objectSelection.SelectedCount > 0,
-            _audioSelection.SelectedCount > 0);
+            _objectSelection.SelectedCount > 0, _audioSelection.SelectedCount > 0);
 
         public ClipboardService(KeybindingsService keybindings, EditorPanelsService panels,
             SelectionService objectSelection, KeySelectionService keySelection,
@@ -288,7 +287,7 @@ namespace BH.Services.GameEditor.Services
                 case ClipboardDomain.Objects:
                     return PasteObjects(CollectSelectedObjects(keepParents: true), domain);
                 case ClipboardDomain.PrefabObjects:
-                    return PasteObjects(CollectHighlightedPrefabObject(keepParents: true), domain);
+                    return PasteObjects(CollectSelectedPrefabObjects(keepParents: true), domain);
                 case ClipboardDomain.AudioTracks:
                     return PasteAudioTracks(CollectSelectedAudioTracks());
                 case ClipboardDomain.LocalKeys:
@@ -372,7 +371,7 @@ namespace BH.Services.GameEditor.Services
 
         private bool CopyPrefabObjects()
         {
-            var collected = CollectHighlightedPrefabObject();
+            var collected = CollectSelectedPrefabObjects();
             if (collected == null) return false;
 
             _buffer.PrefabObjects.Clear();
@@ -399,12 +398,21 @@ namespace BH.Services.GameEditor.Services
             return collected.Count == 0 ? null : collected;
         }
 
-        private Dictionary<ObjectId, RectObject> CollectHighlightedPrefabObject(bool keepParents = false)
+        // The template's ROOT is skipped rather than refused: it is a FIELD of the template and
+        // never an entry in Objects, so Collect would drop it anyway - filtering here is what keeps
+        // "the root plus two objects" a copy of the two rather than an empty buffer.
+        private Dictionary<ObjectId, RectObject> CollectSelectedPrefabObjects(bool keepParents = false)
         {
             if (!_prefabModeService.IsActive) return null;
-            if (_prefabTimeline.HighlightedObjectId is not { } objectId) return null;
+            if (_objectSelection.SelectedCount == 0) return null;
 
-            var collected = Collect(new[] { objectId }, keepParents);
+            var roots = new List<ObjectId>(_objectSelection.SelectedCount);
+            foreach (var objectId in _objectSelection.SelectedIds)
+                if (objectId != ObjectId.PrefabRoot)
+                    roots.Add(objectId);
+            if (roots.Count == 0) return null;
+
+            var collected = Collect(roots, keepParents);
             return collected.Count == 0 ? null : collected;
         }
 
@@ -440,7 +448,7 @@ namespace BH.Services.GameEditor.Services
                 _editor.Execute(operation, _gameData);
 
                 var pastedRoots = CollectCreatedRoots(operation);
-                if (pastedRoots.Count > 0) _prefabTimeline.HighlightObject(pastedRoots[0]);
+                if (pastedRoots.Count > 0) _prefabTimeline.SelectObject(pastedRoots[0]);
                 return pastedRoots.Count > 0;
             }
 

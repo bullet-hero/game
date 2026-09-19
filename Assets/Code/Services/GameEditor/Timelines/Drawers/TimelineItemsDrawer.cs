@@ -65,8 +65,8 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         // needed so a pooled element correctly resyncs :focus the moment it becomes visible again
         private readonly HashSet<int> _selectedIds = new();
 
-        private float _lastFrameWidth = -1f;   // touch width/height only on scale change
-        private int _lastSourceVersion = -1;   // reread texts/sizes only on data version change
+        private float _lastFrameWidth = -1f; // touch width/height only on scale change
+        private int _lastSourceVersion = -1; // reread texts/sizes only on data version change
 
         // Content-space X of the viewport's left edge, as of the last Draw. Kept so a gesture
         // preview can re-resolve a sliding label (see TimelineItemGeometry.ResolveLabelOffsetPx)
@@ -89,6 +89,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
         /// <summary> Raised when a click (not a drag) in the Main area resolves onto NOTHING — empty space, at that (frame, lane). </summary>
         public IObservable<(float frame, int lane)> EmptyAreaClicked => _emptyAreaClicked;
+
         /// <summary>
         /// Raised once, on pointer-up, after dragging one or more already-selected items past a
         /// small pixel threshold (see OnItemPointerDown/Move/Up) — ids is every currently
@@ -105,9 +106,11 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         /// <summary> Edges, grabbed within edgeHandlePx of a clip's own edge: the span itself is
         /// being resized by deltaFrame. </summary>
         public IObservable<(int id, TimelineItemEdge edge, int deltaFrame)> ItemEdgeDragged => _itemEdgeDragged;
+
         /// <summary> Edges, grabbed by the body: the span stays where it is and its CONTENT moves
         /// deltaFrame inside it. </summary>
         public IObservable<(int[] ids, int deltaFrame)> ItemsSlipped => _itemsSlipped;
+
         /// <summary> Scissors: cut this clip at that frame. </summary>
         public IObservable<(int id, int frame)> ItemCut => _itemCut;
 
@@ -149,6 +152,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         /// <summary> On-screen width of a point item, in pixels, whatever the zoom. 0 = off, every
         /// item is sized in frame space. </summary>
         public float PointWidthPx { get; set; }
+
         /// <summary> Item id -&gt; is this item a point. Null = every item is one (when
         /// PointWidthPx &gt; 0), which is what a timeline holding nothing but keyframes wants. </summary>
         public Func<int, bool> IsPointItem { get; set; }
@@ -157,6 +161,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         /// take the DESIRED result and hand back the frame to actually use, so preview and commit
         /// cannot disagree. </summary>
         public Func<float, int> SnapFrame { get; set; }
+
         /// <summary> (desiredStart, durationFrames) -> start frame to use. Both edges of the moved
         /// span compete for the magnet. </summary>
         public Func<float, int, int> SnapSpanStart { get; set; }
@@ -165,6 +170,18 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         /// view rebuilds its snap candidates here - collecting them per pointer-move would walk
         /// every clip in the level at pointer rate. </summary>
         public Action GestureStarted { get; set; }
+
+        // ASKED ONCE PER GESTURE, for the same reason GestureStarted exists: the answer is a walk
+        // of the object hierarchy, and it cannot change while one drag is in flight. The drawer
+        // itself knows nothing about parents - it only has to draw a clip that moves although it
+        // was never selected.
+
+        /// <summary> The unselected clips this drag moves anyway - a parent's children, which the
+        /// commit carries (OpLevelObjectMove). Null = a drag moves the selection and nothing else.
+        /// </summary>
+        public Func<IReadOnlyList<int>> CollectCarriedItems { get; set; }
+
+        private readonly List<int> _carriedIds = new();
 
         // See TimelineItemsMesh' header for the whole reason. This particular number is the
         // narrowest clip that is still worth an element: it is Config's own default edgeHandlePx,
@@ -290,7 +307,8 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             // since the spatial tree is keyed by real frames and knows nothing about StartPadFrames.
             var startFrame = (context.ViewportPosition.x - _config.overscanPx) / frameWidth - startPad;
             var widthFrames = (context.ViewportSize.x + _config.overscanPx * 2f) / frameWidth;
-            var startLane = (int)math.floor((context.ViewportPosition.y - _config.overscanPx) / laneHeight) + _view.MinLane;
+            var startLane = (int)math.floor((context.ViewportPosition.y - _config.overscanPx) / laneHeight) +
+                            _view.MinLane;
             var laneCount = (int)math.ceil((context.ViewportSize.y + _config.overscanPx * 2f) / laneHeight) + 1;
 
             _view.QueryTimeline(new TimelineViewport(startFrame, startLane, widthFrames, laneCount), _queryResults);
@@ -338,7 +356,9 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                     // over from whatever id it represented before.
                     element.Container.SetCheckedPseudoState(_selectedIds.Contains(id));
                 }
-                element.CurrentId = id; // kept in sync every Draw so the drag handlers below always know their current id
+
+                element.CurrentId =
+                    id; // kept in sync every Draw so the drag handlers below always know their current id
 
                 // Position — every Draw, cheap (transform, layout not touched). +startPad shifts
                 // from real frame space into content-local pixel space (see BaseTimelineView.StartPadFrames).
@@ -361,6 +381,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                     element.style.width = itemWidthPx;
                     element.style.height = laneHeight;
                 }
+
                 // SELECTION IS A REASON TO RETINT, and it is the only one that is not a data
                 // change: SetItemSelected marks the view dirty but bumps no version, so without
                 // this the item would keep the colour it had before it was picked. Compared
@@ -425,7 +446,8 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                     _releaseBuffer.Add(kv.Key);
             foreach (var id in _releaseBuffer)
             {
-                _active[id].Container.SetCheckedPseudoState(false); // a hidden/pooled element shouldn't keep showing :checked
+                _active[id].Container
+                    .SetCheckedPseudoState(false); // a hidden/pooled element shouldn't keep showing :checked
                 _pool.Release(_active[id]);
                 _active.Remove(id);
             }
@@ -693,7 +715,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         {
             var now = Time.realtimeSinceStartup;
             var doubled = ToolMode == TimelineToolMode.Selection && itemId == _lastClickedId
-                          && now - _lastClickTime <= DoubleClickSeconds;
+                                                                 && now - _lastClickTime <= DoubleClickSeconds;
 
             _itemClicked.OnNext(itemId);
 
@@ -753,6 +775,14 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             _dragging = false;
             _dragStartContent = _layer.WorldToLocal(e.position).ToFloat2();
             _dragPointerWorld = e.position;
+
+            _carriedIds.Clear();
+            if (_dragMode == TimelineToolMode.Selection && CollectCarriedItems != null)
+            {
+                var carried = CollectCarriedItems.Invoke();
+                if (carried != null) _carriedIds.AddRange(carried);
+            }
+
             GestureStarted?.Invoke();
 
             // A DELAY, unlike the selection box: a clip dragged to within a finger's width of the
@@ -764,6 +794,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             element.Container.CapturePointer(e.pointerId);
             e.StopPropagation();
         }
+
         private void OnItemPointerMove(PointerMoveEvent e, ItemElement element)
         {
             if (_dragPointerId != e.pointerId) return;
@@ -812,17 +843,26 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             var deltaX = _config.allowHorizontalDrag ? deltaFrame * frameWidth : 0f;
             var deltaY = _config.allowVerticalDrag ? deltaPx.y : 0f;
             foreach (var id in _selectedIds)
-            {
-                if (!_active.TryGetValue(id, out var activeElement)) continue;
-                if (!_source.TryGetItem(id, out var item)) continue;
+                PreviewMoved(id, deltaX, deltaY, frameWidth, laneHeight);
 
-                var baseWidthPx = ResolveWidthPx(id, item, frameWidth);
-                var baseX = TimelineItemGeometry.ResolveLeftPx(item.StartX, item.Width, frameWidth,
-                    _view.ContentOffsetFrames, baseWidthPx);
-                var baseY = (item.Lane - _view.MinLane) * laneHeight;
-                activeElement.style.translate = new Translate(baseX + deltaX, baseY + deltaY);
-                ApplyLabelOffset(activeElement, IsPoint(id), baseX + deltaX, baseWidthPx);
-            }
+            // A carried child moves on BOTH axes although the commit writes neither of its fields:
+            // its span is shifted by the operation, and its lane is its EFFECTIVE layer, which
+            // follows the parent's on its own (LayerMath.GetGlobalLayer).
+            foreach (var id in _carriedIds)
+                PreviewMoved(id, deltaX, deltaY, frameWidth, laneHeight);
+        }
+
+        private void PreviewMoved(int id, float deltaX, float deltaY, float frameWidth, float laneHeight)
+        {
+            if (!_active.TryGetValue(id, out var activeElement)) return;
+            if (!_source.TryGetItem(id, out var item)) return;
+
+            var baseWidthPx = ResolveWidthPx(id, item, frameWidth);
+            var baseX = TimelineItemGeometry.ResolveLeftPx(item.StartX, item.Width, frameWidth,
+                _view.ContentOffsetFrames, baseWidthPx);
+            var baseY = (item.Lane - _view.MinLane) * laneHeight;
+            activeElement.style.translate = new Translate(baseX + deltaX, baseY + deltaY);
+            ApplyLabelOffset(activeElement, IsPoint(id), baseX + deltaX, baseWidthPx);
         }
 
         // The move preview is drawn at the SNAPPED delta rather than at the raw pointer offset, so
@@ -891,6 +931,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             if (element.Content == null) return;
             element.Content.style.translate = new Translate(deltaPxX, 0f);
         }
+
         private void OnItemPointerUp(PointerUpEvent e, ItemElement element)
         {
             if (_dragPointerId != e.pointerId) return;
@@ -962,6 +1003,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                         _selectedIds.CopyTo(ids);
                         _itemsDragged.OnNext((ids, deltaFrame, deltaLane));
                     }
+
                     break;
                 }
             }
@@ -999,6 +1041,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             _dragEdge = TimelineItemEdge.None;
             _dragItemId = -1;
             _dragMode = TimelineToolMode.Selection;
+            _carriedIds.Clear();
 
             // Every way a gesture ends comes through here - release, cancel, a pinch taking it
             // over - so the ticker is stopped in one place rather than at three.
@@ -1085,6 +1128,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
             /// <summary> Is Text displayed right now (TimelineItemsDrawer.ApplyLabelVisibility). </summary>
             public bool LabelShown = true;
+
             /// <summary> Text holds nothing, or something another id left there, and must be
             /// rewritten on the next Draw that displays it. </summary>
             public bool TextStale = true;
@@ -1163,6 +1207,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 Add(container);
                 return container;
             }
+
             private Label CreateFallbackLabel()
             {
                 var label = new Label { pickingMode = PickingMode.Ignore };
@@ -1180,7 +1225,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 return label;
             }
         }
-        
+
         [Serializable]
         public struct Config
         {
@@ -1191,24 +1236,31 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             /// null = minimal default visuals (see ItemElement.CreateFallbackVisuals).
             /// </summary>
             public VisualTreeAsset template;
+
             /// <summary> Width of one frame in pixels at Scale = 1. </summary>
             public float pixelsPerFrame;
+
             /// <summary> Height of one lane in pixels. Never scaled - the zoom is horizontal only. </summary>
             public float laneHeight;
+
             /// <summary> Overscan beyond viewport bounds in px. </summary>
             public float overscanPx;
+
             /// <summary> Pool warmup count. </summary>
             public int warmupCount;
+
             /// <summary> When false, dragging an item never changes its lane - only Frame moves
             /// (both the cosmetic preview and the committed ItemsDragged.deltaLane are forced to
             /// 0). Used by LocalTimelineView, whose lanes are field tracks (Position/Rotation/...)
             /// rather than something a keyframe can be moved between. </summary>
             public bool allowVerticalDrag;
+
             /// <summary> When false, dragging an item never changes its Frame - only lane moves
             /// (both the cosmetic preview and the committed ItemsDragged.deltaFrame are forced to
             /// 0). Symmetric counterpart to allowVerticalDrag, for a future drawer use case where
             /// only re-laning (not re-timing) should be draggable. </summary>
             public bool allowHorizontalDrag;
+
             /// <summary> How GetItemTint's color is applied. True - blend into Container's flat
             /// style.backgroundColor (LevelTimelineView/PrefabTimelineView/AudioTimelineView clips:
             /// TimelineItem.uxml's ".timeline-item" class has no background-image, only a flat
@@ -1237,12 +1289,19 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 allowHorizontalDrag = true;
                 tintBackgroundColor = false;
             }
+
             public Config(VisualTreeAsset template,
                 float pixelsPerFrame, float laneHeight, float overscanPx, int warmupCount)
-                : this(template, pixelsPerFrame, laneHeight, overscanPx, warmupCount, true) { }
+                : this(template, pixelsPerFrame, laneHeight, overscanPx, warmupCount, true)
+            {
+            }
+
             public Config(VisualTreeAsset template,
                 float pixelsPerFrame, float laneHeight, float overscanPx, int warmupCount, bool allowVerticalDrag)
-                : this(template, pixelsPerFrame, laneHeight, overscanPx, warmupCount, allowVerticalDrag, true) { }
+                : this(template, pixelsPerFrame, laneHeight, overscanPx, warmupCount, allowVerticalDrag, true)
+            {
+            }
+
             public Config(VisualTreeAsset template, float pixelsPerFrame, float laneHeight, float overscanPx,
                 int warmupCount, bool allowVerticalDrag, bool allowHorizontalDrag)
             {

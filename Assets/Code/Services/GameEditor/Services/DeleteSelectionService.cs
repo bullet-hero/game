@@ -35,10 +35,10 @@ namespace BH.Services.GameEditor.Services
     /// priority, returning early since it's mutually exclusive with object selection
     /// (SelectionService/KeySelectionService enforce that - see KeySelectionService's own doc
     /// comment) - this also already covers a Prefab-Mode-selected keyframe correctly, since it
-    /// resolves via GameData.ActiveObjectScope, scope-agnostic by design. TryDeletePrefabHighlightedObject()
-    /// covers the one remaining Prefab-Mode case (a whole template object, not a keyframe) -
-    /// SelectionService is a no-op while Prefab Mode is active (see SelectionService.Select's own
-    /// comment), so TryDeleteSelectedObjects() can never see a template object either way.
+    /// resolves via GameData.ActiveObjectScope, scope-agnostic by design. THERE IS NO PREFAB-MODE
+    /// BRANCH: the selection is scope-relative, so TryDeleteSelectedObjects() deletes a template's
+    /// objects through the same path it deletes the level's (operations redirect at
+    /// LevelEditorOperation.TargetScope). It used to be a second source of "what is pointed at".
     /// TryDeleteSelectedObjects() and TryDeleteSelectedAudioTracks() are NOT mutually exclusive with
     /// each other (SelectionService and AudioSelectionService are independent selection sets on
     /// different tabs), so both always run rather than short-circuiting on the first hit.
@@ -54,8 +54,6 @@ namespace BH.Services.GameEditor.Services
         private readonly LevelEditor _editor;
         private readonly OperationPool _operationPool;
         private readonly ScreenPanel _panel;
-        private readonly PrefabModeService _prefabModeService;
-        private readonly PrefabTimelineView _prefabTimeline;
         private readonly AppAudioService _audio;
 
         private readonly CompositeDisposable _disposables = new(1);
@@ -65,7 +63,6 @@ namespace BH.Services.GameEditor.Services
             SelectionService objectSelection, AudioSelectionService audioSelection,
             BeatSelectionService beatSelection, GameData gameData,
             LevelEditor editor, OperationPool operationPool, ScreenPanel panel,
-            PrefabModeService prefabModeService, PrefabTimelineView prefabTimeline,
             AppAudioService audio)
         {
             _keybindings = keybindings;
@@ -77,8 +74,6 @@ namespace BH.Services.GameEditor.Services
             _editor = editor;
             _operationPool = operationPool;
             _panel = panel;
-            _prefabModeService = prefabModeService;
-            _prefabTimeline = prefabTimeline;
             _audio = audio;
         }
         public void Initialize()
@@ -116,8 +111,6 @@ namespace BH.Services.GameEditor.Services
             // reaches, not whether the delete then succeeds.
             var targets = EditorInputRoles.ResolveDeleteTargets(
                 hasKeyframes: _keySelection.SelectedCount > 0,
-                prefabMode: _prefabModeService.IsActive,
-                hasPrefabHighlight: _prefabTimeline.HighlightedObjectId.HasValue,
                 hasObjects: _objectSelection.SelectedCount > 0,
                 hasAudioTracks: _audioSelection.SelectedCount > 0,
                 hasBeatSegments: _beatSelection.SelectedCount > 0);
@@ -131,30 +124,10 @@ namespace BH.Services.GameEditor.Services
             if (targets != DeleteTargets.None) _audio.PlayUi(UiSound.Drop);
 
             if (targets.HasFlag(DeleteTargets.Keyframes)) { TryDeleteSelectedKeyframes(); return; }
-            if (targets.HasFlag(DeleteTargets.PrefabHighlightedObject)) { TryDeletePrefabHighlightedObject(); return; }
 
             if (targets.HasFlag(DeleteTargets.Objects)) TryDeleteSelectedObjects();
             if (targets.HasFlag(DeleteTargets.AudioTracks)) TryDeleteSelectedAudioTracks();
             if (targets.HasFlag(DeleteTargets.BeatSegments)) TryDeleteSelectedBeatSegments();
-        }
-
-        // Prefab Mode's own object binding (PrefabTimelineView.HighlightedObjectId), never routed
-        // through SelectionService (see that type's own header comment) - SelectionService.SelectedCount
-        // is always 0 while Prefab Mode is active, so TryDeleteSelectedObjects can never reach this.
-        private bool TryDeletePrefabHighlightedObject()
-        {
-            if (!_prefabModeService.IsActive) return false;
-            if (_prefabTimeline.HighlightedObjectId is not { } objectId) return false;
-
-            // The root is selectable and is not content: a template without one materializes onto
-            // nothing (see Prefab.Root). Answered as "nothing to delete" rather than as a refusal,
-            // so the key keeps falling through to whatever else the gesture could have meant.
-            if (objectId == ObjectId.PrefabRoot) return false;
-
-            _prefabTimeline.ClearHighlight();
-
-            DeleteSubtrees(new[] { objectId });
-            return true;
         }
 
         private bool TryDeleteSelectedKeyframes()
@@ -206,10 +179,20 @@ namespace BH.Services.GameEditor.Services
             // happened last, the first delete in this loop would re-affirm a selection that
             // includes objects Execute just removed from LevelState, and e.g. InspectorView.OnAdd
             // would index LevelState.Instances.ObjectTypes[objectId] for an id that no longer exists.
-            using var objectIds = _objectSelection.SelectedIds.ToNativeArray(Allocator.Temp);
-            _objectSelection.DeselectAll();
+            // THE TEMPLATE'S ROOT IS FILTERED OUT RATHER THAN REFUSING THE PRESS: it is selectable
+            // like any other row but it is not content - a template without a root materializes onto
+            // nothing (see Prefab.Root) - so a selection of the root plus three objects deletes the
+            // three. Outside Prefab Mode no id can be PrefabRoot, so the filter costs nothing there.
+            _deleteTargets.Clear();
+            foreach (var objectId in _objectSelection.SelectedIds)
+                if (objectId != ObjectId.PrefabRoot)
+                    _deleteTargets.Add(objectId);
 
-            DeleteSubtrees(objectIds);
+            // Deselect BEFORE executing the deletes, not after - see the comment above.
+            _objectSelection.DeselectAll();
+            if (_deleteTargets.Count == 0) return false;
+
+            DeleteSubtrees(_deleteTargets);
             return true;
         }
 

@@ -115,6 +115,25 @@ namespace BH.Core.Services.Registries
             return pair.Transparent;
         }
 
+        // THE ONE FIELD OF A TEXTURE RESOURCE THAT IS NOT A LOAD INPUT, so it is the one that may be
+        // changed without a reimport. Kind/Alpha/Sampling/Compression/Wrap all decide how the pixels
+        // are decoded and uploaded, and the editor routes every one of them back through
+        // TextureDecoder precisely so there is a single writer. A UV rect writes nothing on the
+        // Texture at all - it is the default mapping this registry itself hands out - so the single
+        // writer here IS this class, and re-reading the file to change four floats would be work for
+        // nothing. The material pair is untouched, so nothing re-registers and no BatchMaterialID
+        // moves; the caller re-syncs LevelState's own copy (ShapeInstancesGroup.SetTextureUV).
+        //
+        // A resource that is not registered is silently ignored: an image whose load failed has no
+        // entry, and its author is still allowed to edit the number.
+
+        /// <summary> Replaces a registered texture's default UV rect in place. </summary>
+        public void SetTextureUV(TextureResourceId textureResourceId, float4 uv)
+        {
+            if (!_indexes.TryGetValue(textureResourceId, out var entry)) return;
+            _indexes[textureResourceId] = (entry.Opaque, entry.Transparent, entry.Texture, uv);
+        }
+
         // The reverse map deliberately keeps only the LAST resource id registered against a shared
         // pair. It exists for editor lookups off a material, and with the atlas shared by 80 presets
         // there is no single right answer any more - the UV rect is what identifies a preset now, not

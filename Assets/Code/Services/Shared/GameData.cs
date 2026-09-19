@@ -15,17 +15,18 @@ namespace BH.Services.Shared
     {
         public UserSettings Settings { get; } = new();
         public event Action<UserSettings> OnSettingsChanged;
-        
+
         public void PullSettings(UserSettings settings)
         {
             Settings.Pull(settings);
             SettingsChanged();
         }
+
         public void SettingsChanged()
         {
             OnSettingsChanged?.Invoke(Settings);
         }
-        
+
         public LevelMetaInfo MetaInfo { get; private set; }
         public ResourceContext ResourceContext { get; private set; }
 
@@ -54,17 +55,19 @@ namespace BH.Services.Shared
             if (ResourceContext.IsNotValid())
                 throw new NullReferenceException($"ResourceContext is not valid");
         }
+
         public void SetMeta(LevelMetaInfo metaInfo)
         {
             MetaInfo = metaInfo;
             ResourceContext = ResourceUtils.CreateContext(metaInfo, Settings.Graphics.Textures, AudioLoadMode);
         }
+
         public void ClearMeta()
         {
             ResourceContext = default;
             MetaInfo = default;
         }
-        
+
         public LevelPlayerInfo PlayerInfo { get; private set; }
 
         // True while a Game session was launched from EditorLevelView's Play button and hasn't
@@ -78,28 +81,51 @@ namespace BH.Services.Shared
             if (!PlayerInfo.Initialized)
                 throw new NullReferenceException($"Player Info is not initialized");
         }
+
         public void SetPlayerInfo(LevelPlayerInfo playerInfo)
         {
             PlayerInfo = playerInfo;
         }
+
         public void ClearPlayerInfo()
         {
             PlayerInfo = default;
         }
-        
+
+        // THE ROUND TRIP'S OTHER HALF. PlayerInfo carries what the RUN was launched with; this
+        // carries what the EDITOR had before it - captured by EditorService on the way out and
+        // consumed by EditorEntryPoint on the way back, the two crossings that skip InitLevel.
+        // Left alone by ClearAll for the same reason PlayerInfo's own pair is explicit: it is
+        // handed over, not part of what a level being loaded means.
+
+        /// <summary> The editor's own playback state, held across an Editor -> Game -> Editor round trip. </summary>
+        public EditorPlaybackHandoff EditorPlayback { get; private set; }
+
+        public void SetEditorPlayback(EditorPlaybackHandoff handoff)
+        {
+            EditorPlayback = handoff;
+        }
+
+        public void ClearEditorPlayback()
+        {
+            EditorPlayback = default;
+        }
+
         public Level Level { get; private set; }
         public bool ValidLevel => Level != null;
-        
+
         public void AssertLevel()
         {
             if (!ValidLevel)
                 throw new NullReferenceException($"Level is not selected");
         }
+
         public void SetLevel(Level level)
         {
             Level = level;
             ResetActiveScope();
         }
+
         public void ClearLevel()
         {
             Level = null;
@@ -109,11 +135,19 @@ namespace BH.Services.Shared
         // Which object dictionary editor operations currently target - Level.Game by default, or a
         // Prefab's own template while Prefab Mode is editing its content (see
         // Services.GameEditor's PrefabModeService/EditorExtensions). ActivePrefabId is null exactly
-        // when ActiveObjectScope == Level.Game. Prefab Mode is a self-contained data editor - it
-        // never shares selection with the rest of the editor (see Services.GameEditor's
-        // SelectionService.Select, a no-op while ActivePrefabId is set) and doesn't track which
-        // specific placement it was entered through here any more (PrefabModeService keeps its own
-        // local ActivePlacement/ActivePrefab for breadcrumb/UI-label purposes only).
+        // when ActiveObjectScope == Level.Game. Prefab Mode does not track which specific placement
+        // it was entered through here any more.
+        //
+        // THIS PAIR IS WHAT "WHICH IDS" MEANS. An ObjectId is unique only inside its own scope, and
+        // Services.GameEditor's SelectionService holds ids of whatever this points at - so a surface
+        // that resolves a selected id against LevelState/LevelFrameState has to check ActivePrefabId
+        // first, and one that resolves through ActiveObjectScope never does.
+        //
+        // SESSIONS NEST and this pair does not: PrefabModeService owns the stack of open templates
+        // and repoints these two at the INNERMOST one on every push and pop, keeping its own
+        // ActivePlacement/ActivePrefab (the top of that stack) for breadcrumb/UI-label purposes.
+        // "ActivePrefabId is null exactly when ActiveObjectScope == Level.Game" holds at every
+        // depth - it means "no template open", never "no NESTED template open".
         public IObjectScope ActiveObjectScope { get; private set; }
         public PrefabId? ActivePrefabId { get; private set; }
 
@@ -122,6 +156,7 @@ namespace BH.Services.Shared
             ActiveObjectScope = prefab;
             ActivePrefabId = prefab.PrefabId;
         }
+
         public void ResetActiveScope()
         {
             ActiveObjectScope = Level?.Game;
@@ -129,7 +164,7 @@ namespace BH.Services.Shared
         }
 
         public LevelState LevelState;
-        
+
         public TimeData PlayerTime;
 
         // WRITTEN BY THE AVATAR, READ BY WHATEVER IS DRAWN WITH IT. One number, [0, 1] except for
@@ -144,20 +179,21 @@ namespace BH.Services.Shared
         /// <summary> How much of the avatar is on screen right now - 0 while it is away, 1 while it
         /// is whole. </summary>
         public float AvatarPresence = 1f;
-        
+
         public void AssertAll()
         {
             AssertMeta();
             AssertPlayerInfo();
             AssertLevel();
         }
+
         public void ClearAll()
         {
             ClearLevel();
             ClearPlayerInfo();
             ClearMeta();
         }
-        
+
         public bool RootEnabled { get; set; }
     }
 }

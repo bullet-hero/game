@@ -75,6 +75,7 @@ namespace BH.Services.GameEditor.Services
             _data = new SelectionData(resource.InstancesCapacity);
             _disposables = new CompositeDisposable(4);
         }
+
         public void Initialize()
         {
             SelectedIds.AddTo(_disposables);
@@ -92,6 +93,7 @@ namespace BH.Services.GameEditor.Services
             // literal focus. Reassert it after every operation so the highlight survives.
             _levelEditor.AnyApplied.Subscribe(_ => ReaffirmSelection()).AddTo(_disposables);
         }
+
         public void Dispose()
         {
             _disposables.Dispose();
@@ -107,29 +109,37 @@ namespace BH.Services.GameEditor.Services
 
             // DeselectAll();
         }
-        
+
         public bool IsSelected(ObjectId objectId) => SelectedIds.Contains(objectId);
-        
+
         public void ToggleSelect(ObjectId objectId)
         {
-            if (_gameData.ActivePrefabId != null) return;
             if (!SelectedIds.Contains(objectId))
                 Select(objectId);
             else Deselect(objectId);
         }
+
+        // THE SET HOLDS IDS OF GameData.ActiveObjectScope, NOT OF THE LEVEL. An ObjectId is unique
+        // only inside its own scope (see ObjectId's own doc comment), so a template's inner id can
+        // numerically equal an unrelated Level.Game object's id. Two things keep that from mixing:
+        // PrefabModeService.Enter/PopTo clear this set on EVERY transition, and every consumer that
+        // resolves a selected id against LevelState/LevelFrameState - level-only data - ignores the
+        // selection while GameData.ActivePrefabId is set. A consumer that resolves through
+        // ActiveObjectScope needs no such branch and must not grow one.
+        //
+        // This used to be a no-op inside Prefab Mode, which is what made multi-selection impossible
+        // there; the guard moved to the consumers rather than disappearing.
+
+        /// <summary> Adds one object of the active scope to the selection. </summary>
         public void Select(ObjectId objectId)
         {
-            // Prefab Mode is a self-contained data editor over its own template's Objects - it never
-            // shares selection with the level (see PrefabTimelineView's own header comment). Nothing
-            // outside Prefab Mode should be able to select anything while it's active, whether via a
-            // timeline click, the frame hierarchy tree, or a raw 3D-scene click (Process, below).
-            if (_gameData.ActivePrefabId != null) return;
             if (!objectId.IsValid()) return;
             if (!SelectedIds.Add(objectId)) return;
             _onAdd.OnNext(objectId);
             _onChanged.OnNext(Unit.Default);
             BHLogger.Log<SelectionService>($"Select {objectId}, count={SelectedCount}");
         }
+
         public void Deselect(ObjectId objectId)
         {
             if (!objectId.IsValid()) return;
@@ -138,23 +148,48 @@ namespace BH.Services.GameEditor.Services
             _onChanged.OnNext(Unit.Default);
             BHLogger.Log<SelectionService>($"Deselect {objectId}, count={SelectedCount}");
         }
-        
+
+        // The two branches take their ids from different places for the same reason the rest of this
+        // class is scope-relative: LevelFrameState is level-only data and holds nothing of a template,
+        // so inside Prefab Mode the sweep has to read the scope's own dictionary. What it never takes
+        // is ObjectId.PrefabRoot - the template's root is selectable by click but is not a clip
+        // (PrefabTimelineView leaves it out of _bindings by construction), and a Select All that
+        // handed Delete the root of the thing being edited would be a trap rather than a shortcut.
+
+        /// <summary> Selects everything the active scope offers - every object alive on this frame
+        /// at level scope, every object of the template inside Prefab Mode. </summary>
         public void SelectAll()
         {
-            if (_gameData.ActivePrefabId != null) return;
             var changed = false;
-            for (var i = 0; i < _player.LevelFrameState.FrameIds.InstanceCount; i++)
+            if (_gameData.ActivePrefabId == null)
             {
-                var selectedId = _player.LevelFrameState.FrameIds.Ids[i];
-                if (!SelectedIds.Add(selectedId)) continue;
-                _onAdd.OnNext(selectedId);
-                changed = true;
+                for (var i = 0; i < _player.LevelFrameState.FrameIds.InstanceCount; i++)
+                {
+                    var selectedId = _player.LevelFrameState.FrameIds.Ids[i];
+                    if (!SelectedIds.Add(selectedId)) continue;
+                    _onAdd.OnNext(selectedId);
+                    changed = true;
+                }
             }
+            else
+            {
+                var scope = _gameData.ActiveObjectScope;
+                if (scope != null)
+                    foreach (var selectedId in scope.Objects.Keys)
+                    {
+                        if (selectedId == ObjectId.PrefabRoot || !selectedId.IsValid()) continue;
+                        if (!SelectedIds.Add(selectedId)) continue;
+                        _onAdd.OnNext(selectedId);
+                        changed = true;
+                    }
+            }
+
             // Once for the whole sweep, not once per id - a listener that rebuilds a panel off this
             // must not rebuild it N times for one action.
             if (changed) _onChanged.OnNext(Unit.Default);
             BHLogger.Log<SelectionService>($"Select all frame, count={SelectedCount}");
         }
+
         public void DeselectAll()
         {
             if (SelectedIds.Count == 0) return;
@@ -194,12 +229,18 @@ namespace BH.Services.GameEditor.Services
         /// (the "no phone support" this used to say stopped being true).</param>
         public void Process(float2 worldPosition, bool multipleSelection = false)
         {
+            // THE ONE PREFAB-MODE GUARD LEFT IN THIS CLASS, and it is not about isolation any more:
+            // a world click resolves through OverlapDetectionProvider.PickAll against LevelFrameState,
+            // which answers with LEVEL ids, and a template has no standalone materialization in the
+            // viewport to pick from. Letting it through would put a level id into a set that means
+            // template ids right now. The viewport inside Prefab Mode is a separate feature.
             if (_gameData.ActivePrefabId != null) return;
 
             // Every ACTIVE object under the point, already ordered front to back by PickAll - a
             // shape answers with its own drawn shape and collider, an effect with the box its
             // particles are in, everything else with its rect, see PickObjectsJob.
-            using var picked = new NativeArray<PickResult>(_player.LevelFrameState.FrameIds.InstanceCount, Allocator.TempJob);
+            using var picked =
+                new NativeArray<PickResult>(_player.LevelFrameState.FrameIds.InstanceCount, Allocator.TempJob);
             var pickInvisibleAABB = _gameData.Settings.GameEditor.Selection.PickInvisibleAABB;
 
             // Asked here and thrown away again, because bounds are a property of the simulation

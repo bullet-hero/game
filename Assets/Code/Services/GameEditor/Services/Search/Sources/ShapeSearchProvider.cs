@@ -109,6 +109,7 @@ namespace BH.Services.GameEditor.Services.Search.Sources
             {
                 if (entry != null && IsPinned(entry.ShapeId)) count++;
             }
+
             return count;
         }
 
@@ -178,6 +179,11 @@ namespace BH.Services.GameEditor.Services.Search.Sources
         // for the one surface that reads it.
 
         /// <summary> Drops shapes whose parameters the picker's facet filter excludes. </summary>
+        /// <summary> Nothing to measure: a facet filter is decided per shape and needs no scope. </summary>
+        public void PrepareScopedFilter(in SearchQuery query)
+        {
+        }
+
         public bool Accepts(in SearchEntry entry, in SearchQuery query)
         {
             var facets = query.ShapeFacets;

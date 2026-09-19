@@ -143,6 +143,14 @@ namespace BH.GameEditor.Operations.Objects
             DropForeignMaterializedCopies(scope, source);
             if (source.Count == 0) return false;
 
+            // The placement plus every copy it is about to materialize, reserved together: packing
+            // something that cannot then be materialized would leave a placement referencing a
+            // template it shows nothing of. The template's OWN objects cost nothing here - a fresh
+            // Prefab is its own id counter, starting at one (see PrefabPackUtils.Pack).
+            var counter = TargetCounter ?? (IObjectIdCounter)level.Settings;
+            if (!ObjectIdBudget.TryReserve(counter, source.Count + 1, "Packing objects into a prefab"))
+                return false;
+
             var prefab = PrefabPackUtils.Pack(PrefabId.NewGuid(), _name, source, out var startFrame,
                 out var layer);
 
@@ -153,7 +161,7 @@ namespace BH.GameEditor.Operations.Objects
             _prefabCache.Set(prefab);
             _placementCache.Set(new PrefabObject
             {
-                ObjectId = (TargetCounter ?? level.Settings).GetNextObjectId(),
+                ObjectId = counter.GetNextObjectId(),
                 ParentObjectId = ResolveCommonParent(scope, source),
                 // NO NAME AND NO TRANSFORM WRITTEN HERE. Both are the template's now - the placement
                 // gets them from Prefab.Root the moment MaterializePlacement below runs, which is

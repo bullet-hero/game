@@ -118,8 +118,10 @@ namespace BH.Services.GameEditor.Inspector
             // placement; "Save & Close Prefab" exits it - showing while editing THIS placement
             // specifically (edits are already committed live through the normal operation/undo
             // system, "Save" here just names the action of closing back out, not a separate save
-            // step). Nested Prefab Mode isn't supported (see PrefabModeService.CanEnter), so "Edit
-            // Prefab" stays disabled (not hidden) while ANY OTHER placement is being edited.
+            // step). Sessions NEST, so "Edit Prefab" is live inside another one - what disables it
+            // is CanEnter refusing this particular template (already open further out, or past the
+            // inheritance limit), and it stays disabled rather than hidden because a button that
+            // vanishes reads as the placement having lost its template.
             // Prefab Mode edits ONE template through ONE placement, so both buttons are single-
             // target by nature - a multi-selection has no answer for "which one am I editing".
             //
@@ -131,7 +133,7 @@ namespace BH.Services.GameEditor.Inspector
                                          && _prefabModeService.ActivePlacement is { } activePlacement
                                          && activePlacement.ObjectId == Object.ObjectId;
             _editPrefab.style.display = isEditingThis ? DisplayStyle.None : DisplayStyle.Flex;
-            _editPrefab.SetEnabled(!IsMulti && template != null && !_prefabModeService.IsActive);
+            _editPrefab.SetEnabled(!IsMulti && template != null && _prefabModeService.CanEnter(Object));
             _saveClosePrefab.style.display = isEditingThis ? DisplayStyle.Flex : DisplayStyle.None;
 
             // Enabled on the whole binding rather than per object, since one press is one confirmed

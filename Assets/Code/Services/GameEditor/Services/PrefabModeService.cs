@@ -1,8 +1,10 @@
-using System;
+﻿using System;
+using System.Collections.Generic;
 using BH.Core.Services;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Utils;
+using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
 using UniRx;
@@ -13,17 +15,20 @@ namespace BH.Services.GameEditor.Services
     /// Enter/exit Prefab Mode: editing a Prefab template's content, entered through a specific
     /// placed PrefabObject instance (see root CLAUDE.md's Prefab-system plan) but NOT tied to it
     /// once active - Prefab Mode is a self-contained data editor over the template's own Objects,
-    /// deliberately isolated from the rest of the editor (no shared selection, see SelectionService.
-    /// Select; no live preview, see PrefabTimelineView's own header comment). Does NOT build a
+    /// with no live preview (see PrefabTimelineView's own header comment). Does NOT build a
     /// synthetic Level or an isolated undo stack - it just repoints GameData.ActiveObjectScope/
     /// ActivePrefabId at the referenced Prefab (already wired everywhere edits/reads need it - see
     /// LevelEditorOperation.TargetScope, EditorExtensions, LevelEditor.ResyncIfPrefabScoped), so
-    /// every existing operation/view keeps working unmodified. ActivePlacement/ActivePrefab below are
-    /// this service's OWN local state (breadcrumb/"is this the one being edited" UI only, e.g.
-    /// EditorView/InspectorPrefabView) - GameData itself no longer tracks which placement Prefab Mode
-    /// was entered through. Selection is cleared on both Enter and Exit rather than saved/restored -
-    /// an id selected in one scope is meaningless in the other (see SelectionService), and clearing
-    /// is simpler than snapshotting for no real UX loss.
+    /// every existing operation/view keeps working unmodified.
+    /// SESSIONS NEST: a PrefabModeStack of frames is the state, ActivePrefab/ActivePlacement are the
+    /// innermost one (breadcrumb/"is this the one being edited" UI only, e.g. EditorView/
+    /// InspectorPrefabView) - GameData itself only ever knows the scope that is active now. Entering
+    /// pushes, ExitPrefabMode pops ONE (back to the template that opened it) and ExitAllPrefabModes
+    /// pops the lot. SelectionService is scope-relative and this is what keeps the scopes from
+    /// mixing: the live selection is CLEARED on every transition, because an id selected in one
+    /// scope is meaningless in another. What is restored on a pop is the frame's OWN remembered
+    /// selection (ReportSelection, PrefabModeFrame.Selection) - per-template, so the author does not
+    /// have to find their objects again in a scope they just came from.
     /// </summary>
     public class PrefabModeService
     {
@@ -38,33 +43,69 @@ namespace BH.Services.GameEditor.Services
         /// <summary> Fires with true right after Enter, false right after Exit. </summary>
         public IObservable<bool> ModeChanged => _modeChanged;
 
-        // A request-to-clear-highlight bridge, NOT owned/tracked state - PrefabTimelineView is the
-        // sole owner of Prefab Mode's local highlight (see its own header comment), but a few UI
-        // actions that need to clear it (e.g. InspectorRectView's "Select Parent" jumping to the
-        // "Prefab" tab for a template-root object) can't reference PrefabTimelineView directly
-        // without creating a circular DI dependency (PrefabTimelineView already depends on
-        // InspectorView). Routed through this shared, lower-level service instead, which neither
-        // side has a cycle with.
-        private readonly Subject<Unit> _highlightClearRequested = new();
-        public IObservable<Unit> HighlightClearRequested => _highlightClearRequested;
-        public void RequestClearHighlight() => _highlightClearRequested.OnNext(Unit.Default);
+        // A BRIDGE, NOT OWNED STATE - the live selection belongs to SelectionService, but the
+        // surfaces that need to move it inside a template (InspectorRectView's "Select Parent",
+        // InspectorPrefabModeView's rows, a pop restoring where the author was) reach it through
+        // PrefabTimelineView, which they cannot reference without closing a circular DI dependency
+        // (PrefabTimelineView already depends on InspectorView). Routed through this shared,
+        // lower-level service instead, which neither side has a cycle with.
+        private readonly Subject<Unit> _selectionClearRequested = new();
+        public IObservable<Unit> SelectionClearRequested => _selectionClearRequested;
+        public void RequestClearSelection() => _selectionClearRequested.OnNext(Unit.Default);
 
-        // Its twin, and it exists because the template's root stopped being a virtual row: it is a
-        // real object with a real id (ObjectId.PrefabRoot), so "Select Parent" on a top-level
-        // template object now has somewhere to GO rather than only somewhere to clear. Same bridge,
-        // same cycle to avoid.
-        private readonly Subject<ObjectId> _highlightRequested = new();
-        public IObservable<ObjectId> HighlightRequested => _highlightRequested;
-        public void RequestHighlight(ObjectId objectId) => _highlightRequested.OnNext(objectId);
+        // Its twin. It takes a COLLECTION because a pop restores everything the frame remembered,
+        // and the single-object callers simply pass one.
+        private readonly Subject<IReadOnlyCollection<ObjectId>> _selectionRequested = new();
+        public IObservable<IReadOnlyCollection<ObjectId>> SelectionRequested => _selectionRequested;
 
-        public bool IsActive { get; private set; }
+        public void RequestSelection(IReadOnlyCollection<ObjectId> objectIds)
+            => _selectionRequested.OnNext(objectIds);
 
-        /// <summary> The placement Prefab Mode was entered through - null while inactive. Breadcrumb/
-        /// UI-label state only (EditorView, InspectorPrefabView) - never used to target edits any
-        /// more, see this type's own header comment. </summary>
-        public PrefabObject ActivePlacement { get; private set; }
+        public void RequestSelection(ObjectId objectId) => RequestSelection(new[] { objectId });
 
-        public Prefab ActivePrefab { get; private set; }
+        // THE RETURN LEG of that same bridge, and it exists so a pop can put the author back where
+        // they were. PrefabTimelineView cannot be referenced from here for the cycle reason above,
+        // so it REPORTS the selection it just set and this records it on the frame that owns it -
+        // one per open template, restored by PopTo.
+
+        /// <summary> Records what is selected in the innermost open template. Dropped while a
+        /// transition is in flight - see _transitioning. </summary>
+        public void ReportSelection(IReadOnlyCollection<ObjectId> objectIds)
+        {
+            if (_transitioning) return;
+            if (_stack.Top is not { } frame) return;
+
+            frame.Selection.Clear();
+            if (objectIds == null) return;
+            foreach (var objectId in objectIds)
+                frame.Selection.Add(objectId);
+        }
+
+        private readonly PrefabModeStack _stack = new();
+
+        // WHAT MAKES A REPORT A LIE, and the reason ReportSelection has a guard at all: entering and
+        // leaving both clear the selection as part of the transition, and that clear arrives here as
+        // an ordinary report - erasing the very frame the pop is about to restore from. Reports made
+        // while a transition is in flight are dropped.
+        private bool _transitioning;
+
+        public bool IsActive => _stack.IsActive;
+
+        /// <summary> How many templates are open - zero outside Prefab Mode. </summary>
+        public int Depth => _stack.Depth;
+
+        /// <summary> Every open session, OUTERMOST FIRST - what the breadcrumb and the toolbar status
+        /// render as a chain (PrefabModeNames.Chain). </summary>
+        public IReadOnlyList<PrefabModeFrame> Frames => _stack.Frames;
+
+        /// <summary> The placement the INNERMOST session was entered through - null while inactive,
+        /// and null for a session opened straight off the resource list. Breadcrumb/UI-label state
+        /// only (EditorView, InspectorPrefabView) - never used to target edits any more, see this
+        /// type's own header comment. </summary>
+        public PrefabObject ActivePlacement => _stack.Top?.Placement;
+
+        /// <summary> The template being edited right now - the innermost open session's. </summary>
+        public Prefab ActivePrefab => _stack.Top?.Prefab;
 
         public PrefabModeService(GameData gameData, SelectionService selection,
             KeySelectionService keySelection, EditorPanelsService panels, ExpansionService expansions)
@@ -88,25 +129,28 @@ namespace BH.Services.GameEditor.Services
         // exactly what that signal means, and both surfaces already listen to it.
         private void NotifyFoldScopeChanged() => _expansions.Notify();
 
-        // Nested Prefab Mode (editing a nested placement's own template while already inside another
-        // Prefab Mode session) isn't supported in v1 - there's no context stack, so Exit always
-        // returns straight to the level, not to whichever outer prefab was being edited. Refusing
-        // to re-enter while already active is safer than silently losing that outer context.
+        // NESTED PREFAB MODE IS WHAT THE STACK BOUGHT. Sessions open on top of each other and
+        // ExitPrefabMode pops one, returning to the template that opened it rather than to the
+        // level - which is exactly what could not be done before, and the whole reason re-entering
+        // used to be refused outright. What CanEnter still refuses is a template already open
+        // FURTHER OUT (a navigation loop with no bottom) and a descent past
+        // PrefabRules.MaxInheritanceLevel (the format's own bound, not a second one) - both live in
+        // PrefabModeStack.CanPush, with the reasoning.
         //
         // A PrefabId is the whole entry condition, and a placement is NOT part of it: a template
         // referenced by zero placements is ordinary, editable content (Prefab Mode derives its frame
         // range from Prefab.FrameDuration and never reads a placement's own Span - see
-        // PrefabTimelineView's header), and a template placed only INSIDE another template would
-        // otherwise be unreachable altogether, since its only placement lives in a scope that can be
-        // opened only by entering Prefab Mode first. That is what LevelPrefabsView's own "Edit" row
-        // button enters through.
+        // PrefabTimelineView's header). A template placed only INSIDE another template is reached by
+        // descending into the outer one, and LevelPrefabsView's own "Edit" row button is the
+        // convenience that opens either kind without a placement to enter through.
 
         /// <summary> Whether Prefab Mode can open <paramref name="prefabId"/> - the one entry
         /// condition; every overload below funnels into it. </summary>
         public bool CanEnter(PrefabId prefabId)
         {
-            return !IsActive && prefabId.IsEnabled()
-                             && _gameData.ValidLevel && _gameData.Level.Resources.Prefabs.ContainsKey(prefabId);
+            return prefabId.IsEnabled() && _gameData.ValidLevel
+                                        && _gameData.Level.Resources.Prefabs.ContainsKey(prefabId)
+                                        && _stack.CanPush(prefabId);
         }
 
         public bool CanEnter(PrefabObject placement)
@@ -119,8 +163,8 @@ namespace BH.Services.GameEditor.Services
         // which has no template of its own and no inspector tab leading anywhere.
         //
         // Resolved against the ACTIVE scope, so it answers inside Prefab Mode as well: a nested
-        // placement in the template being edited is a legitimate target, and CanEnter is what
-        // refuses it while a session is open (nested Prefab Mode is not supported).
+        // placement in the template being edited is a legitimate target, and opening it is an
+        // ordinary push onto the session stack.
 
         /// <summary> The placement <paramref name="objectId"/> belongs to - itself when it is one,
         /// its owner when it is a materialized copy, none otherwise - together with the
@@ -167,16 +211,16 @@ namespace BH.Services.GameEditor.Services
         }
 
         // OPENING IS ONLY HALF OF IT: the author pointed at one object, and a session that opened on
-        // whatever was highlighted last would make them find it again in a scope they have never
-        // seen. So the inner object the pointed-at one stands for is highlighted straight after -
-        // the placement's own root when the placement itself was pointed at.
+        // whatever was selected last would make them find it again in a scope they have never seen.
+        // So the inner object the pointed-at one stands for is selected straight after - the
+        // placement's own root when the placement itself was pointed at. ONE object, whatever the
+        // selection could hold: the author pointed at one thing.
         //
-        // The highlight goes through RequestHighlight rather than through PrefabTimelineView, which
-        // owns Prefab Mode's highlight but cannot be referenced from here (see that bridge's own
-        // comment). Order matters and holds: Enter fires ModeChanged synchronously, so the timeline
-        // has already rebuilt by the time this line runs.
+        // It goes through RequestSelection rather than through PrefabTimelineView, which cannot be
+        // referenced from here (see that bridge's own comment). Order matters and holds: Enter fires
+        // ModeChanged synchronously, so the timeline has already rebuilt by the time this line runs.
 
-        /// <summary> Opens the template <paramref name="objectId"/> belongs to and highlights what
+        /// <summary> Opens the template <paramref name="objectId"/> belongs to and selects what
         /// it stands for inside it. </summary>
         public void OpenAndHighlight(ObjectId objectId)
         {
@@ -184,7 +228,7 @@ namespace BH.Services.GameEditor.Services
             if (!CanEnter(placement)) return;
 
             EnterPrefabMode(placement);
-            RequestHighlight(innerId);
+            RequestSelection(innerId);
         }
 
         /// <summary> Opens a template directly, with no placement to attribute it to (the resource
@@ -209,35 +253,65 @@ namespace BH.Services.GameEditor.Services
 
             var prefab = _gameData.Level.Resources.Prefabs[prefabId];
 
+            _transitioning = true;
+
             _selection.DeselectAll();
             _keySelection.DeselectAll();
 
-            ActivePlacement = placement;
-            ActivePrefab = prefab;
+            _stack.Push(new PrefabModeFrame(prefabId, prefab, placement));
             _gameData.SetActiveScope(prefab);
-            IsActive = true;
 
             _panels.SetBottomPanelTab(BottomPanelTab.Prefab);
             _panels.SetRightPanelTab(RightPanelTab.Prefab);
             NotifyFoldScopeChanged();
             _modeChanged.OnNext(true);
+
+            _transitioning = false;
         }
 
-        public void ExitPrefabMode()
+        /// <summary> Closes the innermost session, returning to the template that opened it - or to
+        /// the level when it was the only one open. </summary>
+        public void ExitPrefabMode() => PopTo(_stack.Depth - 1);
+
+        /// <summary> Closes every open session at once, returning straight to the level. </summary>
+        public void ExitAllPrefabModes() => PopTo(0);
+
+        // ONE EMISSION PER CALL whatever the number of frames popped, and it carries IsActive rather
+        // than a literal false: a pop to another template is still an active session, and true is
+        // what makes PrefabTimelineView rebuild at the new top instead of clearing itself.
+        //
+        // The selection is restored LAST, and the ordering is the one OpenAndHighlight already
+        // relies on: ModeChanged is synchronous, so the timeline has rebuilt at the new top by the
+        // time the request reaches it.
+        private void PopTo(int depth)
         {
-            if (!IsActive) return;
+            if (depth < 0) depth = 0;
+            if (depth >= _stack.Depth) return;
+
+            _transitioning = true;
 
             _selection.DeselectAll();
             _keySelection.DeselectAll();
 
-            ActivePlacement = null;
-            ActivePrefab = null;
-            _gameData.ResetActiveScope();
-            IsActive = false;
+            while (_stack.Depth > depth)
+                _stack.Pop();
 
-            _panels.SetBottomPanelTab(BottomPanelTab.Level);
+            if (_stack.Top is { } outer) _gameData.SetActiveScope(outer.Prefab);
+            else _gameData.ResetActiveScope();
+
+            // Only on the way out to the level: a pop to another template stays on the Prefab tab,
+            // which is where that template is drawn.
+            if (!IsActive) _panels.SetBottomPanelTab(BottomPanelTab.Level);
+
             NotifyFoldScopeChanged();
-            _modeChanged.OnNext(false);
+            _modeChanged.OnNext(IsActive);
+
+            _transitioning = false;
+
+            // Spelled out rather than as an extended property pattern: this project compiles at
+            // C# 9, where `{ Selection.Count: > 0 }` is a language version error.
+            if (_stack.Top is { } top && top.Selection.Count > 0)
+                RequestSelection(top.Selection);
         }
     }
 }

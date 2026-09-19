@@ -100,6 +100,34 @@ namespace BH.Core.Tests
                 new ObjectId(LevelRules.MaxObjectDepth)));
         }
 
+        // The measured-height overload is what a parent picker filters its rows with - it asks about
+        // one moved subtree against every candidate parent, so it may not re-measure per candidate.
+        // It has to answer exactly what the pair overload answers, or the rows offered and the
+        // operation's own refusal would disagree.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void WouldExceedDepth_MeasuredHeight_AgreesWithTheMovedObjectOverload()
+        {
+            var scope = CreateChain(LevelRules.MaxObjectDepth + 1);
+            var loose = AddObject(scope, LevelRules.MaxObjectDepth + 100, 0);
+            AddObject(scope, LevelRules.MaxObjectDepth + 101, LevelRules.MaxObjectDepth + 100);
+
+            var height = HierarchyMath.GetSubtreeHeight(scope, loose.ObjectId);
+            Assert.AreEqual(1, height);
+
+            for (var id = 1; id <= LevelRules.MaxObjectDepth + 1; id++)
+            {
+                var parentId = new ObjectId(id);
+                Assert.AreEqual(HierarchyMath.WouldExceedDepth(scope, loose.ObjectId, parentId),
+                    HierarchyMath.WouldExceedDepth(scope, parentId, height), $"parent {id}");
+            }
+
+            Assert.IsFalse(HierarchyMath.WouldExceedDepth(scope, ObjectId.Null, height),
+                "the scope root always fits");
+        }
+
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

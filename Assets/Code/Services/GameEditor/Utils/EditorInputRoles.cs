@@ -98,7 +98,6 @@ namespace BH.Services.GameEditor.Utils
     {
         None = 0,
         Keyframes = 1 << 0,
-        PrefabHighlightedObject = 1 << 1,
         Objects = 1 << 2,
         AudioTracks = 1 << 3,
         BeatSegments = 1 << 4,
@@ -320,19 +319,19 @@ namespace BH.Services.GameEditor.Utils
         // Delete acts on "whatever is selected", which has one most-specific answer: a keyframe is a
         // narrower edit than the object owning it, so selecting one and pressing Delete must not take
         // the object with it. Keyframes and objects are mutually exclusive by design
-        // (KeySelectionService clears one when the other fills), and SelectionService is a no-op while
-        // Prefab Mode is active - the chain is written out anyway, since the priority is the rule and
-        // the exclusivity is only what makes most of it unreachable in practice.
+        // (KeySelectionService clears one when the other fills) - the chain is written out anyway,
+        // since the priority is the rule and the exclusivity is only what makes it unreachable in
+        // practice. THERE IS NO PREFAB-MODE ARM: the object selection is scope-relative, so a
+        // template's objects arrive through Objects like the level's do.
         //
         // Objects and audio tracks are NOT exclusive with each other: they are independent selection
         // sets on different tabs, so both are returned together rather than the first one winning.
 
         /// <summary> Which selections one Delete press acts on. </summary>
-        public static DeleteTargets ResolveDeleteTargets(bool hasKeyframes, bool prefabMode,
-            bool hasPrefabHighlight, bool hasObjects, bool hasAudioTracks, bool hasBeatSegments = false)
+        public static DeleteTargets ResolveDeleteTargets(bool hasKeyframes, bool hasObjects,
+            bool hasAudioTracks, bool hasBeatSegments = false)
         {
             if (hasKeyframes) return DeleteTargets.Keyframes;
-            if (prefabMode && hasPrefabHighlight) return DeleteTargets.PrefabHighlightedObject;
 
             var targets = DeleteTargets.None;
             if (hasObjects) targets |= DeleteTargets.Objects;
@@ -378,21 +377,22 @@ namespace BH.Services.GameEditor.Utils
         // narrower edit than the object owning it, and level objects come last because they are the
         // broadest thing a Ctrl+C can mean.
         //
-        // PREFAB MODE TAKES LEVEL OBJECTS OUT OF THE CHAIN ENTIRELY. SelectionService is a no-op
-        // while it is active, so anything it still holds is the level selection from before the
-        // template was opened - a fallback onto it would copy objects the author cannot see.
+        // PREFAB MODE SPLITS ONE SELECTION INTO TWO DOMAINS, and that is all it does here: the object
+        // selection is scope-relative, so the same hasObjects answers for the level's objects outside
+        // a template and for the template's own objects inside one. Which BUFFER they land in still
+        // differs - a template's objects paste back into a template - which is why the two domains
+        // stay and the flag picks between them rather than both being offered.
 
         /// <summary> Which domain one Copy press fills, given the active tab and every selection.
         /// <see cref="ClipboardDomain.None"/> means nothing anywhere is copyable. </summary>
         public static ClipboardDomain ResolveCopyDomain(ClipboardDomain active, bool hasLocalKeys,
-            bool hasEventKeys, bool prefabMode, bool hasPrefabHighlight, bool hasObjects,
-            bool hasAudioTracks)
+            bool hasEventKeys, bool prefabMode, bool hasObjects, bool hasAudioTracks)
         {
             bool CanCopyFrom(ClipboardDomain domain) => domain switch
             {
                 ClipboardDomain.LocalKeys => hasLocalKeys,
                 ClipboardDomain.EventKeys => hasEventKeys,
-                ClipboardDomain.PrefabObjects => prefabMode && hasPrefabHighlight,
+                ClipboardDomain.PrefabObjects => hasObjects && prefabMode,
                 ClipboardDomain.Objects => hasObjects && !prefabMode,
                 ClipboardDomain.AudioTracks => hasAudioTracks,
                 _ => false,

@@ -553,9 +553,23 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 row.Id = ObjectId.Null;
         }
 
+        // THIS TREE IS A LEVEL SURFACE: its rows come from LevelFrameState.FrameIds (see
+        // ComputeFrameSignature), and only the NAMES on them are read through ActiveObjectScope. The
+        // selection, meanwhile, is scope-relative - inside Prefab Mode it holds the open template's
+        // own ids, unique only within it. So this view neither reads nor writes the selection while a
+        // template is open: reading it would highlight whichever row happened to share the number,
+        // writing it would put a level id into a set that means template ids. The tree stays inert
+        // in Prefab Mode exactly as it was before the selection existed there.
+        private bool SelectionApplies => _gameData.ActivePrefabId == null;
+
         private void OnSelectedIndexesChanged(IEnumerable<int> indexes) // one click, selection
         {
             if (_suppressSelectionSync) return;
+            if (!SelectionApplies)
+            {
+                ResyncTreeSelection(); // drop the highlight the TreeView gave itself
+                return;
+            }
 
             var select = indexes.Select(idx => _treeView.GetItemDataForIndex<Entry>(idx).ObjectId);
             var newIds = new HashSet<ObjectId>(select);
@@ -803,7 +817,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             _dragPayload.Clear();
 
-            if (!_selection.IsSelected(_dragObjectId) || _selection.SelectedCount <= 1)
+            if (!SelectionApplies || !_selection.IsSelected(_dragObjectId) || _selection.SelectedCount <= 1)
             {
                 _dragPayload.Add(_dragObjectId);
                 return;
@@ -1117,15 +1131,16 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         private void OnAdd(ObjectId objectId)
         {
+            if (!SelectionApplies) return;
+
             // Fix: was a direct indexer access (_childrenRegistry[objectId]) — threw
             // KeyNotFoundException whenever SelectionService selected an objectId that isn't
             // part of the CURRENTLY simulated frame's hierarchy (e.g. selected from Timeline,
             // where an object can be selected outside the frame range shown here right now).
             //
-            // objectId is always a real LEVEL-scope id now - SelectionService is a no-op while
-            // Prefab Mode is active (see SelectionService.Select's own comment), so this never sees
-            // a Prefab template's own inner id any more (used to need translating via the since
-            // removed GameData.TryResolveFrameId).
+            // objectId is always a real LEVEL-scope id here - SelectionApplies above is what makes
+            // that true - so it never needs translating (it used to, via the since removed
+            // GameData.TryResolveFrameId).
             if (!_childrenRegistry.TryGetValue(objectId, out var bind)) return;
             _suppressSelectionSync = true;
             _treeView.AddToSelectionById(bind.Data.id);
@@ -1134,6 +1149,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         private void OnRemove(ObjectId objectId)
         {
+            if (!SelectionApplies) return;
             if (_pendingReveal == objectId) _pendingReveal = ObjectId.Null; // deselected before it could be shown
 
             if (!_childrenRegistry.TryGetValue(objectId, out var bind)) return;
@@ -1239,7 +1255,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         // highlight. Add-only would leave that highlight behind for good.
         private void ResyncTreeSelection()
         {
-            using var selectedIds = _selection.SelectedIds.ToNativeArray(Allocator.Temp);
+            using var selectedIds = SelectionApplies
+                ? _selection.SelectedIds.ToNativeArray(Allocator.Temp)
+                : new NativeArray<ObjectId>(0, Allocator.Temp);
 
             _suppressSelectionSync = true;
             _treeView.ClearSelection();

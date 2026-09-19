@@ -48,6 +48,12 @@ namespace BH.Core.Utils
         public static bool WouldExceedDepth(IObjectScope scope, ObjectId movedId, ObjectId newParentId)
             => ObjectDepthUtils.WouldExceedDepth(scope, movedId, newParentId);
 
+        /// <summary> Whether parenting a subtree of this height under this parent would push a chain
+        /// past the cap. `movedSubtreeHeight` is GetSubtreeHeight of the object being moved - measure
+        /// it once when the same subtree is asked about against many candidate parents. </summary>
+        public static bool WouldExceedDepth(IObjectScope scope, ObjectId newParentId, int movedSubtreeHeight)
+            => ObjectDepthUtils.WouldExceedDepth(scope, newParentId, movedSubtreeHeight);
+
         /// <summary> Deepest chain inside a prefab template, measured from its own root: 0 when
         /// every object in it sits at the template's top level. </summary>
         public static int GetTemplateDepth(Prefab template)

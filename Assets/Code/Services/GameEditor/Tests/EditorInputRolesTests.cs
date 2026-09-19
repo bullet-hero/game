@@ -1,4 +1,4 @@
-using BH.Services.GameEditor.Services;
+﻿using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Utils;
 using NUnit.Framework;
 using UnityEngine.UIElements;
@@ -434,33 +434,22 @@ namespace BH.Services.GameEditor.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void ResolveDeleteTargets_Keyframes_OutrankEverythingElse()
         {
-            var targets = EditorInputRoles.ResolveDeleteTargets(hasKeyframes: true, prefabMode: true,
-                hasPrefabHighlight: true, hasObjects: true, hasAudioTracks: true);
+            var targets = EditorInputRoles.ResolveDeleteTargets(hasKeyframes: true,
+                hasObjects: true, hasAudioTracks: true);
 
             Assert.AreEqual(DeleteTargets.Keyframes, targets);
         }
 
+        // Prefab Mode has no arm of its own any more: the object selection is scope-relative, so a
+        // template's objects reach Delete through Objects exactly as the level's do.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void ResolveDeleteTargets_PrefabHighlight_OutranksObjects()
+        public void ResolveDeleteTargets_Objects_AreOneAnswerForBothScopes()
         {
-            var targets = EditorInputRoles.ResolveDeleteTargets(hasKeyframes: false, prefabMode: true,
-                hasPrefabHighlight: true, hasObjects: true, hasAudioTracks: true);
-
-            Assert.AreEqual(DeleteTargets.PrefabHighlightedObject, targets);
-        }
-
-        // A highlight outside Prefab Mode is stale state, not a target.
-        [Test]
-        [Author(Metadata.Author.Vertoker)]
-        [Category(Metadata.Category.Self)]
-        [Category(Metadata.Category.VeryEasy)]
-        public void ResolveDeleteTargets_PrefabHighlightWithoutPrefabMode_IsIgnored()
-        {
-            var targets = EditorInputRoles.ResolveDeleteTargets(hasKeyframes: false, prefabMode: false,
-                hasPrefabHighlight: true, hasObjects: true, hasAudioTracks: false);
+            var targets = EditorInputRoles.ResolveDeleteTargets(hasKeyframes: false,
+                hasObjects: true, hasAudioTracks: false);
 
             Assert.AreEqual(DeleteTargets.Objects, targets);
         }
@@ -472,8 +461,8 @@ namespace BH.Services.GameEditor.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void ResolveDeleteTargets_ObjectsAndAudioTracks_AreBothReturned()
         {
-            var targets = EditorInputRoles.ResolveDeleteTargets(hasKeyframes: false, prefabMode: false,
-                hasPrefabHighlight: false, hasObjects: true, hasAudioTracks: true);
+            var targets = EditorInputRoles.ResolveDeleteTargets(hasKeyframes: false,
+                hasObjects: true, hasAudioTracks: true);
 
             Assert.AreEqual(DeleteTargets.Objects | DeleteTargets.AudioTracks, targets);
         }
@@ -484,8 +473,8 @@ namespace BH.Services.GameEditor.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void ResolveDeleteTargets_NothingSelected_IsNone()
         {
-            var targets = EditorInputRoles.ResolveDeleteTargets(hasKeyframes: false, prefabMode: false,
-                hasPrefabHighlight: false, hasObjects: false, hasAudioTracks: false);
+            var targets = EditorInputRoles.ResolveDeleteTargets(hasKeyframes: false,
+                hasObjects: false, hasAudioTracks: false);
 
             Assert.AreEqual(DeleteTargets.None, targets);
         }
@@ -508,10 +497,10 @@ namespace BH.Services.GameEditor.Tests
         }
 
         private static ClipboardDomain Copy(ClipboardDomain active, bool hasLocalKeys = false,
-            bool hasEventKeys = false, bool prefabMode = false, bool hasPrefabHighlight = false,
+            bool hasEventKeys = false, bool prefabMode = false,
             bool hasObjects = false, bool hasAudioTracks = false)
             => EditorInputRoles.ResolveCopyDomain(active, hasLocalKeys, hasEventKeys, prefabMode,
-                hasPrefabHighlight, hasObjects, hasAudioTracks);
+                hasObjects, hasAudioTracks);
 
         // The bug this fallback exists for: an object selected while the Local tab is open used to
         // copy nothing at all, because the domain was read off the tab alone.
@@ -568,30 +557,31 @@ namespace BH.Services.GameEditor.Tests
                 Copy(ClipboardDomain.LocalKeys, hasAudioTracks: true));
         }
 
-        // SelectionService is a no-op inside Prefab Mode, so whatever it still holds is the level
-        // selection from BEFORE the template was opened - copying that from a prefab timeline would
-        // pull objects the author cannot even see into the buffer.
+        // ONE SELECTION, TWO BUFFERS: the same hasObjects answers in both scopes, and the flag is
+        // what decides which domain it fills. A template's objects must never land in the level's
+        // buffer and the level's must never land in a template's.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void ResolveCopyDomain_PrefabMode_NeverFallsBackToLevelObjects()
+        public void ResolveCopyDomain_PrefabMode_SplitsObjectsIntoTheTemplateBuffer()
         {
             Assert.AreEqual(ClipboardDomain.PrefabObjects,
-                Copy(ClipboardDomain.LocalKeys, prefabMode: true, hasPrefabHighlight: true,
-                    hasObjects: true));
-            Assert.AreEqual(ClipboardDomain.None,
+                Copy(ClipboardDomain.LocalKeys, prefabMode: true, hasObjects: true));
+            Assert.AreEqual(ClipboardDomain.PrefabObjects,
                 Copy(ClipboardDomain.Objects, prefabMode: true, hasObjects: true));
+            Assert.AreEqual(ClipboardDomain.Objects,
+                Copy(ClipboardDomain.LocalKeys, prefabMode: false, hasObjects: true));
         }
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void ResolveCopyDomain_PrefabHighlightWithoutPrefabMode_IsIgnored()
+        public void ResolveCopyDomain_PrefabModeWithNothingSelected_IsNone()
         {
             Assert.AreEqual(ClipboardDomain.None,
-                Copy(ClipboardDomain.LocalKeys, hasPrefabHighlight: true));
+                Copy(ClipboardDomain.PrefabObjects, prefabMode: true));
         }
 
         [Test]

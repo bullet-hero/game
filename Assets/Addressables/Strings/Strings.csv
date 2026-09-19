@@ -272,7 +272,7 @@ A placement is <b>materialised</b>, not resolved at load time: the moment you po
 
 A placement can then diverge through <b>per-instance overrides</b>, recorded whenever you edit a materialised child <i>outside</i> this mode. Editing the template in here records none - that is a template change, not an override
 
-<color=#E8B04B><b>Warning:</b></color> nested Prefab Mode is not supported yet
+<color=#5EC8C8><b>Tip:</b></color> templates open on top of each other - a placement inside this one opens its own template, and ""Save & Close"" brings you back here. The same template cannot be open twice at once, and 8 levels of nesting is the limit
 
 More: <link=""guide_workflow_reuse""><color=#59A6FF>Reuse: prefabs, copying, generators</color></link>","","<color=#E86A5A><b>Внимание:</b></color> вы правите <b>шаблон</b> префаба, а не одну его установку. Сохранение разносит изменение по всем установкам, ссылающимся на этот шаблон
 
@@ -280,7 +280,7 @@ More: <link=""guide_workflow_reuse""><color=#59A6FF>Reuse: prefabs, copying, gen
 
 Дальше установка может расходиться с шаблоном через <b>переопределения экземпляра</b>, которые записываются при правке материализованного потомка <i>вне</i> этого режима. Правки шаблона здесь не записывают ничего - это изменение шаблона, а не переопределение
 
-<color=#E8B04B><b>Предупреждение:</b></color> вложенный режим префаба пока не поддерживается
+<color=#5EC8C8><b>Подсказка:</b></color> шаблоны открываются друг поверх друга - установка внутри этого шаблона открывает свой, а ""Сохранить и закрыть"" возвращает обратно сюда. Один и тот же шаблон дважды одновременно не открыть, и глубже 8 уровней вложенности тоже
 
 Подробнее: <link=""guide_workflow_reuse""><color=#59A6FF>Переиспользование: префабы, копирование, генераторы</color></link>",""
 "hint_editor_beat-segment_header",23596229551185933,"","Beat segment","","Сегмент долей",""
@@ -3806,7 +3806,7 @@ Editing the template re-propagates to every placement referencing it. Editing a 
 
 <color=#5EC8C8><b>Tip:</b></color> overrides survive re-propagation, which is what makes a prefab usable for variations rather than only for clones
 
-<color=#E8B04B><b>Warning:</b></color> nested prefabs work, but editing a nested template while already editing another one does not
+<color=#B48CE0><b>Worth knowing:</b></color> nested prefabs work, and so does editing one from inside another - templates open on top of each other and close back in the same order
 
 <b>Generators</b> - for content described by a rule rather than placed by hand: a spiral, a grid, a fractal, a wave, a rain of bullets, a fan of lasers. You give a window of frames, a layer and a seed, and get objects. The estimate is shown before you press anything
 
@@ -3830,7 +3830,7 @@ Next: <link=""guide_workflow_speed""><color=#59A6FF>Speed and shortcuts</color><
 
 <color=#5EC8C8><b>Подсказка:</b></color> переопределения переживают повторное расхождение, и именно это делает префаб пригодным для вариаций, а не только для клонов
 
-<color=#E8B04B><b>Предупреждение:</b></color> вложенные префабы работают, а редактирование вложенного шаблона, когда вы уже редактируете другой, нет
+<color=#B48CE0><b>Интересно:</b></color> вложенные префабы работают, и редактирование вложенного шаблона изнутри другого тоже - шаблоны открываются друг поверх друга и закрываются в обратном порядке
 
 <b>Генераторы</b> - для содержимого, описываемого правилом, а не расставляемого руками: спираль, сетка, фрактал, волна, дождь снарядов, веер лучей. Вы задаёте окно кадров, слой и сид и получаете объекты. Оценка показывается до того, как вы что-то нажали
 
@@ -5826,3 +5826,16 @@ It is one undo step, and nothing is previewed. Continue?","","""{0}"" настр
 "editor_resource-delete_body",34096179275882496,"","{0} still points at this. Deleting it leaves those references resolving to nothing, and undo puts the resource back but not what it was reimported from","","На него всё ещё ссылаются: {0}. После удаления эти ссылки ни во что не разрешатся, а отмена вернёт ресурс, но не то, из чего он был импортирован",""
 "editor_resource-delete_confirm",34096179275882497,"","Delete","","Удалить",""
 "editor_resource-delete_cancel",34096179275882498,"","Cancel","","Отмена",""
+"graph_id_counter_near_exhaustion",34146538493042688,"","Id Counter Near Exhaustion","","Счётчик Id близок к исчерпанию",""
+"op_level_texture_resource_uv",34146538551762944,"","Change Texture Mapping","","Смена развёртки картинки",""
+"level_resources_texture-uv-tiling-x",34146538555957248,"","Tiling X","","Тайлинг X",""
+"level_resources_texture-uv-tiling-y",34146538555957249,"","Tiling Y","","Тайлинг Y",""
+"level_resources_texture-uv-offset-x",34146538555957250,"","Offset X","","Смещение X",""
+"level_resources_texture-uv-offset-y",34146538555957251,"","Offset Y","","Смещение Y",""
+"level_resources_texture-uv_tooltip",34146538555957252,"","How this image maps onto whatever draws it, said once for the resource instead of on every object. Tiling is how many times it repeats across the shape, Offset is where its first copy starts. An object with no UV keyframes of its own samples exactly this, and any UV keyframe on that object replaces it completely","","Как эта картинка ложится на то, что её рисует - сказано один раз для ресурса, а не на каждом объекте. Тайлинг - сколько раз она повторяется поперёк фигуры, Смещение - где начинается её первая копия. Объект без собственных ключей UV сэмплит именно это, а любой ключ UV на объекте заменяет это целиком",""
+"field_common_broken-tangents",34149355031093248,"","Broken tangents","","Излом касательных",""
+"field_common_weighted-tangents",34149355068841984,"","Weighted tangents","","Вес касательных",""
+"enum_curve-weighted-mode_none",34149355068841985,"","None","","Нет",""
+"enum_curve-weighted-mode_in",34149355068841986,"","Incoming","","Входящая",""
+"enum_curve-weighted-mode_out",34149355068841987,"","Outgoing","","Исходящая",""
+"enum_curve-weighted-mode_both",34149355068841988,"","Both","","Обе",""

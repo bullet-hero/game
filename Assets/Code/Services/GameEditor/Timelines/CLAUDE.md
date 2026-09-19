@@ -1,4 +1,4 @@
-# CLAUDE.md — Assets/Code/Services/GameEditor/Timelines
+﻿# CLAUDE.md — Assets/Code/Services/GameEditor/Timelines
 
 Read `Assets/Code/Services/GameEditor/CLAUDE.md` first — it carries the composition root, the folder map and the assembly-wide conventions. This file is folder-local.
 
@@ -66,7 +66,7 @@ supports.
   scrolling is not fought for it - with the pair never clicked, the transform it animates stays at
   zero (measured). The left and right panels take the scrolling half and name no overlay.
 - **A tab carries only the tools it can honour, and the rest are absent ENTIRELY** — Local has two
-  buttons (Selection and Marquee), Prefab three, everyone else four. `SupportedModes` is what makes a
+  buttons (Selection and Marquee), everyone else four. `SupportedModes` is what makes a
   timeline ignore a global tool it cannot answer; the missing buttons only follow from it. Local used
   to carry NONE, on the grounds that a radio group of one explains nothing - which stopped being true
   the moment it had a second tool.
@@ -86,8 +86,9 @@ supports.
   `EditorInputRoles.ResolveTimelineDrag` for who owns the press.
 - **It never clears on a tool change, and the ladder is two rungs**: a click on empty space and
   Escape. The third rung - leaving the tool - cleared what the box had just collected, which is
-  the one thing an author asks for immediately afterwards. **Prefab does not get it**: that
-  timeline highlights ONE object, so a box over ten has no result to state. **Events picks one of its
+  the one thing an author asks for immediately afterwards. **Prefab gets it too** - that timeline
+  drives the ordinary scope-relative selection now, so a box over ten of a template's clips states
+  exactly what a box over ten of the level's does. **Events picks one of its
   two selections** (`ResolveMixedTarget` - keys win, 27 key lanes against one beat lane) and clears
   the loser, the same exclusivity a click there already enforces.
 - **A press on a clip belongs to the box while the tool is up**, and that is arranged by the items
@@ -165,8 +166,7 @@ supports.
   reachable from the tool KEYS**: they are polled against the bottom tab and that window is not in
   the TabView, so its tools are chosen with its own buttons. What IS per-tab as before is
   `BaseTimelineView.SupportedModes` (`TimelineToolModeMask`), folded through `Resolve` into
-  "unsupported behaves as Selection" — one tested rule instead of six guards. Level/Audio/Events/Beat support all four; Prefab takes every tool but Marquee (one
-  highlight, not a selection); Local takes Selection and Marquee alone, its items being keyframe
+  "unsupported behaves as Selection" — one tested rule instead of six guards. Level/Audio/Events/Beat/Prefab support all four; Local takes Selection and Marquee alone, its items being keyframe
   *points* with no span to resize and no content to slip - a box needs neither, since it selects
   rather than edits, and frames-by-tracks is the grid it earns the most on.
 - **The drawer performs the gesture, the view commits it.** `TimelineItemsDrawer` latches the mode
@@ -433,13 +433,14 @@ additive with a zero default, so no model generation moved and no migrator exist
   `EventsTimelineView` (level-global event keyframes — Camera/PostProcessing/Player/`GameEvents` —
   plus the one lane whose items are clips rather than points, **Beat**: the level's tempo map,
   selected through `BeatSelectionService` and edited through `Operations/Beat/*`),
-  `PrefabTimelineView` (Prefab Mode's own timeline - a self-contained data editor over the active
+  `PrefabTimelineView` (Prefab Mode's own timeline - a data editor over the active
   template's own `Objects`, bounded by the template's own timeline — its root's span
   (`Prefab.Root`) — rather than any specific placement's own `Span`. Clips are drawn at what each
   object PLAYS as (`FrameSpanFitMath.TryResolve`, exactly as `LevelTimelineView` does), which is
   what makes a child anchored to the root follow the template's length instead of its own authored
-  one. No shared selection or live-preview tie to
-  the rest of the editor - see that type's own header comment).
+  one. **It uses the ordinary `SelectionService`**, which is scope-relative - inside a template the
+  set holds that template's own ids - so click, ctrl-click and marquee behave exactly as they do on
+  the level timeline. What it still has no tie to is live preview; see that type's own header comment).
   **`BeatTimelineView` is the sixth, and the only one outside the bottom panel's `TabView`** - it is
   the Beat window's own strip (two lanes: the level's audio as read-only waveform clips, its beat
   segments as editable ones). It works there because `BaseTimelineView` resolves every element it
@@ -448,6 +449,14 @@ additive with a zero default, so no model generation moved and no migrator exist
   which is exactly what a modal needs, a closed window being a hidden subtree. It carries **no**
   `timeline-beat-snap` button: this strip's subject IS the beat grid, so snapping a segment to it
   would be snapping it to itself.
+
+- **A LEVEL SURFACE MUST GUARD ITSELF AGAINST A TEMPLATE'S IDS.** An `ObjectId` is unique only inside
+  its own scope, so a template's inner id can numerically equal a level object's. Entering Prefab
+  Mode moves the bottom panel to the Prefab tab but does not lock it there, so `LevelTimelineView`
+  stays reachable and carries a `SelectionApplies` gate on every path that reads or writes the
+  selection. The same gate is in `FrameHierarchyView` (its rows come from `LevelFrameState`),
+  `SelectionRevealService`, `PingSelectionService` and the three viewport overlays. A surface that
+  resolves through `GameData.ActiveObjectScope` needs no gate and must not grow one.
 
 ## Timelines/Utils/
 

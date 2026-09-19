@@ -11963,6 +11963,58 @@ MonoBehaviour:
     m_Key: editor_resource-delete_cancel
     m_Metadata:
       m_Items: []
+  - m_Id: 34146538493042688
+    m_Key: graph_id_counter_near_exhaustion
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34146538551762944
+    m_Key: op_level_texture_resource_uv
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34146538555957248
+    m_Key: level_resources_texture-uv-tiling-x
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34146538555957249
+    m_Key: level_resources_texture-uv-tiling-y
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34146538555957250
+    m_Key: level_resources_texture-uv-offset-x
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34146538555957251
+    m_Key: level_resources_texture-uv-offset-y
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34146538555957252
+    m_Key: level_resources_texture-uv_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34149355031093248
+    m_Key: field_common_broken-tangents
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34149355068841984
+    m_Key: field_common_weighted-tangents
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34149355068841985
+    m_Key: enum_curve-weighted-mode_none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34149355068841986
+    m_Key: enum_curve-weighted-mode_in
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34149355068841987
+    m_Key: enum_curve-weighted-mode_out
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34149355068841988
+    m_Key: enum_curve-weighted-mode_both
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

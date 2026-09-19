@@ -593,6 +593,11 @@
                                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263517683714)"/>
                                 </Bindings>
                             </ui:Button>
+                            <ui:Button text="" name="timeline-tool-marquee" tooltip="Marquee: drag a box to add every clip it touches to the selection" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Marquee%20Tool.svg?fileID=7388822144124034973&amp;guid=88cdf899653ce284ea9c3b8769fc44cd&amp;type=3#Marquee Tool&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(33203235438190592)"/>
+                                </Bindings>
+                            </ui:Button>
                             <ui:Button text="" name="timeline-tool-selection" tooltip="Selection" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Selection%20Tool.svg?fileID=7388822144124034973&amp;guid=d53ac4a807fba8649a1303d88c7897f9&amp;type=3#Selection Tool&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263517683713)"/>

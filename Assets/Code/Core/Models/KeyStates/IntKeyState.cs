@@ -16,27 +16,20 @@ namespace BH.Core.Models.KeyStates
     [Serializable]
     public struct IntKeyState : IIntState, IKeyframeState
     {
-        [FormerlySerializedAs("Value1")]
-        public int value1;
-        [FormerlySerializedAs("Value2")]
-        public int value2;
-        [FormerlySerializedAs("Additional")]
-        public int additional;
-        [FormerlySerializedAs("Frame")]
-        public int frame;
-        [FormerlySerializedAs("Time")]
-        public float time;
-        
-        [FormerlySerializedAs("Type")]
-        public IntType type;
-        [FormerlySerializedAs("Ease")]
-        public EaseType ease;
-        
-        public IntKeyState(LayerKey value, int framerate)
-            : this(value.Layer, value.Frame, FrameUtils.ToTime(value.Frame, framerate), value.Ease) { }
+        [FormerlySerializedAs("Value1")] public int value1;
+        [FormerlySerializedAs("Value2")] public int value2;
+        [FormerlySerializedAs("Additional")] public int additional;
+        [FormerlySerializedAs("Frame")] public int frame;
+        [FormerlySerializedAs("Time")] public float time;
+
+        [FormerlySerializedAs("Type")] public IntType type;
+        [FormerlySerializedAs("Ease")] public EaseType ease;
+
         public IntKeyState(IntKey value, int framerate)
-            : this(value.Value, value.Frame, FrameUtils.ToTime(value.Frame, framerate), value.Ease) { }
-        
+            : this(value.Value, value.Frame, FrameUtils.ToTime(value.Frame, framerate), value.Ease)
+        {
+        }
+
         public IntKeyState(IFloat value, int frame, float time, EaseType ease)
         {
             this.frame = frame;
@@ -67,6 +60,7 @@ namespace BH.Core.Models.KeyStates
                 default: throw new ArgumentOutOfRangeException();
             }
         }
+
         public IntKeyState(IInt value, int frame, float time, EaseType ease)
         {
             this.frame = frame;
@@ -97,7 +91,7 @@ namespace BH.Core.Models.KeyStates
                 default: throw new ArgumentOutOfRangeException();
             }
         }
-        
+
         public IntKeyState(FloatState state, int frame, float time, EaseType ease)
         {
             value1 = (int)state.value1;
@@ -108,6 +102,7 @@ namespace BH.Core.Models.KeyStates
             this.ease = ease;
             type = (IntType)state.type;
         }
+
         public IntKeyState(FloatState state)
         {
             value1 = (int)state.value1;
@@ -118,7 +113,7 @@ namespace BH.Core.Models.KeyStates
             ease = FrameRules.DefaultEase;
             type = (IntType)state.type;
         }
-        
+
         public IntKeyState(IntState state, int frame, float time, EaseType ease)
         {
             value1 = state.value1;
@@ -129,6 +124,7 @@ namespace BH.Core.Models.KeyStates
             this.ease = ease;
             type = state.type;
         }
+
         public IntKeyState(IntState state)
         {
             value1 = state.value1;
@@ -139,7 +135,7 @@ namespace BH.Core.Models.KeyStates
             ease = FrameRules.DefaultEase;
             type = state.type;
         }
-        
+
         public IntKeyState(int value1, int frame, float time, EaseType ease)
         {
             this.value1 = value1;
@@ -150,6 +146,7 @@ namespace BH.Core.Models.KeyStates
             this.ease = ease;
             type = IntType.Value;
         }
+
         public IntKeyState(int value1)
         {
             this.value1 = value1;
@@ -160,7 +157,7 @@ namespace BH.Core.Models.KeyStates
             ease = FrameRules.DefaultEase;
             type = IntType.Value;
         }
-        
+
         public IntKeyState(int min, int max, int frame, float time, EaseType ease)
         {
             value1 = min;
@@ -171,6 +168,7 @@ namespace BH.Core.Models.KeyStates
             this.ease = ease;
             type = IntType.RandomMinMax;
         }
+
         public IntKeyState(int min, int max)
         {
             value1 = min;
@@ -181,7 +179,7 @@ namespace BH.Core.Models.KeyStates
             ease = FrameRules.DefaultEase;
             type = IntType.RandomMinMax;
         }
-        
+
         public IntKeyState(int min, int max, int step, int frame, float time, EaseType ease)
         {
             value1 = min;
@@ -192,6 +190,7 @@ namespace BH.Core.Models.KeyStates
             this.ease = ease;
             type = IntType.RandomMinMaxStep;
         }
+
         public IntKeyState(int min, int max, int step)
         {
             value1 = min;
@@ -202,17 +201,17 @@ namespace BH.Core.Models.KeyStates
             ease = FrameRules.DefaultEase;
             type = IntType.RandomMinMaxStep;
         }
-        
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public int GetFrame() => frame;
-        
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public float GetTime() => time;
-        
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public EaseType GetEase() => ease;
-        
-        
+
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IntType GetStateType() => type;
 

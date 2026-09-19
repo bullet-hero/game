@@ -203,6 +203,11 @@ namespace BH.GameEditor.Raw
                     error = "no id counter for this scope";
                     return false;
                 }
+                if (!counter.CanMintObjectIds(1))
+                {
+                    error = "this scope has no object id left to mint";
+                    return false;
+                }
                 key = counter.GetNextObjectId();
                 return true;
             }

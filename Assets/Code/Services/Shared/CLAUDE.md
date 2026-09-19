@@ -1,4 +1,4 @@
-# CLAUDE.md — Assets/Code/Services/Shared
+﻿# CLAUDE.md — Assets/Code/Services/Shared
 
 This file is scoped to `Services.Shared` (asmdef), the grab-bag of DI singletons, UI Toolkit views,
 and static helpers used by **more than one** screen assembly (`Services.Game`, `Services.Menu`,
@@ -119,11 +119,16 @@ gets its own instance:
     `IObjectIdCounter` operations currently target — `level.Game`, or a `Prefab` template while in
     Prefab Mode; see `GameEditor`'s CLAUDE.md "Prefab Mode / `TargetScope`" section). `GameData`
     deliberately does NOT track which specific `PrefabObject` placement Prefab Mode was entered
-    through any more — Prefab Mode is a self-contained data editor over the template's own `Objects`,
-    never sharing selection with the rest of the editor (`Services.GameEditor`'s
-    `SelectionService.Select` is a no-op while `ActivePrefabId` is set) and with no live preview tied
-    to any specific placement (`PrefabTimelineView`'s own header comment). `PrefabModeService` still
-    keeps its own local `ActivePlacement`/`ActivePrefab` for breadcrumb/UI-label purposes only.
+    through any more — Prefab Mode is a data editor over the template's own `Objects`, with no live
+    preview tied to any specific placement (`PrefabTimelineView`'s own header comment).
+    `PrefabModeService` still keeps its own local `ActivePlacement`/`ActivePrefab` for breadcrumb/
+    UI-label purposes only.
+  - **THIS PAIR IS WHAT "WHICH IDS" MEANS.** An `ObjectId` is unique only inside its own scope, and
+    `Services.GameEditor`'s `SelectionService` holds ids of whatever `ActiveObjectScope` points at —
+    the level's outside Prefab Mode, the open template's inside it. A surface resolving a selected id
+    against `LevelState`/`LevelFrameState` therefore has to check `ActivePrefabId` first; one
+    resolving through `ActiveObjectScope` never does. `SelectionService.Select` used to be a no-op
+    while `ActivePrefabId` was set, which is what made multi-selection impossible in Prefab Mode.
 
 - **`GameSettings` is GONE.** It was a `ScriptableObject` holding one number, `DamageTimeout`, which
   is now `BH.SDK.Rules.AvatarRules.DamageTimeout` — the same freeze the rest of the avatar's balance

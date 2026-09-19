@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using BH.Core;
+using BH.Core.Utils;
 using BH.GameEditor.Base;
 using BH.SDK.Generators;
 using BH.SDK.Models;
@@ -120,6 +121,19 @@ namespace BH.GameEditor.Operations
                 // half-applying a run that can't work.
                 BHLogger.LogError<OpRunGenerator>(
                     $"{_generator.NameKey} needs level scope but ran against a Prefab template - skipped");
+                _log = new GeneratorChangeLog();
+                return;
+            }
+
+            // THE ONE BULK CREATE THAT CANNOT COUNT ITSELF FIRST. A paste knows how many objects it
+            // copies and a materialize knows its template's size, but what a generator produces is
+            // decided inside the run - so the reservation is for a whole scope's object budget,
+            // which is the most any single run may legitimately add. Until a counter is within that
+            // budget of the end of the id space this costs nothing, and once it is, refusing the run
+            // outright is the only way to be sure it does not commit half of itself.
+            if (!ObjectIdBudget.TryReserve(context.Counter, ObjectIdBudget.BulkRunReserve,
+                    $"Running generator {_generator.NameKey}"))
+            {
                 _log = new GeneratorChangeLog();
                 return;
             }

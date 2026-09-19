@@ -4,6 +4,7 @@ using BH.Core.Utils;
 using BH.GameEditor.Base;
 using BH.GameEditor.Values;
 using BH.SDK.Models;
+using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
@@ -71,8 +72,13 @@ namespace BH.GameEditor.Operations
             {
                 if (_source == null || _source.Count == 0) return;
 
+                // The whole paste or none of it - Materialize mints one id per copy and there is no
+                // half-pasted state worth having. Undo is already a no-op when nothing was cached.
+                var counter = TargetCounter ?? (IObjectIdCounter)level.Settings;
+                if (!ObjectIdBudget.TryReserve(counter, _source.Count, "Pasting objects")) return;
+
                 created = new List<RectObject>(_source.Count);
-                ObjectSubtreeUtils.Materialize(_source, scope, TargetCounter ?? level.Settings,
+                ObjectSubtreeUtils.Materialize(_source, scope, counter,
                     _targetFrame, _parentId, created);
                 _createdCache.Set(created);
             }

@@ -1,4 +1,4 @@
-using BH.SDK.Models.Interfaces;
+﻿using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Utils;
 using BH.Services.GameEditor.Models;
@@ -26,18 +26,13 @@ namespace BH.Services.GameEditor.Services
     {
         private readonly GameData _gameData;
         private readonly SelectionService _selection;
-        private readonly PrefabModeService _prefabModeService;
-        private readonly PrefabTimelineView _prefabTimeline;
         private readonly ExpansionService _expansions;
 
         public TimelineFoldService(GameData gameData, SelectionService selection,
-            PrefabModeService prefabModeService, PrefabTimelineView prefabTimeline,
             ExpansionService expansions)
         {
             _gameData = gameData;
             _selection = selection;
-            _prefabModeService = prefabModeService;
-            _prefabTimeline = prefabTimeline;
             _expansions = expansions;
         }
 
@@ -49,11 +44,6 @@ namespace BH.Services.GameEditor.Services
             {
                 var scope = _gameData.ActiveObjectScope;
                 if (scope == null) return false;
-
-                if (_prefabModeService.IsActive)
-                    return _prefabTimeline.HighlightedObjectId is { } highlighted
-                           && TimelineCollapseRules.HasChildren(scope, highlighted);
-
                 if (_selection.SelectedCount == 0) return false;
 
                 foreach (var objectId in _selection.SelectedIds)
@@ -75,18 +65,6 @@ namespace BH.Services.GameEditor.Services
             if (scope == null) return;
 
             var expansion = _expansions.Timeline;
-
-            if (_prefabModeService.IsActive)
-            {
-                if (_prefabTimeline.HighlightedObjectId is not { } highlighted) return;
-                if (!TimelineCollapseRules.HasChildren(scope, highlighted)) return;
-                if (!scope.TryGetObject(highlighted, out var obj)) return;
-
-                var type = obj.GetModelType();
-                expansion.Set(highlighted, type, !expansion.IsExpanded(highlighted, type));
-                _expansions.Notify();
-                return;
-            }
 
             if (_selection.SelectedCount == 0) return;
 

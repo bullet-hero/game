@@ -42,6 +42,8 @@ namespace BH.GameEditor.Tests
 
             public Dictionary<ObjectId, RectObject> Objects { get; set; } = new();
             public ObjectId GetNextObjectId() => new(++_counter);
+            public long GetRemainingObjectIds() => LevelRules.RemainingObjectIds(_counter);
+            public bool CanMintObjectIds(int count) => LevelRules.CanMintObjectIds(_counter, count);
         }
 
         private static OperationPool MakePool()

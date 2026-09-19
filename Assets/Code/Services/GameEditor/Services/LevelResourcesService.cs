@@ -15,6 +15,7 @@ using BH.SDK.Models.Enums.Resources;
 using BH.SDK.Models.Interfaces.Primitives;
 using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Models.Resources;
+using BH.SDK.Models.Values;
 using BH.SDK.Rules;
 using BH.SDK.Utils;
 using BH.Shared.Logging;
@@ -208,6 +209,29 @@ namespace BH.Services.GameEditor.Services
             _levelEditor.Execute(operation, _gameData);
 
             return await ReimportTexture(textureResourceId, token);
+        }
+
+        // AND THIS ONE DOES NOT REIMPORT, which is the exception the block above sets up rather than
+        // an oversight. A UV rect is not an input to loading: it is the default mapping the texture
+        // registry hands out to an object whose own UVs track is empty, so the registry is its only
+        // writer and the operation moves it directly (see OpLevelTextureResourceUV). Re-reading the
+        // image off disk to change four floats would cost a file read per edit and gain nothing.
+        //
+        // Synchronous for the same reason - there is nothing to await - and it stays a bool for the
+        // sake of the callers that treat every setter here alike.
+
+        /// <summary> Sets the image's own tiling and offset - what every object using it samples
+        /// while it has no UV keyframes of its own. </summary>
+        public bool SetTextureUV(TextureResourceId textureResourceId, Vector4Value uv)
+        {
+            if (uv == null) return false;
+            if (!_gameData.Level.Resources.Textures.TryGetValue(textureResourceId, out var resource)) return false;
+            if (resource.TextureResourceUV.Equals(uv)) return true;
+
+            var operation = _operationPool.Get<OpLevelTextureResourceUV>();
+            operation.Init(textureResourceId, uv, _registryManager);
+            _levelEditor.Execute(operation, _gameData);
+            return true;
         }
 
         public async UniTask<bool> AddFont(ResourceUriType uriType, string uri, CancellationToken token = default)

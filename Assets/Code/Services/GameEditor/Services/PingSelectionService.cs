@@ -49,8 +49,12 @@ namespace BH.Services.GameEditor.Services
         /// <summary> Whether there is anything to ping at all - what the toolbar button's enabled
         /// state reads. It asks about the SELECTION, not about the current frame: an object outside
         /// its span is still selected and still the thing the author means, and a button that
-        /// disabled itself as the playhead moved would read as the feature breaking. </summary>
-        public bool CanPing => _gameData.ValidLevel && _selection.SelectedCount > 0;
+        /// disabled itself as the playhead moved would read as the feature breaking. It is off
+        /// inside Prefab Mode: a ping resolves its target through LevelFrameState.FrameIds.Id2Index,
+        /// and a template's id is unique only within the template, so a coinciding number would fly
+        /// the camera to an unrelated level object. </summary>
+        public bool CanPing => _gameData.ValidLevel && _gameData.ActivePrefabId == null
+                                                    && _selection.SelectedCount > 0;
 
         public PingSelectionService(SelectionService selection, SelectionRevealService reveal,
             EditorInputCameraView inputCamera, LevelPlayer player, GameData gameData, UserLogger logger)
@@ -69,6 +73,7 @@ namespace BH.Services.GameEditor.Services
         {
             _selection.OnChanged.Subscribe(_ => _orderDirty = true).AddTo(_disposables);
         }
+
         public void Dispose() => _disposables.Dispose();
 
         /// <summary> Frames and reveals the next selected object. Returns false when nothing could be

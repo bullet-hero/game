@@ -9,6 +9,7 @@ using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
+using BH.SDK.Utils;
 using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
@@ -289,11 +290,11 @@ namespace BH.Services.GameEditor.Timelines
         private void OnObjectSelected(ObjectId objectId)
         {
             if (_gameData.Level == null) return;
-            // Prefab-template objects never reach here any more - PrefabTimelineView binds them
-            // directly via BindPrefabObject, bypassing SelectionService entirely (Prefab Mode never
-            // shares selection with the rest of the editor, see PrefabTimelineView's own header
-            // comment) - so this TryGetValue is always against level.Game in practice now.
-            if (!_gameData.ActiveObjectScope.Objects.TryGetValue(objectId, out var obj)) return;
+            // ActiveObjectScope, so a template's own object arrives here like any other - the
+            // selection is scope-relative and PrefabTimelineView no longer binds this view by hand.
+            // TryGetObject rather than Objects[..] because ObjectId.PrefabRoot is a FIELD of the
+            // template and never an entry in that dictionary (see Prefab.Root).
+            if (!_gameData.ActiveObjectScope.TryGetObject(objectId, out var obj)) return;
 
             BindObjectImpl(objectId, obj);
         }
@@ -302,17 +303,6 @@ namespace BH.Services.GameEditor.Timelines
         {
             if (objectId != _boundObjectId) return;
 
-            _boundObjectId = ObjectId.Null;
-            _boundObject = null;
-            ClearBoundTracks();
-        }
-
-        /// <summary> Direct entry point for PrefabTimelineView - bypasses SelectionService entirely
-        /// (Prefab Mode never shares selection with the rest of the editor). </summary>
-        public void BindPrefabObject(RectObject obj) => BindObjectImpl(obj.ObjectId, obj);
-
-        public void UnbindPrefabObject()
-        {
             _boundObjectId = ObjectId.Null;
             _boundObject = null;
             ClearBoundTracks();
@@ -613,9 +603,8 @@ namespace BH.Services.GameEditor.Timelines
             // placement's MATERIALIZED copy is ever added to LevelState (see KeyframeOperation.
             // Redo's syncLevelState comment) - read keyframe frames straight off the SDK model's own
             // List<TKeyframe> fields instead, which every keyframe CRUD op keeps up to date
-            // regardless of scope. The placement that hosts the current Prefab Mode session is never
-            // bindable here any more (see BindPrefabObject's own comment), so any object bound while
-            // ActivePrefabId is set is unconditionally template-scoped now.
+            // regardless of scope. The selection is scope-relative, so any object bound while
+            // ActivePrefabId is set is unconditionally template-scoped.
             if (_gameData.ActivePrefabId != null)
             {
                 CollectFramesFromModel(track, buffer);

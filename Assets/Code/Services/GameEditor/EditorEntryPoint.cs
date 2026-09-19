@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Threading;
 using BH.Core.Models;
 using BH.Core.Models.Controls;
@@ -23,6 +23,7 @@ namespace BH.Services.GameEditor
         private readonly UserLogger _userLogger;
         private readonly LoadingScreenService _loading;
         private readonly AudioApplier _audio;
+        private readonly PlayerService _playerService;
 
         private Action<string> _previousClampSink;
         private bool _previousClampEnabled;
@@ -30,7 +31,7 @@ namespace BH.Services.GameEditor
 
         public EditorEntryPoint(ViewManager viewManager, GameData gameData,
             EditorSettings settings, UserLogger userLogger, LoadingScreenService loading,
-            AudioApplier audio)
+            AudioApplier audio, PlayerService playerService)
         {
             _viewManager = viewManager;
             _gameData = gameData;
@@ -38,6 +39,7 @@ namespace BH.Services.GameEditor
             _userLogger = userLogger;
             _loading = loading;
             _audio = audio;
+            _playerService = playerService;
         }
 
         public UniTask StartAsync(CancellationToken token = new())
@@ -48,7 +50,19 @@ namespace BH.Services.GameEditor
 
             if (_gameData.IsEditorRoundTrip && _gameData.ValidLevel && _gameData.MetaInfo.IsValid())
             {
+                // THE RETURN LEG HAS TO RUN FROM A STARTABLE, not from an Initialize. It ends in
+                // ObserveStart, which fires LevelStarted synchronously, and EditorAvatarService
+                // subscribes to that in its own Initialize - VContainer runs every IInitializable
+                // before any IStartable, so an entry point is the first moment every subscriber of
+                // this scope is in place. Firing it from another Initialize would depend on the
+                // registration order inside EditorScope, which nothing else here relies on.
+                _playerService.ResumeEditingExistingLevel(_gameData.EditorPlayback);
+
+                // Both halves of the handoff are consumed together: after these two lines this is an
+                // ordinary editor session with a level open.
+                _gameData.ClearEditorPlayback();
                 _gameData.ClearPlayerInfo();
+
                 _viewManager.Show<EditorView>();
             }
             else

@@ -178,6 +178,19 @@ namespace BH.Services.GameEditor.Services
 
                 if (_gameData.IsEditorRoundTrip)
                 {
+                    // WHAT THE EDITOR OWNS AND THE RUN DOES NOT, captured here because this is the
+                    // last moment it still exists: the run overwrites both fields the moment
+                    // PlayerService.ResumeExistingLevel applies the launch screen's own options.
+                    _gameData.SetEditorPlayback(EditorPlaybackHandoff.Capture(
+                        _playData.timeLevel, _playData.speedModifier));
+
+                    // Prefab Mode is a SESSION, and the session ends here - its stack lives in
+                    // PrefabModeService and comes back empty, while GameData's pair would go on
+                    // naming a template nothing has open. Selection is a no-op while ActivePrefabId
+                    // is set, so leaving it would hand the next session an editor that cannot select
+                    // anything and says nothing about why.
+                    _gameData.ResetActiveScope();
+
                     _playerService.ClearFrame();
                     return;
                 }

@@ -238,6 +238,16 @@ namespace BH.Core.Models.Groups
             ResourceId2TextureOpaque.Add(textureResourceId, IsFormatOpaque(entry.Texture));
         }
 
+        // Updates an EXISTING entry and adds none, same rule as the opacity write above: a texture
+        // whose load failed has no entry here, and writing through the indexer would mint a default
+        // UV for an id nothing renders. Separate from AddTexture because the material pair has not
+        // moved - only the mapping did (see TextureRegistry.SetTextureUV).
+        public void SetTextureUV(TextureResourceId textureResourceId, float4 uv)
+        {
+            if (!ResourceId2DefaultUV.ContainsKey(textureResourceId)) return;
+            ResourceId2DefaultUV[textureResourceId] = uv;
+        }
+
         // Incremental single-resource counterpart to AddTexture above.
         public void RemoveTexture(TextureResourceId textureResourceId)
         {

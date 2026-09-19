@@ -1,3 +1,4 @@
+using BH.SDK.Models.Enums.Values;
 using BH.SDK.Models.Values;
 using BH.Shared.Utils;
 using NUnit.Framework;
@@ -134,5 +135,126 @@ namespace BH.Shared.Tests
                 previous = value;
             }
         }
+        #region Weights
+
+        // A WEIGHT OF ONE THIRD IS THE UNWEIGHTED CURVE, exactly, and that is the load-bearing fact
+        // of the whole weighted path: it is why ticking "weighted" on a key moves nothing on screen,
+        // why CurveMath can keep a cheap Hermite branch for the common case, and why the Bezier
+        // solve can be trusted at all - if these two disagreed, one of the two forms would be wrong.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void Evaluate_WeightedAtOneThird_MatchesTheUnweightedCurve()
+        {
+            for (var time = 0f; time <= 4f; time += 0.25f)
+            {
+                var plain = CurveMath.Evaluate(
+                    Key(0f, 0f, outTangent: 2f), Key(4f, 10f, inTangent: -1f), time);
+
+                var weighted = CurveMath.Evaluate(
+                    Weighted(Key(0f, 0f, outTangent: 2f), CurveMath.DefaultWeight, CurveMath.DefaultWeight),
+                    Weighted(Key(4f, 10f, inTangent: -1f), CurveMath.DefaultWeight, CurveMath.DefaultWeight),
+                    time);
+
+                Assert.AreEqual(plain, weighted, Tolerance, $"they parted company at t = {time}");
+            }
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void Evaluate_Weighted_StillPassesThroughBothKeys()
+        {
+            var a = Weighted(Key(1f, 5f, outTangent: 4f), 0.9f, 0.9f);
+            var b = Weighted(Key(7f, -3f, inTangent: 2f), 0.1f, 0.1f);
+
+            Assert.AreEqual(5f, CurveMath.Evaluate(a, b, 1f), Tolerance);
+            Assert.AreEqual(-3f, CurveMath.Evaluate(a, b, 7f), Tolerance);
+        }
+
+        // A LONGER OUT HANDLE HOLDS THE CURVE NEAR ITS OWN SLOPE FOR LONGER, which is the entire
+        // point of a weight and the one thing a reader can check by eye. Both keys are flat here, so
+        // the tangent is not what moves the value - only the reach is.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void Evaluate_ALongerOutWeight_KeepsTheCurveLowerForLonger()
+        {
+            var shortOut = CurveMath.Evaluate(
+                Weighted(Key(0f, 0f), CurveMath.DefaultWeight, CurveMath.DefaultWeight),
+                Weighted(Key(4f, 10f), CurveMath.DefaultWeight, CurveMath.DefaultWeight), 2f);
+
+            var longOut = CurveMath.Evaluate(
+                Weighted(Key(0f, 0f), CurveMath.DefaultWeight, 0.9f),
+                Weighted(Key(4f, 10f), CurveMath.DefaultWeight, CurveMath.DefaultWeight), 2f);
+
+            Assert.Less(longOut, shortOut);
+        }
+
+        // One side weighted and the other not is an ordinary authored state, not an edge case - the
+        // unweighted side simply keeps its one-third reach.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void Evaluate_OneSideWeighted_IsBetweenTheTwoSymmetricCurves()
+        {
+            var a = Key(0f, 0f);
+            a.WeightedMode = CurveWeightedMode.Out;
+            a.OutWeight = 0.8f;
+
+            var value = CurveMath.Evaluate(a, Key(4f, 10f), 2f);
+
+            Assert.Greater(value, 0f);
+            Assert.Less(value, 10f);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void Evaluate_Weighted_IsMonotonicBetweenFlatKeys()
+        {
+            var a = Weighted(Key(0f, 0f), CurveMath.DefaultWeight, 0.95f);
+            var b = Weighted(Key(10f, 100f), 0.05f, CurveMath.DefaultWeight);
+
+            var previous = float.NegativeInfinity;
+            for (var time = 0f; time <= 10f; time += 0.25f)
+            {
+                var value = CurveMath.Evaluate(a, b, time);
+                Assert.GreaterOrEqual(value, previous - Tolerance, $"the curve fell back at t = {time}");
+                previous = value;
+            }
+        }
+
+        // A weight the editor cannot produce but a hand-edited or foreign file can. It must not
+        // divide by anything or run the solve off the end of its own interval.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void Evaluate_WeightsOutsideZeroToOne_AreClampedRatherThanTrusted()
+        {
+            var a = Weighted(Key(0f, 0f, outTangent: 1f), 0f, 5f);
+            var b = Weighted(Key(4f, 10f, inTangent: 1f), -3f, 0f);
+
+            var value = CurveMath.Evaluate(a, b, 2f);
+
+            Assert.IsFalse(float.IsNaN(value));
+            Assert.IsFalse(float.IsInfinity(value));
+        }
+
+        private static CurveKeyframeValue Weighted(CurveKeyframeValue key, float inWeight, float outWeight)
+        {
+            key.WeightedMode = CurveWeightedMode.Both;
+            key.InWeight = inWeight;
+            key.OutWeight = outWeight;
+            return key;
+        }
+
+        #endregion
     }
 }

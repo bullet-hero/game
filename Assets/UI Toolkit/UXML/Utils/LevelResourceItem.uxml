@@ -39,6 +39,10 @@
                 <ui:DropdownField name="texture-compression" index="0" choices="Auto,Allow,Refuse" class="dropdown1 runtime-text texture-details-field"/>
                 <ui:DropdownField name="texture-wrap-u" index="0" choices="Clamp,Repeat,Mirror" class="dropdown1 runtime-text texture-details-field"/>
                 <ui:DropdownField name="texture-wrap-v" index="0" choices="Clamp,Repeat,Mirror" class="dropdown1 runtime-text texture-details-field"/>
+                <ui:FloatField name="texture-uv-tiling-x" value="1" class="field1 runtime-text texture-details-field"/>
+                <ui:FloatField name="texture-uv-tiling-y" value="1" class="field1 runtime-text texture-details-field"/>
+                <ui:FloatField name="texture-uv-offset-x" value="0" class="field1 runtime-text texture-details-field"/>
+                <ui:FloatField name="texture-uv-offset-y" value="0" class="field1 runtime-text texture-details-field"/>
                 <ui:Label name="texture-report" class="text2 runtime-text texture-report"/>
             </ui:VisualElement>
         </ui:Foldout>

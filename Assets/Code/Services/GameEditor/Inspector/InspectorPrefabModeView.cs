@@ -1,4 +1,4 @@
-using System.Threading;
+﻿using System.Threading;
 using BH.GameEditor;
 using BH.GameEditor.Composites.Fields;
 using BH.SDK.Models.Objects;
@@ -23,9 +23,9 @@ namespace BH.Services.GameEditor.Inspector
     /// Right-panel "Prefab" tab - the active Prefab template's own resource-level settings
     /// (PrefabId, the root's Name and the root's own span length, see Prefab.cs) plus a
     /// collapsed-by-default list of every object
-    /// living in it, each clickable to highlight it (delegates to PrefabTimelineView.HighlightObject,
-    /// the single owner of Prefab Mode's local highlight state - see that type's own header comment
-    /// on why Prefab Mode never shares selection with the rest of the editor). Shown only while
+    /// living in it, each clickable to select it (delegates to PrefabTimelineView.SelectObject,
+    /// which is the ordinary scope-relative selection - a row REPLACES the selection rather than
+    /// adding to it, since the list is a jump-to rather than a picking surface). Shown only while
     /// Prefab Mode is active (PrefabModeService.IsActive) - a placeholder covers it otherwise, same
     /// pattern as every other "nothing to show yet" tab in this folder.
     /// </summary>
@@ -135,7 +135,7 @@ namespace BH.Services.GameEditor.Inspector
             button.AddToClassList("btn1");
             button.style.fontSize = 16;
             var objectId = obj.ObjectId;
-            button.clicked += () => _prefabTimeline.HighlightObject(objectId);
+            button.clicked += () => _prefabTimeline.SelectObject(objectId);
             return button;
         }
 

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using BH.SDK.Models.Primitives;
+using BH.Services.Shared;
 using UniRx;
 using VContainer.Unity;
 
@@ -30,6 +31,7 @@ namespace BH.Services.GameEditor.Services
     public class SelectionRevealService : IInitializable, IDisposable
     {
         private readonly SelectionService _selection;
+        private readonly GameData _gameData;
 
         private readonly HashSet<ObjectId> _announced = new();
         private readonly Subject<ObjectId> _revealed = new();
@@ -38,13 +40,18 @@ namespace BH.Services.GameEditor.Services
         /// <summary> An object that just became selected - bring it into view where it is drawn. </summary>
         public IObservable<ObjectId> Revealed => _revealed;
 
-        public SelectionRevealService(SelectionService selection) => _selection = selection;
+        public SelectionRevealService(SelectionService selection, GameData gameData)
+        {
+            _selection = selection;
+            _gameData = gameData;
+        }
 
         public void Initialize()
         {
             _selection.OnAdd.Subscribe(OnAdd).AddTo(_disposables);
             _selection.OnRemove.Subscribe(OnRemove).AddTo(_disposables);
         }
+
         public void Dispose()
         {
             _disposables.Dispose();
@@ -69,9 +76,16 @@ namespace BH.Services.GameEditor.Services
 
         private void OnAdd(ObjectId objectId)
         {
+            // Both consumers of this channel - the level timeline's clips and the frame hierarchy's
+            // rows - are LEVEL surfaces, and a selection made inside Prefab Mode carries ids of the
+            // open template, unique only within it. Announcing one would scroll them to whichever
+            // level object happened to share the number. Nothing is announced and nothing is
+            // remembered, so leaving the mode starts from a clean sheet.
+            if (_gameData.ActivePrefabId != null) return;
             if (!_announced.Add(objectId)) return; // a reaffirm of something already selected
             _revealed.OnNext(objectId);
         }
+
         private void OnRemove(ObjectId objectId) => _announced.Remove(objectId);
     }
 }

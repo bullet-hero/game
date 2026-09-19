@@ -16,31 +16,30 @@ namespace BH.Core.Models.KeyStates
     [Serializable]
     public struct FloatKeyState : IFloatState, IKeyframeState
     {
-        [FormerlySerializedAs("Value1")]
-        public float value1;
-        [FormerlySerializedAs("Value2")]
-        public float value2;
-        [FormerlySerializedAs("Additional")]
-        public float additional;
-        [FormerlySerializedAs("Frame")]
-        public int frame;
-        [FormerlySerializedAs("Time")]
-        public float time;
-        
-        [FormerlySerializedAs("Type")]
-        public FloatType type;
-        [FormerlySerializedAs("Ease")]
-        public EaseType ease;
-        
-        public FloatKeyState(LayerKey value, int framerate)
-            : this(value.Layer, value.Frame, FrameUtils.ToTime(value.Frame, framerate), value.Ease) { }
+        [FormerlySerializedAs("Value1")] public float value1;
+        [FormerlySerializedAs("Value2")] public float value2;
+        [FormerlySerializedAs("Additional")] public float additional;
+        [FormerlySerializedAs("Frame")] public int frame;
+        [FormerlySerializedAs("Time")] public float time;
+
+        [FormerlySerializedAs("Type")] public FloatType type;
+        [FormerlySerializedAs("Ease")] public EaseType ease;
+
         public FloatKeyState(ZoomKey value, int framerate)
-            : this(value.Zoom, value.Frame, FrameUtils.ToTime(value.Frame, framerate), value.Ease) { }
+            : this(value.Zoom, value.Frame, FrameUtils.ToTime(value.Frame, framerate), value.Ease)
+        {
+        }
+
         public FloatKeyState(AngleKey value, int framerate)
-            : this(value.Angle, value.Frame, FrameUtils.ToTime(value.Frame, framerate), value.Ease) { }
+            : this(value.Angle, value.Frame, FrameUtils.ToTime(value.Frame, framerate), value.Ease)
+        {
+        }
+
         public FloatKeyState(FloatKey value, int framerate)
-            : this(value.Value, value.Frame, FrameUtils.ToTime(value.Frame, framerate), value.Ease) { }
-        
+            : this(value.Value, value.Frame, FrameUtils.ToTime(value.Frame, framerate), value.Ease)
+        {
+        }
+
         public FloatKeyState(IInt value, int frame, float time, EaseType ease)
         {
             this.frame = frame;
@@ -71,6 +70,7 @@ namespace BH.Core.Models.KeyStates
                 default: throw new ArgumentOutOfRangeException();
             }
         }
+
         public FloatKeyState(IFloat value, int frame, float time, EaseType ease)
         {
             this.frame = frame;
@@ -101,7 +101,7 @@ namespace BH.Core.Models.KeyStates
                 default: throw new ArgumentOutOfRangeException();
             }
         }
-        
+
         public FloatKeyState(IntState state, int frame, float time, EaseType ease)
         {
             value1 = state.value1;
@@ -112,6 +112,7 @@ namespace BH.Core.Models.KeyStates
             this.ease = ease;
             type = (FloatType)state.type;
         }
+
         public FloatKeyState(IntState state)
         {
             value1 = state.value1;
@@ -122,7 +123,7 @@ namespace BH.Core.Models.KeyStates
             ease = FrameRules.DefaultEase;
             type = (FloatType)state.type;
         }
-        
+
         public FloatKeyState(FloatState state, int frame, float time, EaseType ease)
         {
             value1 = state.value1;
@@ -133,6 +134,7 @@ namespace BH.Core.Models.KeyStates
             this.ease = ease;
             type = state.type;
         }
+
         public FloatKeyState(FloatState state)
         {
             value1 = state.value1;
@@ -143,7 +145,7 @@ namespace BH.Core.Models.KeyStates
             ease = FrameRules.DefaultEase;
             type = state.type;
         }
-        
+
         public FloatKeyState(float value1, int frame, float time, EaseType ease)
         {
             this.value1 = value1;
@@ -154,6 +156,7 @@ namespace BH.Core.Models.KeyStates
             this.ease = ease;
             type = FloatType.Value;
         }
+
         public FloatKeyState(float value1)
         {
             this.value1 = value1;
@@ -164,7 +167,7 @@ namespace BH.Core.Models.KeyStates
             ease = FrameRules.DefaultEase;
             type = FloatType.Value;
         }
-        
+
         public FloatKeyState(float min, float max, int frame, float time, EaseType ease)
         {
             value1 = min;
@@ -175,6 +178,7 @@ namespace BH.Core.Models.KeyStates
             this.ease = ease;
             type = FloatType.RandomMinMax;
         }
+
         public FloatKeyState(float min, float max)
         {
             value1 = min;
@@ -185,7 +189,7 @@ namespace BH.Core.Models.KeyStates
             ease = FrameRules.DefaultEase;
             type = FloatType.RandomMinMax;
         }
-        
+
         public FloatKeyState(float min, float max, float step, int frame, float time, EaseType ease)
         {
             value1 = min;
@@ -196,6 +200,7 @@ namespace BH.Core.Models.KeyStates
             this.ease = ease;
             type = FloatType.RandomMinMaxStep;
         }
+
         public FloatKeyState(float min, float max, float step)
         {
             value1 = min;
@@ -206,17 +211,17 @@ namespace BH.Core.Models.KeyStates
             ease = FrameRules.DefaultEase;
             type = FloatType.RandomMinMaxStep;
         }
-        
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public int GetFrame() => frame;
-        
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public float GetTime() => time;
-        
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public EaseType GetEase() => ease;
-        
-        
+
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public FloatType GetStateType() => type;
 

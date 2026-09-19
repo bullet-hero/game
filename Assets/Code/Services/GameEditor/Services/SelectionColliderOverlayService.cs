@@ -86,7 +86,8 @@ namespace BH.Services.GameEditor.Services
             _idPool = idPool;
             _settings = settings;
 
-            _layers = new NativePool<float, LayerPolicy>(LayerPolicy.DefaultColliders, LayerPoolCapacity, Allocator.Persistent);
+            _layers = new NativePool<float, LayerPolicy>(LayerPolicy.DefaultColliders, LayerPoolCapacity,
+                Allocator.Persistent);
         }
 
         // Every editor overlay answers the preview key the same way - see
@@ -129,7 +130,8 @@ namespace BH.Services.GameEditor.Services
 
             Reconcile(ref levelState, ref levelFrameState);
 
-            var color = ColliderOverlayMath.ResolveColor(GameData.Settings.GameEditor.Selection.ColliderOpacitySelection);
+            var color = ColliderOverlayMath.ResolveColor(
+                GameData.Settings.GameEditor.Selection.ColliderOpacitySelection);
             foreach (var pair in _overlays)
                 UpdateOverlay(pair.Key, pair.Value, color, ref levelState, ref levelFrameState);
         }
@@ -150,18 +152,27 @@ namespace BH.Services.GameEditor.Services
         {
             var frameIds = levelFrameState.FrameIds;
 
+            // Read as empty inside Prefab Mode, for InframeSelectionService's reason: SelectedIds
+            // then holds template ids, which are unique only within that scope. Reading it as empty
+            // instead of returning early is what makes the teardown below clear the transition.
+            var selectionApplies = GameData.ActivePrefabId == null;
+
             _toRemoveBuffer.Clear();
             foreach (var objectId in _overlays.Keys)
             {
-                if (!_selection.IsSelected(objectId) || !frameIds.Id2Index.ContainsKey(objectId)
-                    || !HasLiveCollider(objectId, ref levelState, ref levelFrameState))
+                if (!selectionApplies || !_selection.IsSelected(objectId)
+                                      || !frameIds.Id2Index.ContainsKey(objectId)
+                                      || !HasLiveCollider(objectId, ref levelState, ref levelFrameState))
                     _toRemoveBuffer.Add(objectId);
             }
+
             foreach (var objectId in _toRemoveBuffer)
             {
                 DestroyOverlay(_overlays[objectId], ref levelState);
                 _overlays.Remove(objectId);
             }
+
+            if (!selectionApplies) return;
 
             using var enumerator = _selection.SelectedIds.GetEnumerator();
             while (enumerator.MoveNext())

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Threading;
+using BH.Core.Services;
 using BH.SDK.Models.Primitives;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Root.Services;
@@ -63,6 +64,31 @@ namespace BH.Services.GameEditor.Services.Search.Sources
             await _library.EnsureFetched(token);
 
             PrefabSearchEntries.Collect(_gameData.Level.Resources.Prefabs, _library.Prefabs, output, Text);
+
+            RemoveCyclicTemplates(output);
+        }
+
+        // A TEMPLATE THAT WOULD PLACE ITSELF IS NOT OFFERED, because the operation refuses it
+        // (OpLevelObjectPrefabId) and a picker that lists a choice which then does nothing is worse
+        // than one that never listed it. The host is GameData.ActivePrefabId and nothing narrower:
+        // this domain is only picked for a placement in the ACTIVE scope, so outside Prefab Mode
+        // there is no host and nothing is filtered - a level-hosted placement can never close a loop.
+        //
+        // Library entries are left alone deliberately. A template that is not in the level yet has
+        // no edges the level can walk, so WouldCreateCycle cannot answer for it; the import runs in
+        // the same undo step as the assignment and the operation refuses that assignment anyway.
+        private void RemoveCyclicTemplates(List<SearchEntry> output)
+        {
+            var host = _gameData.ActivePrefabId;
+            if (host == null) return;
+
+            for (var i = output.Count - 1; i >= 0; i--)
+            {
+                if (output[i].Origin != SearchOrigin.Level) continue;
+                var candidate = new PrefabId(output[i].Payload.Guid);
+                if (!PrefabMaterializer.WouldCreateCycle(host, candidate, _gameData.Level)) continue;
+                output.RemoveAt(i);
+            }
         }
 
         public override void CollectFixedOptions(List<SearchFixedOption> output, SearchPayload current)

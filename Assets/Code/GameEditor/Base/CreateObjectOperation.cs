@@ -52,6 +52,11 @@ namespace BH.GameEditor.Base
 
         private OperationValueCached<TObject> _objectCache;
 
+        // Set when the FIRST Redo refused for want of an id, and read by Undo - which would
+        // otherwise go looking in an uninitialized _objectCache for an object that was never
+        // created. A refusal has to be a no-op on BOTH halves, not just on the one that refused.
+        private bool _refused;
+
         public const float SecondsExists = 1f;
 
         public ObjectId CreatedObjectId => _objectCache.Initialized ? _objectCache.Get().ObjectId : ObjectId.Null;
@@ -104,6 +109,7 @@ namespace BH.GameEditor.Base
             _startPosition = null;
             _ignoredLayerOwners = null;
             _objectCache.Reset();
+            _refused = false;
         }
 
         protected abstract string NewObjectNamePrefix { get; }
@@ -120,7 +126,17 @@ namespace BH.GameEditor.Base
             }
             else
             {
-                var objectId = (TargetCounter ?? level.Settings).GetNextObjectId();
+                // Asked before anything is written, so refusing costs nothing to undo - see
+                // ObjectIdBudget. A re-Redo of an already-created object never gets here at all,
+                // because the id it holds was minted once and is cached.
+                var counter = TargetCounter ?? (IObjectIdCounter)level.Settings;
+                if (!ObjectIdBudget.TryReserve(counter, 1, $"Creating {NewObjectNamePrefix}"))
+                {
+                    _refused = true;
+                    return;
+                }
+
+                var objectId = counter.GetNextObjectId();
 
                 // The span is resolved BEFORE the layer, because the layer search is a question
                 // about the frames this object will actually occupy - see LayerMath. Asked the
@@ -147,6 +163,7 @@ namespace BH.GameEditor.Base
                     obj.Positions.Add(new PosKey(new Vector2Value(position.x, position.y), FrameRules.MinFrame));
             }
 
+            _refused = false;
             _objectCache.Set(obj);
             scope.Objects.Add(obj.ObjectId, obj);
             // Only a level-hosted creation needs live LevelState - one nested inside a Prefab
@@ -156,6 +173,8 @@ namespace BH.GameEditor.Base
 
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
+            if (_refused) return;
+
             var obj = _objectCache.Get();
             var scope = TargetScope ?? level.Game;
             scope.Objects.Remove(obj.ObjectId);

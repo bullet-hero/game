@@ -109,9 +109,13 @@ namespace BH.Core
         public int PostProcessingCapacity => _postProcessingCapacity;
 
         [Header("Prefab Values")]
-        // Bounds nested-prefab recursion depth for both PrefabMaterializer.Resync's outward
-        // propagation and its cycle check - materialization has no per-level-load object pools to
-        // size anymore (see PrefabMaterializer's own doc comment: it only runs at edit time).
+        // Bounds nested-prefab recursion depth for PrefabMaterializer.Resync's outward propagation -
+        // materialization has no per-level-load object pools to size anymore (see PrefabMaterializer's
+        // own doc comment: it only runs at edit time).
+        //
+        // NOT the cycle check, which is bounded by the SDK constant directly: a cycle is a property
+        // of the FILE, so a device configured lower would stop seeing cycles every other consumer of
+        // the same level still has.
         //
         // The number itself belongs to the SAVE FORMAT, not to this project: a file nesting deeper
         // than PrefabRules.MaxInheritanceLevel cannot be materialized correctly by any consumer, so

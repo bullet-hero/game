@@ -36,13 +36,17 @@ namespace BH.Services.GameEditor.Timelines
 {
     /// <summary>
     /// Prefab Mode's own object timeline - a self-contained data editor over
-    /// PrefabModeService.ActivePrefab.Objects, deliberately isolated from the rest of the editor:
-    /// no shared selection (SelectionService/KeySelectionService are never touched here - a content
-    /// row click binds InspectorView/LocalTimelineView DIRECTLY, see Highlight/ClearHighlight), no
-    /// live playback preview (no PlayData/time-arrow sync - materialized placements elsewhere in the
-    /// level still update live via PrefabMaterializer.Resync, this timeline just doesn't scrub
-    /// against that shared clock any more). Prefab Mode does not know or care which specific
-    /// placement it was entered through - see PrefabModeService's own doc comment.
+    /// PrefabModeService.ActivePrefab.Objects, with no live playback preview (no PlayData/time-arrow
+    /// sync - materialized placements elsewhere in the level still update live via
+    /// PrefabMaterializer.Resync, this timeline just doesn't scrub against that shared clock any
+    /// more). Prefab Mode does not know or care which specific placement it was entered through -
+    /// see PrefabModeService's own doc comment.
+    ///
+    /// SELECTION IS THE ORDINARY ONE: SelectionService is scope-relative, so inside a template it
+    /// holds this template's own ids and this timeline drives it exactly as LevelTimelineView does -
+    /// click, ctrl-click, marquee. It held a single local highlight of its own instead, which is
+    /// what made multi-selection impossible here; the inspector and the Local timeline now follow
+    /// the selection rather than being bound by hand from the click handler.
     ///
     /// Coordinates here are LOCAL to the template itself, exactly the same relationship a keyframe's
     /// Frame has to its owning object's span start (see FrameUtils.ToLocalFrame/ToGlobalFrame) - a
@@ -82,9 +86,8 @@ namespace BH.Services.GameEditor.Timelines
         private readonly LevelEditor _levelEditor;
         private readonly OperationPool _operationPool;
         private readonly PrefabModeService _prefabModeService;
-        private readonly InspectorView _inspectorView;
-        private readonly LocalTimelineView _localTimeline;
-        private readonly EditorPanelsService _panels;
+        private readonly SelectionService _selection;
+        private readonly MultiSelectModeService _multiSelectMode;
 
         private readonly FrameLinesDrawer _frameLinesDrawer;
         private readonly TimelineTimeFormatBinding _timeFormat;
@@ -92,6 +95,7 @@ namespace BH.Services.GameEditor.Timelines
         private readonly TimelineItemsDrawer _itemsDrawer;
         private readonly FrameTextDrawer _frameTextDrawer;
         private readonly LaneTextDrawer _laneTextDrawer;
+        private readonly TimelineMarqueeDrawer _marqueeDrawer;
 
         private readonly Label _title;
         private readonly Button _close;
@@ -113,6 +117,17 @@ namespace BH.Services.GameEditor.Timelines
         // between the two timelines (only genuinely prefab-sourced rows get tinted, not everything).
         private readonly HashSet<ObjectId> _prefabTaggedIds = new();
 
+        // A drag's own working sets, reused rather than allocated per gesture - LevelTimelineView
+        // carries the same four for the same reason.
+        private readonly List<ObjectId> _draggedObjects = new();
+        private readonly List<ObjectId> _carriedBuffer = new();
+
+        // Reused rather than allocated per change: ReportSelection takes a collection and the
+        // service copies out of it, so it never outlives the call.
+        private readonly List<ObjectId> _selectionBuffer = new();
+        private readonly HashSet<ObjectId> _carriedObjects = new();
+        private readonly List<int> _carriedItems = new();
+
         // Folding, in LevelTimelineView's own two sets and filled by the same rules - see there.
         // The template's ROOT is a parent like any other here (everything hangs off it), so
         // folding it hides the whole template, which is legal and occasionally what an author
@@ -131,12 +146,6 @@ namespace BH.Services.GameEditor.Timelines
         // FrameSpanFitMath's own note on why this is a cache rather than an iterative walk.
         private readonly Dictionary<ObjectId, FrameSpan> _spanResolveCache = new();
 
-        // The one thing bound in the Inspector/Keyframe tabs at a time, driven entirely locally -
-        // Prefab Mode never touches SelectionService/KeySelectionService (see this type's own header
-        // comment). Exposed read-only for DeleteSelectionService's own prefab-scoped delete branch.
-        private ObjectId? _highlightedId;
-        public ObjectId? HighlightedObjectId => _highlightedId;
-
         private int _dataVersion;
 
         private readonly ILocalizedText _text;
@@ -151,8 +160,8 @@ namespace BH.Services.GameEditor.Timelines
 
         public PrefabTimelineView(GameData gameData, EditorSettings settings, KeybindingsService keybindings,
             TimelineToolModeService toolMode, PrefabModeService prefabModeService, LevelEditor levelEditor,
-            OperationPool operationPool, InspectorView inspectorView, LocalTimelineView localTimeline,
-            EditorPanelsService panels, ContextMenuView contextMenu, EditorAvatarService avatar,
+            SelectionService selection, MultiSelectModeService multiSelectMode,
+            OperationPool operationPool, ContextMenuView contextMenu, EditorAvatarService avatar,
             ILocalizedText text, EditorCommandRegistry commands, ExpansionService expansions,
             ExpansionMaskView expansionMask, VisualElement root)
             : base(keybindings, toolMode, contextMenu, avatar, settings.Timeline.Config,
@@ -166,9 +175,8 @@ namespace BH.Services.GameEditor.Timelines
             _levelEditor = levelEditor;
             _operationPool = operationPool;
             _prefabModeService = prefabModeService;
-            _inspectorView = inspectorView;
-            _localTimeline = localTimeline;
-            _panels = panels;
+            _selection = selection;
+            _multiSelectMode = multiSelectMode;
             _commands = commands;
             _expansions = expansions;
             _expansionMask = expansionMask;
@@ -192,6 +200,11 @@ namespace BH.Services.GameEditor.Timelines
                 edgeScrollDelaySeconds: settings.Timeline.EdgeScrollDelaySeconds);
             _frameTextDrawer = new FrameTextDrawer(settings.Timeline.FrameText, _timeFormat);
             _laneTextDrawer = new LaneTextDrawer(settings.Timeline.LaneText, this);
+
+            // WithGrid for LevelTimelineView's reason: the box has to be drawn on the same grid as
+            // the clips it catches, and this timeline's grid is Timeline.Items'.
+            _marqueeDrawer = new TimelineMarqueeDrawer(settings.Timeline.Marquee
+                .WithGrid(settings.Timeline.Items.pixelsPerFrame, settings.Timeline.Items.laneHeight));
         }
 
         protected override ITimelineTimeFormatSource TimeFormat => _timeFormat;
@@ -216,6 +229,9 @@ namespace BH.Services.GameEditor.Timelines
             RegisterDrawer(_itemsDrawer);
             RegisterDrawer(_frameTextDrawer);
             RegisterDrawer(_laneTextDrawer);
+            // Last of all, so the box draws over the clips - it is the only layer here that reports
+            // a gesture rather than the template's own content.
+            RegisterMarquee(_marqueeDrawer);
 
             _bindings.AddTo(Disposables);
             _bindings.OnChanged.Subscribe(_ => MarkDirty()).AddTo(Disposables);
@@ -229,8 +245,17 @@ namespace BH.Services.GameEditor.Timelines
                 if (active) Rebuild();
                 else ClearAll();
             }).AddTo(Disposables);
-            _prefabModeService.HighlightClearRequested.Subscribe(_ => ClearHighlight()).AddTo(Disposables);
-            _prefabModeService.HighlightRequested.Subscribe(HighlightObject).AddTo(Disposables);
+            _prefabModeService.SelectionClearRequested.Subscribe(_ => ClearSelection()).AddTo(Disposables);
+            _prefabModeService.SelectionRequested.Subscribe(SelectObjects).AddTo(Disposables);
+
+            // THE CLIP VISUALS AND THE BOUND PANELS BOTH HANG OFF THE SERVICE, not off the click
+            // handler, which is what makes a marquee, a bridge request and a pop bind identically.
+            // OnAdd/OnRemove are the per-id visual channel (they re-fire on every reaffirm, which is
+            // exactly what a focus-driven highlight needs); OnChanged fires once per real mutation
+            // and is what the panels and the frame's own record follow.
+            _selection.OnAdd.Subscribe(OnSelectionAdd).AddTo(Disposables);
+            _selection.OnRemove.Subscribe(OnSelectionRemove).AddTo(Disposables);
+            _selection.OnChanged.Subscribe(_ => OnSelectionChanged()).AddTo(Disposables);
             _levelEditor.AnyApplied.Subscribe(_ =>
             {
                 if (_prefabModeService.IsActive) Rebuild();
@@ -270,7 +295,7 @@ namespace BH.Services.GameEditor.Timelines
         private void ClearAll()
         {
             UpdateActiveVisibility();
-            ClearHighlight();
+            ClearSelection();
             ClearTimeline();
             _items.Clear();
             _bindings.Clear();
@@ -297,8 +322,11 @@ namespace BH.Services.GameEditor.Timelines
             _objectIdToTimelineId.Clear();
             _prefabTaggedIds.Clear();
 
+            // THE CHAIN, not this template's name alone: sessions nest, and at depth one this reads
+            // exactly as it did before nesting landed (PrefabModeNames.Chain), so the string keeps
+            // its single {0}.
             _title.text = _text.Get("editor_prefab-timeline_title",
-                string.IsNullOrEmpty(prefab.Root.Name) ? prefab.PrefabId.ToString() : prefab.Root.Name);
+                PrefabModeNames.Chain(_prefabModeService.Frames));
 
             // THE SAME RULE THE LEVEL TIMELINE USES, from the same place (PrefabTintRules): a
             // nested placement's own id, plus every id it already flattened into this template. A
@@ -381,9 +409,9 @@ namespace BH.Services.GameEditor.Timelines
             // _itemsDrawer's own per-id selected-state persists across a full item-set rebuild by
             // itself (ids here are stable ObjectId values, not regenerated per rebuild), but
             // reasserting explicitly is cheap and doesn't depend on that implementation detail.
-            if (_highlightedId is { } highlightedId &&
-                _objectIdToTimelineId.TryGetValue(highlightedId, out var highlightedTimelineId))
-                _itemsDrawer.SetItemSelected(highlightedTimelineId, true);
+            foreach (var selectedId in _selection.SelectedIds)
+                if (_objectIdToTimelineId.TryGetValue(selectedId, out var selectedTimelineId))
+                    _itemsDrawer.SetItemSelected(selectedTimelineId, true);
 
             unchecked
             {
@@ -394,17 +422,18 @@ namespace BH.Services.GameEditor.Timelines
             FocusLaneTop(0);
         }
 
-        // ==================== Interaction (local highlight, no SelectionService) ====================
+        // ==================== Interaction ====================
 
         private void SetupInteraction()
         {
             _itemsDrawer.ItemClicked.Subscribe(OnTimelineItemClicked).AddTo(Disposables);
             _itemsDrawer.ItemDoubleClicked.Subscribe(OnTimelineItemDoubleClicked).AddTo(Disposables);
-            _itemsDrawer.EmptyAreaClicked.Subscribe(_ => ClearHighlight()).AddTo(Disposables);
+            _itemsDrawer.EmptyAreaClicked.Subscribe(_ => _selection.DeselectAll()).AddTo(Disposables);
             _itemsDrawer.ItemsDragged.Subscribe(OnItemsDragged).AddTo(Disposables);
 
             _itemsDrawer.ToolMode = ActiveTool;
             _itemsDrawer.GestureStarted = RebuildSnapCandidates;
+            _itemsDrawer.CollectCarriedItems = CollectCarriedItems;
             _itemsDrawer.SnapFrame = SnapFrame;
             _itemsDrawer.SnapSpanStart = SnapSpanStart;
 
@@ -415,16 +444,26 @@ namespace BH.Services.GameEditor.Timelines
 
         // ==================== Edges / Scissors / snapping ====================
 
-        // NOT `All`, and the three flags are spelled out on purpose: this timeline HIGHLIGHTS one
-        // object (Highlight repoints the inspector and the Local timeline at it), so a marquee
-        // catching ten of them could only keep whichever id the segment tree happened to emit last.
-        // No tool is a better answer than a tool whose result cannot be stated.
-
-        /// <summary> Everything except Marquee - this timeline has one highlight, not a selection. </summary>
-        protected override TimelineToolModeMask SupportedModes => TimelineToolModeMask.Selection
-            | TimelineToolModeMask.Edges | TimelineToolModeMask.Scissors;
+        /// <summary> All four - a template's clips take the same gestures the level's do. </summary>
+        protected override TimelineToolModeMask SupportedModes => TimelineToolModeMask.All;
 
         protected override TimelineToolScope ToolScope => TimelineToolScope.Prefab;
+
+        // LevelTimelineView's bodies, verbatim: the box ADDS rather than replaces, and catching more
+        // than one enters the sticky mode or the next plain click would throw the box away.
+        protected override void OnMarqueeSelected(IReadOnlyList<int> ids)
+        {
+            for (var i = 0; i < ids.Count; i++)
+            {
+                if (!_bindings.TryGet(ids[i], out var objectId)) continue;
+                if (_selection.IsSelected(objectId)) continue;
+                _selection.Select(objectId);
+            }
+
+            if (_selection.SelectedCount > 1) _multiSelectMode.Enter();
+        }
+
+        protected override void ClearMarqueeSelection() => _selection.DeselectAll();
 
         protected override void CancelItemGestures() => _itemsDrawer.CancelGesture();
 
@@ -442,8 +481,8 @@ namespace BH.Services.GameEditor.Timelines
             foreach (var pair in _items)
             {
                 if (pair.Key == PlacementRowId) continue; // the root spans the whole template
-                if (_highlightedId is { } highlighted && _bindings.TryGet(pair.Key, out var objectId)
-                                                      && objectId == highlighted) continue;
+                if (_bindings.TryGet(pair.Key, out var objectId)
+                    && (_selection.IsSelected(objectId) || _carriedObjects.Contains(objectId))) continue;
 
                 TimelineSnapMath.AddCandidate(buffer, (int)math.round(pair.Value.StartX));
                 TimelineSnapMath.AddCandidate(buffer, (int)math.round(pair.Value.EndX));
@@ -505,6 +544,7 @@ namespace BH.Services.GameEditor.Timelines
                 var operation = group.Add<OpLevelObjectSlip>();
                 operation.Init(objectId, slip.deltaFrame);
             }
+
             group.Commit();
         }
 
@@ -558,21 +598,33 @@ namespace BH.Services.GameEditor.Timelines
             return _bindings.TryGet(id, out objectId);
         }
 
+        // LevelTimelineView.OnTimelineItemClicked's branch structure, and deliberately the same one:
+        // ctrl-click toggles AND enters the sticky mode, a plain click on an already-selected clip
+        // drops it, and any other plain click replaces the selection.
+        //
+        // THE ROOT ROW IS AN ORDINARY TARGET (Prefab.Root, ObjectId.PrefabRoot) - it carries the
+        // template's name and its positional tracks. It is not in _bindings, which is what keeps
+        // drag, edge-resize, slip and cut off it by construction, so it is resolved separately here.
         private void OnTimelineItemClicked(int id)
         {
-            if (id == PlacementRowId)
-            {
-                // THE ROOT IS A REAL OBJECT NOW and clicking it selects it, where it used to clear
-                // the highlight and jump to the template's resource tab. Prefab.Root is what every
-                // object with an unset/PrefabRoot parent hangs off, and it carries the template's
-                // name and its positional tracks - so it is the row this whole change exists to
-                // provide. The resource-level settings are still one tab click away.
-                HighlightObject(ObjectId.PrefabRoot);
-                return;
-            }
+            var objectId = id == PlacementRowId ? ObjectId.PrefabRoot : ObjectId.Null;
+            if (objectId == ObjectId.Null && !_bindings.TryGet(id, out objectId)) return;
 
-            if (!_bindings.TryGet(id, out var objectId)) return;
-            Highlight(objectId);
+            if (_multiSelectMode.ModifierHeld) _multiSelectMode.Enter();
+
+            if (EditorInputRoles.ResolveSelectionClick(_multiSelectMode.AdditiveClick) == SelectionClickAction.Toggle)
+            {
+                _selection.ToggleSelect(objectId);
+            }
+            else if (_selection.IsSelected(objectId))
+            {
+                _selection.Deselect(objectId);
+            }
+            else
+            {
+                _selection.DeselectAll();
+                _selection.Select(objectId);
+            }
         }
 
         // ==================== Arrow navigation (see BaseTimelineView) ====================
@@ -587,58 +639,81 @@ namespace BH.Services.GameEditor.Timelines
 
         protected override void CollectNavigationOrigins(List<TimelineItem> buffer)
         {
-            if (_highlightedId is not { } objectId) return;
-            if (_objectIdToTimelineId.TryGetValue(objectId, out var id) && _items.TryGetValue(id, out var item))
-                buffer.Add(item);
+            foreach (var objectId in _selection.SelectedIds)
+                if (_objectIdToTimelineId.TryGetValue(objectId, out var id) && _items.TryGetValue(id, out var item))
+                    buffer.Add(item);
         }
 
+        // Replaces rather than toggles, exactly as it does on the level timeline: an arrow press can
+        // never mean "and this one too".
         protected override void NavigateToItem(int id)
         {
-            if (id == PlacementRowId)
-            {
-                HighlightObject(ObjectId.PrefabRoot);
-                return;
-            }
+            var objectId = id == PlacementRowId ? ObjectId.PrefabRoot : ObjectId.Null;
+            if (objectId == ObjectId.Null && !_bindings.TryGet(id, out objectId)) return;
 
-            if (!_bindings.TryGet(id, out var objectId)) return;
-            HighlightObject(objectId);
+            _selection.DeselectAll();
+            _selection.Select(objectId);
         }
 
-        /// <summary> Direct entry point for InspectorPrefabModeView's own object list - highlights
-        /// objectId exactly as if its own row had been clicked here. </summary>
-        public void HighlightObject(ObjectId objectId) => Highlight(objectId);
-
-        // Resolved through ObjectScopeExtensions rather than through prefab.Objects, which is what
-        // makes ObjectId.PrefabRoot answer at all: the root is a FIELD of the template and never an
-        // entry in that dictionary (see Prefab.Root).
-        private void Highlight(ObjectId objectId)
+        /// <summary> Direct entry point for InspectorPrefabModeView's own object list and for
+        /// ClipboardService - selects objectId exactly as if its own row had been clicked. </summary>
+        public void SelectObject(ObjectId objectId)
         {
-            if (_prefabModeService.ActivePrefab is not { } prefab) return;
-            if (!prefab.TryGetObject(objectId, out var obj)) return;
+            _selection.DeselectAll();
+            _selection.Select(objectId);
+        }
 
-            if (_highlightedId == objectId) return;
-            ClearHighlight();
+        /// <summary> Selects a whole set at once - what a pop restoring an outer template needs. </summary>
+        public void SelectObjects(IReadOnlyCollection<ObjectId> objectIds)
+        {
+            _selection.DeselectAll();
+            if (objectIds == null) return;
+            foreach (var objectId in objectIds)
+                _selection.Select(objectId);
+        }
 
-            _highlightedId = objectId;
+        public void ClearSelection() => _selection.DeselectAll();
+
+        // Only unambiguous with exactly one object selected - LevelTimelineView.GetSelectedParentId.
+        private ObjectId GetSelectedParentId()
+        {
+            if (_selection.SelectedCount != 1) return ObjectId.Null;
+
+            foreach (var objectId in _selection.SelectedIds)
+                return objectId;
+            return ObjectId.Null;
+        }
+
+        private void OnSelectionAdd(ObjectId objectId)
+        {
+            if (!_prefabModeService.IsActive) return;
             if (_objectIdToTimelineId.TryGetValue(objectId, out var timelineId))
                 _itemsDrawer.SetItemSelected(timelineId, true);
-
-            _inspectorView.BindPrefabObject(obj);
-            _localTimeline.BindPrefabObject(obj);
-            // Mirrors EditorPanelsService.OnObjectSelectionAdd's own auto-tab-switch for normal
-            // SelectionService-driven selection - Prefab Mode's highlight bypasses that service
-            // entirely (see this type's own header comment), so it needs to switch tabs itself.
-            _panels.SetRightPanelTab(RightPanelTab.Object);
         }
 
-        public void ClearHighlight()
+        private void OnSelectionRemove(ObjectId objectId)
         {
-            if (_highlightedId is { } oldId && _objectIdToTimelineId.TryGetValue(oldId, out var oldTimelineId))
-                _itemsDrawer.SetItemSelected(oldTimelineId, false);
-            _highlightedId = null;
+            if (!_prefabModeService.IsActive) return;
+            if (_objectIdToTimelineId.TryGetValue(objectId, out var timelineId))
+                _itemsDrawer.SetItemSelected(timelineId, false);
+        }
 
-            _inspectorView.UnbindPrefabObject();
-            _localTimeline.UnbindPrefabObject();
+        // Reported unconditionally - whether a report counts is PrefabModeService's decision (it
+        // drops the ones a transition causes), and splitting that across two files is how it rots.
+        // This is what a pop restores the outer template from.
+        //
+        // The inspector needs nothing from here at all: it rebinds off SelectionService.OnChanged
+        // and splits against GameData.ActiveObjectScope, which IS the template. Neither does the
+        // right panel's tab, which EditorPanelsService switches on OnAdd for every scope.
+        private void OnSelectionChanged()
+        {
+            if (!_prefabModeService.IsActive) return;
+
+            _selectionBuffer.Clear();
+            foreach (var objectId in _selection.SelectedIds)
+                _selectionBuffer.Add(objectId);
+
+            _prefabModeService.ReportSelection(_selectionBuffer);
         }
 
         // Same shape as LevelTimelineView.OnItemsDragged, bounded by the template's own timeline
@@ -654,21 +729,25 @@ namespace BH.Services.GameEditor.Timelines
 
             var prefabDuration = prefab.Root.Span.FrameDuration;
 
-            foreach (var id in drag.ids)
+            var draggedIds = ResolveDraggedObjects(drag.ids);
+
+            foreach (var objectId in draggedIds)
             {
-                if (!_bindings.TryGet(id, out var objectId)) continue;
                 if (!prefab.Objects.TryGetValue(objectId, out var obj)) continue;
+
+                // Carried by another dragged clip - see OpLevelObjectMove.IsCarried. Prefab Mode
+                // selects one object at a time today, so this only triggers once multiselect lands
+                // here; it costs nothing and stops the double shift by construction.
+                if (OpLevelObjectMove.IsCarried(prefab, objectId, draggedIds)) continue;
 
                 var deltaFrame = drag.deltaFrame;
                 var deltaLane = drag.deltaLane;
 
                 // Objects here are already in the template's own local space (0 = its start) - see
                 // PrefabMaterializer.ApplyPlacementFrameOffset's comment - clamp against
-                // [0, prefabDuration), not any specific placement's absolute span.
-                var newStart = obj.Span.StartFrame + deltaFrame;
-                if (newStart < 0) deltaFrame -= newStart;
-                var newEnd = obj.Span.EndFrame + deltaFrame;
-                if (newEnd > prefabDuration) deltaFrame -= newEnd - prefabDuration;
+                // [0, prefabDuration), not any specific placement's absolute span. The clamp covers
+                // everything the move carries, so the subtree keeps its internal offsets.
+                deltaFrame = OpLevelObjectMove.ClampDelta(prefab, objectId, deltaFrame, 0, prefabDuration);
 
                 var newLayer = obj.Layer + deltaLane;
                 if (newLayer < ValueRules.MinLayer) deltaLane -= newLayer - ValueRules.MinLayer;
@@ -683,10 +762,42 @@ namespace BH.Services.GameEditor.Timelines
             }
         }
 
+        private List<ObjectId> ResolveDraggedObjects(int[] ids)
+        {
+            _draggedObjects.Clear();
+            foreach (var id in ids)
+                if (_bindings.TryGet(id, out var objectId))
+                    _draggedObjects.Add(objectId);
+            return _draggedObjects;
+        }
+
+        // The rows the current drag moves although nothing selected them - LevelTimelineView
+        // .CollectCarriedItems' body, over the template's scope instead of the level's. A selected
+        // id that is itself carried by another selected one contributes nothing extra, and the root
+        // has no clip to move.
+        private List<int> CollectCarriedItems()
+        {
+            _carriedItems.Clear();
+            _carriedObjects.Clear();
+            if (_prefabModeService.ActivePrefab is not { } prefab) return _carriedItems;
+
+            foreach (var objectId in _selection.SelectedIds)
+            {
+                OpLevelObjectMove.CollectCarried(prefab, objectId, _carriedBuffer);
+                foreach (var carriedId in _carriedBuffer)
+                {
+                    if (_selection.IsSelected(carriedId)) continue;
+                    if (!_carriedObjects.Add(carriedId)) continue;
+                    if (_objectIdToTimelineId.TryGetValue(carriedId, out var itemId))
+                        _carriedItems.Add(itemId);
+                }
+            }
+
+            return _carriedItems;
+        }
+
         // ==================== Context menu ====================
 
-        // No Multi Select entry, unlike every other timeline: Prefab Mode never shares
-        // SelectionService (see this type's own header), so there is no multi-selection here to enter.
         protected override void BuildContextMenu(List<ContextMenuItem> items)
         {
             // The five rows the "+" offers, under the same names - these cannot BE the commands
@@ -752,8 +863,11 @@ namespace BH.Services.GameEditor.Timelines
             _levelEditor.Execute(operation, _gameData);
         }
 
-        // Nested prefab placement - bounded by Prefabs_MaxInheritanceLevel and cycle-checked (see
-        // PrefabSelectorView) once the author picks its PrefabId via the Inspector afterward.
+        // Nested prefab placement - it is created pointing at NO template, and both bounds are
+        // applied when the author picks its PrefabId in the Inspector afterwards: the depth by
+        // PrefabMaterializer.RefuseTooDeep, the cycle by OpLevelObjectPrefabId, which is the one
+        // place a prefab edge is added. The picker stops offering a template that would close a
+        // loop (PrefabSearchProvider), and that is an affordance on top, never the check itself.
         private void OnAddPrefabFromContext()
         {
             if (!TryGetContextFrameLocalLayer(out var frame, out var layer, out var parentId)) return;
@@ -783,7 +897,10 @@ namespace BH.Services.GameEditor.Timelines
                 FrameRules.LastFrameOf(prefabDuration));
             var globalLayer = math.clamp(lane, ValueRules.MinLayer, ValueRules.MaxLayer);
 
-            parentId = _highlightedId ?? ObjectId.Null;
+            // The selected object when there is exactly one, nothing otherwise: "parent this under
+            // what I am pointing at" has no answer for a selection of five, and Null drops the new
+            // object at the template's top level, which is the same fallback the level side takes.
+            parentId = GetSelectedParentId();
             layer = globalLayer - LayerMath.GetGlobalLayer(parentId, prefab);
             return true;
         }

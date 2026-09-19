@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Threading;
+using BH.Core.Utils;
 using BH.GamePlayer;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
@@ -38,6 +39,9 @@ namespace BH.Services.GameEditor.Services.Search.Sources
         private readonly SearchNavigationService _navigation;
 
         private readonly HashSet<int> _inFrame = new();
+
+        private ObjectId _depthFitRoot;
+        private int _depthFitHeight;
 
         public override SearchDomain Domain => SearchDomain.Object;
         public override string PickerTitleKey => "editor_search-title_object";
@@ -137,7 +141,7 @@ namespace BH.Services.GameEditor.Services.Search.Sources
         public override void BindCell(SearchCell cell, in SearchEntry entry, in SearchMatchRanges ranges)
         {
             cell.SetTitle(entry.Title, ranges);
-            cell.SetType(entry.Subtitle);            // the object's own type, resolved while collecting
+            cell.SetType(entry.Subtitle); // the object's own type, resolved while collecting
             cell.SetSubtitle(Text.Get("editor_search_object-id", entry.Payload.Int));
             cell.SetBadge(null);
             cell.SetActionLabel(Text.Get(ActionLabelKey));
@@ -156,14 +160,41 @@ namespace BH.Services.GameEditor.Services.Search.Sources
             return index >= 0 && index < logos.Length ? logos[index] : null;
         }
 
+        // THE HEIGHT IS MEASURED ONCE PER QUERY, here, because HierarchyMath.GetSubtreeHeight walks
+        // every object in the scope: asking the whole question per candidate would be that walk
+        // repeated once per indexed object, the same shape as the PrepareLiveTags note above and the
+        // one thing that could hang the editor at LevelRules.MaxObjects. What stays per candidate is
+        // the parent's own depth, a walk of at most MaxObjectDepth steps.
+
+        /// <summary> Measures the moved subtree a depth-fit query asks about. </summary>
+        public void PrepareScopedFilter(in SearchQuery query)
+        {
+            _depthFitRoot = query.DepthFitRoot;
+            if (!_depthFitRoot.IsValid()) return;
+
+            var scope = _gameData.ActiveObjectScope;
+            _depthFitHeight = scope == null ? 0 : HierarchyMath.GetSubtreeHeight(scope, _depthFitRoot);
+        }
+
         /// <summary>
         /// Drops the object a parent picker is reparenting, and everything under it - an object may
-        /// not become its own parent, directly or transitively.
+        /// not become its own parent, directly or transitively - and then every candidate the move
+        /// could not land on anyway: a parent deep enough that the moved subtree would breach
+        /// LevelRules.MaxObjectDepth under it. The operation refuses that move either way
+        /// (OpLevelObjectParent), which is what makes this an affordance rather than the rule - a row
+        /// that can only produce an error in the console has no business being offered.
         /// </summary>
         public bool Accepts(in SearchEntry entry, in SearchQuery query)
         {
-            if (!query.ExcludeSubtreeRoot.IsValid()) return true;
-            return !IsSameOrDescendant(entry.Payload.AsObjectId(), query.ExcludeSubtreeRoot);
+            var candidateId = entry.Payload.AsObjectId();
+
+            if (query.ExcludeSubtreeRoot.IsValid() &&
+                IsSameOrDescendant(candidateId, query.ExcludeSubtreeRoot)) return false;
+
+            if (!_depthFitRoot.IsValid()) return true;
+
+            var scope = _gameData.ActiveObjectScope;
+            return scope != null && !HierarchyMath.WouldExceedDepth(scope, candidateId, _depthFitHeight);
         }
 
         /// <summary>
@@ -186,6 +217,7 @@ namespace BH.Services.GameEditor.Services.Search.Sources
                 if (!scope.Objects.TryGetValue(currentId, out var obj)) break;
                 currentId = obj.ParentObjectId;
             }
+
             return false;
         }
     }

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Threading;
 using BH.Core;
 using BH.Core.Models;
@@ -342,6 +342,41 @@ namespace BH.Services.Root.Services
             Apply(playerInfo);
             ResetLoopRange();
             Restart();
+        }
+
+        // THE RETURN LEG, and the two of them are a pair: ResumeExistingLevel hands a level the
+        // editor still holds to a RUN, this hands it back to an EDITOR SESSION. It exists because
+        // PlayData and the lifecycle flags below are root state that survives the scope swap, while
+        // everything that would re-establish them lives in InitLevel - which the round trip skips on
+        // purpose. Without it the editor came back with playInframe cleared by the game screen's own
+        // Stop(), which is a state nothing in that session sets again: MarchingLinesPool stops
+        // expanding its dashes, so the camera rect, the selection outline and the gizmo handles all
+        // go quiet at once, and the inframe clock reports a zero delta forever.
+        //
+        // THE INVARIANT THIS KEEPS is that playInframe is true in every scope that is not mid-
+        // teardown. Pause is the one thing allowed to clear it, and only for as long as a run is
+        // paused; an exit must put it back, which Exit() does and Stop() does not.
+
+        /// <summary> Hands a level already in LevelState back to an EDITOR session, paused, with the
+        /// playhead and speed the author left - see <see cref="ResumeExistingLevel"/>. </summary>
+        public void ResumeEditingExistingLevel(EditorPlaybackHandoff handoff)
+        {
+            handoff.Resolve(out var timeLevel, out var speedModifier);
+            _data.timeLevel = timeLevel;
+            _data.speedModifier = speedModifier;
+            ResetLoopRange();
+
+            // Not Restart (that replays from frame one, which is not what returning from a test run
+            // means) and not Resume (the editor comes back paused). The seed is left alone too - it
+            // is playback state the editor's own reseed button owns, and the level is unchanged.
+            _data.playLevel = false;
+            _data.playInframe = true;
+
+            // What raises IsStarted and fires LevelStarted - the event EditorAvatarService needs to
+            // create the preview player at all, and which fired last in the scope that is now gone.
+            // Guarded by IsStarted, so a session that somehow already started sees a no-op.
+            ObserveStart();
+            ForceUpdate();
         }
 
         // Deliberately ignores both authored tiers: this is "roll another one", and honouring

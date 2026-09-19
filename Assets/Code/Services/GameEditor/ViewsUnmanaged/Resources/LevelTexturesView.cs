@@ -9,6 +9,8 @@ using BH.GameEditor.Services;
 using BH.SDK.Models.Enums.Resources;
 using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Models.Resources;
+using BH.SDK.Models.Values;
+using BH.SDK.Rules;
 using BH.SDK.Utils;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
@@ -210,9 +212,14 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             var compression = element.Q<DropdownField>("texture-compression");
             var wrapU = element.Q<DropdownField>("texture-wrap-u");
             var wrapV = element.Q<DropdownField>("texture-wrap-v");
+            var tilingX = element.Q<FloatField>("texture-uv-tiling-x");
+            var tilingY = element.Q<FloatField>("texture-uv-tiling-y");
+            var offsetX = element.Q<FloatField>("texture-uv-offset-x");
+            var offsetY = element.Q<FloatField>("texture-uv-offset-y");
             var report = element.Q<Label>("texture-report");
             if (foldout == null || alpha == null || sampling == null || compression == null
                 || wrapU == null || wrapV == null || report == null) return;
+            if (tilingX == null || tilingY == null || offsetX == null || offsetY == null) return;
 
             if (foldout.userData == null)
             {
@@ -222,6 +229,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
                 compression.RegisterValueChangedCallback(OnCompressionChanged);
                 wrapU.RegisterValueChangedCallback(OnWrapUChanged);
                 wrapV.RegisterValueChangedCallback(OnWrapVChanged);
+                tilingX.RegisterValueChangedCallback(OnUVChanged);
+                tilingY.RegisterValueChangedCallback(OnUVChanged);
+                offsetX.RegisterValueChangedCallback(OnUVChanged);
+                offsetY.RegisterValueChangedCallback(OnUVChanged);
 
                 foldout.text = _text?.GetOr(KeyDetails, "Import") ?? "Import";
                 alpha.label = _text?.GetOr(KeyAlphaLabel, "Alpha") ?? "Alpha";
@@ -229,6 +240,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
                 compression.label = _text?.GetOr(KeyCompressionLabel, "Compression") ?? "Compression";
                 wrapU.label = _text?.GetOr(KeyWrapULabel, "Wrapping X") ?? "Wrapping X";
                 wrapV.label = _text?.GetOr(KeyWrapVLabel, "Wrapping Y") ?? "Wrapping Y";
+                tilingX.label = _text?.GetOr(KeyUVTilingXLabel, "Tiling X") ?? "Tiling X";
+                tilingY.label = _text?.GetOr(KeyUVTilingYLabel, "Tiling Y") ?? "Tiling Y";
+                offsetX.label = _text?.GetOr(KeyUVOffsetXLabel, "Offset X") ?? "Offset X";
+                offsetY.label = _text?.GetOr(KeyUVOffsetYLabel, "Offset Y") ?? "Offset Y";
 
                 // A LABEL NAMES A FIELD AND A TOOLTIP EXPLAINS WHAT ITS VALUES DO, which is the whole
                 // reason four of these five need one: Allow against Refuse, and Smooth against Sharp,
@@ -241,10 +256,19 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
                 compression.tooltip = _text?.GetOr(KeyCompressionTip, string.Empty) ?? string.Empty;
                 wrapU.tooltip = _text?.GetOr(KeyWrapUTip, string.Empty) ?? string.Empty;
                 wrapV.tooltip = _text?.GetOr(KeyWrapVTip, string.Empty) ?? string.Empty;
+
+                // ONE TOOLTIP ON ALL FOUR, because what needs explaining is not any single number
+                // but how they stack: these four ARE what an object samples while its own UVs track
+                // is empty, and any keyframe on that track overrides them entirely. A field that
+                // does nothing for most objects in the level is exactly the one whose tooltip an
+                // author goes looking for.
+                tilingX.tooltip = offsetX.tooltip = tilingY.tooltip = offsetY.tooltip =
+                    _text?.GetOr(KeyUVTip, string.Empty) ?? string.Empty;
             }
 
             foldout.userData = alpha.userData = sampling.userData = compression.userData =
                 wrapU.userData = wrapV.userData = resourceId;
+            tilingX.userData = tilingY.userData = offsetX.userData = offsetY.userData = resourceId;
             foldout.style.display = DisplayStyle.Flex;
             alpha.choices = _alphaChoices;
             sampling.choices = _samplingChoices;
@@ -260,6 +284,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
                 IndexOf(CompressionOrder, resource?.Compression ?? TextureCompressionKind.Auto)]);
             wrapU.SetValueWithoutNotify(_wrapChoices[IndexOf(WrapOrder, resource?.WrapU ?? TextureWrapKind.Clamp)]);
             wrapV.SetValueWithoutNotify(_wrapChoices[IndexOf(WrapOrder, resource?.WrapV ?? TextureWrapKind.Clamp)]);
+
+            var uv = resource?.TextureResourceUV;
+            tilingX.SetValueWithoutNotify(uv?.X ?? ValueRules.DefaultUvX);
+            tilingY.SetValueWithoutNotify(uv?.Y ?? ValueRules.DefaultUvY);
+            offsetX.SetValueWithoutNotify(uv?.Z ?? ValueRules.DefaultUvZ);
+            offsetY.SetValueWithoutNotify(uv?.W ?? ValueRules.DefaultUvW);
 
             var expanded = _expanded.Contains(resourceId);
             foldout.SetValueWithoutNotify(expanded);
@@ -281,6 +311,42 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             var report = foldout.Q<Label>("texture-report");
             if (report != null) report.text = evt.newValue ? Describe(resourceId) : string.Empty;
         }
+
+        // ALL FOUR FIELDS SHARE ONE HANDLER AND IT SENDS ALL FOUR NUMBERS, the same shape the two
+        // wrap dropdowns take: a UV rect is one authored answer about how the picture maps, so one
+        // entry in history is what an author undoing it expects. The three the author did not touch
+        // are read back off the row rather than off the model, so an edit made while another field
+        // still holds an uncommitted value cannot silently revert it.
+        //
+        // Clamped to the same range the model carries (RuleIVector4InRange on TextureResourceUV), so
+        // a typed-in absurdity is refused where it is typed rather than by a validation issue after
+        // the fact.
+        private void OnUVChanged(ChangeEvent<float> evt)
+        {
+            if (evt.target is not FloatField field) return;
+            if (field.userData is not TextureResourceId resourceId) return;
+
+            var row = field.parent;
+            var tilingX = row?.Q<FloatField>("texture-uv-tiling-x");
+            var tilingY = row?.Q<FloatField>("texture-uv-tiling-y");
+            var offsetX = row?.Q<FloatField>("texture-uv-offset-x");
+            var offsetY = row?.Q<FloatField>("texture-uv-offset-y");
+            if (tilingX == null || tilingY == null || offsetX == null || offsetY == null) return;
+
+            var value = new Vector4Value(
+                Clamp(tilingX.value), Clamp(tilingY.value),
+                Clamp(offsetX.value), Clamp(offsetY.value));
+
+            tilingX.SetValueWithoutNotify(value.X);
+            tilingY.SetValueWithoutNotify(value.Y);
+            offsetX.SetValueWithoutNotify(value.Z);
+            offsetY.SetValueWithoutNotify(value.W);
+
+            ResourcesService.SetTextureUV(resourceId, value);
+        }
+
+        private static float Clamp(float value)
+            => Mathf.Clamp(float.IsNaN(value) ? 0f : value, ValueRules.MinUv, ValueRules.MaxUv);
 
         private void OnKindChanged(ChangeEvent<string> evt)
         {
@@ -460,6 +526,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private const string KeyCompressionTip = "level_resources_texture-compression_tooltip";
         private const string KeyWrapUTip = "level_resources_texture-wrap-u_tooltip";
         private const string KeyWrapVTip = "level_resources_texture-wrap-v_tooltip";
+        private const string KeyUVTilingXLabel = "level_resources_texture-uv-tiling-x";
+        private const string KeyUVTilingYLabel = "level_resources_texture-uv-tiling-y";
+        private const string KeyUVOffsetXLabel = "level_resources_texture-uv-offset-x";
+        private const string KeyUVOffsetYLabel = "level_resources_texture-uv-offset-y";
+        private const string KeyUVTip = "level_resources_texture-uv_tooltip";
         private const string KeyNotLoaded = "level_resources_texture-report-not-loaded";
         private const string KeyUnknownSource = "level_resources_texture-report-source-unknown";
         private const string KeyMips = "level_resources_texture-report-mips";

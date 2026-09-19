@@ -35,10 +35,14 @@ Static helper classes, one concern per file.
 - **`TriangleUtils.GetClosestPointOnTriangle`** — barycentric-coordinate point-in-triangle test with
   closest-edge fallback; used by collider preview/selection code that needs "closest point on this
   shape" rather than a strict boolean hit test.
-- **`CurveMath.Evaluate`** — cubic Hermite spline sampling between two SDK `CurveKeyframeValue` keys;
-  per its own doc comment, the only curve-evaluation code in the project so far (first consumer:
-  `Services.GameEditor`'s `CurveEditCanvas`). `WeightedMode`/`TangentMode` are ignored (treated as
-  plain Free-tangent); references `ValueRules.MaxCurveKeys`.
+- **`CurveMath.Evaluate`** — cubic sampling between two SDK `CurveKeyframeValue` keys, and the
+  EDITOR's own preview of a curve: playback does not come through here at all, since `Core`'s
+  `LevelValuesExtensions.ToCurve` hands the model to a real `AnimationCurve`. So a disagreement
+  between the two is a bug in this file, which is why `WeightedMode` is honoured rather than ignored
+  — a weighted segment is a cubic Bezier whose parameter has to be SOLVED for from x, and the cheap
+  Hermite branch survives only because at `DefaultWeight` (one third) the two forms are provably the
+  same curve. `TangentMode` is still ignored, being authored intent nothing derives anything from.
+  References `ValueRules.MaxCurveKeys`.
 - **`ReflectionUtils`** — process-wide type/instance discovery (`GetImplementations<T>()`,
   `GetUniqueInstances<T>()`), over `UnityEngine.Assemblies.CurrentAssemblies.GetLoadedAssemblies()`
   rather than `AppDomain.CurrentDomain.GetAssemblies()`: the latter can hand back assemblies Unity

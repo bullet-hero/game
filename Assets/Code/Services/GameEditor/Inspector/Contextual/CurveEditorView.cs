@@ -38,11 +38,25 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             CurveWrapMode.ClampForever
         };
 
+        private static readonly List<string> WeightedChoices = new()
+        {
+            nameof(CurveWeightedMode.None), nameof(CurveWeightedMode.In),
+            nameof(CurveWeightedMode.Out), nameof(CurveWeightedMode.Both),
+        };
+
+        private static readonly CurveWeightedMode[] CurveWeightedModeValues =
+        {
+            CurveWeightedMode.None, CurveWeightedMode.In, CurveWeightedMode.Out, CurveWeightedMode.Both,
+        };
+
 
         private readonly Label _title;
         private readonly CurveEditCanvas _canvas;
         private readonly FloatField _timeField;
         private readonly FloatField _valueField;
+        private readonly Toggle _broken;
+        private readonly DropdownField _weighted;
+        private readonly LocalizedEnumDropdown<CurveWeightedMode> _weightedChoices;
         private readonly Button _addKey;
         private readonly Button _removeKey;
         private readonly DropdownField _preWrap;
@@ -86,6 +100,25 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             detailRow.Add(_valueField);
             content.Add(detailRow);
 
+            // BOTH BELONG TO THE SELECTED KEY, not to the curve, which is what puts them beside the
+            // Time/Value fields rather than beside the Pre/Post Wrap dropdowns at the bottom. They
+            // are also the only two controls here an author can ignore entirely: a curve whose keys
+            // are all smooth and unweighted is exactly the curve this editor used to be able to make.
+            _broken = new Toggle(loc.Get("field_common_broken-tangents"));
+            binder.BindLabel(_broken, "field_common_broken-tangents");
+            _broken.AddToClassList("toggle1");
+            _broken.StretchWidth();
+            content.Add(_broken);
+
+            _weighted = new DropdownField(loc.Get("field_common_weighted-tangents"),
+                new List<string>(WeightedChoices), 0);
+            _weightedChoices = new LocalizedEnumDropdown<CurveWeightedMode>(_weighted, loc,
+                CurveWeightedModeValues);
+            binder.BindLabel(_weighted, "field_common_weighted-tangents");
+            _weighted.AddToClassList("dropdown1");
+            _weighted.StretchWidth();
+            content.Add(_weighted);
+
             var buttonRow = new VisualElement { style = { flexDirection = FlexDirection.Row } };
             _addKey = new Button(OnAddClicked) { text = "Add Key" };
             _addKey.AddToClassList("btn1");
@@ -119,6 +152,9 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             _canvas.Changed.Subscribe(_ => OnCanvasChanged()).AddTo(_disposables);
             _timeField.SubscribeCallbackValue<float>(_ => OnDetailFieldChanged()).AddTo(_disposables);
             _valueField.SubscribeCallbackValue<float>(_ => OnDetailFieldChanged()).AddTo(_disposables);
+            _broken.SubscribeCallbackValue<bool>(evt => OnBrokenChanged(evt.newValue)).AddTo(_disposables);
+            _weightedChoices.Register().AddTo(_disposables);
+            _weighted.SubscribeCallbackValue(OnWeightedChanged).AddTo(_disposables);
             _preWrapChoices.Register().AddTo(_disposables);
             _preWrap.SubscribeCallbackValue(OnWrapChanged).AddTo(_disposables);
             _postWrapChoices.Register().AddTo(_disposables);
@@ -170,6 +206,9 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         private void OnAddClicked() => _canvas.AddKey();
         private void OnRemoveClicked() => _canvas.RemoveSelected();
         private void OnDetailFieldChanged() => _canvas.SetSelectedKey(_timeField.value, _valueField.value);
+        private void OnBrokenChanged(bool broken) => _canvas.SetSelectedBrokenTangents(broken);
+        private void OnWeightedChanged(ChangeEvent<string> evt)
+            => _canvas.SetSelectedWeightedMode(_weightedChoices.Value.Value);
         private void OnWrapChanged(ChangeEvent<string> evt) => Commit();
 
         private void OnCanvasChanged()
@@ -184,11 +223,15 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             var hasSelection = key != null;
             _timeField.SetEnabled(hasSelection);
             _valueField.SetEnabled(hasSelection);
+            _broken.SetEnabled(hasSelection);
+            _weighted.SetEnabled(hasSelection);
             _removeKey.SetEnabled(hasSelection);
             _addKey.SetEnabled(_canvas.Count < ValueRules.MaxCurveKeys);
             if (!hasSelection) return;
             _timeField.SetValueWithoutNotify(key.Time);
             _valueField.SetValueWithoutNotify(key.Value);
+            _broken.SetValueWithoutNotify(key.BrokenTangents);
+            _weightedChoices.SetValueWithoutNotify(key.WeightedMode);
         }
 
         private void Commit()

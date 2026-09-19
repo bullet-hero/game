@@ -1,4 +1,4 @@
-# Clipboard and multi-select
+﻿# Clipboard and multi-select
 
 Copy/paste of level content, and the mode where one gesture edits many objects.
 
@@ -9,9 +9,9 @@ Ctrl+C/Ctrl+V/Ctrl+D plus the toolbar's own Copy/Paste buttons.
   design rather than an oversight: a paste has to land *somewhere* and the only honest answer is the
   timeline the author is looking at, while a copy has a source, so it takes a Delete-style
   most-specific answer (`EditorInputRoles.ResolveCopyDomain` — the active tab wins whenever it has
-  something of its own, and the chain answers only when it does not; Prefab Mode takes level objects
-  out of that chain entirely, since `SelectionService` is a no-op there and whatever it still holds
-  is the selection from before the template was opened). Reading the tab for BOTH is what made
+  something of its own, and the chain answers only when it does not; inside Prefab Mode the object
+  selection fills `PrefabObjects` rather than `Objects`, since the selection is scope-relative and a
+  template's objects paste back into a template). Reading the tab for BOTH is what made
   `Ctrl+C` on an object selected while the Local tab was open copy nothing at all. `Ctrl+D` resolves
   the same way, since its source is the selection too.
   Five tabs, five independent buffers — copied clips can never be pasted over keyframes, because a
@@ -108,6 +108,9 @@ the multi-selection mode. **Ctrl is the only modifier**, everywhere:
   perfectly still finger produce one, which silently killed every hold.
   **It deliberately depends on nothing that can reach a selection service**: the chain runs
   `MultiSelectModeService` → `EditorInputCameraView` → `SelectionService` → `PrefabModeService`, so
-  taking one here would close a VContainer cycle. The two rules that need selection state - leave
-  the mode when nothing is selected, leave it when Prefab Mode opens - are wired from `EditorView`,
-  which already holds every piece involved.
+  taking one here would close a VContainer cycle. The rule that needs selection state - leave the
+  mode when nothing is selected - is wired from `EditorView`, which already holds every piece
+  involved. **There was a second rule, "leave it when Prefab Mode opens", and it is gone**: the mode
+  was pointless inside a template while nothing there could be multi-selected, and re-adding it now
+  would kill the feature on entry. The first rule covers the transition by itself, since
+  `PrefabModeService` clears the selection on every push and pop.

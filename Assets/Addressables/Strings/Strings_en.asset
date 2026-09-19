@@ -551,7 +551,7 @@ MonoBehaviour:
       A placement can then diverge through <b>per-instance overrides</b>, recorded whenever you edit a materialised child <i>outside</i> this mode. Editing the template in here records none - that is a template change, not an override
 
 
-      <color=#E8B04B><b>Warning:</b></color> nested Prefab Mode is not supported yet
+      <color=#5EC8C8><b>Tip:</b></color> templates open on top of each other - a placement inside this one opens its own template, and "Save & Close" brings you back here. The same template cannot be open twice at once, and 8 levels of nesting is the limit
 
 
       More: <link="guide_workflow_reuse"><color=#59A6FF>Reuse: prefabs, copying, generators</color></link>'
@@ -8680,7 +8680,7 @@ MonoBehaviour:
       <color=#5EC8C8><b>Tip:</b></color> overrides survive re-propagation, which is what makes a prefab usable for variations rather than only for clones
 
 
-      <color=#E8B04B><b>Warning:</b></color> nested prefabs work, but editing a nested template while already editing another one does not
+      <color=#B48CE0><b>Worth knowing:</b></color> nested prefabs work, and so does editing one from inside another - templates open on top of each other and close back in the same order
 
 
       <b>Generators</b> - for content described by a rule rather than placed by hand: a spiral, a grid, a fractal, a wave, a rain of bullets, a fan of lasers. You give a window of frames, a layer and a seed, and get objects. The estimate is shown before you press anything
@@ -14274,6 +14274,58 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 34096179275882498
     m_Localized: Cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34146538493042688
+    m_Localized: Id Counter Near Exhaustion
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34146538551762944
+    m_Localized: Change Texture Mapping
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34146538555957248
+    m_Localized: Tiling X
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34146538555957249
+    m_Localized: Tiling Y
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34146538555957250
+    m_Localized: Offset X
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34146538555957251
+    m_Localized: Offset Y
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34146538555957252
+    m_Localized: How this image maps onto whatever draws it, said once for the resource instead of on every object. Tiling is how many times it repeats across the shape, Offset is where its first copy starts. An object with no UV keyframes of its own samples exactly this, and any UV keyframe on that object replaces it completely
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34149355031093248
+    m_Localized: Broken tangents
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34149355068841984
+    m_Localized: Weighted tangents
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34149355068841985
+    m_Localized: None
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34149355068841986
+    m_Localized: Incoming
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34149355068841987
+    m_Localized: Outgoing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34149355068841988
+    m_Localized: Both
     m_Metadata:
       m_Items: []
   references:

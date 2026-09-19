@@ -1,4 +1,4 @@
-using BH.Services.GameEditor.Models;
+﻿using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Services;
 
 namespace BH.Services.GameEditor.Utils
@@ -47,11 +47,6 @@ namespace BH.Services.GameEditor.Utils
             // needs none - it SELECTS rather than edits - and this is the tab it earns the most on,
             // frames by tracks being a grid where forty keys currently cost forty clicks.
             BottomPanelTab.Local => TimelineToolModeMask.Selection | TimelineToolModeMask.Marquee,
-            // Spelled out rather than taking `All`: the Prefab timeline highlights exactly ONE
-            // object at a time, so a box catching ten has no result to report. Taking `All` would
-            // have handed it the tool the moment the flag existed.
-            BottomPanelTab.Prefab => TimelineToolModeMask.Selection | TimelineToolModeMask.Edges
-                | TimelineToolModeMask.Scissors,
             _ => TimelineToolModeMask.All,
         };
 

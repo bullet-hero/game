@@ -103,6 +103,7 @@ namespace BH.Services.Shared.Search
                 live?.PrepareLiveTags();
 
                 var scoped = source as ISearchScopedFilter;
+                scoped?.PrepareScopedFilter(query);
 
                 var entries = _index.Entries(source.Domain);
 
@@ -170,6 +171,14 @@ namespace BH.Services.Shared.Search
     /// <summary> A source that applies a filter of its own on top of the query's. </summary>
     public interface ISearchScopedFilter
     {
+        /// <summary>
+        /// Called once per query, before any entry is asked about - the same split
+        /// ISearchLiveTagSource.PrepareLiveTags makes, and for the same reason: a filter whose answer
+        /// needs a measurement over the whole scope (a moved subtree's height, say) takes it here,
+        /// so Accepts stays a walk of one parent chain rather than a scan per candidate.
+        /// </summary>
+        void PrepareScopedFilter(in SearchQuery query);
+
         /// <summary> Whether this entry survives the source's own scope-aware filtering. </summary>
         bool Accepts(in SearchEntry entry, in SearchQuery query);
     }

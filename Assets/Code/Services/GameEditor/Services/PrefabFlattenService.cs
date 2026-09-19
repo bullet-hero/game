@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using BH.Core.Services;
 using BH.GameEditor;
 using BH.GameEditor.Operations.Objects;
@@ -65,6 +65,10 @@ namespace BH.Services.GameEditor.Services
         /// <summary> Whether this object is a placement the author may flatten. </summary>
         public bool CanFlatten(ObjectId id)
         {
+            // Refused inside a template, for PrefabPackService.CanPack's reason - it is the inverse
+            // gesture and became reachable the same way.
+            if (_gameData.ActivePrefabId != null) return false;
+
             var scope = ActiveScope;
             if (scope == null) return false;
             if (!scope.Objects.TryGetValue(id, out var obj) || obj is not PrefabObject) return false;

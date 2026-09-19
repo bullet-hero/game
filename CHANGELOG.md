@@ -1,6 +1,38 @@
-# Changelog
+﻿# Changelog
 
 ## [Unreleased]
+
+- A curve is edited by its tangents now, not just by where its points sit. The selected key grows a
+  handle on each side, a broken-tangents toggle makes it a corner instead of a smooth pass, and a
+  weighted side is dragged longer or shorter - the handle's distance from its key IS the weight. The
+  preview line honours weights too, so it draws the curve that will actually play
+
+- An image resource says its own tiling and offset, in four fields in its Import foldout. That is
+  what every object using it samples while it has no UV keyframes of its own, so a sprite sheet is
+  described once instead of on every object - and `WrapU`/`WrapV` finally have a tiling to wrap.
+  Changing it does not re-read the file, unlike every other image field
+
+- An object id counter runs to 2 147 483 647 rather than to 262 144. That cap belonged to how many
+  objects a level may HOLD, while the counter measures how many ids it has ever MINTED - two
+  quantities that drift apart with editing time, not with level size - and crossing it used to get
+  "repaired" by clamping the counter back onto ids that were still in use. Past the new one a create
+  refuses and writes nothing, and validation warns at three quarters of the range
+
+- Coming back from a test run leaves the editor working: the camera rect, the selection border and
+  the gizmo handles are drawn and alive, the preview player is there if it was there before, and the
+  playhead and the speed field read what they read before Play. The run's own speed stays with the
+  run, and leaving from inside a prefab comes back to the level rather than to a session that could
+  not select anything
+
+- Prefab Mode selects like everything else: ctrl-click a second clip, drag a box over ten of them
+  with the Marquee the Prefab tab now carries, edit them all in one inspector, and Delete or copy
+  the lot in one undo step. It highlighted exactly one object at a time and had no box at all.
+  Descending into a nested template and coming back restores everything that was picked, not one row
+
+- Dragging an object along a timeline takes its children with it, level timeline and Prefab Mode
+  alike, so a hierarchy keeps its own timing instead of the children staying put and being clipped
+  away by the parent that moved off them. They travel in the drag preview too, and one undo brings
+  the whole subtree back. A prefab's materialized children are placed by the placement as before
 
 - The avatar draws in front of layer 0 rather than behind it - its band moved from `(-1, 0)` to
   `(0, 1)`, so content on the layer a new object is created on is now BEHIND the player and covering
