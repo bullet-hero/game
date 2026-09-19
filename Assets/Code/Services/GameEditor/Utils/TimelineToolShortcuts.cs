@@ -3,19 +3,24 @@ using BH.Services.GameEditor.Services;
 
 namespace BH.Services.GameEditor.Utils
 {
-    // WHICH TIMELINE A TOOL SHORTCUT IS ASKING ABOUT, and whether that timeline can answer. The tool
-    // itself is global (see TimelineToolModeService's header - only one tab is visible at a time, so
-    // a per-tab tool would change silently under the cursor), but WHICH tools exist is per timeline:
-    // the Local timeline draws keyframe POINTS, which have no span to trim and nothing to cut in
-    // half, and the Prefab timeline has one highlight rather than a selection, so a box over its
-    // clips has nothing to report.
+    // WHICH TIMELINE A TOOL SHORTCUT IS ASKING ABOUT, and whether that timeline can answer. The
+    // tool is per-timeline (TimelineToolModeService), so this file answers BOTH halves of "which
+    // one": ScopeOf names the slot the press writes into, SupportedBy says whether it may.
+    // WHICH tools exist is per timeline for reasons that have not changed: the Local timeline
+    // draws keyframe POINTS, which have no span to trim and nothing to cut in half, and the Prefab
+    // timeline has one highlight rather than a selection, so a box over its clips has nothing to
+    // report.
+    //
+    // THE BEAT WINDOW'S STRIP IS NOT ADDRESSABLE FROM HERE, and that is the one thing the split
+    // cost: the shortcuts are polled off the keyboard against the bottom TAB, and that window is
+    // not in the TabView. Its tools are chosen with its own five buttons, which is where an author
+    // inside that window is already looking.
     //
     // THE UNSUPPORTED PRESS DOES NOTHING - it does not fall back to Selection, which is the whole
     // point of asking here rather than letting TimelineToolModeService.SetMode take it. That
-    // fallback exists for DRAWING (Resolve, which leaves ActiveMode alone and reports Selection to a
-    // timeline that cannot honour it); writing it back through a shortcut would let a press on the
-    // Local tab overwrite the tool the author picked for the Level tab, which is the one piece of
-    // state this service keeps for the session.
+    // fallback exists for DRAWING (Resolve, which leaves the stored mode alone and reports
+    // Selection to a timeline that cannot honour it); writing it back through a shortcut would
+    // leave the Local tab holding a tool it cannot perform.
     //
     // A closed bottom panel is the same answer for the same reason: there is no timeline on screen
     // to take the press, and the shortcuts are polled without focus, so every one of them would
@@ -24,6 +29,17 @@ namespace BH.Services.GameEditor.Utils
     /// <summary> Whether a timeline tool shortcut may act on the tab currently up. </summary>
     public static class TimelineToolShortcuts
     {
+        /// <summary> The slot one tab's own tool lives in. The one place the panel's tabs and
+        /// the tool scopes are mapped onto each other. </summary>
+        public static TimelineToolScope ScopeOf(BottomPanelTab tab) => tab switch
+        {
+            BottomPanelTab.Local => TimelineToolScope.Local,
+            BottomPanelTab.Audio => TimelineToolScope.Audio,
+            BottomPanelTab.Events => TimelineToolScope.Events,
+            BottomPanelTab.Prefab => TimelineToolScope.Prefab,
+            _ => TimelineToolScope.Level,
+        };
+
         /// <summary> The tools the timeline on this tab offers. </summary>
         public static TimelineToolModeMask SupportedBy(BottomPanelTab tab) => tab switch
         {

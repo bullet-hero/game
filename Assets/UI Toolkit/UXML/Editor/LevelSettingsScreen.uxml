@@ -1824,4 +1824,34 @@
             <ui:Button text="" name="backups-confirm-close" class="btn-icon1 btn-icon--close" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
+    <ui:VisualElement class="safe-area-bleed" name="resource-delete-window" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.2); display: none;">
+        <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 25%; right: 20%; bottom: 25%; left: 20%;">
+            <ui:VisualElement name="top" style="height: 18%; flex-direction: row;">
+                <ui:Label text="Delete resource" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 44px; -unity-text-align: middle-center;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(34096179225550848)"/>
+                    </Bindings>
+                </ui:Label>
+            </ui:VisualElement>
+            <ui:VisualElement name="content" style="flex-grow: 1;">
+                <ui:Label text="message" name="resource-delete-message" class="text1 runtime-text" style="flex-grow: 1; font-size: 28px; white-space: normal; -unity-text-align: middle-center;"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="buttons" style="height: 25%; flex-direction: row; justify-content: center; align-items: center;">
+                <ui:VisualElement style="flex-grow: 1;"/>
+                <ui:Button text="Delete" name="resource-delete-confirm" class="btn-dangerous1" style="font-size: 36px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 22px 36px;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(34096179275882497)"/>
+                    </Bindings>
+                </ui:Button>
+                <ui:VisualElement style="flex-grow: 1;"/>
+                <ui:Button text="Cancel" name="resource-delete-cancel" class="btn1" style="font-size: 36px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 22px 36px;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(34096179275882498)"/>
+                    </Bindings>
+                </ui:Button>
+                <ui:VisualElement style="flex-grow: 1;"/>
+            </ui:VisualElement>
+            <ui:Button text="" name="resource-delete-close" class="btn-icon1 btn-icon--close" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;);"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
 </ui:UXML>

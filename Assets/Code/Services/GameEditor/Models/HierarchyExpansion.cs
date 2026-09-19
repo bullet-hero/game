@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using BH.SDK.Models.Enums;
+using BH.SDK.Models.Enums.Settings;
 using BH.SDK.Models.Primitives;
 
 namespace BH.Services.GameEditor.Models
@@ -43,17 +44,23 @@ namespace BH.Services.GameEditor.Models
         // The state Clear() returns to, which is NOT the same answer for both owners of this type:
         // the hierarchy opens collapsed (a deep tree opened whole is unreadable), the level
         // timeline opens expanded (folding there REMOVES rows the author authored, so the surface
-        // has to start by showing all of them). Stored rather than hardcoded in Clear so that
-        // "back to a fresh level" means one thing per instance instead of per caller.
-        private readonly ExpansionMode _initialMode;
+        // has to start by showing all of them).
+        //
+        // A DELEGATE FOR THE SAME REASON THE MASK IS ONE: both rungs are settings now
+        // (GameEditorSettings.Interface.HierarchyExpansion / .TimelineExpansion), so a value
+        // captured at construction would answer for whatever the file said when the editor
+        // opened. Clear() is the only reader, which is what keeps a mid-session edit from moving
+        // a surface under the author: the new rung is taken on the next level load.
+        private readonly Func<ExpansionMode> _initialMode;
 
-        public HierarchyExpansion(Func<ObjectTypeMask> partialMask,
-            ExpansionMode initialMode = ExpansionMode.Collapsed)
+        public HierarchyExpansion(Func<ObjectTypeMask> partialMask, Func<ExpansionMode> initialMode)
         {
             _partialMask = partialMask;
             _initialMode = initialMode;
-            Mode = initialMode;
+            Mode = InitialMode;
         }
+
+        private ExpansionMode InitialMode => _initialMode?.Invoke() ?? ExpansionMode.Collapsed;
 
         /// <summary> Which rung of the fold button this surface is on. </summary>
         public ExpansionMode Mode { get; private set; }
@@ -111,7 +118,7 @@ namespace BH.Services.GameEditor.Models
 
         /// <summary> Back to a fresh level's state - this instance's own rung, nothing
         /// remembered. </summary>
-        public void Clear() => SetMode(_initialMode);
+        public void Clear() => SetMode(InitialMode);
 
         /// <summary> Drops every exception and stays on the current rung. What a moved mask runs,
         /// since an exception recorded against a bit that has since flipped now means the opposite

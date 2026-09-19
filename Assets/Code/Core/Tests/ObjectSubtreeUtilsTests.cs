@@ -156,13 +156,24 @@ namespace BH.Core.Tests
         {
             // PrefabRoot, Camera and LocalPlayer are never keys in Objects, so a ContainsKey test
             // would throw all three away - and a template's own top level is exactly PrefabRoot.
-            var scope = new TestScope();
-            AddObject(scope, 1, parentId: ObjectId.PrefabRoot.value);
+            //
+            // THE HOST IS A REAL Prefab, and it has to be: a reserved parent is checked against
+            // the DESTINATION now, mirroring RuleParentObjectIdValid, and PrefabRoot means "the
+            // template I am inside" - which a plain scope is not. The complementary cases are
+            // Materialize_ACameraParentDoesNotCrossIntoATemplate and its inverse below.
+            var template = new Prefab();
+            var inner = new RectObject
+            {
+                ObjectId = new ObjectId(1),
+                ParentObjectId = ObjectId.PrefabRoot,
+                Span = new FrameSpan(0, 10),
+            };
+            template.Objects.Add(inner.ObjectId, inner);
 
-            var collected = ObjectSubtreeUtils.CollectKeepingParents(scope, new[] { new ObjectId(1) });
+            var collected = ObjectSubtreeUtils.CollectKeepingParents(template, new[] { new ObjectId(1) });
 
             var created = new List<RectObject>();
-            ObjectSubtreeUtils.Materialize(collected, scope, new TestCounter(), 0, ObjectId.Null, created);
+            ObjectSubtreeUtils.Materialize(collected, template, new TestCounter(), 0, ObjectId.Null, created);
 
             Assert.AreEqual(ObjectId.PrefabRoot, created[0].ParentObjectId);
         }
@@ -510,6 +521,93 @@ namespace BH.Core.Tests
             ObjectSubtreeUtils.CollectIds(scope, new[] { new ObjectId(99) }, ids);
 
             Assert.AreEqual(0, ids.Count);
+        }
+
+        // A PASTE DROPS AN ORDINARY PARENT AND KEEPS A RESERVED ONE, which is the one
+        // exception to "a paste lands at the top level". Camera and LocalPlayer are fixed
+        // runtime addresses rather than ids a scope minted, so "does this still resolve where
+        // the copy is going" has the same answer everywhere - and a copy of an object parented
+        // to the camera that lands at the top level reads a different transform and a different
+        // effective layer than the thing it was copied from.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Collect_APasteKeepsTheCameraAndDropsAnOrdinaryParent()
+        {
+            var scope = new TestScope();
+            AddObject(scope, 1);
+            AddObject(scope, 2, parentId: 1);
+            AddObject(scope, 3, parentId: ObjectId.Camera.value);
+
+            var collected = ObjectSubtreeUtils.Collect(scope, new[] { new ObjectId(2), new ObjectId(3) });
+
+            Assert.AreEqual(ObjectId.Null, collected[new ObjectId(2)].ParentObjectId,
+                "its parent did not come along, so the copy lands at the top level");
+            Assert.AreEqual(ObjectId.Camera, collected[new ObjectId(3)].ParentObjectId,
+                "the camera resolves in any scope and is kept");
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Materialize_ACameraParentedRootSurvivesThePaste()
+        {
+            var scope = new TestScope();
+            AddObject(scope, 1, parentId: ObjectId.Camera.value);
+
+            var collected = ObjectSubtreeUtils.Collect(scope, new[] { new ObjectId(1) });
+
+            var created = new List<RectObject>();
+            ObjectSubtreeUtils.Materialize(collected, scope, new TestCounter(), 0, ObjectId.Null, created);
+
+            Assert.AreEqual(ObjectId.Camera, created[0].ParentObjectId);
+        }
+
+        // The reserved ids are not legal in both directions, and Materialize is where that is
+        // enforced - RuleParentObjectIdValid rejects Camera inside a template and PrefabRoot at
+        // level scope, so a paste crossing that boundary must not author one.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Materialize_ACameraParentDoesNotCrossIntoATemplate()
+        {
+            var scope = new TestScope();
+            AddObject(scope, 1, parentId: ObjectId.Camera.value);
+            var collected = ObjectSubtreeUtils.CollectKeepingParents(scope, new[] { new ObjectId(1) });
+
+            var template = new Prefab();
+            var created = new List<RectObject>();
+            ObjectSubtreeUtils.Materialize(collected, template, new TestCounter(), 0,
+                ObjectId.PrefabRoot, created);
+
+            Assert.AreEqual(ObjectId.PrefabRoot, created[0].ParentObjectId);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Materialize_APrefabRootParentDoesNotCrossIntoTheLevel()
+        {
+            var template = new Prefab();
+            var inner = new RectObject
+            {
+                ObjectId = new ObjectId(1),
+                ParentObjectId = ObjectId.PrefabRoot,
+                Span = new FrameSpan(0, 10),
+            };
+            template.Objects.Add(inner.ObjectId, inner);
+
+            var collected = ObjectSubtreeUtils.CollectKeepingParents(template, new[] { new ObjectId(1) });
+
+            var level = new TestScope();
+            var created = new List<RectObject>();
+            ObjectSubtreeUtils.Materialize(collected, level, new TestCounter(), 0, ObjectId.Null, created);
+
+            Assert.AreEqual(ObjectId.Null, created[0].ParentObjectId);
         }
     }
 }

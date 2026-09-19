@@ -67,6 +67,7 @@ namespace BH.Services.GameEditor.Services
     public class EditorPanelsService : IInitializable, IDisposable, ITickable
     {
         private readonly GameData _gameData;
+        private readonly FrameSpanContextService _spanContext;
         private readonly PlayData _playData;
         private readonly EditorSettings _editorSettings;
         private readonly SelectionService _objectSelection;
@@ -167,9 +168,11 @@ namespace BH.Services.GameEditor.Services
 
         public EditorPanelsService(GameData gameData, PlayData playData, EditorSettings editorSettings,
             SelectionService objectSelection, KeySelectionService keySelection, AudioSelectionService audioSelection,
+            FrameSpanContextService spanContext,
             LevelSettingsView levelSettingsView, EditorSettingsView editorSettingsView, VisualElement root)
         {
             _gameData = gameData;
+            _spanContext = spanContext;
             _playData = playData;
             _editorSettings = editorSettings;
             _objectSelection = objectSelection;
@@ -663,12 +666,12 @@ namespace BH.Services.GameEditor.Services
                 return;
             }
 
-            if (IsLocalTimelineActive && TryGetSingleSelectedBounds(out var bounds))
+            if (IsLocalTimelineActive && TryGetSingleSelectedLoop(out var span))
             {
                 _playData.loopRangeActive = true;
                 _playData.loopWraps = _gameData.Settings.GameEditor.Timeline.LocalLoop;
-                _playData.loopStartFrame = bounds.Span.StartFrame;
-                _playData.loopEndFrame = bounds.Span.EndFrame;
+                _playData.loopStartFrame = span.StartFrame;
+                _playData.loopEndFrame = span.EndFrame;
                 return;
             }
 
@@ -678,21 +681,32 @@ namespace BH.Services.GameEditor.Services
             _playData.loopEndFrame = FrameRules.EndBoundaryOf(_gameData.Level.Settings.FrameDuration);
         }
 
-        private bool TryGetSingleSelectedBounds(out IFrameBounds bounds)
+        // THE SPAN AUTOPLAY LOOPS OVER IS THE RESOLVED ONE, NOT THE AUTHORED ONE, and reading
+        // the authored one here is what made a local loop disagree with the ruler drawn above
+        // it. An ANCHORED edge follows the parent's, so a child of a lengthened prefab plays
+        // past the number stored on it (the last 60 frames simply never ran, the loop snapping
+        // back at the authored end) and a child of a parent SHRUNK under it plays less than the
+        // number stored on it. FrameSpanContextService.GetShownSpan is the one place "what span
+        // is this drawn at" is answered, and LocalTimelineView.ShownSpan already asks it - so
+        // the ruler, the scrub and the loop now come out of one derivation instead of two.
+        //
+        // An audio track keeps its own span: it has no parent object to resolve an anchor
+        // against, and GetShownSpan takes a RectObject for exactly that reason.
+        private bool TryGetSingleSelectedLoop(out FrameSpan span)
         {
             if (TryGetSingleSelectedObject(out var obj))
             {
-                bounds = obj;
+                span = _spanContext.GetShownSpan(obj);
                 return true;
             }
 
             if (TryGetSingleSelectedAudioTrack(out var track))
             {
-                bounds = track;
+                span = track.Span;
                 return true;
             }
 
-            bounds = null;
+            span = default;
             return false;
         }
 

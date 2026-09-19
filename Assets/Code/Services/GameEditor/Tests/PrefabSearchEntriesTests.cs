@@ -97,7 +97,9 @@ namespace BH.Services.GameEditor.Tests
             PrefabSearchEntries.Collect(Dict(Make(PrefabId.NewGuid(), string.Empty, objects: 3)), null, _output);
 
             Assert.AreEqual(PrefabSearchEntries.Unnamed, _output[0].Title);
-            Assert.AreEqual("3 objects", _output[0].Subtitle);
+            // Four, not three: the count includes the template root, which is a FIELD on
+            // Prefab and never an entry in Objects.
+            Assert.AreEqual("4 objects", _output[0].Subtitle);
         }
 
         // A level that is not open and a library that was never read are both ordinary states, and

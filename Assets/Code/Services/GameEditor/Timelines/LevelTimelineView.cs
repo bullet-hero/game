@@ -114,6 +114,7 @@ namespace BH.Services.GameEditor.Timelines
             ExpansionService expansions, ExpansionMaskView expansionMask,
             EditorCommandRegistry commands, VisualElement root)
             : base(keybindings, toolMode, contextMenu, avatar, settings.Timeline.Config,
+                settings.Timeline,
                 gameData.Settings.GameEditor.Timeline.SnapThresholdPx, gameData.Settings.GameEditor.Selection.LongPressMoveThreshold, root)
         {
             _gameData = gameData;
@@ -139,7 +140,8 @@ namespace BH.Services.GameEditor.Timelines
             _frameLinesDrawer = new FrameLinesDrawer(settings.Timeline.FrameLines, _timeFormat, _barIndex);
             _laneLinesDrawer = new LaneLinesDrawer(settings.Timeline.LaneLines);
             _itemsDrawer = new TimelineItemsDrawer(settings.Timeline.Items, this, null,
-                gameData.Settings.GameEditor.Timeline.EdgeHandlePx);
+                gameData.Settings.GameEditor.Timeline.EdgeHandlePx,
+                settings.Timeline.EdgeScrollDelaySeconds);
             _frameTextDrawer = new FrameTextDrawer(settings.Timeline.FrameText, _timeFormat, _barIndex);
             _laneTextDrawer = new LaneTextDrawer(settings.Timeline.LaneText, this);
             _timeArrowDrawer = new TimeArrowDrawer(settings.Timeline.TimeArrow, FrameRules.MinFrame);
@@ -156,6 +158,14 @@ namespace BH.Services.GameEditor.Timelines
         protected override ITimelineTimeFormatSource TimeFormat => _timeFormat;
 
         protected override ExpansionService Expansions => _expansions;
+
+        // THE LEVEL'S OWN INSTANCE, NOT THE ACTIVE SCOPE'S, and that distinction is what made
+        // a placement's children stay drawn after leaving Prefab Mode. This timeline always
+        // draws Level.Game (the Prefab tab is where a template is drawn), while
+        // ExpansionService.Timeline resolves off GameData.ActivePrefabId - so every rebuild
+        // that happened while a template was open folded the LEVEL with the TEMPLATE's state:
+        // a fresh instance on its own rung, whose exceptions are ids of another scope entirely.
+        protected override HierarchyExpansion Expansion => _expansions.LevelTimeline;
 
         /// <summary> What answers a row's KIND, which is what its fold state resolves against.
         /// Null between levels, exactly as every other read of Level here is. </summary>
@@ -249,7 +259,7 @@ namespace BH.Services.GameEditor.Timelines
             // Which rows a fold takes away, and which rows can fold. Two passes over the scope
             // rather than a test inside the loop below, for CollectPrefabSourced's own reason:
             // a parent can be reached before or after its children in dictionary order.
-            TimelineCollapseRules.CollectHidden(_gameData.Level.Game, _expansions.Timeline, _hiddenIds);
+            TimelineCollapseRules.CollectHidden(_gameData.Level.Game, Expansion, _hiddenIds);
             TimelineCollapseRules.CollectParents(_gameData.Level.Game, _parentIds);
 
             // Clips are drawn over the RESOLVED span, not the authored one, so a clip always shows
@@ -330,6 +340,8 @@ namespace BH.Services.GameEditor.Timelines
         // ==================== Edges / Scissors / snapping ====================
 
         protected override TimelineToolModeMask SupportedModes => TimelineToolModeMask.All;
+
+        protected override TimelineToolScope ToolScope => TimelineToolScope.Level;
 
         protected override void OnToolChanged(TimelineToolMode tool) => _itemsDrawer.ToolMode = tool;
 
@@ -524,7 +536,7 @@ namespace BH.Services.GameEditor.Timelines
             if (!_parentIds.Contains(objectId)) return;
 
             var scope = _gameData.Level.Game;
-            var expansion = _expansions.Timeline;
+            var expansion = Expansion;
             var expanded = TimelineCollapseRules.IsExpandedRow(scope, expansion, objectId);
 
             if (scope.TryGetObject(objectId, out var obj)) expansion.Set(objectId, obj.GetModelType(), !expanded);
@@ -557,7 +569,7 @@ namespace BH.Services.GameEditor.Timelines
             // surfaces, and it reaches this view's own rebuild as well, which is harmless.
             if (_hiddenIds.Contains(objectId)
                 && TimelineCollapseRules.ExpandAncestors(_gameData.Level?.Game, objectId,
-                    _expansions.Timeline))
+                    Expansion))
             {
                 RebuildFromLevelState();
                 _expansions.Notify();
@@ -706,11 +718,15 @@ namespace BH.Services.GameEditor.Timelines
             OpenAddMenu(_addMenuItems);
         }
 
+        // EVERY ONE OF THE FIVE HANDS OVER _hiddenIds, and that is what makes a create land on
+        // the lane the author clicked. The set is what this rebuild folded away, so those rows
+        // are not drawn - and a free-layer search that counts them climbs over lanes that look
+        // empty, dropping the new object below a folded prefab in blank space.
         private void OnAddRectFromContext()
         {
             if (!TryGetContextFrameLocalLayer(out var frame, out var layer, out var parentId)) return;
             var operation = _operationPool.Get<OpLevelCreateRectObject>();
-            operation.Init(frame, layer, parentId);
+            operation.Init(frame, layer, parentId, _hiddenIds);
             _levelEditor.Execute(operation, _gameData);
         }
         // Created empty (PrefabId.Null) - pick which Prefab it references afterward via the
@@ -719,28 +735,28 @@ namespace BH.Services.GameEditor.Timelines
         {
             if (!TryGetContextFrameLocalLayer(out var frame, out var layer, out var parentId)) return;
             var operation = _operationPool.Get<OpLevelCreatePrefabObject>();
-            operation.Init(frame, layer, parentId);
+            operation.Init(frame, layer, parentId, _hiddenIds);
             _levelEditor.Execute(operation, _gameData);
         }
         private void OnAddShapeFromContext()
         {
             if (!TryGetContextFrameLocalLayer(out var frame, out var layer, out var parentId)) return;
             var operation = _operationPool.Get<OpLevelCreateShapeObject>();
-            operation.Init(frame, layer, parentId);
+            operation.Init(frame, layer, parentId, _hiddenIds);
             _levelEditor.Execute(operation, _gameData);
         }
         private void OnAddEffectFromContext()
         {
             if (!TryGetContextFrameLocalLayer(out var frame, out var layer, out var parentId)) return;
             var operation = _operationPool.Get<OpLevelCreateEffectObject>();
-            operation.Init(frame, layer, parentId);
+            operation.Init(frame, layer, parentId, _hiddenIds);
             _levelEditor.Execute(operation, _gameData);
         }
         private void OnAddTextFromContext()
         {
             if (!TryGetContextFrameLocalLayer(out var frame, out var layer, out var parentId)) return;
             var operation = _operationPool.Get<OpLevelCreateTextObject>();
-            operation.Init(frame, layer, parentId);
+            operation.Init(frame, layer, parentId, _hiddenIds);
             _levelEditor.Execute(operation, _gameData);
         }
 
@@ -836,7 +852,7 @@ namespace BH.Services.GameEditor.Timelines
             if (!_gameData.Level.Game.Objects.TryGetValue(objectId, out var obj))
                 return $"Object {objectId.value}";
 
-            return $"{TimelineFoldGlyph.For(_parentIds, Scope, _expansions.Timeline, objectId)}"
+            return $"{TimelineFoldGlyph.For(_parentIds, Scope, Expansion, objectId)}"
                    + $"{obj.Name} ({obj.ObjectId.value})";
         }
 
@@ -850,7 +866,7 @@ namespace BH.Services.GameEditor.Timelines
 
             var prefab = _prefabTaggedIds.Contains(objectId);
             var folded = _parentIds.Contains(objectId)
-                         && !TimelineCollapseRules.IsExpandedRow(Scope, _expansions.Timeline, objectId);
+                         && !TimelineCollapseRules.IsExpandedRow(Scope, Expansion, objectId);
 
             if (folded)
                 return prefab

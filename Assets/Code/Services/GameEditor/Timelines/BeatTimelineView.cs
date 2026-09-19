@@ -120,6 +120,7 @@ namespace BH.Services.GameEditor.Timelines
             EditorAvatarService avatar, ILocalizedText text, VisualElement root)
             : base(keybindings, toolMode, contextMenu, avatar,
                 BuildLaneHeightConfig(settings.Timeline.Config, settings.Timeline.AudioLaneHeight),
+                settings.Timeline,
                 gameData.Settings.GameEditor.Timeline.SnapThresholdPx,
                 gameData.Settings.GameEditor.Selection.LongPressMoveThreshold, root)
         {
@@ -146,7 +147,8 @@ namespace BH.Services.GameEditor.Timelines
             _previewGridDrawer = new BeatGridDrawer(settings.Timeline.BeatGrid, _preview);
             _itemsDrawer = new TimelineItemsDrawer(
                 BuildLaneHeightConfig(settings.Timeline.Items, laneHeight), this, DrawItemContent,
-                gameData.Settings.GameEditor.Timeline.EdgeHandlePx);
+                gameData.Settings.GameEditor.Timeline.EdgeHandlePx,
+                settings.Timeline.EdgeScrollDelaySeconds);
             _frameTextDrawer = new FrameTextDrawer(settings.Timeline.FrameText, _timeFormat, _barIndex);
             _laneTextDrawer = new LaneTextDrawer(BuildLaneHeightConfig(settings.Timeline.LaneText, laneHeight), this);
             _timeArrowDrawer = new TimeArrowDrawer(settings.Timeline.TimeArrow, FrameRules.MinFrame);
@@ -184,6 +186,8 @@ namespace BH.Services.GameEditor.Timelines
         // the span tools individually (SpanToolsAllowed below) rather than the strip refusing them
         // wholesale - the same per-item answer EventsTimelineView gives.
         protected override TimelineToolModeMask SupportedModes => TimelineToolModeMask.All;
+
+        protected override TimelineToolScope ToolScope => TimelineToolScope.Beat;
 
         protected override void InitializeImpl()
         {

@@ -59,6 +59,7 @@ namespace BH.Services.Shared.Utils
         public readonly Slider Audio_Game;
         public readonly Slider Audio_UI;
         public readonly Slider Audio_EditorUI;
+        public readonly Slider Audio_EditorGame;
 
         // THE FOUR AUDIO SLIDERS ARE THE ONLY ONES THAT SHOW A NUMBER, and it is a Label this class
         // writes rather than UI Toolkit's own `show-input-field`. That field formats with a plain
@@ -69,6 +70,7 @@ namespace BH.Services.Shared.Utils
         private readonly Label Audio_Game_Value;
         private readonly Label Audio_UI_Value;
         private readonly Label Audio_EditorUI_Value;
+        private readonly Label Audio_EditorGame_Value;
 
         public readonly DropdownField Graphics_FramerateTarget;
         private readonly LocalizedEnumDropdown<FramerateTarget> Graphics_FramerateTarget_Choices;
@@ -166,6 +168,11 @@ namespace BH.Services.Shared.Utils
         public readonly Toggle GameEditor_MultiSelectRequiresHold;
         public readonly Toggle GameEditor_RenderInframes;
         public readonly Toggle GameEditor_SyncTimelineExpansion;
+        public readonly DropdownField GameEditor_HierarchyExpansion;
+        private readonly LocalizedEnumDropdown<ExpansionMode> GameEditor_HierarchyExpansion_Choices;
+        public readonly DropdownField GameEditor_TimelineExpansion;
+        private readonly LocalizedEnumDropdown<ExpansionMode> GameEditor_TimelineExpansion_Choices;
+        public readonly Toggle GameEditor_ToolResetOnTabChange;
 
         // THE ONE CONTROL ON THIS SCREEN THAT IS NOT A FIELD, and it breaks the triad in exactly one
         // way: Register and Pull have nothing to do for it. EnumMaskEditor subscribes its own toggles
@@ -241,10 +248,12 @@ namespace BH.Services.Shared.Utils
             Audio_Game = root.Q<Slider>("audio-game");
             Audio_UI = root.Q<Slider>("audio-ui");
             Audio_EditorUI = root.Q<Slider>("audio-editor-ui");
+            Audio_EditorGame = root.Q<Slider>("audio-editor-game");
             Audio_Volume_Value = root.Q<Label>("audio-volume-value");
             Audio_Game_Value = root.Q<Label>("audio-game-value");
             Audio_UI_Value = root.Q<Label>("audio-ui-value");
             Audio_EditorUI_Value = root.Q<Label>("audio-editor-ui-value");
+            Audio_EditorGame_Value = root.Q<Label>("audio-editor-game-value");
 
             Graphics_FramerateTarget = root.Q<DropdownField>("graphics-framerate-target");
 
@@ -370,6 +379,16 @@ namespace BH.Services.Shared.Utils
             GameEditor_RenderInframes = root.Q<Toggle>("game-editor-render-inframes");
             GameEditor_SyncTimelineExpansion =
                 root.Q<Toggle>("game-editor-interface-sync-timeline-expansion");
+            GameEditor_HierarchyExpansion =
+                root.Q<DropdownField>("game-editor-interface-hierarchy-expansion");
+            GameEditor_HierarchyExpansion_Choices =
+                new LocalizedEnumDropdown<ExpansionMode>(GameEditor_HierarchyExpansion, text);
+            GameEditor_TimelineExpansion =
+                root.Q<DropdownField>("game-editor-interface-timeline-expansion");
+            GameEditor_TimelineExpansion_Choices =
+                new LocalizedEnumDropdown<ExpansionMode>(GameEditor_TimelineExpansion, text);
+            GameEditor_ToolResetOnTabChange =
+                root.Q<Toggle>("game-editor-timeline-tool-reset");
             GameEditor_ExpansionMask = new EnumMaskEditor<ObjectTypeMask>(
                 root.Q<VisualElement>("game-editor-interface-expansion-mask"),
                 () => _gameData.Settings.GameEditor.Interface.ExpansionMask,
@@ -438,6 +457,7 @@ namespace BH.Services.Shared.Utils
             Audio_Game.SubscribeCallbackValue(Audio_Game_Changed).AddTo(_disposables);
             Audio_UI.SubscribeCallbackValue(Audio_UI_Changed).AddTo(_disposables);
             Audio_EditorUI.SubscribeCallbackValue(Audio_EditorUI_Changed).AddTo(_disposables);
+            Audio_EditorGame.SubscribeCallbackValue(Audio_EditorGame_Changed).AddTo(_disposables);
 
             Graphics_FramerateTarget_Choices.Register().AddTo(_disposables);
             Graphics_AntiAliasing_Type_Choices.Register().AddTo(_disposables);
@@ -571,6 +591,14 @@ namespace BH.Services.Shared.Utils
             GameEditor_RenderInframes.SubscribeCallbackValue(GameEditor_RenderInframes_Changed).AddTo(_disposables);
             GameEditor_SyncTimelineExpansion
                 .SubscribeCallbackValue(GameEditor_SyncTimelineExpansion_Changed).AddTo(_disposables);
+            GameEditor_HierarchyExpansion_Choices.Register().AddTo(_disposables);
+            GameEditor_HierarchyExpansion_Choices.Value
+                .Subscribe(GameEditor_HierarchyExpansion_Changed).AddTo(_disposables);
+            GameEditor_TimelineExpansion_Choices.Register().AddTo(_disposables);
+            GameEditor_TimelineExpansion_Choices.Value
+                .Subscribe(GameEditor_TimelineExpansion_Changed).AddTo(_disposables);
+            GameEditor_ToolResetOnTabChange
+                .SubscribeCallbackValue(GameEditor_ToolResetOnTabChange_Changed).AddTo(_disposables);
             GameEditor_PreviewColliderOnSelect.SubscribeCallbackValue(GameEditor_PreviewColliderOnSelect_Changed)
                 .AddTo(_disposables);
             GameEditor_PickInvisibleAABB.SubscribeCallbackValue(GameEditor_PickInvisibleAABB_Changed)
@@ -712,6 +740,8 @@ namespace BH.Services.Shared.Utils
             Graphics_WindowMode_Choices.Dispose();
             Graphics_VSync_Choices.Dispose();
             GameEditor_TimeFormat_Choices.Dispose();
+            GameEditor_HierarchyExpansion_Choices.Dispose();
+            GameEditor_TimelineExpansion_Choices.Dispose();
             Graphics_Textures_Compression_Choices.Dispose();
             Graphics_Textures_SizeLimit_Choices.Dispose();
             Graphics_Textures_Mipmaps_Choices.Dispose();
@@ -934,6 +964,13 @@ namespace BH.Services.Shared.Utils
             _onAnyChanged.OnNext(Unit.Default);
         }
 
+        private void Audio_EditorGame_Changed(ChangeEvent<float> e)
+        {
+            _gameData.Settings.Audio.EditorGame = e.newValue;
+            PushAudioReadouts();
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
         // A ROW THAT CANNOT DO ANYTHING GOES DEAD, and the indent under its parent (SettingsStyle.uss'
         // `.settings-child`) is the same statement made in layout: `Fixed Framerate` is a number the
         // engine never reads unless the target above it says Fixed, the twelve post-processing
@@ -1034,6 +1071,8 @@ namespace BH.Services.Shared.Utils
             Audio_UI_Value.text = Audio_UI.value.ToString("0.00", CultureInfo.InvariantCulture);
             Audio_EditorUI_Value.text =
                 Audio_EditorUI.value.ToString("0.00", CultureInfo.InvariantCulture);
+            Audio_EditorGame_Value.text =
+                Audio_EditorGame.value.ToString("0.00", CultureInfo.InvariantCulture);
         }
 
         private void Graphics_FramerateTarget_Changed(ChangeEvent<string> e, DropdownField field)
@@ -1316,6 +1355,24 @@ namespace BH.Services.Shared.Utils
         private void GameEditor_ExpansionMask_Changed(ObjectTypeMask value)
         {
             _gameData.Settings.GameEditor.Interface.ExpansionMask = value;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        private void GameEditor_HierarchyExpansion_Changed(ExpansionMode value)
+        {
+            _gameData.Settings.GameEditor.Interface.HierarchyExpansion = value;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        private void GameEditor_TimelineExpansion_Changed(ExpansionMode value)
+        {
+            _gameData.Settings.GameEditor.Interface.TimelineExpansion = value;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        private void GameEditor_ToolResetOnTabChange_Changed(ChangeEvent<bool> e)
+        {
+            _gameData.Settings.GameEditor.Timeline.ToolResetOnTabChange = e.newValue;
             _onAnyChanged.OnNext(Unit.Default);
         }
 
@@ -1612,6 +1669,7 @@ namespace BH.Services.Shared.Utils
             Audio_Game.value = _gameData.Settings.Audio.Game;
             Audio_UI.value = _gameData.Settings.Audio.UI;
             Audio_EditorUI.value = _gameData.Settings.Audio.EditorUI;
+            Audio_EditorGame.value = _gameData.Settings.Audio.EditorGame;
             PushAudioReadouts();
             PushEnabled();
 
@@ -1705,6 +1763,12 @@ namespace BH.Services.Shared.Utils
             GameEditor_RenderInframes.value = _gameData.Settings.GameEditor.Interface.RenderInframes;
             GameEditor_SyncTimelineExpansion.value =
                 _gameData.Settings.GameEditor.Interface.SyncTimelineExpansion;
+            GameEditor_HierarchyExpansion_Choices.SetValueWithoutNotify(
+                _gameData.Settings.GameEditor.Interface.HierarchyExpansion);
+            GameEditor_TimelineExpansion_Choices.SetValueWithoutNotify(
+                _gameData.Settings.GameEditor.Interface.TimelineExpansion);
+            GameEditor_ToolResetOnTabChange.value =
+                _gameData.Settings.GameEditor.Timeline.ToolResetOnTabChange;
             GameEditor_ExpansionMask.Refresh();
             GameEditor_PreviewColliderOnSelect.value = _gameData.Settings.GameEditor.Selection.PreviewColliderOnSelect;
             GameEditor_PickInvisibleAABB.value = _gameData.Settings.GameEditor.Selection.PickInvisibleAABB;
@@ -1769,6 +1833,7 @@ namespace BH.Services.Shared.Utils
             _gameData.Settings.Audio.Game = Audio_Game.value;
             _gameData.Settings.Audio.UI = Audio_UI.value;
             _gameData.Settings.Audio.EditorUI = Audio_EditorUI.value;
+            _gameData.Settings.Audio.EditorGame = Audio_EditorGame.value;
 
             _gameData.Settings.Graphics.FpsTarget = (FramerateTarget)Graphics_FramerateTarget.index;
             _gameData.Settings.Graphics.FpsFixed = Graphics_FixedFramerate.value;
@@ -1851,6 +1916,12 @@ namespace BH.Services.Shared.Utils
             _gameData.Settings.GameEditor.Interface.RenderInframes = GameEditor_RenderInframes.value;
             _gameData.Settings.GameEditor.Interface.SyncTimelineExpansion =
                 GameEditor_SyncTimelineExpansion.value;
+            _gameData.Settings.GameEditor.Interface.HierarchyExpansion =
+                GameEditor_HierarchyExpansion_Choices.Value.Value;
+            _gameData.Settings.GameEditor.Interface.TimelineExpansion =
+                GameEditor_TimelineExpansion_Choices.Value.Value;
+            _gameData.Settings.GameEditor.Timeline.ToolResetOnTabChange =
+                GameEditor_ToolResetOnTabChange.value;
             // No line for GameEditor_ExpansionMask, and none is missing: its write callback has
             // already put every tick into the model.
             _gameData.Settings.GameEditor.Selection.PreviewColliderOnSelect = GameEditor_PreviewColliderOnSelect.value;

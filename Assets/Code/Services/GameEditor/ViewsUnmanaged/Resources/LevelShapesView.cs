@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using BH.SDK.Models.Data;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Values;
+using BH.SDK.Utils;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.Root.Services;
@@ -46,9 +47,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         private readonly CompositeDisposable _disposables = new(8);
 
+        private readonly ResourceDeleteConfirmView _deleteConfirm;
+
         public LevelShapesView(GameData gameData, LevelShapesService shapesService,
             ShapeEditorView editor, ShapeLibraryBrowserView libraryBrowser, EditorSettings editorSettings,
-            UserLogger logger, BusyGateService busy, ILocalizedText text, VisualElement root)
+            UserLogger logger, BusyGateService busy, ResourceDeleteConfirmView deleteConfirm,
+            ILocalizedText text, VisualElement root)
             : base(root)
         {
             _busy = busy;
@@ -133,10 +137,25 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             state.OnEdit = () => _editor.OpenExisting(shape.ShapeId, shape.ShapeName,
                 shape.Vertices, shape.Indices, Refresh);
             state.OnExport = () => ExportShape(shape.ShapeId);
+            // ASKED ONLY WHEN SOMETHING STILL POINTS AT IT - a resource nothing references is
+            // deleted straight through, since a confirmation that always appears is one an
+            // author learns to dismiss without reading. ResourceDeleteConfirmView's own header
+            // carries why this is not the app-wide DangerousActionView.
             state.OnRemove = () =>
             {
-                _shapesService.RemoveShape(shape.ShapeId);
-                Refresh();
+                var references = ResourceReferenceUtils.CountShapeReferences(_gameData.Level, shape.ShapeId);
+                if (references <= 0)
+                {
+                    _shapesService.RemoveShape(shape.ShapeId);
+                    Refresh();
+                    return;
+                }
+
+                _deleteConfirm.Ask(references, () =>
+                {
+                    _shapesService.RemoveShape(shape.ShapeId);
+                    Refresh();
+                });
             };
         }
 

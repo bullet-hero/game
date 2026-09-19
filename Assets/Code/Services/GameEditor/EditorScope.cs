@@ -88,12 +88,15 @@ namespace BH.Services.GameEditor
             // on why the two get separate instances until the sync setting says otherwise.
             builder.Register<ExpansionService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<GizmosModeService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
-            // The viewport's tool mode has a timeline counterpart, one shared by all five of them -
-            // see TimelineToolModeService's own header on why it is global rather than per-tab.
+            // The viewport's tool mode has a timeline counterpart, one slot per timeline - see
+            // TimelineToolModeService's own header on why it stopped being one global value.
             builder.Register<TimelineToolModeService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             // The keyboard half of the tool above - a service of its own because the press belongs
             // to no single timeline (see its own header).
             builder.Register<TimelineToolShortcutService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            // What answers the one objection a per-tab tool has: with the author's setting on, the
+            // tab arrived at comes back on Selection rather than on a blade left armed there.
+            builder.Register<TimelineToolTabResetService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             // The tab strip's own keyboard half, beside the tool keys rather than folded into them:
             // a tab press OPENS the panel it names where a tool press declines on a shut one.
             builder.Register<TimelineTabShortcutService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
@@ -307,6 +310,10 @@ namespace BH.Services.GameEditor
             builder.RegisterViewUnmanaged<RawView>(root, "raw-view");
             builder.RegisterViewUnmanaged<LevelDangerousView>(root, "dangerous-view");
             builder.RegisterViewUnmanaged<LevelBackupsView>(root, "backups-view");
+            // The question in front of deleting a referenced resource. One instance for all
+            // seven resource tabs, and NOT DangerousActionView - see its own header on why the
+            // app-wide one cannot be reached from the Level Settings screen.
+            builder.RegisterViewUnmanaged<ResourceDeleteConfirmView>(root, "resource-delete-window");
 
             // The Controls tab's panels: each is its own .uxml and its own unmanaged view, adopted by
             // SettingsView (and the device panel adopts the four device ones plus the shared gamepad block).

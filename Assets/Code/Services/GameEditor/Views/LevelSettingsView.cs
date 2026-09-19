@@ -69,6 +69,7 @@ namespace BH.Services.GameEditor.Views
         private readonly RawAddView _rawAddView;
         private readonly LevelDangerousView _dangerousView;
         private readonly LevelBackupsView _backupsView;
+        private readonly ResourceDeleteConfirmView _resourceDeleteView;
 
         // THE FOUR DEVICE-WIDE LIBRARIES, refreshed when this screen comes up. Each browser modal
         // already fetches on its own Show, which is what made the miss invisible: the list was
@@ -109,7 +110,7 @@ namespace BH.Services.GameEditor.Views
             LevelPrefabsView prefabsView, PrefabLibraryBrowserView prefabLibraryBrowserView,
             LevelHistoryView historyView, LevelRulesView rulesView, LevelFontCacheView fontCacheView,
             RawView rawView, RawAddView rawAddView, LevelDangerousView dangerousView,
-            LevelBackupsView backupsView,
+            LevelBackupsView backupsView, ResourceDeleteConfirmView resourceDeleteView,
             GeneratorsView generatorsView,
             EditorService editor, UnsavedChangesGuard unsavedChanges,
             KeybindingsService keybindings, FileSystemService fileSystem,
@@ -157,6 +158,7 @@ namespace BH.Services.GameEditor.Views
             _rawAddView = rawAddView;
             _dangerousView = dangerousView;
             _backupsView = backupsView;
+            _resourceDeleteView = resourceDeleteView;
 
             _shapeLibraryFetch = new AsyncRunner(shapeLibrary.Fetch);
             _themeLibraryFetch = new AsyncRunner(themeLibrary.Fetch);
@@ -194,6 +196,10 @@ namespace BH.Services.GameEditor.Views
             // Opened from the Dangerous Zone tab, never by the tab button group - same treatment as
             // the library browser modals above.
             AddChild(_backupsView);
+            // Opened by whichever resource tab is about to delete something still referenced -
+            // never by the tab button group, and adopted here because every one of those tabs
+            // is a child of this view rather than a ViewParent of its own.
+            AddChild(_resourceDeleteView);
 
             var mask = new BitMask64(false, true);
             mask.Set(0, true);

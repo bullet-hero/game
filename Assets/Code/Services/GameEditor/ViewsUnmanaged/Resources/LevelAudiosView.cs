@@ -8,6 +8,7 @@ using BH.GameEditor.Services;
 using BH.SDK.Models.Enums.Resources;
 using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Models.Resources;
+using BH.SDK.Utils;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.Shared;
@@ -43,9 +44,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             FileSystemService fileSystem, EditorSettings editorSettings, RegistryManager registryManager,
             AppAudioService editorAudio, ResourceMetaEditorView metaEditor,
             LevelEditor levelEditor, OperationPool operationPool, BusyGateService busy,
+            ResourceDeleteConfirmView deleteConfirm,
             ILocalizedText text, VisualElement root)
             : base(gameData, resourcesService, fileSystem, editorSettings,
-                metaEditor, levelEditor, operationPool, busy, text,
+                metaEditor, levelEditor, operationPool, busy, deleteConfirm, text,
                 "resources-audios-list", "resources-audios-uri-type", "resources-audios-uri",
                 "resources-audios-browse", "resources-audios-add", root)
         {
@@ -85,6 +87,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         protected override UniTask<bool> Add(ResourceUriType uriType, string uri, CancellationToken token)
             => ResourcesService.AddAudio(uriType, uri, token);
+
+        // The level walked whole, templates included - see the SDK's ResourceReferenceUtils.
+        protected override int CountReferences(AudioResourceId resourceId)
+            => ResourceReferenceUtils.CountAudioReferences(GameData.Level, resourceId);
+
         protected override void Remove(AudioResourceId resourceId) => ResourcesService.RemoveAudio(resourceId);
         protected override UniTask Reimport(AudioResourceId resourceId) => ResourcesService.ReimportAudio(resourceId);
 

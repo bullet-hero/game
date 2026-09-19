@@ -1,6 +1,7 @@
 using System;
 using BH.SDK.Models;
 using BH.SDK.Models.Enums;
+using BH.SDK.Models.Enums.Settings;
 using BH.SDK.Models.Primitives;
 using BH.Services.GameEditor.Models;
 using BH.Services.Root.Services;
@@ -71,6 +72,12 @@ namespace BH.Services.GameEditor.Services
         /// surface. </summary>
         private ObjectTypeMask _mask;
 
+        /// <summary> The two starting rungs as they last read. Compared, not assumed, exactly as
+        /// the pair above is - every save arrives here whatever it changed. </summary>
+        private ExpansionMode _hierarchyRung;
+
+        private ExpansionMode _timelineRung;
+
         private readonly Subject<Unit> _changed = new();
         private readonly CompositeDisposable _disposables = new(4);
 
@@ -83,11 +90,13 @@ namespace BH.Services.GameEditor.Services
             _gameData = gameData;
             _synced = Synced;
             _mask = PartialMask;
+            _hierarchyRung = HierarchyRung;
+            _timelineRung = TimelineRung;
 
-            _levelHierarchy = new HierarchyExpansion(() => PartialMask);
-            _levelTimeline = new HierarchyExpansion(() => PartialMask, ExpansionMode.Expanded);
-            _prefabHierarchy = new HierarchyExpansion(() => PartialMask);
-            _prefabTimeline = new HierarchyExpansion(() => PartialMask, ExpansionMode.Expanded);
+            _levelHierarchy = new HierarchyExpansion(() => PartialMask, () => HierarchyRung);
+            _levelTimeline = new HierarchyExpansion(() => PartialMask, () => TimelineRung);
+            _prefabHierarchy = new HierarchyExpansion(() => PartialMask, () => HierarchyRung);
+            _prefabTimeline = new HierarchyExpansion(() => PartialMask, () => TimelineRung);
 
             playerService.LevelInitialized.Subscribe(_ => Clear()).AddTo(_disposables);
             _gameData.OnSettingsChanged += OnSettingsChanged;
@@ -98,6 +107,12 @@ namespace BH.Services.GameEditor.Services
 
         /// <summary> Which kinds the middle rung of the fold button shows unfolded. </summary>
         public ObjectTypeMask PartialMask => _gameData.Settings.GameEditor.Interface.ExpansionMask;
+
+        /// <summary> The rung the frame hierarchy opens a level at. </summary>
+        public ExpansionMode HierarchyRung => _gameData.Settings.GameEditor.Interface.HierarchyExpansion;
+
+        /// <summary> The rung the object timelines open a level at. </summary>
+        public ExpansionMode TimelineRung => _gameData.Settings.GameEditor.Interface.TimelineExpansion;
 
         /// <summary> What the frame hierarchy folds by. </summary>
         public HierarchyExpansion Hierarchy
@@ -121,6 +136,18 @@ namespace BH.Services.GameEditor.Services
                 return _gameData.ActivePrefabId == null ? _levelTimeline : _prefabTimeline;
             }
         }
+
+        // THE LEVEL'S OWN PAIR, ASKED FOR BY NAME, and the two accessors above cannot serve it.
+        // Those resolve the scope off GameData.ActivePrefabId on READ, which is right for a
+        // surface whose CONTENT follows the active scope - the two that do not are the level
+        // timeline and the frame hierarchy, which go on drawing Level.Game while a template is
+        // open. Asking the scope-resolving accessor there folded the LEVEL with the TEMPLATE's
+        // state, whose exceptions are ids of a different scope entirely and whose rung is a
+        // fresh one - which is what left a placement's children drawn after leaving Prefab Mode.
+
+        /// <summary> What the level timeline folds by - the level's own answer, whatever scope is
+        /// active, and the hierarchy's while the surfaces are synced. </summary>
+        public HierarchyExpansion LevelTimeline => Synced ? _levelHierarchy : _levelTimeline;
 
         /// <summary> Report that one of the above was written to. The writer raises this rather
         /// than the model doing it: an Expand All is one notification, not one per row. </summary>
@@ -149,11 +176,19 @@ namespace BH.Services.GameEditor.Services
         {
             var synced = settings.GameEditor.Interface.SyncTimelineExpansion;
             var mask = settings.GameEditor.Interface.ExpansionMask;
+            var hierarchyRung = settings.GameEditor.Interface.HierarchyExpansion;
+            var timelineRung = settings.GameEditor.Interface.TimelineExpansion;
 
-            if (synced != _synced)
+            // A moved STARTING rung resets the same way a flipped sync does, and for the same
+            // reason: the rung is read by Clear alone, so without this the change would first be
+            // seen at the next level load and an author moving the dropdown would watch nothing
+            // happen. Clear puts every scope on its own new rung at the moment it is chosen.
+            if (synced != _synced || hierarchyRung != _hierarchyRung || timelineRung != _timelineRung)
             {
                 _synced = synced;
                 _mask = mask;
+                _hierarchyRung = hierarchyRung;
+                _timelineRung = timelineRung;
                 Clear();
                 return;
             }

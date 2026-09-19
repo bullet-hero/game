@@ -17,7 +17,7 @@ MonoBehaviour:
       position:
         x: 0
         y: 0
-      layer: -0.5
+      layer: 0.5
       rotation: 0
       scale:
         x: 0.5
@@ -620,7 +620,7 @@ MonoBehaviour:
       position:
         x: 0
         y: 0
-      layer: -0.5
+      layer: 0.5
       rotation: 0
       scale:
         x: 1
@@ -1432,7 +1432,6 @@ MonoBehaviour:
     damageEffectPosition:
       x: 0
       y: 0
-    damageFlash: 0
     wholeness: 1
     shatterSeed: 0
     shatterEffect: 1

@@ -84,10 +84,26 @@ namespace BH.Services.GameEditor.Tests
                          TimelineToolMode.Marquee,
                      })
             {
-                service.SetMode(mode);
-                Assert.AreEqual(mode, service.Resolve(TimelineToolShortcuts.MaskOf(mode)),
+                service.SetMode(TimelineToolScope.Level, mode);
+                Assert.AreEqual(mode,
+                    service.Resolve(TimelineToolScope.Level, TimelineToolShortcuts.MaskOf(mode)),
                     "a timeline supporting exactly this mode honours it");
             }
+        }
+
+        // ScopeOf is the one place the panel's tabs and the tool scopes meet, so a tab added to
+        // one enum and forgotten in the other reads as "the Level timeline's tool moved" rather
+        // than as an error. Every tab has to name a scope of its own.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ScopeOf_GivesEveryTabItsOwnSlot()
+        {
+            var seen = new System.Collections.Generic.HashSet<TimelineToolScope>();
+
+            foreach (BottomPanelTab tab in System.Enum.GetValues(typeof(BottomPanelTab)))
+                Assert.IsTrue(seen.Add(TimelineToolShortcuts.ScopeOf(tab)), tab.ToString());
         }
     }
 }

@@ -315,5 +315,55 @@ namespace BH.Core.Tests
 
             Assert.AreEqual(ValueRules.DefaultLayer, layer);
         }
+
+        // WHAT IS FOLDED AWAY DOES NOT PUSH A NEW OBJECT DOWN. The timeline hands its own hidden
+        // set over on a create, and those lanes count as free: the rows are not drawn, so a
+        // search that counted them climbed over lanes that look empty and dropped the object
+        // below a folded prefab in blank space.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void FindFirstFreeLayer_AnIgnoredObjectsLane_IsOffered()
+        {
+            var scope = new TestScope();
+            var hidden = MakeObject(1, ValueRules.DefaultLayer);
+            hidden.Span = new FrameSpan(FrameRules.MinFrame, 100);
+            scope.Objects.Add(hidden.ObjectId, hidden);
+
+            var window = new FrameSpan(FrameRules.MinFrame, 100);
+
+            var taken = LayerMath.FindFirstFreeLayer(scope, ValueRules.DefaultLayer, ObjectId.Null, window);
+            var offered = LayerMath.FindFirstFreeLayer(scope, ValueRules.DefaultLayer, ObjectId.Null,
+                window, new[] { hidden.ObjectId });
+
+            Assert.AreEqual(ValueRules.DefaultLayer + 1, taken, "with nothing ignored the lane is taken");
+            Assert.AreEqual(ValueRules.DefaultLayer, offered, "ignored, the same lane is offered");
+        }
+
+        // Only what is NAMED is ignored - an unrelated object on the next lane still occupies it,
+        // so a partial fold cannot silently open the whole column.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void FindFirstFreeLayer_IgnoresOnlyWhatItIsGiven()
+        {
+            var scope = new TestScope();
+            var window = new FrameSpan(FrameRules.MinFrame, 100);
+
+            var hidden = MakeObject(1, ValueRules.DefaultLayer);
+            hidden.Span = window;
+            scope.Objects.Add(hidden.ObjectId, hidden);
+
+            var visible = MakeObject(2, ValueRules.DefaultLayer + 1);
+            visible.Span = window;
+            scope.Objects.Add(visible.ObjectId, visible);
+
+            var layer = LayerMath.FindFirstFreeLayer(scope, ValueRules.DefaultLayer + 1, ObjectId.Null,
+                window, new[] { hidden.ObjectId });
+
+            Assert.AreEqual(ValueRules.DefaultLayer + 2, layer);
+        }
     }
 }

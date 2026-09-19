@@ -9,6 +9,7 @@ using BH.GameEditor.Services;
 using BH.SDK.Models.Enums.Resources;
 using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Models.Resources;
+using BH.SDK.Utils;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.Shared;
@@ -86,9 +87,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         public LevelTexturesView(GameData gameData, LevelResourcesService resourcesService,
             FileSystemService fileSystem, EditorSettings editorSettings, RegistryManager registryManager,
             ResourceMetaEditorView metaEditor, LevelEditor levelEditor, OperationPool operationPool,
-            BusyGateService busy, ILocalizedText text, VisualElement root)
+            BusyGateService busy, ResourceDeleteConfirmView deleteConfirm, ILocalizedText text,
+            VisualElement root)
             : base(gameData, resourcesService, fileSystem, editorSettings,
-                metaEditor, levelEditor, operationPool, busy, text,
+                metaEditor, levelEditor, operationPool, busy, deleteConfirm, text,
                 "resources-textures-list", "resources-textures-uri-type", "resources-textures-uri",
                 "resources-textures-browse", "resources-textures-add", root)
         {
@@ -129,6 +131,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         protected override UniTask<bool> Add(ResourceUriType uriType, string uri, CancellationToken token)
             => ResourcesService.AddTexture(uriType, uri, token);
+
+
+        // The level walked whole, templates included - see the SDK's ResourceReferenceUtils.
+        protected override int CountReferences(TextureResourceId resourceId)
+            => ResourceReferenceUtils.CountTextureReferences(GameData.Level, resourceId);
 
         protected override void Remove(TextureResourceId resourceId) => ResourcesService.RemoveTexture(resourceId);
 

@@ -14220,6 +14220,62 @@ MonoBehaviour:
     m_Localized: Gizmo Hidden
     m_Metadata:
       m_Items: []
+  - m_Id: 34087646518042624
+    m_Localized: Editor Playback
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34087646568374272
+    m_Localized: Hierarchy Folding
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34087646568374273
+    m_Localized: 'Which rung the Frame Hierarchy opens at when a level is loaded. Collapsed by default: a closed row in a tree still says what it hides, so opening what you need costs one press'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34087646568374274
+    m_Localized: Timeline Folding
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34087646568374275
+    m_Localized: Which rung the object timelines open at when a level is loaded. Expanded by default, the opposite of the hierarchy - a fold REMOVES rows from a timeline rather than closing them, and a row that is not there cannot say what it hides
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34087646568374276
+    m_Localized: Reset Tool On Tab Change
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34087646568374277
+    m_Localized: Each timeline tab remembers its own tool. On - the default - a tab comes back on Selection instead of whatever was last chosen there, so a blade left armed ten minutes ago cannot cost an edit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34087646568374278
+    m_Localized: Expanded
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34087646568374279
+    m_Localized: Partial
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34087646568374280
+    m_Localized: Collapsed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34096179225550848
+    m_Localized: Delete resource
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34096179275882496
+    m_Localized: '{0} still points at this. Deleting it leaves those references resolving to nothing, and undo puts the resource back but not what it was reimported from'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34096179275882497
+    m_Localized: Delete
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34096179275882498
+    m_Localized: Cancel
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

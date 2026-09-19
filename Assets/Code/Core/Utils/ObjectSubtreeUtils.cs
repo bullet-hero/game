@@ -104,12 +104,31 @@ namespace BH.Core.Utils
                 foreach (var obj in result.Values)
                 {
                     if (result.ContainsKey(obj.ParentObjectId)) continue;
+                    if (IsReservedParent(obj.ParentObjectId)) continue;
                     obj.ParentObjectId = ObjectId.Null;
                 }
             }
 
             return result;
         }
+
+        // A RESERVED PARENT SURVIVES A PASTE, and it is the one reference a paste keeps. Camera
+        // and LocalPlayer are not ids a scope mints - they are fixed addresses of runtime
+        // objects every level has - so "does this still resolve where the copy is going" has the
+        // same answer everywhere and the reason a paste drops an ordinary parent does not apply.
+        // Copying an object parented to the camera and pasting it beside itself used to hand
+        // back an object at the top level, which reads a different transform and a different
+        // effective layer than the thing it was copied from.
+        //
+        // PrefabRoot is deliberately NOT one of them here. It is a reserved address too, but it
+        // means "the template I am inside", which a copy leaving that template is not - and
+        // RuleParentObjectIdValid rejects it at level scope outright. Materialize is what stops
+        // it crossing (ResolveRootParent), and this is the half that never offers it.
+
+        /// <summary> Whether this parent is a fixed runtime address rather than an id some
+        /// scope minted - the only kind a paste carries over. </summary>
+        private static bool IsReservedParent(ObjectId parentId)
+            => parentId == ObjectId.Camera || parentId == ObjectId.LocalPlayer;
 
         /// <summary>
         /// Writes a fresh, permanently-id'd copy of <paramref name="source"/> into
@@ -229,10 +248,16 @@ namespace BH.Core.Utils
         }
 
         // A kept reference is honoured whenever it still means something where the copy is going.
-        // The three RESERVED parents (Camera, LocalPlayer, PrefabRoot) never appear in Objects and
-        // are exactly as meaningful in the copy as in the original, so they pass without a lookup;
-        // an ordinary id has to still resolve, since a source collected against one scope may be
+        // An ordinary id has to still resolve, since a source collected against one scope may be
         // materialized into another (an imported clipboard, a paste into a template).
+        //
+        // THE RESERVED PARENTS ARE CHECKED AGAINST THE DESTINATION, not waved through. They never
+        // appear in Objects, so a lookup answers nothing about them - but they are not all legal
+        // everywhere, and RuleParentObjectIdValid is the rule this mirrors: Camera and LocalPlayer
+        // are level-runtime objects an object inside a TEMPLATE cannot reach, and PrefabRoot means
+        // "the template I am inside", which is meaningless at level scope. Passing either the
+        // wrong way writes a parent the format rejects, from a gesture (a paste) that has no
+        // business authoring one.
 
         /// <summary> The parent a root copy takes: its own kept one where that still resolves,
         /// <paramref name="fallbackId"/> otherwise. </summary>
@@ -240,7 +265,12 @@ namespace BH.Core.Utils
         {
             if (!keptId.IsNotNull()) return fallbackId;
             if (keptId.IsValid()) return host.Objects.ContainsKey(keptId) ? keptId : fallbackId;
-            return keptId.IsValidParent() ? keptId : fallbackId;
+            if (!keptId.IsValidParent()) return fallbackId;
+
+            var insideTemplate = host is Prefab;
+            if (keptId == ObjectId.PrefabRoot) return insideTemplate ? keptId : fallbackId;
+
+            return insideTemplate ? fallbackId : keptId;
         }
 
         // GLOBAL rather than local, because the roots of one set no longer share a parent: a

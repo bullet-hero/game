@@ -33,10 +33,19 @@ Ctrl+C/Ctrl+V/Ctrl+D plus the toolbar's own Copy/Paste buttons.
     itself: torn out to the top level the copy reads a different transform, a different effective
     layer and a different lifetime than the original, which is not what "duplicate" says. A kept id
     that does not resolve in the destination scope falls back to parentless, so nothing about a paste
-    changed. Two consequences worth knowing: the free-layer hunt runs on the EFFECTIVE layer per root
+    changed - except for one thing a paste now keeps, below. Two consequences worth knowing: the free-layer hunt runs on the EFFECTIVE layer per root
     (`LayerMath.FindFreeLayerOffset`'s parentless form), and "root of this paste" is now "its parent
     is not also in this paste" rather than "it has no parent" — the old test selected nothing at all
     for a duplicate.
+  - **A RESERVED parent survives a PASTE too**, and it is the only reference one keeps.
+    `Camera` and `LocalPlayer` are fixed addresses of runtime objects every level has rather
+    than ids a scope minted, so the reason a paste drops an ordinary parent - it may land in a
+    scope where that id means something else, or nothing - does not apply to them. Copying an
+    object parented to the camera and pasting it used to hand back one at the top level, which
+    reads a different transform and a different effective layer than the thing it was copied
+    from. `PrefabRoot` is NOT kept: it means "the template I am inside", which a copy leaving
+    that template is not, and `RuleParentObjectIdValid` rejects it at level scope outright -
+    `ObjectSubtreeUtils.ResolveRootParent` checks every reserved id against the destination now.
   - **The free-layer hunt is scoped to the frames the copies land on**, like every other one
     (`LayerMath`, "a layer is only taken where something is on it"). A paste onto an empty stretch of
     timeline collides with nothing and keeps the layers it was authored with.

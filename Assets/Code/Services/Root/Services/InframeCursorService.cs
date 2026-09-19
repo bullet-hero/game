@@ -23,11 +23,11 @@ namespace BH.Services.Root.Services
     // by definition (the cursor coincides with the avatar), and drawing one there would be a dot that
     // never moves independently.
     //
-    // It shares the avatar's own (-1, 0) layer band and sits at the BOTTOM of it, under every part of the
+    // It shares the avatar's own (0, 1) layer band and sits at the BOTTOM of it, under every part of the
     // avatar rather than merely under its root: the cursor is a thing the avatar chases, so a cursor drawn
     // over the player hides the very thing the player is steering, most visibly at spawn where the two
     // coincide. Staying inside that one band is what keeps the pair readable against level content, which
-    // is authored in whole layers - content at 0 draws over both, content at -1 behind both. See
+    // is authored in whole layers - content at 1 draws over both, content at 0 behind both. See
     // AvatarInitData's own note: the bottom of that band is reserved here, so no avatar part may sit
     // below CursorBandTop.
     //
@@ -72,15 +72,15 @@ namespace BH.Services.Root.Services
         /// <summary>Bottom of what the avatar itself may occupy - the cursor owns everything below it,
         /// which is what makes the cursor draw behind the WHOLE avatar rather than merely behind its
         /// root (the avatar's lowest part, its move trail, sits exactly here).</summary>
-        public const float CursorBandTop = -0.9f;
+        public const float CursorBandTop = 0.1f;
 
-        /// <summary>The outline, at the very bottom of the band and still strictly above -1, so level
-        /// content authored at -1 stays behind it.</summary>
-        private const float BackLayer = -0.99f;
+        /// <summary>The outline, at the very bottom of the band and still strictly above 0, so level
+        /// content authored at 0 stays behind it.</summary>
+        private const float BackLayer = 0.01f;
 
         /// <summary>Just above the back circle and still under every avatar part, so the fill covers the
         /// outline without either circle reaching the avatar's own layers.</summary>
-        private const float FrontLayer = -0.95f;
+        private const float FrontLayer = 0.05f;
 
         /// <summary>The outline. Black, matching the front circle's own transparency so the pair reads as
         /// one object rather than as a dot with a halo.</summary>

@@ -11907,6 +11907,62 @@ MonoBehaviour:
     m_Key: cmd_editor_gizmo-hidden
     m_Metadata:
       m_Items: []
+  - m_Id: 34087646518042624
+    m_Key: settings_audio_editor-game
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34087646568374272
+    m_Key: settings_game-editor_interface-hierarchy-expansion
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34087646568374273
+    m_Key: settings_game-editor_interface-hierarchy-expansion-tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34087646568374274
+    m_Key: settings_game-editor_interface-timeline-expansion
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34087646568374275
+    m_Key: settings_game-editor_interface-timeline-expansion-tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34087646568374276
+    m_Key: settings_game-editor_timeline-tool-reset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34087646568374277
+    m_Key: settings_game-editor_timeline-tool-reset-tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34087646568374278
+    m_Key: enum_expansion-mode_expanded
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34087646568374279
+    m_Key: enum_expansion-mode_partial
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34087646568374280
+    m_Key: enum_expansion-mode_collapsed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34096179225550848
+    m_Key: editor_resource-delete_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34096179275882496
+    m_Key: editor_resource-delete_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34096179275882497
+    m_Key: editor_resource-delete_confirm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34096179275882498
+    m_Key: editor_resource-delete_cancel
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

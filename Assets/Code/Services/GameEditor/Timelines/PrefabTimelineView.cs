@@ -156,6 +156,7 @@ namespace BH.Services.GameEditor.Timelines
             ILocalizedText text, EditorCommandRegistry commands, ExpansionService expansions,
             ExpansionMaskView expansionMask, VisualElement root)
             : base(keybindings, toolMode, contextMenu, avatar, settings.Timeline.Config,
+                settings.Timeline,
                 gameData.Settings.GameEditor.Timeline.SnapThresholdPx,
                 gameData.Settings.GameEditor.Selection.LongPressMoveThreshold, root)
         {
@@ -187,7 +188,8 @@ namespace BH.Services.GameEditor.Timelines
 
             _frameLinesDrawer = new FrameLinesDrawer(settings.Timeline.FrameLines, _timeFormat);
             _laneLinesDrawer = new LaneLinesDrawer(settings.Timeline.LaneLines);
-            _itemsDrawer = new TimelineItemsDrawer(settings.Timeline.Items, this);
+            _itemsDrawer = new TimelineItemsDrawer(settings.Timeline.Items, this,
+                edgeScrollDelaySeconds: settings.Timeline.EdgeScrollDelaySeconds);
             _frameTextDrawer = new FrameTextDrawer(settings.Timeline.FrameText, _timeFormat);
             _laneTextDrawer = new LaneTextDrawer(settings.Timeline.LaneText, this);
         }
@@ -421,6 +423,8 @@ namespace BH.Services.GameEditor.Timelines
         /// <summary> Everything except Marquee - this timeline has one highlight, not a selection. </summary>
         protected override TimelineToolModeMask SupportedModes => TimelineToolModeMask.Selection
             | TimelineToolModeMask.Edges | TimelineToolModeMask.Scissors;
+
+        protected override TimelineToolScope ToolScope => TimelineToolScope.Prefab;
 
         protected override void CancelItemGestures() => _itemsDrawer.CancelGesture();
 

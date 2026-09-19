@@ -166,6 +166,7 @@ namespace BH.Services.GameEditor.Timelines
             EditorAvatarService avatar, EditorPanelsService panels, FrameSpanContextService spanContext,
             VisualElement root)
             : base(keybindings, toolMode, contextMenu, avatar, settings.Timeline.LocalConfig,
+                settings.Timeline,
                 gameData.Settings.GameEditor.Timeline.SnapThresholdPx,
                 gameData.Settings.GameEditor.Selection.LongPressMoveThreshold, root)
         {
@@ -190,7 +191,8 @@ namespace BH.Services.GameEditor.Timelines
 
             _frameLinesDrawer = new FrameLinesDrawer(settings.Timeline.FrameLines, _timeFormat, _barIndex);
             _laneLinesDrawer = new LaneLinesDrawer(settings.Timeline.LocalLaneLines);
-            _itemsDrawer = new TimelineItemsDrawer(settings.Timeline.LocalItems, this)
+            _itemsDrawer = new TimelineItemsDrawer(settings.Timeline.LocalItems, this,
+                edgeScrollDelaySeconds: settings.Timeline.EdgeScrollDelaySeconds)
             {
                 // Every item here is a point, so no IsPointItem predicate - see PointWidthPx.
                 PointWidthPx = settings.Timeline.LocalItems.laneHeight,
@@ -777,6 +779,8 @@ namespace BH.Services.GameEditor.Timelines
         /// <summary> Selection and Marquee - a keyframe point has no span for Edges or Scissors. </summary>
         protected override TimelineToolModeMask SupportedModes
             => TimelineToolModeMask.Selection | TimelineToolModeMask.Marquee;
+
+        protected override TimelineToolScope ToolScope => TimelineToolScope.Local;
 
         protected override void OnToolChanged(TimelineToolMode tool) => _itemsDrawer.ToolMode = tool;
 

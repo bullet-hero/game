@@ -8,8 +8,8 @@ namespace BH.Services.Shared.Avatars
     [Serializable]
     public struct AvatarInitData
     {
-        /// <summary> Root layer of the whole avatar, the midpoint of its (-1, 0) band </summary>
-        public const float BaseLayer = -0.5f;
+        /// <summary> Root layer of the whole avatar, the midpoint of its (0, 1) band </summary>
+        public const float BaseLayer = 0.5f;
 
         [Header("Core")] public RectTransform2D objectTransform;
         public RectTransform2D backgroundShadowTransform;
@@ -44,8 +44,12 @@ namespace BH.Services.Shared.Avatars
         public RectTransform2D leftHandTransform;
         public RectTransform2D rightHandTransform;
 
-        // The avatar always renders inside the (-1, 0) layer band, so level content on layer 0 is
-        // guaranteed to draw in front of it and content on layer -1 behind it. BaseLayer is that
+        // The avatar always renders inside the (0, 1) layer band, so level content on layer 0 is
+        // guaranteed to draw behind it and content on layer 1 in front of it - the DEFAULT layer an
+        // object is created on is the one behind, because the avatar is the one thing that must stay
+        // readable and a level authored without thinking about draw order must not bury it. The two
+        // edges of the band are ValueRules.LastLayerBehindPlayer / FirstLayerAbovePlayer, which the
+        // Afterbeat crossing reads as well. BaseLayer is that
         // band's midpoint and belongs to the root object only - every other part is a child and its
         // layer is parent-relative (RectTransform2D.Apply does layer += parent.layer), so each child
         // offset authored in AvatarSettings must stay inside +0.5/-0.4 or the avatar leaks out of the
@@ -56,6 +60,11 @@ namespace BH.Services.Shared.Avatars
         // cursor instead. The damage effect is the one exception: AvatarData.Add parents it to ObjectId.Null
         // (it stays at the world position it was spawned at, see AvatarRunData.damageEffectPosition),
         // so its layer is absolute and carries BaseLayer itself instead of an offset.
+        //
+        // EVERY NUMBER HERE IS WRITTEN AGAINST ONE AVATAR OWNING THE WHOLE BAND, which is what a
+        // single-player session is. Multiplayer divides the band into a slot per avatar and scales
+        // these offsets into it - ValueRules.MaxAvatars / MinAvatarSlotWidth carry that reservation
+        // and the reasoning behind the cap. Nothing does it yet, so nothing here is scaled.
 
         public static AvatarInitData Default => new()
         {

@@ -173,6 +173,14 @@
                         <ui:Label name="audio-editor-ui-value" text="0.00" class="text1 runtime-text settings-slider-value"/>
                         <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_audio-editor-ui" class="hint-btn--field"/>
                     </ui:VisualElement>
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:Slider style="flex-grow: 1;" label="Editor Playback" value="42" high-value="1" name="audio-editor-game" class="slider1">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(34087646518042624)"/>
+                            </Bindings>
+                        </ui:Slider>
+                        <ui:Label name="audio-editor-game-value" text="0.00" class="text1 runtime-text settings-slider-value"/>
+                    </ui:VisualElement>
                 </ui:ScrollView>
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(82245401964544)"/>
@@ -1151,6 +1159,14 @@
                             </ui:DropdownField>
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-timeline-time-format" class="hint-btn--field"/>
                         </ui:VisualElement>
+                        <ui:VisualElement style="flex-direction: row;">
+                            <ui:Toggle style="flex-grow: 1;" label="Reset Tool On Tab Change" name="game-editor-timeline-tool-reset" value="true" tooltip="Each timeline tab remembers its own tool. On - the default - a tab comes back on Selection instead of whatever was last chosen there, so a blade left armed ten minutes ago cannot cost an edit" class="toggle1">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(34087646568374276)"/>
+                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(34087646568374277)"/>
+                                </Bindings>
+                            </ui:Toggle>
+                        </ui:VisualElement>
                     </ui:Foldout>
                     <ui:Foldout text="Interface" value="true" class="foldout1 settings-section">
                         <Bindings>
@@ -1219,6 +1235,22 @@
                                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(32997392977485827)"/>
                                 </Bindings>
                             </ui:Toggle>
+                        </ui:VisualElement>
+                        <ui:VisualElement style="flex-direction: row;">
+                            <ui:DropdownField style="flex-grow: 1;" label="Hierarchy Folding" name="game-editor-interface-hierarchy-expansion" tooltip="Which rung the Frame Hierarchy opens at when a level is loaded. Collapsed by default: a closed row in a tree still says what it hides, so opening what you need costs one press" class="dropdown2">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(34087646568374272)"/>
+                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(34087646568374273)"/>
+                                </Bindings>
+                            </ui:DropdownField>
+                        </ui:VisualElement>
+                        <ui:VisualElement style="flex-direction: row;">
+                            <ui:DropdownField style="flex-grow: 1;" label="Timeline Folding" name="game-editor-interface-timeline-expansion" tooltip="Which rung the object timelines open at when a level is loaded. Expanded by default, the opposite of the hierarchy - a fold removes rows from a timeline rather than closing them, and a row that is not there cannot say what it hides" class="dropdown2">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(34087646568374274)"/>
+                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(34087646568374275)"/>
+                                </Bindings>
+                            </ui:DropdownField>
                         </ui:VisualElement>
                         <ui:VisualElement style="flex-direction: row;">
                             <ui:VisualElement style="flex-grow: 1;">

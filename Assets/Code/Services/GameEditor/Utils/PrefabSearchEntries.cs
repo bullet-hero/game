@@ -63,7 +63,12 @@ namespace BH.Services.GameEditor.Utils
 
             // Counted through Smart Format: Russian needs three forms of "object", which a number
             // glued to a noun cannot produce.
-            var count = prefab.Objects.Count;
+            //
+            // THE ROOT COUNTS, and it is the one object Objects does not hold - a template owns
+            // its root as a FIELD (Prefab.Root). Leaving it out made an empty template read as
+            // "0 objects" while it demonstrably places something, and made every other template
+            // one short of what the hierarchy lists after placing it.
+            var count = prefab.Objects.Count + 1;
             var subtitle = text == null ? $"{count} objects" : text.Get(ObjectsKey, count);
 
             return SearchEntry.Of(SearchDomain.Prefab, SearchPayload.Of(prefab.PrefabId), name,

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using BH.GameEditor;
 using BH.SDK.Models.Data;
 using BH.SDK.Models.Primitives;
+using BH.SDK.Utils;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.Root.Services;
@@ -45,10 +46,14 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         private readonly EditorSettings _editorSettings;
 
+        private readonly ResourceDeleteConfirmView _deleteConfirm;
+
         public LevelEffectsView(GameData gameData, LevelEditor levelEditor, LevelEffectsService effectsService,
             EffectEditorView editor, EffectLibraryBrowserView libraryBrowser, EditorSettings editorSettings,
-            UserLogger logger, BusyGateService busy, VisualElement root) : base(root)
+            UserLogger logger, BusyGateService busy, ResourceDeleteConfirmView deleteConfirm,
+            VisualElement root) : base(root)
         {
+            _deleteConfirm = deleteConfirm;
             _busy = busy;
             _gameData = gameData;
             _levelEditor = levelEditor;
@@ -134,10 +139,25 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             var state = (ItemState)element.userData;
             state.OnEdit = () => _editor.Open(effectData.EffectId);
             state.OnExport = () => ExportEffect(effectData.EffectId);
+            // ASKED ONLY WHEN SOMETHING STILL POINTS AT IT - a resource nothing references is
+            // deleted straight through, since a confirmation that always appears is one an
+            // author learns to dismiss without reading. ResourceDeleteConfirmView's own header
+            // carries why this is not the app-wide DangerousActionView.
             state.OnRemove = () =>
             {
-                _effectsService.RemoveEffect(effectData.EffectId);
-                Refresh();
+                var references = ResourceReferenceUtils.CountEffectReferences(_gameData.Level, effectData.EffectId);
+                if (references <= 0)
+                {
+                    _effectsService.RemoveEffect(effectData.EffectId);
+                    Refresh();
+                    return;
+                }
+
+                _deleteConfirm.Ask(references, () =>
+                {
+                    _effectsService.RemoveEffect(effectData.EffectId);
+                    Refresh();
+                });
             };
         }
 

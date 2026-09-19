@@ -5,6 +5,7 @@ using BH.SDK.Interop.AfterBeat;
 using BH.SDK.Models.Data;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Values;
+using BH.SDK.Utils;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Utils;
 using BH.Services.GameEditor.ViewsUnmanaged;
@@ -54,12 +55,16 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         private readonly CompositeDisposable _disposables = new(8);
 
+        private readonly ResourceDeleteConfirmView _deleteConfirm;
+
         public LevelThemesView(GameData gameData, LevelThemesService themesService,
             ThemeEditorView editor, ThemeLibraryBrowserView libraryBrowser, EditorSettings editorSettings,
             UserLogger logger, ABFolderService afterBeatFolders,
-            InteropReportView interopReport, BusyGateService busy, ILocalizedText text,
+            InteropReportView interopReport, BusyGateService busy,
+            ResourceDeleteConfirmView deleteConfirm, ILocalizedText text,
             VisualElement root) : base(root)
         {
+            _deleteConfirm = deleteConfirm;
             _busy = busy;
             _afterBeatFolders = afterBeatFolders;
             _interopReport = interopReport;
@@ -150,10 +155,25 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             var state = (ItemState)element.userData;
             state.OnEdit = () => _editor.OpenExisting(theme.ThemeId, theme.Name, theme.Matrix, Refresh);
             state.OnExport = () => ExportTheme(theme.ThemeId);
+            // ASKED ONLY WHEN SOMETHING STILL POINTS AT IT - a resource nothing references is
+            // deleted straight through, since a confirmation that always appears is one an
+            // author learns to dismiss without reading. ResourceDeleteConfirmView's own header
+            // carries why this is not the app-wide DangerousActionView.
             state.OnRemove = () =>
             {
-                _themesService.RemoveTheme(theme.ThemeId);
-                Refresh();
+                var references = ResourceReferenceUtils.CountThemeReferences(_gameData.Level, theme.ThemeId);
+                if (references <= 0)
+                {
+                    _themesService.RemoveTheme(theme.ThemeId);
+                    Refresh();
+                    return;
+                }
+
+                _deleteConfirm.Ask(references, () =>
+                {
+                    _themesService.RemoveTheme(theme.ThemeId);
+                    Refresh();
+                });
             };
         }
 

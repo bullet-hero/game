@@ -4,6 +4,7 @@ using BH.SDK.Interop;
 using BH.SDK.Interop.AfterBeat;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
+using BH.SDK.Utils;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Utils;
 using BH.Services.GameEditor.ViewsUnmanaged;
@@ -73,11 +74,14 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private PrefabModeService _prefabModeCache;
         private PrefabModeService PrefabMode => _prefabModeCache ??= _resolver.Resolve<PrefabModeService>();
 
+        private readonly ResourceDeleteConfirmView _deleteConfirm;
+
         public LevelPrefabsView(GameData gameData, LevelPrefabsService prefabsService,
             IObjectResolver resolver,
             PrefabLibraryBrowserView libraryBrowser, EditorSettings editorSettings,
             UserLogger logger, ABFolderService afterBeatFolders, PrefabPackService prefabPack,
-            InteropReportView interopReport, BusyGateService busy, ILocalizedText text,
+            InteropReportView interopReport, BusyGateService busy,
+            ResourceDeleteConfirmView deleteConfirm, ILocalizedText text,
             VisualElement root) : base(root)
         {
             _busy = busy;
@@ -187,10 +191,25 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             var state = (ItemState)element.userData;
             state.OnEdit = () => EditPrefab(prefab.PrefabId);
             state.OnExport = () => ExportPrefab(prefab.PrefabId);
+            // ASKED ONLY WHEN SOMETHING STILL POINTS AT IT - a resource nothing references is
+            // deleted straight through, since a confirmation that always appears is one an
+            // author learns to dismiss without reading. ResourceDeleteConfirmView's own header
+            // carries why this is not the app-wide DangerousActionView.
             state.OnRemove = () =>
             {
-                _prefabsService.RemovePrefab(prefab.PrefabId);
-                Refresh();
+                var references = ResourceReferenceUtils.CountPrefabReferences(_gameData.Level, prefab.PrefabId);
+                if (references <= 0)
+                {
+                    _prefabsService.RemovePrefab(prefab.PrefabId);
+                    Refresh();
+                    return;
+                }
+
+                _deleteConfirm.Ask(references, () =>
+                {
+                    _prefabsService.RemovePrefab(prefab.PrefabId);
+                    Refresh();
+                });
             };
 
             // Disabled rather than hidden while a session is already open, the same call

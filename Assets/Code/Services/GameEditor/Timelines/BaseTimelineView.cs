@@ -4,6 +4,7 @@ using BH.SDK.Models.Enums.Settings;
 using BH.SDK.Models.SettingGroups.GameEditor;
 using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Services;
+using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Timelines.Drawers;
 using BH.Services.GameEditor.Timelines.Utils;
 using BH.Services.GameEditor.Utils;
@@ -100,8 +101,10 @@ namespace BH.Services.GameEditor.Timelines
 
         protected BaseTimelineView(KeybindingsService keybindings, TimelineToolModeService toolMode,
             ContextMenuView contextMenu, EditorAvatarService avatar, Config configData,
+            EditorSettings.TimelineGroup timelineSettings,
             float snapThresholdPx, float secondaryPressMoveThreshold, VisualElement root) : base(root)
         {
+            _timelineSettings = timelineSettings;
             _keybindings = keybindings;
             _toolMode = toolMode;
             _avatar = avatar;
@@ -110,6 +113,7 @@ namespace BH.Services.GameEditor.Timelines
             ContextMenu = contextMenu;
             ConfigData = configData;
             _scale = configData.defaultScale;
+            _requestedScale = configData.defaultScale;
 
             _view = Root.Q<ScrollView>("timeline-view");
             _viewHorizontal = Root.Q<ScrollView>("timeline-horizontal-view");
@@ -359,9 +363,14 @@ namespace BH.Services.GameEditor.Timelines
         private bool _marqueeActive;
         private bool _marqueeHasRect;
 
-        /// <summary>Whether the tool this timeline resolved LAST time was the marquee - so leaving
-        /// it can clear, while any other tool change leaves the selection alone.</summary>
-        private bool _wasMarqueeTool;
+        private readonly EditorSettings.TimelineGroup _timelineSettings;
+
+        /// <summary> Where the pointer last was, in the area it pressed in - what the box is
+        /// recomputed from while an autoscroll moves the content under it. </summary>
+        private TimelineArea _marqueeArea;
+
+        private float2 _marqueeLocal;
+
         private float2 _marqueeStartContent;
         private TimelineMarqueeMath.MarqueeRect _marqueeRect;
 
@@ -383,7 +392,15 @@ namespace BH.Services.GameEditor.Timelines
                 && EditorInputRoles.ResolveTimelineDrag(e.pointerType, e.button, MarqueeToolActive,
                     isMainArea: true) == TimelineDragRole.Marquee;
             _marqueeHasRect = false;
-            if (_marqueeActive) _marqueeStartContent = ContentPositionOf(area, _startPosition);
+            if (_marqueeActive)
+            {
+                _marqueeStartContent = ContentPositionOf(area, _startPosition);
+
+                // NO DELAY FOR A BOX, unlike a clip drag: a box is a preview of a selection
+                // and costs nothing to redraw, so waiting before it follows the pointer would
+                // only read as the box refusing to grow.
+                BeginEdgeScroll(e.position, 0f, RefreshMarqueeAfterScroll);
+            }
 
             ((VisualElement)e.currentTarget).CapturePointer(e.pointerId);
 
@@ -408,6 +425,9 @@ namespace BH.Services.GameEditor.Timelines
             // gesture, and the ruler never had one to replace.
             if (_marqueeActive)
             {
+                _marqueeArea = area;
+                _marqueeLocal = position;
+                UpdateEdgeScroll(e.position);
                 UpdateMarquee(ContentPositionOf(area, position));
                 return;
             }
@@ -430,6 +450,10 @@ namespace BH.Services.GameEditor.Timelines
             if (_activeArea != area || e.pointerId != _activePointerId) return;
             _activeArea = TimelineArea.None;
             _activePointerId = -1;
+
+            // Unconditional: the gesture is over whichever way it ends, and a ticker left running
+            // would go on scrolling the view under a pointer nobody is holding.
+            EndEdgeScroll();
 
             // A pinch is never a click, and the finger left behind is the case this is for: it keeps
             // panning from where it stands once the other one leaves (see TrackPinchUp), so by its own
@@ -1056,14 +1080,96 @@ namespace BH.Services.GameEditor.Timelines
             Focus(_timeArrow.CurrentFrame);
         }
 
-        /// <summary>
-        /// Дефолтное поведение кнопки "reset" — сброс масштаба к 1. Virtual, чтобы
-        /// LevelTimelineView мог дополнить своим через override + base.Reset()
-        /// (например, заодно сбросить прокрутку или тестовые данные).
-        /// </summary>
+        // DRAGGING PAST THE EDGE MOVES THE VIEW, and the ticker lives here rather than in the
+        // gesture that needs it because the SCROLL does: SetHorizontal/SetVertical are this
+        // view's, they clamp against this view's own ranges, and two gestures (a clip drag,
+        // owned by TimelineItemsDrawer, and a selection box, owned by this view) need the same
+        // behaviour out of them. Each hands over its own REFRESH instead, since only the
+        // gesture knows what has to be recomputed once the content has moved under the
+        // pointer - and something must, or the dragged clip stays where it was drawn while the
+        // view slides away from it.
+        //
+        // The pointer is remembered in WORLD space and converted per tick: a viewport-local
+        // position would be correct on the frame it was taken and wrong on the next one, the
+        // viewport being exactly the thing that is moving.
+        //
+        // Scheduled on Root for StartFocusMarkerFollow's reason - a scheduled item on a hidden
+        // element stops ticking, and the body a placeholder swaps out is hidden.
+
+        private IVisualElementScheduledItem _edgeScroll;
+        private Action _edgeScrollRefresh;
+        private Vector2 _edgeScrollPointerWorld;
+        private long _edgeScrollLastMs;
+
+        /// <summary> Start pulling the view while <paramref name="pointerWorld"/> sits near an
+        /// edge. <paramref name="refresh"/> re-runs the gesture against the moved content. </summary>
+        public void BeginEdgeScroll(Vector2 pointerWorld, float delaySeconds, Action refresh)
+        {
+            EndEdgeScroll();
+
+            if (_timelineSettings == null) return;
+
+            _edgeScrollRefresh = refresh;
+            _edgeScrollPointerWorld = pointerWorld;
+            _edgeScrollLastMs = 0;
+
+            var delayMs = (long)math.max(delaySeconds, 0f) * 1000;
+            _edgeScroll = Root.schedule.Execute(TickEdgeScroll).StartingIn(delayMs).Every(1);
+        }
+
+        /// <summary> Where the pointer is now. Cheap enough to call on every move. </summary>
+        public void UpdateEdgeScroll(Vector2 pointerWorld) => _edgeScrollPointerWorld = pointerWorld;
+
+        /// <summary> The gesture ended, was cancelled, or lost the pointer. </summary>
+        public void EndEdgeScroll()
+        {
+            _edgeScroll?.Pause();
+            _edgeScroll = null;
+            _edgeScrollRefresh = null;
+        }
+
+        private void TickEdgeScroll()
+        {
+            var viewport = _view.contentViewport;
+            var size = new float2(viewport.layout.width, viewport.layout.height);
+            if (float.IsNaN(size.x) || float.IsNaN(size.y)) return;
+
+            // The first tick establishes the clock rather than travelling on it: the delay
+            // before the schedule fires would otherwise read as one enormous frame.
+            var nowMs = (long)(Time.realtimeSinceStartup * 1000f);
+            var deltaMs = _edgeScrollLastMs == 0 ? 0 : nowMs - _edgeScrollLastMs;
+            _edgeScrollLastMs = nowMs;
+            if (deltaMs <= 0) return;
+
+            var local = viewport.WorldToLocal(_edgeScrollPointerWorld).ToFloat2();
+            var velocity = TimelineEdgeScroll.ResolveVelocity(local, size,
+                _timelineSettings.EdgeScrollBandPx, _timelineSettings.EdgeScrollSpeedPx);
+            if (BHMath.Approximately(velocity, float2.zero)) return;
+
+            var step = velocity * (deltaMs / 1000f);
+            if (math.abs(step.x) > 0f) SetHorizontal(_view.horizontalScroller.value + step.x);
+            if (math.abs(step.y) > 0f) SetVertical(_view.verticalScroller.value + step.y);
+
+            _edgeScrollRefresh?.Invoke();
+        }
+
+        // ZOOM AND SCROLL, which is what the button's own tooltip has always promised ("zoom and
+        // scroll back to the whole timeline") and what it did not do: it moved the scale and left
+        // the view wherever it was, so a reset pressed after scrolling to the end of a long level
+        // showed the far end at the default zoom rather than the beginning.
+        //
+        // It reaches THIS timeline and no other, by construction rather than by a guard - the
+        // scale is a field of this view and the scroll lives in this tab's own three ScrollViews.
+        // Deferred, because the scroller's range has not caught up with the new scale on the frame
+        // it is written (the same layout lag SetHorizontalDeferred exists for).
+
+        /// <summary> The reset button: this timeline back to its default zoom, scrolled to its
+        /// own start. Virtual so a concrete view can add to it through base.Reset(). </summary>
         protected virtual void Reset()
         {
             SetScale(ConfigData.defaultScale);
+            SetHorizontalDeferred(0f);
+            SetVerticalDeferred(0f);
         }
 
         private void OnResetClicked()
@@ -1292,6 +1398,16 @@ namespace BH.Services.GameEditor.Timelines
             _marqueeActive = false;
             _marqueeHasRect = false;
             _marqueeDrawer?.Hide();
+            EndEdgeScroll();
+        }
+
+        // The box is anchored in CONTENT space and the pointer in SCREEN space, so an
+        // autoscroll moves the far corner without the pointer moving at all - recomputing it
+        // from the pointer's last local position is what makes the box grow as the view runs.
+        private void RefreshMarqueeAfterScroll()
+        {
+            if (!_marqueeActive) return;
+            UpdateMarquee(ContentPositionOf(_marqueeArea, _marqueeLocal));
         }
 
         private void CommitMarquee(in TimelineMarqueeMath.MarqueeRect rect)
@@ -1345,9 +1461,14 @@ namespace BH.Services.GameEditor.Timelines
         /// a timeline whose items carry a real span overrides it. </summary>
         protected virtual TimelineToolModeMask SupportedModes => TimelineToolModeMask.Selection;
 
-        /// <summary> The tool a gesture on THIS timeline performs right now - the global mode
-        /// folded through what this timeline supports. </summary>
-        protected TimelineToolMode ActiveTool => _toolMode.Resolve(SupportedModes);
+        /// <summary> Which slot of <see cref="TimelineToolModeService"/> this timeline's own tool
+        /// lives in. Every concrete view answers, including the Beat window's strip, which has no
+        /// tab to be addressed by. </summary>
+        protected abstract TimelineToolScope ToolScope { get; }
+
+        /// <summary> The tool a gesture on THIS timeline performs right now - this timeline's own
+        /// mode folded through what it supports. </summary>
+        protected TimelineToolMode ActiveTool => _toolMode.Resolve(ToolScope, SupportedModes);
 
         protected bool SnapEnabled => _toolMode.SnapEnabled;
 
@@ -1365,7 +1486,7 @@ namespace BH.Services.GameEditor.Timelines
             Subscribe(_toolMarquee, TimelineToolMode.Marquee);
 
             _toolMode.OnModeChanged.Subscribe(OnToolModeChanged).AddTo(Disposables);
-            RefreshToolButtons(_toolMode.ActiveMode);
+            RefreshToolButtons(_toolMode.GetMode(ToolScope));
 
             if (_toolSnap != null)
             {
@@ -1420,32 +1541,30 @@ namespace BH.Services.GameEditor.Timelines
             void Subscribe(Button button, TimelineToolMode mode)
             {
                 if (button == null) return;
-                button.SubscribeCallback<ClickEvent>(_ => _toolMode.SetMode(mode)).AddTo(Disposables);
+                button.SubscribeCallback<ClickEvent>(_ => _toolMode.SetMode(ToolScope, mode))
+                    .AddTo(Disposables);
             }
         }
 
-        private void OnToolModeChanged(TimelineToolMode mode)
+        // LEAVING THE BOX DOES NOT CLEAR WHAT IT CAUGHT any more, and the removal is the point
+        // rather than a simplification: a box selects, and the obvious next gesture is to act on
+        // what it caught with another tool. The clearing ladder is two rungs now - a click on
+        // empty space and Escape - which are the two that are ASKED for. A `_wasMarqueeTool`
+        // latch and an IsDisplayedInHierarchy guard existed only to keep the third rung from
+        // reaching every timeline at once, and went with it.
+        private void OnToolModeChanged(TimelineToolScope scope)
         {
-            RefreshToolButtons(mode);
+            if (scope != ToolScope) return;
 
-            var tool = _toolMode.Resolve(SupportedModes);
-            if (tool != TimelineToolMode.Marquee)
-            {
-                // A box in flight is DROPPED rather than committed - it is a preview of a selection
-                // the author has just stopped asking for. Same call the items drawer makes when a
-                // pinch interrupts a drag.
-                CancelMarquee();
+            RefreshToolButtons(_toolMode.GetMode(ToolScope));
 
-                // ...and leaving the tool clears what it collected, which is the third rung of the
-                // clearing ladder (a click on empty space and Escape are the other two). ONLY on the
-                // tab that is up: the mode is global, so this arrives at all six timelines, and
-                // without the guard one press would empty every selection service in the editor at
-                // once. The transition test is the other half - any tool change would otherwise
-                // clear a selection made with no marquee involved at all.
-                if (_wasMarqueeTool && Root.IsDisplayedInHierarchy()) ClearMarqueeSelection();
-            }
+            var tool = ActiveTool;
 
-            _wasMarqueeTool = tool == TimelineToolMode.Marquee;
+            // A box in flight is DROPPED rather than committed - it is a preview of a selection
+            // the author has just stopped asking for. Same call the items drawer makes when a
+            // pinch interrupts a drag. What it already COLLECTED stays selected.
+            if (tool != TimelineToolMode.Marquee) CancelMarquee();
+
             OnToolChanged(tool);
         }
 
@@ -1469,11 +1588,21 @@ namespace BH.Services.GameEditor.Timelines
         /// <summary> The accessibility pair the hold above is timed by. </summary>
         protected virtual EditorSelectionSettings SelectionSettings => null;
 
+        // WHICH INSTANCE THIS TIMELINE FOLDS BY, asked once instead of at four call sites.
+        // ExpansionService.Timeline resolves the scope off GameData.ActivePrefabId ON READ,
+        // which is right for a timeline whose CONTENT follows the active scope - the Prefab
+        // one - and wrong for the LEVEL timeline, which goes on drawing Level.Game while a
+        // template is open and therefore has to fold by the level's own state whatever scope
+        // is active. That view overrides this; nothing else needs to.
+
+        /// <summary> The fold state this timeline's own rows answer to. </summary>
+        protected virtual HierarchyExpansion Expansion => Expansions?.Timeline;
+
         // THE CLASS REPORTS THE MODE, which is what pressing the button writes - the contract the
         // bool `:checked` carried, kept across the move to three rungs. A button reporting
         // "something, somewhere, is folded" would be unpressable into an off state.
         private void RefreshExpansionButton()
-            => ExpansionButtonClasses.Apply(_toolExpansionCycle, Expansions.Timeline.Mode);
+            => ExpansionButtonClasses.Apply(_toolExpansionCycle, Expansion.Mode);
 
         private void OnExpansionCycleClicked()
         {
@@ -1483,7 +1612,7 @@ namespace BH.Services.GameEditor.Timelines
                 return;
             }
 
-            Expansions.Timeline.Cycle();
+            Expansion.Cycle();
             Expansions.Notify();
         }
 
@@ -1552,6 +1681,16 @@ namespace BH.Services.GameEditor.Timelines
 
         private float2 _sizeDelta;
         private float _scale;
+
+        // WHAT THE AUTHOR ASKED FOR, kept beside what the floor currently allows. The enforced
+        // minimum is "the whole timeline fits the viewport", so it MOVES whenever the content
+        // does - and the Local timeline collapses its content to one frame every time it is
+        // unbound (ClearBoundTracks). Re-clamping _scale itself meant that collapse pinned the
+        // zoom at maxScale and binding the next object only brought it back down to the new
+        // FLOOR, never to the number the author had set: the zoom "reset on its own" every time
+        // the selection was cleared. Re-clamping the REQUEST instead makes a temporary collapse
+        // lossless, and costs one float.
+        private float _requestedScale;
 
         public float2 SizeDelta => _sizeDelta;
 
@@ -1690,6 +1829,7 @@ namespace BH.Services.GameEditor.Timelines
 
         public void SetScale(float value)
         {
+            _requestedScale = value;
             _scale = math.clamp(value, ResolveMinScale(), ConfigData.maxScale);
             UpdateContainers();
         }
@@ -1715,7 +1855,14 @@ namespace BH.Services.GameEditor.Timelines
 
         /// <summary> Re-applies the current zoom against a floor that just moved - the level got
         /// longer or shorter, or the viewport was resized. </summary>
-        private void ReclampScale() => SetScale(_scale);
+        // Re-clamps the REQUEST, not the current value - see _requestedScale. Assigning through
+        // SetScale would overwrite the request with whatever the last clamp produced, which is
+        // the whole defect this exists to remove.
+        private void ReclampScale()
+        {
+            _scale = math.clamp(_requestedScale, ResolveMinScale(), ConfigData.maxScale);
+            UpdateContainers();
+        }
 
         /// <summary> Main viewport width in px, 0 while its layout is still unresolved. </summary>
         private float ViewportWidth

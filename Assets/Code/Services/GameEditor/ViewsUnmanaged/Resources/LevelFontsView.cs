@@ -6,6 +6,7 @@ using BH.GameEditor.Services;
 using BH.SDK.Models.Enums.Resources;
 using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Models.Resources;
+using BH.SDK.Utils;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.Shared;
@@ -25,9 +26,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         public LevelFontsView(GameData gameData, LevelResourcesService resourcesService,
             FileSystemService fileSystem, EditorSettings editorSettings,
             ResourceMetaEditorView metaEditor, LevelEditor levelEditor, OperationPool operationPool,
-            BusyGateService busy, ILocalizedText text, VisualElement root)
+            BusyGateService busy, ResourceDeleteConfirmView deleteConfirm, ILocalizedText text,
+            VisualElement root)
             : base(gameData, resourcesService, fileSystem, editorSettings,
-                metaEditor, levelEditor, operationPool, busy, text,
+                metaEditor, levelEditor, operationPool, busy, deleteConfirm, text,
                 "resources-fonts-list", "resources-fonts-uri-type", "resources-fonts-uri",
                 "resources-fonts-browse", "resources-fonts-add", root)
         {
@@ -53,6 +55,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         protected override UniTask<bool> Add(ResourceUriType uriType, string uri, CancellationToken token)
             => ResourcesService.AddFont(uriType, uri, token);
+
+        // The level walked whole, templates included - see the SDK's ResourceReferenceUtils.
+        protected override int CountReferences(FontResourceId resourceId)
+            => ResourceReferenceUtils.CountFontReferences(GameData.Level, resourceId);
+
         protected override void Remove(FontResourceId resourceId)
             => ResourcesService.RemoveFont(resourceId);
         protected override UniTask Reimport(FontResourceId resourceId)

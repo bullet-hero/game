@@ -220,7 +220,7 @@ namespace BH.Services.GameEditor.Views
             EditorCommandRegistry commands, TooltipShortcutRegistry tooltipShortcuts,
             SearchPaletteView searchPaletteView,
             DeleteSelectionService deleteSelection, InteropReportView interopReportView,
-            UnsavedChangesView unsavedChangesView,
+            UnsavedChangesView unsavedChangesView, ExpansionMaskView expansionMaskView,
             LevelDirtyService dirty, BusyGateService busy,
             EditorReadOnlyService readOnly, PointerScrubService pointerScrub,
             TimelineFoldService timelineFold,
@@ -378,6 +378,14 @@ namespace BH.Services.GameEditor.Views
             AddChild(generatorsView);
             AddChild(clipboardView);
             AddChild(_searchPaletteView);
+
+            // Opened by a HOLD on either fold button (the frame hierarchy's and the two object
+            // timelines'), never by this view - the AddChild is the only thing it needs from
+            // here, and it went missing for the whole life of the window: registered in
+            // EditorScope, adopted by nobody, so InitializeImpl never ran. What that looks like
+            // is the window opening EMPTY (its toggles are built in InitializeImpl) with a close
+            // button and a backdrop that do nothing, Escape being the only way out.
+            AddChild(expansionMaskView);
 
             // NEITHER `ContextMenuView` NOR `DangerousActionView` IS ADOPTED HERE, AND ADOPTING ONE
             // BREAKS IT PERMANENTLY. Both are app-wide now (RootScope, panel overlay-host) and both

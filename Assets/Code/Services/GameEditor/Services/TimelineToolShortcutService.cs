@@ -17,10 +17,11 @@ namespace BH.Services.GameEditor.Services
     // (EditorInputRoles.ResolveShortcut is the one place that rule is written).
     //
     // A service rather than three lines in a timeline view, for the reason the tool itself is a
-    // service: the press belongs to no single timeline. Which timeline it reaches is the tab that is
-    // up, and whether that timeline can take it is TimelineToolShortcuts' answer - a press the
-    // active tab cannot honour does NOTHING rather than falling back, or the Local tab (points, so
-    // Selection only) would quietly overwrite the tool chosen for the Level tab.
+    // service: the press belongs to no single timeline. Which timeline it reaches is the tab that
+    // is up - and that is now also which SLOT it writes into, the tool being per-timeline
+    // (TimelineToolShortcuts.ScopeOf). Whether that timeline can take it is the same file's other
+    // answer: a press the active tab cannot honour does NOTHING rather than falling back, or the
+    // Local tab (points, so Selection only) would be left holding a blade it cannot use.
 
     /// <summary> Binds the Selection / Edges / Scissors / Marquee shortcuts to the active
     /// timeline's tool. </summary>
@@ -60,10 +61,10 @@ namespace BH.Services.GameEditor.Services
             if (!EditorInputRoles.ResolveShortcut(EditorShortcut.TimelineTool,
                     UIFocusUtils.IsEditingText(_panel.Root))) return;
 
-            if (!TimelineToolShortcuts.CanApply(_panels.BottomTab.Value, _panels.BottomPanelOpen.Value, mode))
-                return;
+            var tab = _panels.BottomTab.Value;
+            if (!TimelineToolShortcuts.CanApply(tab, _panels.BottomPanelOpen.Value, mode)) return;
 
-            _toolMode.SetMode(mode);
+            _toolMode.SetMode(TimelineToolShortcuts.ScopeOf(tab), mode);
         }
     }
 }

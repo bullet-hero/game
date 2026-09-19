@@ -37,6 +37,15 @@ namespace BH.Services.GameEditor.Services.Search.Sources
         public override SearchDomain Domain => SearchDomain.Prefab;
         public override string PickerTitleKey => "editor_search-title_prefab";
         public override string ActionLabelKey => "editor_search-action_open";
+
+        // A LIST, BECAUSE THESE CELLS HAVE NO PICTURE AND CANNOT HAVE ONE. Every other grid
+        // domain draws something - a shape, a theme's swatches, an image - while a template
+        // is a subtree of objects over a stretch of time, which has no thumbnail short of
+        // rendering the level. So the grid spent a picture-shaped cell per row on nothing
+        // and fitted three rows where a list fits ten, and what an author actually reads
+        // here - the name and how much is inside - is two lines of text.
+        public override SearchCellLayout Layout => SearchCellLayout.List;
+
         public override SearchOriginMask OfferedOrigins => SearchOriginMask.Level | SearchOriginMask.Library;
 
         public PrefabSearchProvider(GameData gameData, SearchNavigationService navigation,

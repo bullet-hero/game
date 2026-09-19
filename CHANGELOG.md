@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- The avatar draws in front of layer 0 rather than behind it - its band moved from `(-1, 0)` to
+  `(0, 1)`, so content on the layer a new object is created on is now BEHIND the player and covering
+  the player is typing `1`. An Afterbeat import lands one layer higher to match
 - `Q W E R T` switch the bottom panel's five timelines, left to right: level, local, audio, events,
   prefab. A press opens the panel it names rather than declining on a shut one, which is the whole
   difference from the tool keys beside it
@@ -25,6 +28,27 @@
   its header
 - The bot's debug overlay goes away with the preview player. A driver outlives the avatar it drove,
   so it went on drawing the last decision anything acted on
+- The timeline tool is per tab: a blade armed on Lvl is still armed when I come back to it, and
+  Settings > Game Editor > Timeline decides whether arriving at a tab resets it to Selection, which
+  it does by default
+- Editor playback has its own fader, Settings > Audio - the same level through the same path,
+  listened to for hours instead of once, and the game's own volume is left where it was
+- Leaving rect selection keeps what the box selected. The clearing ladder is two rungs now, a click
+  on empty space and Escape
+- Dragging a clip against the edge of a timeline scrolls the view after a moment, a marquee scrolls
+  it with no delay at all, and the dragged clip or box follows the scroll
+- Clicking the same point twice in a timeline steps to the clip or keyframe underneath - the walk
+  the viewport already did for overlapping objects, now in all six timelines
+- Deleting a level resource something still points at asks first and names the count. A resource
+  nothing references is deleted straight through
+- Leaving a prefab redraws the level timeline, so a folded placement's children are folded again,
+  Partial included. Holding the fold button opens the Partial Folding window, which was registered
+  but never adopted and so opened empty with a dead close button
+- The local timeline loops over the span an object PLAYS at rather than the one it was authored
+  with: a child of a lengthened prefab loops over the full range, and a child at 90 of a parent
+  shrunk to 60 loops at 60
+- A paste keeps a parent that is the camera or the player, those being scope-independent addresses
+  that always resolve. An ordinary parent that did not come along is still dropped
 
 ## gv 0.11.2 - 2026-09-18
 

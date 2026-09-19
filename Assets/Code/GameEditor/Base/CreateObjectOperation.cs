@@ -1,4 +1,5 @@
-﻿using BH.Core;
+﻿using System.Collections.Generic;
+using BH.Core;
 using BH.Core.Utils;
 using BH.GameEditor.Values;
 using BH.SDK.Models;
@@ -45,6 +46,10 @@ namespace BH.GameEditor.Base
         // exists once the create has already been committed - three undo steps for one gesture.
         private float2? _startPosition;
 
+        /// <summary> Objects whose lanes do not count as taken - the timeline's folded-away
+        /// subtree. Null everywhere else. </summary>
+        private ICollection<ObjectId> _ignoredLayerOwners;
+
         private OperationValueCached<TObject> _objectCache;
 
         public const float SecondsExists = 1f;
@@ -67,11 +72,20 @@ namespace BH.GameEditor.Base
         // from the lane the user right-clicked instead of DefaultLayer, same FindFirstFreeLayer
         // logic as the other overloads - if that exact lane is already occupied, the object still
         // lands on the nearest free one at or above it instead of overlapping.
-        public void Init(int startFrame, int layer, ObjectId parentId)
+        //
+        // WHAT THE AUTHOR CANNOT SEE DOES NOT PUSH THE OBJECT DOWN. `ignoredLayerOwners` is the
+        // set of objects FOLDED out of the timeline that made the request, and their lanes count
+        // as free: those rows are not drawn, so the lane reads empty, and climbing over them put
+        // a new object thirty lanes below a folded prefab in what looks like blank space.
+        // Overlapping hidden content is legal authored data - see LayerMath and the fold's own
+        // rule, "a fold REMOVES rows and never moves one". Null everywhere else.
+        public void Init(int startFrame, int layer, ObjectId parentId,
+            ICollection<ObjectId> ignoredLayerOwners = null)
         {
             _startFrame = startFrame;
             _requestedLayer = layer;
             _parentId = parentId;
+            _ignoredLayerOwners = ignoredLayerOwners;
         }
         /// <summary> Creation at a chosen position - the viewport's own "create it here", which
         /// seeds one Position keyframe on the new object's first frame. </summary>
@@ -88,6 +102,7 @@ namespace BH.GameEditor.Base
             _requestedLayer = ValueRules.DefaultLayer;
             _parentId = ObjectId.Null;
             _startPosition = null;
+            _ignoredLayerOwners = null;
             _objectCache.Reset();
         }
 
@@ -111,7 +126,8 @@ namespace BH.GameEditor.Base
                 // about the frames this object will actually occupy - see LayerMath. Asked the
                 // other way round it would have to be answered against the whole level again.
                 var span = ResolveNewSpan(scope, level, framerate);
-                var layer = FindFirstFreeLayer(scope, _requestedLayer, _parentId, span);
+                var layer = FindFirstFreeLayer(scope, _requestedLayer, _parentId, span,
+                    _ignoredLayerOwners);
 
                 obj = new TObject
                 {
@@ -194,8 +210,8 @@ namespace BH.GameEditor.Base
         // GameEditor.Tests can exercise it through a thin subclass wrapper, the same pattern
         // KeyframeOperationTests uses for KeyframeOperation<,,>'s protected static helpers.
         protected static int FindFirstFreeLayer(IObjectScope scope, int startLayer, ObjectId parentId,
-            FrameSpan window)
-            => LayerMath.FindFirstFreeLayer(scope, startLayer, parentId, window);
+            FrameSpan window, ICollection<ObjectId> ignored = null)
+            => LayerMath.FindFirstFreeLayer(scope, startLayer, parentId, window, ignored);
 
         protected abstract void UpdateCreatedObject(TObject obj);
     }

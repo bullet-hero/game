@@ -22,25 +22,29 @@ namespace BH.Services.GameEditor
         private readonly EditorSettings _settings;
         private readonly UserLogger _userLogger;
         private readonly LoadingScreenService _loading;
+        private readonly AudioApplier _audio;
 
         private Action<string> _previousClampSink;
         private bool _previousClampEnabled;
         private AudioLoadMode _previousAudioLoadMode;
 
         public EditorEntryPoint(ViewManager viewManager, GameData gameData,
-            EditorSettings settings, UserLogger userLogger, LoadingScreenService loading)
+            EditorSettings settings, UserLogger userLogger, LoadingScreenService loading,
+            AudioApplier audio)
         {
             _viewManager = viewManager;
             _gameData = gameData;
             _settings = settings;
             _userLogger = userLogger;
             _loading = loading;
+            _audio = audio;
         }
 
         public UniTask StartAsync(CancellationToken token = new())
         {
             BindValueClampReporter();
             ClaimAudioLoadMode();
+            _audio.ClaimEditorFader();
 
             if (_gameData.IsEditorRoundTrip && _gameData.ValidLevel && _gameData.MetaInfo.IsValid())
             {
@@ -100,6 +104,7 @@ namespace BH.Services.GameEditor
             ValueClampReporter.Enabled = _previousClampEnabled;
 
             _gameData.AudioLoadMode = _previousAudioLoadMode;
+            _audio.ReleaseEditorFader();
         }
     }
 }

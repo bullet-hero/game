@@ -34,6 +34,13 @@ namespace BH.Services.Root.Services
         private bool _captured;
         private float _listenerBefore;
 
+        // The last settings written, kept so a claim can re-apply them. It is the live instance
+        // GameData hands out rather than a copy - every other reader of UserSettings holds it
+        // the same way, and a copy would go stale the moment a slider moved.
+        private BH.SDK.Models.SettingGroups.AudioSettings _applied;
+
+        private bool _editorSession;
+
         public AudioApplier(LevelPlayer player)
         {
             _player = player;
@@ -47,11 +54,43 @@ namespace BH.Services.Root.Services
         {
             if (settings == null) return;
             Capture();
+            _applied = settings;
 
             // Clamped rather than trusted: the sliders cannot leave [0, 1], a hand-edited
             // settings.json can, and a listener volume above 1 clips every source at once.
             AudioListener.volume = Mathf.Clamp01(settings.Volume);
-            _player.GameVolume = Mathf.Clamp01(settings.Game);
+            _player.GameVolume = Mathf.Clamp01(_editorSession ? settings.EditorGame : settings.Game);
+        }
+
+        // WHICH FADER THE LEVEL PLAYS UNDER, and it is told rather than asked. The level is
+        // played by one path in both places (LevelPlayer.GameVolume, multiplied into each
+        // track by the audio jobs), so "is the editor up" is the only thing that can pick
+        // between Game and EditorGame - and this service is an app-wide singleton that cannot
+        // see a screen. EditorEntryPoint claims it for its scope's lifetime and RELEASES it on
+        // Dispose, beside the two claims it already makes: the Game <-> Editor round trip swaps
+        // scopes without reloading anything, so a leaked claim would leave gameplay playing at
+        // the author's working volume.
+        //
+        // Both entry points re-apply immediately: the alternative is a fader that takes effect
+        // at the next unrelated settings write, which reads as the slider being broken.
+
+        /// <summary> Play the level under <see cref="BH.SDK.Models.SettingGroups.AudioSettings.EditorGame"/>
+        /// instead of <see cref="BH.SDK.Models.SettingGroups.AudioSettings.Game"/>. </summary>
+        public void ClaimEditorFader()
+        {
+            if (_editorSession) return;
+
+            _editorSession = true;
+            Apply(_applied);
+        }
+
+        /// <summary> Back to the game's own fader. </summary>
+        public void ReleaseEditorFader()
+        {
+            if (!_editorSession) return;
+
+            _editorSession = false;
+            Apply(_applied);
         }
 
         /// <summary> Puts back the listener volume the session began with. </summary>
@@ -63,6 +102,8 @@ namespace BH.Services.Root.Services
             _player.GameVolume = 1f;
 
             _captured = false;
+            _editorSession = false;
+            _applied = null;
         }
 
         // Read once, before anything is written - a second capture would record this service's own

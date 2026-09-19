@@ -113,6 +113,12 @@ sub-panels registered via `RegisterViewUnmanaged` (visibility driven by
     keeps the O(exceptions) path on the two END rungs and walks `_childrenRegistry` on the middle
     one, since there is no single ExpandAll to start from when the answer differs per row.
   - **HOLDING the button opens `ExpansionMaskView`**, which edits that middle rung's mask.
+    **`EditorView` has to `AddChild` it**, and for the whole life of that window nothing did:
+    registered in `EditorScope`, adopted by nobody, so `InitializeImpl` never ran. `View.Show`
+    does not require initialization, so the window OPENED - empty, its toggles being built in
+    that method, with a dead close button and a dead backdrop, Escape the only way out. Every
+    unmanaged view here fails exactly this way; `ContextMenuView`/`DangerousActionView` are the
+    two that must NOT be adopted, for the opposite reason recorded above.
     `LongPressGesture` does not consume the press, so the click behind it is swallowed by a flag -
     without it one hold would open the window AND cycle the mode.
   - **`_suppressExpansionSync` is `_suppressSelectionSync`'s twin.** `ExpandItem`/`CollapseItem`/

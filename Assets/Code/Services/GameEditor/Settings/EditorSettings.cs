@@ -297,6 +297,34 @@ namespace BH.Services.GameEditor.Settings
             [SerializeField] private BaseTimelineView.Config _config = BaseTimelineView.Config.Default;
             public BaseTimelineView.Config Config => _config;
 
+            // EDGE AUTOSCROLL, the three numbers behind "drag a clip to the edge and the view
+            // follows". Plain fields on this class rather than members of a *Drawer.Config
+            // struct, for the reason SnapThresholdPx's own note gives: a struct has no field
+            // initializers, so a member added to one reads back as 0 out of every asset that
+            // was serialized before it - which here would be an autoscroll that silently does
+            // nothing. A field on a [Serializable] CLASS keeps its initializer when the YAML
+            // has no key for it.
+            //
+            // The band is sized for a FINGER, not a cursor: it is the same trade the long-press
+            // pair and the edge handle make, and an author who overshoots it simply scrolls
+            // faster. The delay is what stops an ordinary drag that ends near the edge from
+            // running away; a marquee passes zero for it, the box being cheap to redraw.
+
+            [SerializeField] private float _edgeScrollBandPx = 48f;
+
+            /// <summary> How far in from a viewport edge a drag starts pulling the view. </summary>
+            public float EdgeScrollBandPx => _edgeScrollBandPx;
+
+            [SerializeField] private float _edgeScrollSpeedPx = 900f;
+
+            /// <summary> How fast it pulls, on-screen pixels per second, at the very edge. </summary>
+            public float EdgeScrollSpeedPx => _edgeScrollSpeedPx;
+
+            [SerializeField] private float _edgeScrollDelaySeconds = 0.3f;
+
+            /// <summary> How long a dragged item has to be held in the band before it engages. </summary>
+            public float EdgeScrollDelaySeconds => _edgeScrollDelaySeconds;
+
             // LevelTimelineView's Layer-range floor/ceiling shown before real level data arrives (and
             // the floor/ceiling real data still expands to fit, see LevelTimelineView.
             // RebuildFromLevelState) - separate from Config.defaultMinLane/defaultMaxLane (that

@@ -56,14 +56,25 @@ namespace BH.Core.Utils
         // different parents can share the same local Layer without colliding, and can also collide
         // despite different local ones.
 
+        // AN IGNORED OBJECT'S LANE COUNTS AS FREE, and the one caller that passes a set is the
+        // timeline's own create: a subtree the author has FOLDED away is not on screen, so a
+        // lane it occupies looks empty, and putting the new object above it drops it somewhere
+        // the author was not pointing at - a folded prefab of thirty objects pushed every new
+        // object thirty lanes down into blank space. Overlapping hidden content is legal
+        // authored data and is the trade the fold already makes (a fold REMOVES rows and never
+        // moves one), so the lane clicked on is the lane taken.
+        //
+        // Null is the ordinary case and means "nothing is ignored", which is what every other
+        // caller passes - a paste, a duplicate and a split all answer about the whole scope.
+
         /// <summary> Smallest LOCAL layer at or above <paramref name="startLayer"/> (relative to
         /// <paramref name="parentId"/>) whose effective layer nothing alive over
-        /// <paramref name="window"/> already occupies. </summary>
+        /// <paramref name="window"/> already occupies, ignoring <paramref name="ignored"/>. </summary>
         public static int FindFirstFreeLayer(IObjectScope scope, int startLayer, ObjectId parentId,
-            FrameSpan window)
+            FrameSpan window, ICollection<ObjectId> ignored = null)
         {
             var usedGlobalLayers = new HashSet<int>();
-            CollectUsedGlobalLayers(scope, window, usedGlobalLayers);
+            CollectUsedGlobalLayers(scope, window, usedGlobalLayers, ignored);
 
             var parentGlobalLayer = GetGlobalLayer(parentId, scope);
             var globalLayer = parentGlobalLayer + startLayer;
@@ -108,7 +119,7 @@ namespace BH.Core.Utils
             if (globalLayers.Count == 0) return 0;
 
             var usedGlobalLayers = new HashSet<int>();
-            CollectUsedGlobalLayers(scope, window, usedGlobalLayers);
+            CollectUsedGlobalLayers(scope, window, usedGlobalLayers, null);
 
             for (var offset = 0; offset <= ValueRules.MaxLayer; offset++)
             {
@@ -138,8 +149,9 @@ namespace BH.Core.Utils
         // frame.
 
         /// <summary> Effective layers occupied by everything whose resolved span overlaps
-        /// <paramref name="window"/>. </summary>
-        private static void CollectUsedGlobalLayers(IObjectScope scope, FrameSpan window, HashSet<int> used)
+        /// <paramref name="window"/>, minus whatever <paramref name="ignored"/> names. </summary>
+        private static void CollectUsedGlobalLayers(IObjectScope scope, FrameSpan window,
+            HashSet<int> used, ICollection<ObjectId> ignored)
         {
             if (scope?.Objects == null) return;
 
@@ -156,6 +168,7 @@ namespace BH.Core.Utils
             var resolveCache = new Dictionary<ObjectId, FrameSpan>(scope.Objects.Count);
             foreach (var pair in scope.Objects)
             {
+                if (ignored != null && ignored.Contains(pair.Key)) continue;
                 if (!FrameSpanFitMath.TryResolve(scope, pair.Key, resolveCache, out var played)) continue;
                 if (!Overlaps(played, window)) continue;
 

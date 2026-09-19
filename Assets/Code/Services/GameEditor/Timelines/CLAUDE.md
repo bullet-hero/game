@@ -77,11 +77,16 @@ supports.
   clears: a click on empty space, Escape, or leaving the tool does that (three rungs, in that order,
   and `Root.IsDisplayedInHierarchy()` gates the third so one tool switch cannot empty all five
   selections at once). A box catching more than one item enters the sticky multi-select mode, exactly
-  as a ctrl-click does, or the next plain click would throw the box away. The pieces:
+  as a ctrl-click does, or the next plain click would throw the box away. **Leaving the tool does
+  NOT clear** - a box selects, and the obvious next gesture is to act on what it caught with
+  another tool; that third rung and the `_wasMarqueeTool` latch it needed are gone. The pieces:
   `Timelines/Utils/TimelineMarqueeMath` (pure, `Tests/TimelineMarqueeMathTests`),
   `Drawers/TimelineMarqueeDrawer` + `TimelineMarqueeMesh` (the dashes),
   `BaseTimelineView`'s `OnMarqueeSelected`/`ClearMarqueeSelection` hooks, and
-  `EditorInputRoles.ResolveTimelineDrag` for who owns the press. **Prefab does not get it**: that
+  `EditorInputRoles.ResolveTimelineDrag` for who owns the press.
+- **It never clears on a tool change, and the ladder is two rungs**: a click on empty space and
+  Escape. The third rung - leaving the tool - cleared what the box had just collected, which is
+  the one thing an author asks for immediately afterwards. **Prefab does not get it**: that
   timeline highlights ONE object, so a box over ten has no result to state. **Events picks one of its
   two selections** (`ResolveMixedTarget` - keys win, 27 key lanes against one beat lane) and clears
   the loser, the same exclusivity a click there already enforces.
@@ -103,6 +108,28 @@ supports.
   and `GetItemTint` deliberately returns **null** for a beat item: the grid's lines already carry the
   segment's colour, and an inline colour outranks any `:checked` rule, which is precisely what made a
   selected segment look unselected.
+- **CLICKING THE SAME POINT AGAIN GOES ONE DEEPER** (`Timelines/Utils/TimelinePickCycle`,
+  `Tests/TimelinePickCycleTests`), which is the viewport's own walk (`Models/SelectionData`)
+  on a timeline. Two clips sharing an effective layer share a row and zoomed out several
+  keyframe markers cover one another, so "nearest centre wins" answered with one of them and
+  the rest could not be clicked at all. The same two conditions decide whether a press is the
+  same press again - the POSITION unchanged and the CANDIDATE LIST unchanged, in ORDER, since
+  the walk is an index into it. `TimelineItemsDrawer.TryCollectItemsAt` is what makes that
+  order deterministic (nearest centre first, ties on the item id, never the segment tree's own
+  emission order). `TryGetItemAt` - the context menu's "topmost" - deliberately does NOT walk:
+  a menu is opened once and is not a repeated click.
+- **DRAGGING PAST THE EDGE SCROLLS THE VIEW** (`Timelines/Utils/TimelineEdgeScroll`, pure and
+  tested; the ticker is `BaseTimelineView.BeginEdgeScroll`/`UpdateEdgeScroll`/`EndEdgeScroll`).
+  It lives on the VIEW because the scroll does - `SetHorizontal`/`SetVertical` clamp against
+  this view's own ranges - while each gesture hands over its own REFRESH, since only the
+  gesture knows what to recompute once the content has moved under a pointer that did not.
+  Two callers and two delays: an item drag waits `EditorSettings.Timeline.EdgeScrollDelaySeconds`
+  (a clip dropped near the edge is an ordinary edit and must not send the view travelling), a
+  marquee waits nothing (a box is a preview and is cheap to redraw). The pointer is remembered
+  in WORLD space: a viewport-local one is correct on the frame it was taken and wrong on the
+  next, the viewport being what is moving. The three numbers are plain fields on
+  `EditorSettings.TimelineGroup` rather than members of a `*Drawer.Config` struct, for the
+  reason stated below - a struct has no field initializers.
 - **A keyframe point keeps its size in PIXELS, not in frames** (`TimelineItemsDrawer.PointWidthPx`
   + its per-item `IsPointItem`, math in `Utils/TimelineItemGeometry`). A point is one frame wide in
   the segment tree, which is what keeps every query, snap and drag delta in frames - but drawing it
@@ -121,13 +148,24 @@ supports.
   resolved from `PointerDown`/`PointerUp` with a pointer capture, and the follow schedule lives on
   `Root` because the box itself sits inside the body a placeholder swaps out.
 
-- **The mode is global, the capability is per-timeline.** `Services/TimelineToolModeService` holds
-  `ActiveMode` + `SnapEnabled` (session state, `GizmosModeService`'s shape exactly — not persisted,
-  and deliberately not a `GameEditorSettings` field: it is the current tool, not a preference).
-  Only one tab is visible at a time, so a per-tab mode would silently change under the cursor on a
-  tab switch. What IS per-tab is `BaseTimelineView.SupportedModes` (`TimelineToolModeMask`), folded
-  through `Resolve` into "unsupported behaves as Selection" — one tested rule instead of five
-  guards. Level/Audio/Events/Beat support all four; Prefab takes every tool but Marquee (one
+- **The mode is PER-TIMELINE, the snapping is global, the capability is per-timeline.**
+  `Services/TimelineToolModeService` holds one `TimelineToolMode` per `Models/TimelineToolScope`
+  (Level/Local/Audio/Events/Prefab/Beat) plus the two global toggles `SnapEnabled` /
+  `BeatSnapEnabled` (session state, `GizmosModeService`'s shape exactly — not persisted, and
+  deliberately not `GameEditorSettings` fields: they are the current tool, not a preference).
+  The mode WAS global, on the argument that only one tab is visible at a time so a per-tab mode
+  would silently change under the cursor on a switch. What answers that is
+  `EditorTimelineSettings.ToolResetOnTabChange` (**on** by default,
+  `Services/TimelineToolTabResetService`): the tab arrived at comes back on Selection, so a switch
+  always lands on the tool a click means everywhere. Off, the author has asked for the opposite
+  and each tab keeps what was last chosen on it. Snapping stays global because it is a preference
+  about a GRID rather than a tool. `OnModeChanged` carries the SCOPE, not the mode - a view
+  compares it with its own `ToolScope` and re-reads `GetMode`, so there is one answer rather than
+  an event payload that can disagree with the state behind it. **The Beat window's strip is not
+  reachable from the tool KEYS**: they are polled against the bottom tab and that window is not in
+  the TabView, so its tools are chosen with its own buttons. What IS per-tab as before is
+  `BaseTimelineView.SupportedModes` (`TimelineToolModeMask`), folded through `Resolve` into
+  "unsupported behaves as Selection" — one tested rule instead of six guards. Level/Audio/Events/Beat support all four; Prefab takes every tool but Marquee (one
   highlight, not a selection); Local takes Selection and Marquee alone, its items being keyframe
   *points* with no span to resize and no content to slip - a box needs neither, since it selects
   rather than edits, and frames-by-tracks is the grid it earns the most on.

@@ -95,6 +95,7 @@ namespace BH.Services.GameEditor.Timelines
             VisualElement root)
             : base(keybindings, toolMode, contextMenu, avatar,
                 BuildLaneHeightConfig(settings.Timeline.Config, settings.Timeline.AudioLaneHeight),
+                settings.Timeline,
                 gameData.Settings.GameEditor.Timeline.SnapThresholdPx, gameData.Settings.GameEditor.Selection.LongPressMoveThreshold, root)
         {
             _gameData = gameData;
@@ -116,7 +117,8 @@ namespace BH.Services.GameEditor.Timelines
             _frameLinesDrawer = new FrameLinesDrawer(settings.Timeline.FrameLines, _timeFormat, _barIndex);
             _laneLinesDrawer = new LaneLinesDrawer(BuildLaneHeightConfig(settings.Timeline.LaneLines, settings.Timeline.AudioLaneHeight));
             _itemsDrawer = new TimelineItemsDrawer(BuildLaneHeightConfig(settings.Timeline.Items, settings.Timeline.AudioLaneHeight),
-                this, DrawWaveform, gameData.Settings.GameEditor.Timeline.EdgeHandlePx);
+                this, DrawWaveform, gameData.Settings.GameEditor.Timeline.EdgeHandlePx,
+                settings.Timeline.EdgeScrollDelaySeconds);
             _frameTextDrawer = new FrameTextDrawer(settings.Timeline.FrameText, _timeFormat, _barIndex);
             _laneTextDrawer = new LaneTextDrawer(BuildLaneHeightConfig(settings.Timeline.LaneText, settings.Timeline.AudioLaneHeight), this);
             _timeArrowDrawer = new TimeArrowDrawer(settings.Timeline.TimeArrow, FrameRules.MinFrame);
@@ -374,6 +376,8 @@ namespace BH.Services.GameEditor.Timelines
         // ==================== Edges / Scissors / snapping ====================
 
         protected override TimelineToolModeMask SupportedModes => TimelineToolModeMask.All;
+
+        protected override TimelineToolScope ToolScope => TimelineToolScope.Audio;
 
         protected override void OnToolChanged(TimelineToolMode tool) => _itemsDrawer.ToolMode = tool;
 

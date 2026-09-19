@@ -4,15 +4,23 @@ using UniRx;
 
 namespace BH.Services.GameEditor.Services
 {
-    // The mode is GLOBAL rather than one per timeline, and that is the whole reason this is a
-    // service instead of a field on BaseTimelineView. Only one tab of the bottom panel is visible
-    // at a time, so a per-tab mode is invisible until the author switches tabs - and then the tool
-    // silently changes under the cursor. Every tab renders the same value in its own copy of
-    // "timeline-buttons", so the state stays readable after a switch.
+    // THE MODE IS PER-TIMELINE, one slot per TimelineToolScope, and it used to be one global
+    // value. The argument for the global one was real and is answered rather than ignored: only
+    // one tab is visible at a time, so a per-tab mode is invisible until the author switches -
+    // and then the tool has silently changed under the cursor. What answers it is
+    // EditorTimelineSettings.ToolResetOnTabChange, ON by default, which puts the tab arrived at
+    // back on Selection (TimelineToolTabResetService). With it off the author has asked for the
+    // opposite and each tab keeps what was last chosen on it - which is the whole point of the
+    // split: a blade belongs to the timeline it cuts on, not to the editor.
     //
-    // What IS per-timeline is which modes make sense at all (a keyframe point has no span to trim
-    // and nothing to cut in half), and that is the mask Resolve takes: one tested rule for
-    // "unsupported mode behaves as Selection" instead of a guard scattered across five views.
+    // SNAPPING STAYS GLOBAL, both toggles. They are preferences about a GRID rather than tools:
+    // the magnet asks "line this up with other content" and the beat toggle "line it up with the
+    // music", and neither question changes because a different tab is up.
+    //
+    // What IS per-timeline in the older sense is which modes make sense at all (a keyframe point
+    // has no span to trim and nothing to cut in half), and that is the mask Resolve takes: one
+    // tested rule for "unsupported mode behaves as Selection" instead of a guard scattered across
+    // six views.
 
     /// <summary>
     /// Single source of truth for the active timeline tool (the mutually-exclusive
@@ -41,25 +49,39 @@ namespace BH.Services.GameEditor.Services
         // finer than a beat is authored by moving the segment's own tempo, not by a second number
         // that silently multiplies it.
 
-        private readonly Subject<TimelineToolMode> _onModeChanged = new();
+        private static readonly int ScopeCount = System.Enum.GetValues(typeof(TimelineToolScope)).Length;
+
+        private readonly TimelineToolMode[] _modes = new TimelineToolMode[ScopeCount];
+
+        private readonly Subject<TimelineToolScope> _onModeChanged = new();
         private readonly Subject<bool> _onSnapChanged = new();
         private readonly Subject<bool> _onBeatSnapChanged = new();
 
-        public TimelineToolMode ActiveMode { get; private set; } = TimelineToolMode.Selection;
         public bool SnapEnabled { get; private set; } = true;
 
         public bool BeatSnapEnabled { get; private set; } = true;
 
-        public IObservable<TimelineToolMode> OnModeChanged => _onModeChanged;
+        /// <summary> Which scope moved. A view compares it against its own and re-reads
+        /// <see cref="GetMode"/>; the mode is not carried, so there is one answer rather than
+        /// an event payload that can disagree with the state behind it. </summary>
+        public IObservable<TimelineToolScope> OnModeChanged => _onModeChanged;
+
         public IObservable<bool> OnSnapChanged => _onSnapChanged;
         public IObservable<bool> OnBeatSnapChanged => _onBeatSnapChanged;
 
-        public void SetMode(TimelineToolMode mode)
+        /// <summary> The tool chosen on one timeline. Selection until something else is. </summary>
+        public TimelineToolMode GetMode(TimelineToolScope scope) => _modes[(int)scope];
+
+        public void SetMode(TimelineToolScope scope, TimelineToolMode mode)
         {
-            if (ActiveMode == mode) return;
-            ActiveMode = mode;
-            _onModeChanged.OnNext(mode);
+            if (_modes[(int)scope] == mode) return;
+            _modes[(int)scope] = mode;
+            _onModeChanged.OnNext(scope);
         }
+
+        /// <summary> Back to the tool a click means everywhere. What a tab change runs while
+        /// ToolResetOnTabChange is on. </summary>
+        public void ResetMode(TimelineToolScope scope) => SetMode(scope, TimelineToolMode.Selection);
 
         public void ToggleSnap()
         {
@@ -83,17 +105,18 @@ namespace BH.Services.GameEditor.Services
             _onBeatSnapChanged.OnNext(enabled);
         }
 
-        /// <summary> The active mode, or Selection when the asking timeline can't honour it. </summary>
-        public TimelineToolMode Resolve(TimelineToolModeMask supported)
+        /// <summary> One scope's mode, or Selection when the asking timeline can't honour it. </summary>
+        public TimelineToolMode Resolve(TimelineToolScope scope, TimelineToolModeMask supported)
         {
-            var flag = ActiveMode switch
+            var mode = GetMode(scope);
+            var flag = mode switch
             {
                 TimelineToolMode.Edges => TimelineToolModeMask.Edges,
                 TimelineToolMode.Scissors => TimelineToolModeMask.Scissors,
                 TimelineToolMode.Marquee => TimelineToolModeMask.Marquee,
                 _ => TimelineToolModeMask.Selection,
             };
-            return (supported & flag) != 0 ? ActiveMode : TimelineToolMode.Selection;
+            return (supported & flag) != 0 ? mode : TimelineToolMode.Selection;
         }
 
         public void Dispose()

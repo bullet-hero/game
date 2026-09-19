@@ -126,6 +126,12 @@ static math/helper classes: `EffectGameStatic`/`AudioGameStatic` (shader-propert
     the sweep, which walks the dictionary by design, counted its lane free; the Prefab timeline draws
     the root on exactly that lane, so every object created inside a template was stacked onto the
     root's own row. It is added by hand, with the same overlap test as everything else.
+    **`FindFirstFreeLayer` additionally takes an IGNORE SET**, and its one caller is the
+    timeline's own create: a subtree the author has FOLDED away is not drawn, so a lane it
+    occupies reads as empty, and climbing over it dropped a new object thirty lanes below a
+    folded prefab in what looks like blank space. Overlapping hidden content is legal authored
+    data and is the trade the fold already makes. Null everywhere else, which is every other
+    caller - a paste, a duplicate and a split all answer about the whole scope.
     `FindFreeLayerOffset` also has
     **two forms, and the parentless one is the general case**: `(scope, localLayers, parentId)`
     assumes one parent for the whole set, which a DUPLICATE does not have — it keeps each root under
@@ -145,10 +151,18 @@ static math/helper classes: `EffectGameStatic`/`AudioGameStatic` (shader-propert
     the reference and the copy lands at the top level. A duplicate is the same object beside itself:
     dropping it tears the copy out of the hierarchy the author is looking at, and the copy then reads
     a different transform, layer and lifetime than the thing it was copied from. `Materialize` is
-    what decides whether a kept id is honoured (`ResolveRootParent`): the three RESERVED parents
-    (`Camera`/`LocalPlayer`/`PrefabRoot`) pass without a lookup since they are never keys in
-    `Objects`, an ordinary id has to still resolve in the HOST scope, and anything else falls back to
-    the `parentId` the caller asked for. That is also why the layer hunt takes global layers — see
+    what decides whether a kept id is honoured (`ResolveRootParent`): an ordinary id has to still
+    resolve in the HOST scope, and anything else falls back to the `parentId` the caller asked
+    for. **A RESERVED parent is checked against the DESTINATION rather than waved through**,
+    mirroring `RuleParentObjectIdValid`: `Camera`/`LocalPlayer` are level-runtime objects an
+    object inside a template cannot reach, and `PrefabRoot` means "the template I am inside",
+    which is meaningless at level scope. **A PASTE now keeps `Camera`/`LocalPlayer` too**, where
+    it drops every ordinary parent that did not come along: they are fixed addresses rather than
+    ids a scope minted, so "does this still resolve where the copy is going" has one answer
+    everywhere - and a copy of a camera-parented object landing at the top level reads a
+    different transform and a different effective layer than the thing it was copied from.
+    `PrefabRoot` is deliberately not kept by `Collect`, only honoured by `Materialize` inside a
+    template. That is also why the layer hunt takes global layers — see
     `FindFreeLayerOffset` above.
     **`Materialize` also rewrites the name's id suffix** (`NameIdSuffix`), for every caller: a copy
     carries a new id, and keeping the old number leaves two objects claiming to be the same one. That

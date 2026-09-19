@@ -68,7 +68,15 @@ DI singletons with editor-domain logic (selection, camera input, resource
 - `SelectionRevealService` — the one channel behind "select it here, see it there"; see its own
   section below for why it exists instead of a `SelectionService.OnAdd` subscription.
 - `ExpansionService` — **who owns "what is folded"**, for the frame hierarchy AND the object
-  timelines. It used to be a private field on `FrameHierarchyView`, which was right while the tree
+  timelines. Two things about it are answers to real defects: the STARTING rung of each surface
+  is a setting now (`Interface.HierarchyExpansion` / `.TimelineExpansion`, pulled through a
+  delegate so `Clear` re-reads it, and compared in `OnSettingsChanged` so moving one resets at
+  the moment it is chosen); and `LevelTimeline` is the level's own instance asked for BY NAME,
+  where `Timeline` resolves the scope off `GameData.ActivePrefabId` on read. The level timeline
+  and the hierarchy draw `Level.Game` whatever scope is active, so asking the resolving accessor
+  there folded the LEVEL with the TEMPLATE's state - which is what left a placement's children
+  drawn after leaving Prefab Mode. `PrefabModeService` raises `Notify()` on both ends of a mode
+  change, since nothing else tells those surfaces the answer moved. It used to be a private field on `FrameHierarchyView`, which was right while the tree
   was the only thing that folded. Two instances, not one, and
   `GameEditorSettings.Interface.SyncTimelineExpansion` decides which is handed out: the initial
   RUNGS disagree on purpose (the hierarchy opens COLLAPSED, a timeline opens EXPANDED - folding
@@ -180,6 +188,11 @@ DI singletons with editor-domain logic (selection, camera input, resource
   .DenormaliseDuration` is the one derivation both callers use; it is a frame COUNT, not a frame's
   time. Dirties nothing: metadata.json is written by the same Save that writes level.json.
 - `EditorPanelsService` — single source of truth for left/right/bottom panel open state + which tab. See `Docs/Editor/PANELS.md`.
+  **Its loop range is the RESOLVED span, not the authored one** (`UpdateLoopRange` through
+  `FrameSpanContextService.GetShownSpan`): an anchored child follows its parent's edge, so autoplay
+  read from `obj.Span` looped over numbers the Local timeline was not drawing - the last 60 frames
+  of a lengthened prefab child never ran, and a child of a parent shrunk under it played longer
+  than it plays. The ruler, the scrub and the loop come out of one derivation now.
 - `SelectionSummaryService` — the one selection control every surface shows: its label
   (`Select (N)` / `No Selection`), its checked state and its action. See "Input ownership and the
   context menu" below; nothing else may format that label or decide what pressing it does.
@@ -222,6 +235,12 @@ DI singletons with editor-domain logic (selection, camera input, resource
   which the runtime declines to draw and the frame hierarchy has no row to put under, so the only
   thing still reporting it was the rules analyzer, naming an object the author could not find. One
   was found in a real level exactly that way.
+- `TimelineToolTabResetService` — what answers the one objection a per-tab tool has: with
+  `EditorTimelineSettings.ToolResetOnTabChange` on (the default), the tab arrived at comes back on
+  Selection rather than on a blade left armed there ten minutes ago. A service of its own because
+  a tab change belongs to no single timeline - six views subscribing would run it six times per
+  switch, five of them into a slot nobody is looking at. It and `TimelineToolShortcuts.ScopeOf`
+  are the only places `BottomPanelTab` and `TimelineToolScope` meet.
 - `TimelineToolShortcutService` — the keyboard half of `TimelineToolModeService`: `v` / `n` / `c` for
   Selection / Edges / Scissors. A service rather than three lines in a timeline view because the press
   belongs to no single one of them - which timeline it reaches is whichever tab is up, and whether

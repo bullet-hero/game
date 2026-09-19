@@ -181,6 +181,7 @@ namespace BH.Services.GameEditor.Timelines
             OperationPool operationPool, PlayerService playerService, ContextMenuView contextMenu,
             EditorAvatarService avatar, ILocalizedText text, VisualElement root)
             : base(keybindings, toolMode, contextMenu, avatar, settings.Timeline.EventsConfig,
+                settings.Timeline,
                 gameData.Settings.GameEditor.Timeline.SnapThresholdPx,
                 gameData.Settings.GameEditor.Selection.LongPressMoveThreshold, root)
         {
@@ -207,7 +208,8 @@ namespace BH.Services.GameEditor.Timelines
             _laneLinesDrawer = new LaneLinesDrawer(settings.Timeline.EventsLaneLines, this);
             // Beat segments are the one thing here with a real span, so they alone keep their width
             // in frames; every keyframe point keeps its width in pixels (see IsPointItem there).
-            _itemsDrawer = new TimelineItemsDrawer(settings.Timeline.EventsItems, this)
+            _itemsDrawer = new TimelineItemsDrawer(settings.Timeline.EventsItems, this,
+                edgeScrollDelaySeconds: settings.Timeline.EdgeScrollDelaySeconds)
             {
                 PointWidthPx = settings.Timeline.EventsItems.laneHeight,
             };
@@ -498,6 +500,8 @@ namespace BH.Services.GameEditor.Timelines
         // SpanToolsAllowed. A per-timeline mask cannot express "this lane yes, those lanes no",
         // which is exactly why that per-item veto exists.
         protected override TimelineToolModeMask SupportedModes => TimelineToolModeMask.All;
+
+        protected override TimelineToolScope ToolScope => TimelineToolScope.Events;
 
         protected override void OnToolChanged(TimelineToolMode tool) => _itemsDrawer.ToolMode = tool;
 

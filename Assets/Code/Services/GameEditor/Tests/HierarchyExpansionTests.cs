@@ -1,4 +1,5 @@
 using BH.SDK.Models.Enums;
+using BH.SDK.Models.Enums.Settings;
 using BH.SDK.Models.Primitives;
 using BH.Services.GameEditor.Models;
 using NUnit.Framework;
@@ -18,13 +19,15 @@ namespace BH.Services.GameEditor.Tests
         private static ObjectId Id(int value) => new(value);
 
         private ObjectTypeMask _mask;
+        private ExpansionMode _rung;
         private HierarchyExpansion _expansion;
 
         [SetUp]
         public void SetUp()
         {
             _mask = ObjectTypeMask.All & ~ObjectTypeMask.PrefabObject;
-            _expansion = new HierarchyExpansion(() => _mask);
+            _rung = ExpansionMode.Collapsed;
+            _expansion = new HierarchyExpansion(() => _mask, () => _rung);
         }
 
         [Test]
@@ -312,12 +315,31 @@ namespace BH.Services.GameEditor.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void Clear_ReturnsToTheRungThisInstanceWasBuiltOn()
         {
-            var timeline = new HierarchyExpansion(() => _mask, ExpansionMode.Expanded);
+            var rung = ExpansionMode.Expanded;
+            var timeline = new HierarchyExpansion(() => _mask, () => rung);
 
             timeline.CollapseAll();
             timeline.Clear();
 
             Assert.AreEqual(ExpansionMode.Expanded, timeline.Mode);
+        }
+
+        // THE RUNG IS PULLED, LIKE THE MASK, and Clear is its one reader: an author moving the
+        // setting must not move a surface under their hands, so the new rung is taken the next
+        // time the surface is reset rather than at the moment the dropdown changes.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Clear_TakesTheRungAsItReadsNow()
+        {
+            Assert.AreEqual(ExpansionMode.Collapsed, _expansion.Mode);
+
+            _rung = ExpansionMode.Partial;
+            Assert.AreEqual(ExpansionMode.Collapsed, _expansion.Mode);
+
+            _expansion.Clear();
+            Assert.AreEqual(ExpansionMode.Partial, _expansion.Mode);
         }
     }
 }

@@ -1,3 +1,4 @@
+using BH.SDK.Models.Enums.Settings;
 using BH.Services.GameEditor.Models;
 using UnityEngine.UIElements;
 

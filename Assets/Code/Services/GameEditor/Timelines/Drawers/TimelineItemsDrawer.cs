@@ -47,6 +47,15 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         private TimelineElementPool<ItemElement> _pool;
         private NativeList<int> _queryResults;
 
+        // The hit stack under one click, ordered, plus the distances it is ordered by. Reused
+        // between clicks for _queryResults' own reason - clicks and Draw never overlap on one
+        // call stack, UI dispatch being single-threaded.
+        private readonly List<int> _hitCandidates = new(8);
+        private readonly List<float> _hitDistances = new(8);
+
+        /// <summary> Which of the items under one point the next click at it resolves to. </summary>
+        private readonly TimelinePickCycle _pickCycle = new();
+
         private readonly Dictionary<int, ItemElement> _active = new(); // Id -> living element
         private readonly HashSet<int> _visible = new();
         private readonly HashSet<int> _needElement = new(); // subset of _visible drawn as elements
@@ -201,6 +210,15 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
         private readonly float _edgeHandlePx;
 
+        // Passed in beside the edge handle and for the same reason it is - see that field. Zero
+        // is a legal value and means "engage as soon as the pointer enters the band", which is
+        // what the selection box asks for; a clip drag wants the wait.
+        private readonly float _edgeScrollDelaySeconds;
+
+        /// <summary> Where the dragging pointer last was, in WORLD space - the one space an
+        /// autoscroll does not move under it. </summary>
+        private Vector2 _dragPointerWorld;
+
         // An item here has NO hold gesture, and that is a decision rather than an omission. A clip is
         // a drag target first - moved, trimmed, slipped, cut - and a finger resting on one before
         // it starts to move is the beginning of a drag, not a separate command. The hold used to
@@ -217,11 +235,13 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         private readonly Action<VisualElement, int> _onItemContentRefresh;
 
         public TimelineItemsDrawer(Config config, ITimelineItemsSource source,
-            Action<VisualElement, int> onItemContentRefresh = null, float edgeHandlePx = 8f)
+            Action<VisualElement, int> onItemContentRefresh = null, float edgeHandlePx = 8f,
+            float edgeScrollDelaySeconds = 0.3f)
         {
             _config = config;
             _source = source;
             _onItemContentRefresh = onItemContentRefresh;
+            _edgeScrollDelaySeconds = edgeScrollDelaySeconds;
             // Passed in rather than added to Config, which is a serialized struct on EditorSettings:
             // a new field there reads 0 out of every existing asset, and a zero edge handle turns the
             // whole clip into an edge, leaving no body to slip by.
@@ -506,6 +526,9 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             if (e.Area != BaseTimelineView.TimelineArea.Main) return;
             if (!TryContentToFrameLane(e.ContentPosition, out var frame, out var lane)) return;
 
+            // THE CLICK WALKS, the context menu does not - see TryResolveItemAt. A miss forgets
+            // the walk on its own (TimelinePickCycle.TryResolve), so there is nothing to clear
+            // here.
             if (!TryResolveItemAt(e.ContentPosition, lane, out var itemId))
             {
                 // a click on empty space - nothing resolved under the cursor
@@ -521,22 +544,53 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         // race the view's own press handling - two different UI Toolkit event families, no defined
         // order between them - and the loser opens its menu over the winner's.
 
-        /// <summary> The topmost item at a content-pixel position, if any. </summary>
+        /// <summary> The topmost item at a content-pixel position, if any. Does NOT walk the
+        /// stack: a menu is opened once and is not a repeated click. </summary>
         public bool TryGetItemAt(float2 contentPosition, out int itemId)
         {
             itemId = 0;
-            return TryContentToFrameLane(contentPosition, out _, out var lane) &&
-                   TryResolveItemAt(contentPosition, lane, out itemId);
+            if (!TryContentToFrameLane(contentPosition, out _, out var lane)) return false;
+            if (!TryCollectItemsAt(contentPosition, lane, _hitCandidates)) return false;
+
+            itemId = _hitCandidates[0];
+            return true;
+        }
+
+        // CLICKING THE SAME POINT AGAIN GOES ONE DEEPER, exactly as it does in the viewport
+        // (Models/SelectionData). Two clips sharing an effective layer share a row, and zoomed
+        // out several keyframe markers cover one another - "nearest centre wins" answered with
+        // one of them and the rest were unreachable by clicking at all.
+
+        /// <summary> The item this click resolves to, walking the stack under the cursor. </summary>
+        private bool TryResolveItemAt(float2 contentPosition, int lane, out int itemId)
+        {
+            if (!TryCollectItemsAt(contentPosition, lane, _hitCandidates))
+            {
+                _pickCycle.Forget();
+                itemId = 0;
+                return false;
+            }
+
+            return _pickCycle.TryResolve(contentPosition, _hitCandidates, out itemId);
         }
 
         // The query reaches half a point's width around the clicked frame (nothing pinned - nothing
         // added, the old zero-width point query), and every candidate is then measured against the
         // box it is actually DRAWN in: the widened query only offers more candidates, it never
-        // resolves a click onto something the author cannot see under the cursor. Nearest centre
-        // wins, since zoomed far enough out several markers' boxes genuinely overlap.
-        private bool TryResolveItemAt(float2 contentPosition, int lane, out int itemId)
+        // resolves a click onto something the author cannot see under the cursor.
+        //
+        // THE ORDER IS DETERMINISTIC AND THAT IS LOAD-BEARING: the walk is an index into this
+        // list, so two clicks that produce the same items in a different order would step onto a
+        // different one while reading as the same stack. Nearest centre first, since that is the
+        // one the author is likeliest to have meant and the answer a single click gave before;
+        // ties break on the item id, which is stable across a rebuild where the segment tree's
+        // own emission order is not.
+
+        /// <summary> Every item drawn under this point, nearest centre first. </summary>
+        private bool TryCollectItemsAt(float2 contentPosition, int lane, List<int> into)
         {
-            itemId = 0;
+            into.Clear();
+            _hitDistances.Clear();
 
             var frameWidth = _config.pixelsPerFrame * _view.Scale;
             if (frameWidth < 1e-3f) return false;
@@ -546,8 +600,6 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
             _view.QueryTimeline(new TimelineViewport(frame - tolerance, lane, tolerance * 2f, 1), _queryResults);
 
-            var found = false;
-            var bestDistance = float.MaxValue;
             for (var i = 0; i < _queryResults.Length; i++)
             {
                 var id = _queryResults[i];
@@ -558,14 +610,45 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                     _view.ContentOffsetFrames, widthPx);
                 if (!TimelineItemGeometry.TryGetDistanceToCenter(contentPosition.x, leftPx, widthPx, out var distance))
                     continue;
-                if (found && distance >= bestDistance) continue;
 
-                bestDistance = distance;
-                itemId = id;
-                found = true;
+                into.Add(id);
+                _hitDistances.Add(distance);
             }
 
-            return found;
+            if (into.Count == 0) return false;
+
+            // Insertion sort over both lists at once: a hit stack is a handful of items, and a
+            // Comparison<int> closing over the distances would allocate on every click.
+            for (var i = 1; i < into.Count; i++)
+            {
+                var id = into[i];
+                var distance = _hitDistances[i];
+                var j = i - 1;
+
+                while (j >= 0 && (_hitDistances[j] > distance ||
+                                  (_hitDistances[j] == distance && into[j] > id)))
+                {
+                    into[j + 1] = into[j];
+                    _hitDistances[j + 1] = _hitDistances[j];
+                    j--;
+                }
+
+                into[j + 1] = id;
+                _hitDistances[j + 1] = distance;
+            }
+
+            return true;
+        }
+
+        // Nothing to refresh until the drag has actually started (the threshold), and nothing to
+        // refresh it ON if the element was recycled under us - a rebuild during a gesture is rare
+        // but a pooled element is not something to assume.
+        private void RefreshDragAfterScroll()
+        {
+            if (_dragPointerId == -1 || _dragItemId < 0) return;
+            if (!_active.TryGetValue(_dragItemId, out var element)) return;
+
+            UpdateDrag(element);
         }
 
         private float ResolveWidthPx(int id, in TimelineItem item, float frameWidth)
@@ -669,7 +752,14 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             _dragPointerId = e.pointerId;
             _dragging = false;
             _dragStartContent = _layer.WorldToLocal(e.position).ToFloat2();
+            _dragPointerWorld = e.position;
             GestureStarted?.Invoke();
+
+            // A DELAY, unlike the selection box: a clip dragged to within a finger's width of the
+            // edge and dropped there is an ordinary edit, and without the wait every one of those
+            // would send the view travelling first. The refresh is this drawer's own preview -
+            // only it knows what the dragged item should look like once the content has moved.
+            _view.BeginEdgeScroll(e.position, _edgeScrollDelaySeconds, RefreshDragAfterScroll);
 
             element.Container.CapturePointer(e.pointerId);
             e.StopPropagation();
@@ -678,7 +768,19 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         {
             if (_dragPointerId != e.pointerId) return;
 
-            var current = _layer.WorldToLocal(e.position).ToFloat2();
+            _dragPointerWorld = e.position;
+            _view.UpdateEdgeScroll(e.position);
+
+            UpdateDrag(element);
+        }
+
+        // THE PREVIEW IS RECOMPUTED FROM THE POINTER, not accumulated from the deltas, which is
+        // what lets an autoscroll re-run it with no event behind it: the view moves the content
+        // under a pointer that has not moved, and _layer.WorldToLocal answers differently for the
+        // same screen position the moment it does.
+        private void UpdateDrag(ItemElement element)
+        {
+            var current = _layer.WorldToLocal(_dragPointerWorld).ToFloat2();
             var deltaPx = current - _dragStartContent;
 
             if (!_dragging)
@@ -897,6 +999,10 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             _dragEdge = TimelineItemEdge.None;
             _dragItemId = -1;
             _dragMode = TimelineToolMode.Selection;
+
+            // Every way a gesture ends comes through here - release, cancel, a pinch taking it
+            // over - so the ticker is stopped in one place rather than at three.
+            _view?.EndEdgeScroll();
         }
 
         // MarkDirty does NOT undo a width preview: Draw writes width/height only when the scale or

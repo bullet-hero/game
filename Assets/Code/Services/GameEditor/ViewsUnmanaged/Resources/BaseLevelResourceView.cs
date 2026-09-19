@@ -65,12 +65,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         protected BaseLevelResourceView(GameData gameData, LevelResourcesService resourcesService,
             FileSystemService fileSystem, EditorSettings editorSettings,
             ResourceMetaEditorView metaEditor, LevelEditor levelEditor, OperationPool operationPool,
-            BusyGateService busy,
+            BusyGateService busy, ResourceDeleteConfirmView deleteConfirm,
             ILocalizedText text,
             string listName, string uriTypeName, string uriName, string browseName, string addName,
             VisualElement root) : base(root)
         {
             GameData = gameData;
+            DeleteConfirm = deleteConfirm;
             ResourcesService = resourcesService;
             _fileSystem = fileSystem;
             _busy = busy;
@@ -182,11 +183,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             element.Q<Label>("name").text = $"{resourceId.Value}: {uri}";
 
             var state = (ItemState)element.userData;
-            state.OnRemove = () =>
-            {
-                Remove(resourceId);
-                Refresh();
-            };
+            state.OnRemove = () => AskRemove(resourceId);
             state.OnReimport = () => ReimportImpl(resourceId).Forget();
             state.OnMetadata = () => OpenMetadata(resourceId);
 
@@ -321,6 +318,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         /// record's identity, alongside the resource id. </summary>
         protected abstract ResourceType MetaResourceType { get; }
 
+        /// <summary> The question in front of deleting a referenced resource, shared by every
+        /// tab that extends this one. </summary>
+        protected ResourceDeleteConfirmView DeleteConfirm { get; }
+
         protected abstract string BrowseTitle { get; }
         protected abstract string BrowseExtensions { get; }
         protected abstract IList GetResources();
@@ -328,6 +329,37 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         protected abstract string GetResourceUriAt(int index);
         protected abstract UniTask<bool> Add(ResourceUriType uriType, string uri, CancellationToken token);
         protected abstract void Remove(TId resourceId);
+
+        // WHAT STILL POINTS AT THIS, asked before the delete rather than discovered after it.
+        // Zero is the default and means "this family cannot be referenced at all", which is
+        // the honest answer for a tab that has not been taught to count - never a claim that
+        // nothing does.
+
+        /// <summary> How many places in the level still reference this resource. </summary>
+        protected virtual int CountReferences(TId resourceId) => 0;
+
+        // THE QUESTION IS ASKED ONLY WHEN THE ANSWER IS NOT ZERO. A resource nothing points
+        // at is deleted straight through - a confirmation that always appears is one an
+        // author learns to dismiss without reading, and then the one that mattered goes with
+        // it. Undo puts the resource back either way; what it does NOT put back is the file
+        // it was imported from, which is why this asks at all.
+        private void AskRemove(TId resourceId)
+        {
+            var references = CountReferences(resourceId);
+            if (references <= 0)
+            {
+                RemoveNow(resourceId);
+                return;
+            }
+
+            DeleteConfirm.Ask(references, () => RemoveNow(resourceId));
+        }
+
+        private void RemoveNow(TId resourceId)
+        {
+            Remove(resourceId);
+            Refresh();
+        }
         protected abstract UniTask Reimport(TId resourceId);
 
         /// <summary> Not every resource type has a preview (e.g. fonts don't — see LevelFontsView) — default

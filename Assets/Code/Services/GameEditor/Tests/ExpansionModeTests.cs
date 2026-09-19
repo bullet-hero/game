@@ -1,4 +1,5 @@
 using System;
+using BH.SDK.Models.Enums.Settings;
 using BH.Services.GameEditor.Models;
 using NUnit.Framework;
 

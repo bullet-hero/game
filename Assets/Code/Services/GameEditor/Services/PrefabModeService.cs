@@ -31,6 +31,7 @@ namespace BH.Services.GameEditor.Services
         private readonly SelectionService _selection;
         private readonly KeySelectionService _keySelection;
         private readonly EditorPanelsService _panels;
+        private readonly ExpansionService _expansions;
 
         private readonly Subject<bool> _modeChanged = new();
 
@@ -66,13 +67,26 @@ namespace BH.Services.GameEditor.Services
         public Prefab ActivePrefab { get; private set; }
 
         public PrefabModeService(GameData gameData, SelectionService selection,
-            KeySelectionService keySelection, EditorPanelsService panels)
+            KeySelectionService keySelection, EditorPanelsService panels, ExpansionService expansions)
         {
             _gameData = gameData;
             _selection = selection;
             _keySelection = keySelection;
             _panels = panels;
+            _expansions = expansions;
         }
+
+        // ENTERING AND LEAVING MOVE THE FOLD ANSWER, so both ends say so. ExpansionService hands
+        // out a different instance per scope, resolved on READ off GameData.ActivePrefabId - so
+        // the moment the scope pointer moves, every folding surface is drawing by a state other
+        // than the one it was built with, and nothing tells it. What that looked like is a
+        // placement's children left listed on the level timeline after leaving Prefab Mode: the
+        // level surfaces subscribe to LevelEditor.AnyApplied and to Expansions.Changed, and a
+        // mode change is neither, so nothing rebuilt until an unrelated edit happened to.
+        //
+        // Notify rather than a channel of its own: "what is folded now answers differently" is
+        // exactly what that signal means, and both surfaces already listen to it.
+        private void NotifyFoldScopeChanged() => _expansions.Notify();
 
         // Nested Prefab Mode (editing a nested placement's own template while already inside another
         // Prefab Mode session) isn't supported in v1 - there's no context stack, so Exit always
@@ -205,6 +219,7 @@ namespace BH.Services.GameEditor.Services
 
             _panels.SetBottomPanelTab(BottomPanelTab.Prefab);
             _panels.SetRightPanelTab(RightPanelTab.Prefab);
+            NotifyFoldScopeChanged();
             _modeChanged.OnNext(true);
         }
 
@@ -221,6 +236,7 @@ namespace BH.Services.GameEditor.Services
             IsActive = false;
 
             _panels.SetBottomPanelTab(BottomPanelTab.Level);
+            NotifyFoldScopeChanged();
             _modeChanged.OnNext(false);
         }
     }

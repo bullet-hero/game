@@ -3,6 +3,7 @@ using BH.Core;
 using BH.Core.Services;
 using BH.SDK.Models;
 using BH.SDK.Models.Enums;
+using BH.SDK.Models.Enums.Settings;
 using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
@@ -533,13 +534,13 @@ namespace BH.Services.GameEditor.Tests
         // same for every kind - which is why a fixture of plain RectObjects reads exactly as it did
         // while the base was one bool. The Partial rung has its own cases below.
         private static HierarchyExpansion ExpandedAll()
-            => new(() => ObjectTypeMask.All, ExpansionMode.Expanded);
+            => new(() => ObjectTypeMask.All, () => ExpansionMode.Expanded);
 
         private static HierarchyExpansion CollapsedAll()
-            => new(() => ObjectTypeMask.All);
+            => new(() => ObjectTypeMask.All, () => ExpansionMode.Collapsed);
 
         private static HierarchyExpansion Partial(ObjectTypeMask mask)
-            => new(() => mask, ExpansionMode.Partial);
+            => new(() => mask, () => ExpansionMode.Partial);
 
         // Both go through the scope for the row's KIND, exactly as every production caller does.
         private static void Fold(IObjectScope scope, HierarchyExpansion expansion, ObjectId objectId,

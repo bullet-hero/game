@@ -11,6 +11,7 @@ using BH.GameEditor.Services;
 using BH.GamePlayer;
 using BH.SDK.Models;
 using BH.SDK.Models.Enums;
+using BH.SDK.Models.Enums.Settings;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using BH.SDK.Utils;
@@ -351,7 +352,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 TimelineCollapseRules.HasChildren(_gameData.ActiveObjectScope, objectId))
             {
                 var expanded = TimelineCollapseRules.IsExpandedRow(_gameData.ActiveObjectScope,
-                    _expansions.Timeline, objectId);
+                    _expansions.LevelTimeline, objectId);
                 _rowMenuItems.Add(ContextMenuItem.Of(
                     _text.Get(expanded
                         ? "editor_context-menu_timeline-collapse"
@@ -396,7 +397,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private void ToggleTimelineCollapse(ObjectId objectId)
         {
             var scope = _gameData.ActiveObjectScope;
-            var expansion = _expansions.Timeline;
+            var expansion = _expansions.LevelTimeline;
             var expanded = TimelineCollapseRules.IsExpandedRow(scope, expansion, objectId);
 
             if (scope != null && scope.TryGetObject(objectId, out var obj))

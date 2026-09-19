@@ -19,8 +19,8 @@ in the same pass, because they had the same root cause as everything else here.
 | So the ring sits at | **80% of the body's half-width** | 0.4 / 0.5 |
 | Health range | 0…16, 0 = immortality | `life-slider` `high-value` |
 | Damage debounce | `AvatarRules.DamageTimeout` = 1 s | `GameCycleService` |
-| Avatar layer band | `(-1, 0)`, root `-0.5`, child offsets inside `+0.5 / -0.4` | `AvatarInitData` |
-| Cursor owns | `-0.9…-1.0` | `InframeCursorService.CursorBandTop` |
+| Avatar layer band | `(0, 1)`, root `0.5`, child offsets inside `+0.5 / -0.4` | `AvatarInitData` |
+| Cursor owns | `0.0…0.1` | `InframeCursorService.CursorBandTop` |
 
 **The picture used to lie.** A circle of radius 0.4 against a 1x1 square is about half its area, so a
 player reading the silhouette as the hitbox overestimated it by roughly a factor of two — and the
