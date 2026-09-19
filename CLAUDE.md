@@ -467,6 +467,7 @@ Documents that answer nothing in the map above but exist:
 | what may be sold, forked or re-used, and the enforcement plan | `Docs/LICENSING-STRATEGY.md`, `Docs/LICENSING-CLIENT.md`, `Docs/Plans/LICENSING_ENFORCEMENT_PLAN.md` |
 | how to profile this game, and with what | `Docs/PROFILING.md` |
 | the shipped privacy policy | `Docs/PRIVACY-POLICY.md` |
+| what changed in each release | `CHANGELOG.md` for the client, `Assets/Plugins/BulletHeroSDK/CHANGELOG.md` for the SDK - each covers its own project, both are data only, the format is the `changelog` skill |
 | the running TODO triage | `Docs/TODO-TRIAGE.md` |
 | level-design guidelines borrowed from Geometry Dash | `Docs/Other/geometrydashleveldesignguidelines.md` |
 | why the glyph atlas warm-up stays | `Docs/Other/GLYPH_WARM_JUSTIFICATION.md` |

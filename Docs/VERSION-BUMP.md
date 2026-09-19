@@ -65,7 +65,16 @@ WITHIN one version string — a new `gv` may start over from the same number. So
 upload is actually being prepared, not on every bump. Steam, VK Play and the independent builds need
 none of these.
 
-### 4. Commit, then tag
+### 4. Close the changelog entry
+
+`CHANGELOG.md` in the repo root has an `[Unreleased]` section that was filled while the work was
+happening: rename it to the version and the date, open a fresh empty one above it. The `changelog`
+skill is the format - what goes on the heading line, what earns a line at all and how one is written.
+That file covers the CLIENT; the SDK keeps its own and nothing crosses over
+
+This step sits next to the bump because that is the only place it gets remembered
+
+### 5. Commit, then tag
 
 The tag goes on the commit where the new value **first appears**, and is lightweight:
 
@@ -76,7 +85,7 @@ git tag gv0.7.0 <sha>
 Twenty historical tags already exist, `gv0.0.0` through `gv0.7.0`. Pushing them is the author's
 call, and nothing automated pushes tags.
 
-### 5. Verify
+### 6. Verify
 
 - The Settings screen's top-right line reads `gv 0.7.0, sv …, mg …` (clicking it copies the line).
 - `Services.Shared.Tests`' `SdkVersionAgreementTests` compares `Application.version` against
@@ -104,7 +113,13 @@ None of the three can see the others, so all three move together:
 consumer at its own compile time, so a tool built against the old number would keep reporting it
 after being handed a newer DLL.
 
-### 2. Verify
+### 2. Close the changelog entry
+
+`Assets/Plugins/BulletHeroSDK/CHANGELOG.md`, the same rename `gv` does. That file carries the SDK's
+own changes and only those - nothing is copied into the main repo's `CHANGELOG.md`, which covers the
+client. Format and voice are the `changelog` skill
+
+### 3. Verify
 
 `SdkVersionAgreementTests` fails the moment one of the three moves alone. Run it:
 
@@ -112,7 +127,7 @@ after being handed a newer DLL.
 run_tests(mode: "EditMode", test_names: ["BH.Services.Shared.Tests.SdkVersionAgreementTests"])
 ```
 
-### 3. Tags — in the SDK's OWN repository
+### 4. Tags — in the SDK's OWN repository
 
 The SDK is its own git repository (`github.com/vertoker/bullet-hero-sdk`) checked out at
 `Assets/Plugins/BulletHeroSDK`. Its tags live there and are pushed from there — the main repo's own
