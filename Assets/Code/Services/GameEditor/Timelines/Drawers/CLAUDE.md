@@ -38,6 +38,37 @@ being affordable. **Two draw paths therefore share one drawer.**
   element in the shader and a ROUNDED one with a stencil mask; the two used to be the same element,
   so every clip on screen was its own mask and broke the batch. `.timeline-item-clipper` takes the
   radius and the plate off the clipping element; the container carries both at identical bounds.
+- **WHAT IS ENTIRELY BEHIND SOMETHING ELSE IS NOT DRAWN AT ALL** (`Utils/TimelineOcclusion`, run
+  from `Draw` between the viewport query and the draw pass). It needed a Z-ORDER FIRST: clip elements
+  are siblings in one layer, so their order was their pool rental order - arbitrary and unstable
+  across sessions - and culling has to name the winner of an overlap. The rule is now **a wider clip
+  lies UNDER a narrower one** (a short clip inside a long one is what an author is looking for and
+  must never be the thing that vanishes), ties by left edge then by id, and **pinned items - selected
+  or inside the gesture in flight - sit on top of their whole lane and are never culled.** Elements
+  are never reordered in the hierarchy to achieve this; the order exists so the cull DECISION is
+  deterministic, and a culled clip draws nothing, so its region has exactly one clip left in it.
+  Survivors that merely overlap keep the arbitrary order they always had.
+  - **Two z-classes, not one**: the mesh layer is registered before the element layer, so an element
+    may be culled only by elements, a quad by any surviving element or by a quad above it.
+  - **The test is deliberately conservative** - it culls less than a perfect one would, never more.
+    Only two things count as complete cover: an occluder with the EXACT same span (its corner arcs
+    land in the same places), or a candidate lying inside the merged SOLID interiors above it, each
+    shrunk by `CornerClearancePx` (4px, a copy of `--radius-small`). A missed cull costs one element;
+    a wrong one would lose a pixel the author authored.
+  - **An audio timeline skips the sweep entirely** - its clips paint a waveform into their own
+    content slot, so a covered one still has to be drawn - and a POINT marker neither occludes nor is
+    culled, its icon being mostly transparent.
+- **ALPHA IS NOT A FEATURE OF A TIMELINE ITEM.** `TimelineItemsDrawer.ResolveTint` is the one place
+  that decides it and draws every source's tint opaque: the prefab tint on `EditorSettings`, a fold's
+  warm cast (`TimelineCollapseTint`), an Events marker's authored colour, `SelectionTint.Invert`'s
+  answer. A half-transparent clip lets what is behind it show through, which on a lane holding a
+  thousand overlapping clips is not a colour anyone authored - and it is what would make the sweep
+  above unsound. `_prefabItemTintColor` was re-picked as its own opaque composite when this landed.
+- **A HIDDEN TIMELINE GIVES ITS ELEMENTS UP** (`ITimelineDrawer.ReleaseAll`, every pooled drawer
+  implements it). Same mechanism as the pool's cap: an unselected tab was skipped by layout and by
+  drawing and still walked by `UpdatePanels`, so it went on costing what it cost while it was open.
+  `TimelineItemsDrawer` declines while a gesture is in flight and resets `_lastFrameWidth` /
+  `_lastSourceVersion`, since every diff it keeps is now against a state that no longer exists.
 - **Snap candidates are COLLECTED then SEALED**, not inserted in order (`TimelineSnapMath`) — the
   sorted insert was quadratic in the object count and was paid at the start of every drag.
 - **A rebuild REPLACES the spatial index in one call**, `BaseTimelineView.RebuildTimeline(items)`,

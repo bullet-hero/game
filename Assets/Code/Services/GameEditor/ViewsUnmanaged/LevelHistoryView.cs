@@ -108,7 +108,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         // A rebuild while the tab is hidden would be work nobody can see, and the tree keeps moving
         // whether or not this screen is up - so the debt is recorded and repaid on the way in, the
-        // same shape BaseTimelineView's CheckBecameVisible uses for its own deferred work.
+        // same shape BaseTimelineView's PollVisibility uses for its own deferred work.
         private void Invalidate()
         {
             _dirty = true;

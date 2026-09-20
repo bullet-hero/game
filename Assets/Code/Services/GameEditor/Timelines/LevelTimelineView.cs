@@ -58,7 +58,12 @@ namespace BH.Services.GameEditor.Timelines
         private readonly List<ContextMenuItem> _addMenuItems = new(5);
 
         private readonly FrameLinesDrawer _frameLinesDrawer;
+        /// <summary> The first lane drawn IN FRONT of the avatar - its top edge is the boundary
+        /// the two lane-line drawers below accent. </summary>
+        private const int AvatarLane = 1;
+
         private readonly LaneLinesDrawer _laneLinesDrawer;
+        private readonly LaneLinesDrawer _laneAccentDrawer;
         private readonly TimelineItemsDrawer _itemsDrawer;
         private readonly FrameTextDrawer _frameTextDrawer;
         private readonly LaneTextDrawer _laneTextDrawer;
@@ -147,7 +152,12 @@ namespace BH.Services.GameEditor.Timelines
             _timeFormat = new TimelineTimeFormatBinding(gameData);
 
             _frameLinesDrawer = new FrameLinesDrawer(settings.Timeline.FrameLines, _timeFormat, _barIndex);
-            _laneLinesDrawer = new LaneLinesDrawer(settings.Timeline.LaneLines);
+            // Lane 1's top edge is where the avatar sits - see LaneLinesDrawer's own header. Two
+            // instances of one drawer: the content's own boundary line, accented, and the same edge
+            // restated in the lane strip beside it.
+            _laneLinesDrawer = new LaneLinesDrawer(settings.Timeline.LaneLines, accentLane: AvatarLane);
+            _laneAccentDrawer = new LaneLinesDrawer(settings.Timeline.LaneLines, accentLane: AvatarLane,
+                accentOnly: true);
             _itemsDrawer = new TimelineItemsDrawer(settings.Timeline.Items, this, null,
                 gameData.Settings.GameEditor.Timeline.EdgeHandlePx,
                 settings.Timeline.EdgeScrollDelaySeconds);
@@ -197,6 +207,7 @@ namespace BH.Services.GameEditor.Timelines
             // MarkersDrawer's own header comment.
             RegisterDrawer(_frameLinesDrawer);
             RegisterDrawer(_laneLinesDrawer);
+            RegisterDrawer(_laneAccentDrawer);
             // Below the markers: a marker is one thing an author placed, the grid is context behind
             // everything, and a full-height marker line has to stay readable across it.
             RegisterDrawer(_beatGridDrawer);
@@ -859,7 +870,7 @@ namespace BH.Services.GameEditor.Timelines
             if (!_itemsDrawer.TryContentToFrameLane(ContextMenuClickPosition, out var frameFloat, out var lane))
                 return false;
 
-            frame = Mathf.Clamp(Mathf.RoundToInt(frameFloat), FrameRules.MinFrame,
+            frame = Mathf.Clamp(TimelineItemGeometry.ToFrameCell(frameFloat), FrameRules.MinFrame,
                 FrameRules.LastFrameOf(_gameData.Level.Settings.FrameDuration));
             var globalLayer = math.clamp(lane, ValueRules.MinLayer, ValueRules.MaxLayer);
 

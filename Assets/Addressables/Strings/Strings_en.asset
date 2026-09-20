@@ -14666,6 +14666,24 @@ MonoBehaviour:
     m_Localized: How this number is decided every time it plays. Value - the number as written. Rnd Min-Max - a number between the two bounds. Rnd Min-Max, Step - the same, snapped to a grid of that size. There is no A to B form here, because one component already draws exactly one number. A random value is addressed, not drawn, so the same level plays the same on every device, and moving an object or its layer rerolls it
     m_Metadata:
       m_Items: []
+  - m_Id: 34421009053376512
+    m_Localized: Flatten nested prefabs too
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34421009086930944
+    m_Localized: Flatten nested prefabs too
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34421009086930945
+    m_Localized: 'Off - only the placement you pointed at stops following its template. A prefab placed inside it stays a placement and keeps its own link, so editing that inner template still reaches this level. This is the default, because it is what "unpack this prefab" asks for
+
+
+      On - everything nested unpacks as well, and after that nothing in the level is linked to those inner templates any more. One press, and the link count goes to zero at every depth
+
+
+      The templates themselves are kept in the level either way, and a flatten is one undo step'
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

@@ -43,6 +43,11 @@ the design record; the shape in short:
   feedback is fatigue. Viewport clicks, gizmo and timeline drags, scrubbing, hierarchy rows, field
   edits, the transport and beat tapping are all silent by design. `Services.GameEditor`'s
   `EditorSoundService` is the only thing that sounds there.
+- **AN AUTOSAVE IS NOT AN OUTCOME AND IS SILENT.** It is the same write `Ctrl+S` performs and it
+  raises the same `EditorService.LevelSaved`, so the save clip played every few minutes at a moment
+  nobody asked for anything — an action the author did not take cannot be feedback on one. That
+  channel carries a bool for this and for nothing else: true when the save announced itself, false
+  for a quiet one, and `EditorSoundService` is its only reader.
 - **`UiSoundPolicy` is where that rule lives, and it is asked inside `PlayUi`** rather than in the
   router — the router is not the only caller (the shared modals, `BusyGateService` and the editor's
   delete all reach the service directly, from both scales), so a gate in the router would be a rule

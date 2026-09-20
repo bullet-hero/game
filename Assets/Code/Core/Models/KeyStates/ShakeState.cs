@@ -45,7 +45,7 @@ namespace BH.Core.Models.KeyStates
                 time = math.lerp(start.time, end.time, t),
                 ease = end.ease,
                 speed = math.lerp(start.speed, end.speed, t),
-                intensity = start.intensity
+                intensity = math.lerp(start.intensity, end.intensity, t)
             };
             return instance;
         }

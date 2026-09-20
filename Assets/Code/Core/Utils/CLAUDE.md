@@ -116,28 +116,42 @@ static math/helper classes: `EffectGameStatic`/`AudioGameStatic` (shader-propert
     is deliberately **not** a loop over it — moving N objects one at a time lets each settle into the
     nearest hole, which collapses the spacing the author gave them, so one shared offset moves the
     whole set exactly like the paste's single frame offset does for time.
-    **Both take a `FrameSpan` window, and a layer is only TAKEN where something is on it**: the
-    searches used to walk every object in the scope, so a level whose highest layer was 11 put a new
-    object on 12 even with the playhead parked where nothing plays — the number grew forever as the
-    level was authored and an empty stretch of timeline could not be started from zero. The span
-    compared is the RESOLVED one, matching what the timeline draws, so an object clipped away by its
-    parent occupies no frame and therefore no layer.
+    **A layer is only TAKEN where something is on it**: the searches used to walk every object in
+    the scope, so a level whose highest layer was 11 put a new object on 12 even with the playhead
+    parked where nothing plays — the number grew forever as the level was authored and an empty
+    stretch of timeline could not be started from zero. The span compared is the RESOLVED one,
+    matching what the timeline draws, so an object clipped away by its parent occupies no frame and
+    therefore no layer.
+    **The two ask in different shapes, and that is the difference between them.**
+    `FindFirstFreeLayer` takes ONE window, because a create places one object.
+    `FindFreeLayerOffset` takes one `(globalLayer, span)` PER ROOT: the offset is still shared —
+    letting each root settle into the nearest hole collapses the spacing the author gave them — but
+    a root is blocked only by what overlaps ITS OWN frames. It used to merge them into one window
+    covering the whole selection, so two roots copied from opposite ends of a level made everything
+    between them count as occupied. Global rather than local layers, because a DUPLICATE's roots do
+    not share a parent: it keeps each of them under the one it was copied from, and two roots under
+    different parents reach different effective layers from the same local one.
+    **Both walk the level's own content and stop there.** One pass builds an effective-layer →
+    occupied-spans map (plus the highest occupied layer) and both searches query it; everything above
+    that layer is free by construction, so nothing walks to `ValueRules.MaxLayer` any more. The old
+    offset loop did, a thousand iterations per root, and answered `0` — "overlap in place" — when it
+    ran out. What survives of the ceiling is a CLAMP: a level with no draw order left puts the
+    highest root on `MaxLayer` and overlaps, which is a content limit rather than a search failure.
     **A TEMPLATE'S ROOT OCCUPIES A LANE AND IS NOT IN `Objects`** — it is a field (`Prefab.Root`), so
     the sweep, which walks the dictionary by design, counted its lane free; the Prefab timeline draws
     the root on exactly that lane, so every object created inside a template was stacked onto the
     root's own row. It is added by hand, with the same overlap test as everything else.
-    **`FindFirstFreeLayer` additionally takes an IGNORE SET**, and its one caller is the
-    timeline's own create: a subtree the author has FOLDED away is not drawn, so a lane it
-    occupies reads as empty, and climbing over it dropped a new object thirty lanes below a
-    folded prefab in what looks like blank space. Overlapping hidden content is legal authored
-    data and is the trade the fold already makes. Null everywhere else, which is every other
-    caller - a paste, a duplicate and a split all answer about the whole scope.
-    `FindFreeLayerOffset` also has
-    **two forms, and the parentless one is the general case**: `(scope, localLayers, parentId)`
-    assumes one parent for the whole set, which a DUPLICATE does not have — it keeps each root under
-    the parent it was copied from, and two roots under different parents reach different effective
-    layers from the same local one. `(scope, globalLayers)` takes the sums already resolved, so the
-    caller answers that per root while the offset itself stays shared.
+    **Both take an IGNORE SET, and its callers are the author's own gestures at the timeline** — a
+    create and a paste, a duplicate through the same paste. A subtree the author has FOLDED away is
+    not drawn, so a lane it occupies reads as empty, and climbing over it dropped a new object thirty
+    lanes below a folded prefab in what looks like blank space; the paste climbed over the whole
+    invisible block the same way. Overlapping hidden content is legal authored data and is the trade
+    the fold already makes. The set is collected view-side (`Services.GameEditor`'s
+    `TimelineCollapseRules.CollectHidden`) and travels as ids — `Core` cannot see a
+    `HierarchyExpansion`. **A SPLIT still answers about the whole scope** and passes nothing, because
+    it runs no search at all: the second half IS the object it was cut from and keeps its layer
+    (`MaterializePreserving`). Null is also what a caller with no view of the timeline passes — a
+    generator run, an import, a test.
   - **`ObjectSubtreeUtils`** is the copy/paste counterpart of `PrefabMaterializer` — `Collect` deep-
     copies a selection plus everything under it (an object whose parent stayed behind becomes a root,
     a placement's materialized children are skipped since the copy re-materializes them),

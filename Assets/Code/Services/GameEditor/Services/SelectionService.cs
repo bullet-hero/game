@@ -130,10 +130,25 @@ namespace BH.Services.GameEditor.Services
         // This used to be a no-op inside Prefab Mode, which is what made multi-selection impossible
         // there; the guard moved to the consumers rather than disappearing.
 
-        /// <summary> Adds one object of the active scope to the selection. </summary>
+        // ObjectId.PrefabRoot IS NOT IsValid() AND IS STILL A SELECTABLE OBJECT - the same
+        // distinction LocalTimelineView.IsObjectBound spells out. IsValid() means "an id the level
+        // can mint" and a template's root is a reserved address instead (see ObjectId.PrefabRoot),
+        // so a plain IsValid() guard here dropped every attempt to select it on the floor: the
+        // Prefab timeline's root row, the inspector's "select the root" button and arrow navigation
+        // all called Select and nothing happened. Everything downstream was already root-aware
+        // (SelectionBuckets.Split, DeleteSelectionService, ClipboardService, TimelineFoldService) -
+        // this guard was the only thing keeping the root out of the set.
+
+        /// <summary> Whether an id names something this set may hold at all - an authored object,
+        /// or a template's own root. Camera, LocalPlayer, the inframe ids and Null are not. </summary>
+        public static bool IsSelectable(ObjectId objectId)
+            => objectId.IsValid() || objectId == ObjectId.PrefabRoot;
+
+        /// <summary> Adds one object of the active scope to the selection - a template's own root
+        /// (<see cref="ObjectId.PrefabRoot"/>) included. </summary>
         public void Select(ObjectId objectId)
         {
-            if (!objectId.IsValid()) return;
+            if (!IsSelectable(objectId)) return;
             if (!SelectedIds.Add(objectId)) return;
             _onAdd.OnNext(objectId);
             _onChanged.OnNext(Unit.Default);
@@ -142,7 +157,7 @@ namespace BH.Services.GameEditor.Services
 
         public void Deselect(ObjectId objectId)
         {
-            if (!objectId.IsValid()) return;
+            if (!IsSelectable(objectId)) return;
             if (!SelectedIds.Remove(objectId)) return;
             _onRemove.OnNext(objectId);
             _onChanged.OnNext(Unit.Default);

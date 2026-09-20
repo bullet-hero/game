@@ -188,11 +188,13 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             _view.MarkArrowDirty();
         }
 
-        // Скраб по линейке кадров: content-space X -> кадр. Тот же SetFrame, что и у ручки —
-        // единая точка правды, единое событие CurrentFrameChanged для обоих путей.
+        // Scrubbing the ruler: content-space X -> frame. The same SetFrame the handle takes, so
+        // there is one source of truth and one CurrentFrameChanged for both paths. The cell rule is
+        // TimelineItemGeometry.ToFrameCell's - the playhead has to land in the cell the pointer is
+        // over, since that is the cell it then draws its own bar across.
         private void OnHorizontalAreaScrubbed(float contentX)
         {
-            var frame = (int)math.round(contentX / _cachedFrameWidth) - _view.ContentOffsetFrames;
+            var frame = TimelineItemGeometry.ToFrameCell(contentX, _cachedFrameWidth, _view.ContentOffsetFrames);
             SetFrame(frame);
         }
 

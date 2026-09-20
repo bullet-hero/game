@@ -28,7 +28,9 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
         private BaseTimelineView _view;
         private VisualElement _layer;
+
         private TimelineElementPool<Label> _pool;
+
         // Only ever created when Config.headerTemplate is set (EventsTimelineView) - every other
         // caller has no header lanes (ITimelineLaneSource.IsHeaderLane defaults to false) and never
         // touches this pool.
@@ -55,8 +57,8 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         /// <summary> Style.uss' --size-text-min, the size a label is never drawn above here. </summary>
         private const float MaxFontSizePx = 30f;
 
-        private float _lastLaneHeight = -1f;  // height touched only on scale change
-        private int _lastSourceVersion = -1;  // texts reread only on version change
+        private float _lastLaneHeight = -1f; // height touched only on scale change
+        private int _lastSourceVersion = -1; // texts reread only on version change
 
         public LaneTextDrawer(Config config, ITimelineLaneSource source)
         {
@@ -83,11 +85,13 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             // работало только пока лейны шли от 0 вверх (тестовые данные). Теперь лейн — это
             // реальный Layer объекта и может быть отрицательным (см. ValueRules.MinLayer/MaxLayer),
             // поэтому весь диапазон считается относительно view.MinLane/MaxLane, а не нуля.
-            var firstLane = (int)math.floor((context.ViewportPosition.y - _config.overscanPx) / laneHeight) + _view.MinLane;
+            var firstLane = (int)math.floor((context.ViewportPosition.y - _config.overscanPx) / laneHeight) +
+                            _view.MinLane;
             var lastLane = (int)math.ceil((context.ViewportMax.y + _config.overscanPx) / laneHeight) + _view.MinLane;
 
             firstLane = math.max(firstLane, _view.MinLane);
-            lastLane = math.min(lastLane, _view.MaxLane - 1); // MaxLane эксклюзивен, последний реальный лейн — MaxLane - 1
+            lastLane = math.min(lastLane,
+                _view.MaxLane - 1); // MaxLane эксклюзивен, последний реальный лейн — MaxLane - 1
 
             var scaleChanged = !Mathf.Approximately(laneHeight, _lastLaneHeight);
             var sourceChanged = _source.Version != _lastSourceVersion;
@@ -122,6 +126,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                     entry = (PoolFor(isHeaderLane).Rent(), isHeaderLane);
                     _active.Add(lane, entry);
                 }
+
                 var label = entry.label;
 
                 label.style.translate = new Translate(0f, (lane - _view.MinLane) * laneHeight);
@@ -142,7 +147,8 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             }
         }
 
-        private TimelineElementPool<Label> PoolFor(bool isHeader) => isHeader && _headerPool != null ? _headerPool : _pool;
+        private TimelineElementPool<Label> PoolFor(bool isHeader) =>
+            isHeader && _headerPool != null ? _headerPool : _pool;
 
         /// <summary> The size a label is drawn at in a lane this tall. </summary>
         private static float FontSizeFor(float laneHeight) =>
@@ -151,6 +157,19 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         public void Dispose()
         {
             _active.Clear();
+        }
+
+        /// <summary> See ITimelineDrawer.ReleaseAll. A label goes back to the pool it came from -
+        /// which is what the stored isHeader flag is for, the two pools holding different
+        /// templates. </summary>
+        public void ReleaseAll()
+        {
+            foreach (var kv in _active)
+                PoolFor(kv.Value.isHeader).Release(kv.Value.label);
+            _active.Clear();
+
+            _pool.DetachAllFree();
+            _headerPool?.DetachAllFree();
         }
 
         private Label CreateLabel(bool isHeader)
@@ -164,7 +183,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
             var centered = _source.CenterLaneText;
 
-            label.pickingMode = PickingMode.Ignore;         // don't intercept PointerDown/Move on ScrollView
+            label.pickingMode = PickingMode.Ignore; // don't intercept PointerDown/Move on ScrollView
             label.usageHints = UsageHints.DynamicTransform;
             label.style.position = new StyleEnum<Position>(Position.Absolute);
 
@@ -188,12 +207,13 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             _layer.Add(label);
             return label;
         }
-        
+
         [Serializable]
         public struct Config
         {
             /// <summary> Optional UXML template; expects a Label inside. null = plain new Label(). </summary>
             public VisualTreeAsset template;
+
             /// <summary> Optional UXML template for lanes where ITimelineLaneSource.IsHeaderLane is
             /// true (see EventsTimelineView's group-header lanes) - a visually distinct Label
             /// (different size/color) pooled separately from the regular per-track template. null
@@ -201,12 +221,16 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             /// header lanes fall back to the regular template, same as every other timeline that
             /// has no header lanes at all. </summary>
             public VisualTreeAsset headerTemplate;
+
             /// <summary> Height of one lane in pixels at Scale = 1. Must match TimelineItemsDrawer. </summary>
             public float laneHeight;
+
             /// <summary> Overscan beyond viewport bounds in px. </summary>
             public float overscanPx;
+
             /// <summary> Pool warmup count (regular, per-track lanes). </summary>
             public int warmupCount;
+
             /// <summary> Pool warmup count for headerTemplate - kept separate and small since a
             /// level typically has few group-header lanes on screen at once. Unused while
             /// headerTemplate is null. </summary>
@@ -221,6 +245,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 warmupCount = 32;
                 headerWarmupCount = 4;
             }
+
             public Config(VisualTreeAsset template,
                 float laneHeight, float overscanPx, int warmupCount)
             {
@@ -231,6 +256,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 this.warmupCount = warmupCount;
                 headerWarmupCount = 4;
             }
+
             /// <summary> Overload for timelines with group-header lanes (see EventsTimelineView) -
             /// the only one that sets headerTemplate to something other than null. </summary>
             public Config(VisualTreeAsset template, VisualTreeAsset headerTemplate,

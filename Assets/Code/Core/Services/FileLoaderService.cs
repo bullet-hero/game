@@ -387,23 +387,71 @@ namespace BH.Core.Services
         public async UniTask SaveEnvelope<TValue>(DirectoryInfo directory, string baseFileName, TValue value,
             SerializationType format, CancellationToken token = default)
         {
+            var bytes = await SerializeEnvelopeBytes(value, format, token);
+            await WriteEnvelopeBytes(directory, baseFileName, bytes, format, null, typeof(TValue).Name, token);
+        }
+
+        // SERIALIZING AND WRITING ARE TWO CALLS BECAUSE ONE PAYLOAD CAN REACH TWO FILES. An autosave
+        // writes the same level twice - once into `backups/` and once into the level's own folder -
+        // and it used to walk the model for each of them, which is the whole serialization and the
+        // whole payload buffer, twice, for bytes that are identical by construction. The pair above
+        // is what every other caller still sees; a caller holding one payload for two destinations
+        // calls the halves itself.
+
+        /// <summary> The envelope's bytes, off the main thread, for a caller that will write them. </summary>
+        public async UniTask<byte[]> SerializeEnvelopeBytes<TValue>(TValue value, SerializationType format,
+            CancellationToken token = default)
+        {
             var attribute = typeof(TValue).GetCustomAttribute<ModelGenerationAttribute>();
             if (attribute == null)
                 throw new InvalidOperationException(
                     $"{typeof(TValue).Name} has no [ModelGeneration] attribute, can't be saved as an envelope.");
 
-            var bytes = await SerializePayload(attribute, value, format, token);
+            return await SerializePayload(attribute, value, format, token);
+        }
 
+        // The PASSPHRASE decides which of the two files this writes, exactly as the two public save
+        // methods do - and the encryption is NOT shareable between two destinations the way the
+        // payload is: EncryptPayload binds the plaintext to the name it is written under, so the same
+        // level and the same passphrase produce different bytes in `backups/` and in the level folder.
+        //
+        // `label` names the model in the log line alone. The bytes have lost their type by the time
+        // they get here, and a log saying "Save envelope" of a level and of its metadata alike is a
+        // log that stops answering which write went wrong.
+
+        /// <summary> Writes an already-serialized envelope, encrypting it when a passphrase is given. </summary>
+        public async UniTask WriteEnvelopeBytes(DirectoryInfo directory, string baseFileName, byte[] payload,
+            SerializationType format, char[] passphrase = null, string label = null,
+            CancellationToken token = default)
+        {
             var extension = format.ToFileExtension();
-            var fileName = Path.Combine(directory.FullName, baseFileName + extension);
+            var written = baseFileName + extension;
+            var bytes = payload;
+
+            if (passphrase is { Length: > 0 })
+            {
+                bytes = await EncryptPayload(payload, written, passphrase, token);
+                written += FileNames.EncryptedExtension;
+            }
+
+            var fileName = Path.Combine(directory.FullName, written);
 
             // FLUSHED, because this is the path a level, its metadata and every backup take: what a
             // lost write costs here is authoring nobody can reproduce, which is the whole of the
             // question WriteDurability asks.
-            await UniTask.RunOnThreadPool(() => WriteAtomic(fileName, bytes, WriteDurability.Flushed),
-                cancellationToken: token);
-            DeleteOtherFormats(directory, baseFileName, baseFileName + extension);
-            BHLogger.Log($"Save {typeof(TValue).Name} at {fileName}", null, nameof(FileLoaderService));
+            //
+            // THE SWEEP RIDES ALONG ON THE POOL THREAD rather than running after the await. Every
+            // `await` here resumes on the main thread, so a sweep left outside this lambda probes a
+            // directory and deletes a file in the middle of a frame - on the autosave path, four
+            // times per copy. It still runs after the write and never before, which is the whole of
+            // what DeleteOtherFormats' own header asks for.
+            await UniTask.RunOnThreadPool(() =>
+            {
+                WriteAtomic(fileName, bytes, WriteDurability.Flushed);
+                DeleteOtherFormats(directory, baseFileName, written);
+            }, cancellationToken: token);
+
+            BHLogger.Log($"Save {label ?? "envelope"} at {fileName}", null, nameof(FileLoaderService));
         }
 
         #region Protected documents
@@ -496,29 +544,9 @@ namespace BH.Core.Services
         public async UniTask SaveEnvelopeProtected<TValue>(DirectoryInfo directory, string baseFileName,
             TValue value, SerializationType format, char[] passphrase, CancellationToken token = default)
         {
-            if (passphrase == null || passphrase.Length == 0)
-            {
-                await SaveEnvelope(directory, baseFileName, value, format, token);
-                return;
-            }
-
-            var attribute = typeof(TValue).GetCustomAttribute<ModelGenerationAttribute>();
-            if (attribute == null)
-                throw new InvalidOperationException(
-                    $"{typeof(TValue).Name} has no [ModelGeneration] attribute, can't be saved as an envelope.");
-
-            var bytes = await SerializePayload(attribute, value, format, token);
-
-            var innerName = baseFileName + format.ToFileExtension();
-            var encrypted = await EncryptPayload(bytes, innerName, passphrase, token);
-
-            var written = innerName + FileNames.EncryptedExtension;
-            var fileName = Path.Combine(directory.FullName, written);
-
-            await UniTask.RunOnThreadPool(() => WriteAtomic(fileName, encrypted, WriteDurability.Flushed),
-                cancellationToken: token);
-            DeleteOtherFormats(directory, baseFileName, written);
-            BHLogger.Log($"Save {typeof(TValue).Name} at {fileName}", null, nameof(FileLoaderService));
+            var bytes = await SerializeEnvelopeBytes(value, format, token);
+            await WriteEnvelopeBytes(directory, baseFileName, bytes, format, passphrase, typeof(TValue).Name,
+                token);
         }
 
         // Both halves run on the pool for the reason serialization already does: OpenPGP stretches

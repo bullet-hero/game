@@ -350,7 +350,6 @@ namespace BH.GameEditor.Composites.Values
                     C(_rectMaxX, "maxX"), C(_rectMaxY, "maxY"), C(_rectMaxZ, "maxZ"), C(_rectMaxW, "maxW")),
                 VectorType.RandomLerp => new Vector4Lerp(
                     C(_lerpFromX, "fromx"), C(_lerpFromY, "fromy"), C(_lerpFromZ, "fromz"), C(_lerpFromW, "fromw"), C(_lerpToX, "tox"), C(_lerpToY, "toy"), C(_lerpToZ, "toz"), C(_lerpToW, "tow")),
-                    C(_rectMaxX, "maxX"), C(_rectMaxY, "maxY"), C(_rectMaxZ, "maxZ"), C(_rectMaxW, "maxW")),
                 VectorType.RandomRectStep => new Vector4RectStep(
                     C(_rectStepMinX, "minX"), C(_rectStepMinY, "minY"), C(_rectStepMinZ, "minZ"), C(_rectStepMinW, "minW"),
                     C(_rectStepMaxX, "maxX"), C(_rectStepMaxY, "maxY"), C(_rectStepMaxZ, "maxZ"), C(_rectStepMaxW, "maxW"),
@@ -358,8 +357,6 @@ namespace BH.GameEditor.Composites.Values
                 VectorType.RandomLerpStep => new Vector4LerpStep(
                     C(_lerpStepFromX, "fromx"), C(_lerpStepFromY, "fromy"), C(_lerpStepFromZ, "fromz"), C(_lerpStepFromW, "fromw"), C(_lerpStepToX, "tox"), C(_lerpStepToY, "toy"), C(_lerpStepToZ, "toz"), C(_lerpStepToW, "tow"),
                     M(_lerpStepStep, "step")),
-                    C(_rectStepMaxX, "maxX"), C(_rectStepMaxY, "maxY"), C(_rectStepMaxZ, "maxZ"), C(_rectStepMaxW, "maxW"),
-                    M(_rectStepStep, "step")),
                 VectorType.RandomCircle => new Vector4Circle(
                     C(_circleX, "x"), C(_circleY, "y"), C(_circleZ, "z"), C(_circleW, "w"), M(_circleRadius, "radius")),
                 _ => new Vector4Value(0f, 0f, 0f, 0f),

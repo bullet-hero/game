@@ -56,16 +56,21 @@ namespace BH.Core.Utils
         // different parents can share the same local Layer without colliding, and can also collide
         // despite different local ones.
 
-        // AN IGNORED OBJECT'S LANE COUNTS AS FREE, and the one caller that passes a set is the
-        // timeline's own create: a subtree the author has FOLDED away is not on screen, so a
-        // lane it occupies looks empty, and putting the new object above it drops it somewhere
-        // the author was not pointing at - a folded prefab of thirty objects pushed every new
-        // object thirty lanes down into blank space. Overlapping hidden content is legal
-        // authored data and is the trade the fold already makes (a fold REMOVES rows and never
-        // moves one), so the lane clicked on is the lane taken.
+        // AN IGNORED OBJECT'S LANE COUNTS AS FREE, and the two callers that pass a set are the
+        // author's own gestures at the timeline - a create and a paste (a duplicate through the
+        // same paste). A subtree the author has FOLDED away is not on screen, so a lane it
+        // occupies looks empty, and putting the new object above it drops it somewhere the author
+        // was not pointing at - a folded prefab of thirty objects pushed every new object thirty
+        // lanes down into blank space. Overlapping hidden content is legal authored data and is
+        // the trade the fold already makes (a fold REMOVES rows and never moves one), so the lane
+        // that looks free is the lane taken.
         //
-        // Null is the ordinary case and means "nothing is ignored", which is what every other
-        // caller passes - a paste, a duplicate and a split all answer about the whole scope.
+        // A SPLIT still answers about the whole scope, and passes nothing: it is not a gesture
+        // aimed at a lane at all. The second half IS the object it was cut from, so it keeps that
+        // object's layer (MaterializePreserving) and never runs a search of any kind.
+        //
+        // Null therefore means "nothing is ignored", which is what a caller with no view of the
+        // timeline passes - a generator run, an import, a test.
 
         /// <summary> Smallest LOCAL layer at or above <paramref name="startLayer"/> (relative to
         /// <paramref name="parentId"/>) whose effective layer nothing alive over
@@ -73,12 +78,16 @@ namespace BH.Core.Utils
         public static int FindFirstFreeLayer(IObjectScope scope, int startLayer, ObjectId parentId,
             FrameSpan window, ICollection<ObjectId> ignored = null)
         {
-            var usedGlobalLayers = new HashSet<int>();
-            CollectUsedGlobalLayers(scope, window, usedGlobalLayers, ignored);
+            var occupancy = CollectOccupancy(scope, ignored);
 
             var parentGlobalLayer = GetGlobalLayer(parentId, scope);
             var globalLayer = parentGlobalLayer + startLayer;
-            while (usedGlobalLayers.Contains(globalLayer)) globalLayer++;
+
+            // Bounded by the level's own content rather than by MaxLayer: every layer above the
+            // highest occupied one is free by construction, so there is nothing left to test.
+            while (globalLayer <= occupancy.MaxLayer && !occupancy.IsFree(globalLayer, window))
+                globalLayer++;
+
             return globalLayer - parentGlobalLayer;
         }
 
@@ -86,93 +95,142 @@ namespace BH.Core.Utils
         // pasting N objects one at a time would let each one settle into the nearest hole, which
         // collapses the spacing the author gave them. One shared offset moves the whole set and
         // keeps their relative order AND their gaps, exactly like the paste's single frame offset
-        // does for time. Bounded by MaxLayer, since a level dense enough to have no room at all
-        // must land somewhere rather than spin.
+        // does for time.
+        //
+        // EACH ROOT CARRIES ITS OWN SPAN, and that is what replaced a single window spanning the
+        // whole selection. Two roots copied from opposite ends of a level opened a window covering
+        // everything between them, so content neither of them shares a frame with counted as
+        // occupied and the offset climbed for no reason. A root is blocked by what overlaps IT.
 
-        /// <summary> Smallest offset that puts every one of <paramref name="localLayers"/> (relative to
-        /// <paramref name="parentId"/>) on an effective layer nothing alive over
-        /// <paramref name="window"/> occupies. </summary>
-        public static int FindFreeLayerOffset(IObjectScope scope, IReadOnlyCollection<int> localLayers,
-            ObjectId parentId, FrameSpan window)
+        /// <summary> Smallest offset that puts every one of <paramref name="roots"/> - each a
+        /// parent-chain-summed layer paired with the span it will occupy - on an effective layer
+        /// nothing overlapping that span holds, ignoring <paramref name="ignored"/>. </summary>
+        public static int FindFreeLayerOffset(IObjectScope scope,
+            IReadOnlyList<(int GlobalLayer, FrameSpan Span)> roots, ICollection<ObjectId> ignored = null)
         {
-            if (localLayers.Count == 0) return 0;
+            if (roots == null || roots.Count == 0) return 0;
 
-            var parentGlobalLayer = GetGlobalLayer(parentId, scope);
-            var globalLayers = new List<int>(localLayers.Count);
-            foreach (var localLayer in localLayers) globalLayers.Add(parentGlobalLayer + localLayer);
+            var occupancy = CollectOccupancy(scope, ignored);
 
-            return FindFreeLayerOffset(scope, globalLayers, window);
-        }
-
-        // The form above assumes one parent for the whole set, which a DUPLICATE does not have: it
-        // keeps each root under the parent it was copied from, and two roots under different parents
-        // reach different effective layers from the same local one. Handing the sum over instead of
-        // a parent lets the caller resolve that per root while the offset stays shared, which is the
-        // whole point of the multi-object form.
-
-        /// <summary> Smallest offset that puts every one of <paramref name="globalLayers"/> - already
-        /// parent-chain-summed - on an effective layer nothing alive over <paramref name="window"/>
-        /// occupies. </summary>
-        public static int FindFreeLayerOffset(IObjectScope scope, IReadOnlyCollection<int> globalLayers,
-            FrameSpan window)
-        {
-            if (globalLayers.Count == 0) return 0;
-
-            var usedGlobalLayers = new HashSet<int>();
-            CollectUsedGlobalLayers(scope, window, usedGlobalLayers, null);
-
-            for (var offset = 0; offset <= ValueRules.MaxLayer; offset++)
+            var minGlobalLayer = int.MaxValue;
+            var maxGlobalLayer = int.MinValue;
+            for (var i = 0; i < roots.Count; i++)
             {
-                var free = true;
-                foreach (var globalLayer in globalLayers)
+                if (roots[i].GlobalLayer < minGlobalLayer) minGlobalLayer = roots[i].GlobalLayer;
+                if (roots[i].GlobalLayer > maxGlobalLayer) maxGlobalLayer = roots[i].GlobalLayer;
+            }
+
+            // The set moves as one block, so the search ends as soon as its LOWEST root clears the
+            // highest occupied layer - everything above that is free, whatever the spans say. That
+            // is the bound MaxLayer used to serve, and it is the level's own content instead of a
+            // constant: a dense level no longer walks a thousand offsets to answer.
+            var lastOffset = occupancy.MaxLayer - minGlobalLayer + 1;
+
+            var offset = 0;
+            while (offset < lastOffset)
+            {
+                var blocked = false;
+                for (var i = 0; i < roots.Count; i++)
                 {
-                    if (!usedGlobalLayers.Contains(globalLayer + offset)) continue;
-                    free = false;
+                    if (occupancy.IsFree(roots[i].GlobalLayer + offset, roots[i].Span)) continue;
+
+                    // Past the whole run blocking THIS root before re-testing the set: a run of
+                    // occupied lanes is the ordinary shape of a level, and stepping one at a time
+                    // would re-walk every earlier root for each lane of it.
+                    do offset++;
+                    while (offset < lastOffset
+                           && !occupancy.IsFree(roots[i].GlobalLayer + offset, roots[i].Span));
+
+                    blocked = true;
                     break;
                 }
 
-                if (free) return offset;
+                if (!blocked) break;
             }
 
-            return 0;
+            // A level with no draw order left cannot be given more, so the highest root sits ON the
+            // ceiling and the set overlaps what is there. That is a content limit rather than a
+            // search failure, and it is the one case this method knowingly returns an occupied lane.
+            // Checked on EVERY answer, not just the exhausted one: a selection spread across many
+            // lanes reaches the ceiling with its top root while its bottom one still has room.
+            if (maxGlobalLayer + offset > ValueRules.MaxLayer)
+                offset = ValueRules.MaxLayer - maxGlobalLayer;
+
+            return offset < 0 ? 0 : offset;
         }
 
-        // A LAYER IS ONLY TAKEN WHERE AND WHEN SOMETHING IS ON IT. Both searches above used to walk
+        // A LAYER IS ONLY TAKEN WHERE AND WHEN SOMETHING IS ON IT. The searches above used to walk
         // every object in the scope, so a level whose highest layer was 11 put a new object on 12 -
         // even with the playhead parked on a frame where nothing plays at all, and even though 0 was
         // free there. Draw order is a per-frame question, and answering it against the whole
         // timeline made the number grow forever as a level was authored.
         //
-        // The span compared is the RESOLVED one, matching what the level timeline draws and what
-        // the object actually plays as: an object clipped away by its parent occupies no frame and
-        // therefore no layer. The cache is per call - these run on an author's gesture, not per
-        // frame.
+        // The span stored is the RESOLVED one, matching what the level timeline draws and what the
+        // object actually plays as: an object clipped away by its parent occupies no frame and
+        // therefore no layer. Built whole rather than filtered by a window, because a paste asks
+        // one question per root and no single window covers them. Per call - these run on an
+        // author's gesture, not per frame.
 
-        /// <summary> Effective layers occupied by everything whose resolved span overlaps
-        /// <paramref name="window"/>, minus whatever <paramref name="ignored"/> names. </summary>
-        private static void CollectUsedGlobalLayers(IObjectScope scope, FrameSpan window,
-            HashSet<int> used, ICollection<ObjectId> ignored)
+        /// <summary> What each effective layer is occupied over, minus whatever
+        /// <paramref name="ignored"/> names. </summary>
+        private static LayerOccupancy CollectOccupancy(IObjectScope scope, ICollection<ObjectId> ignored)
         {
-            if (scope?.Objects == null) return;
+            var occupancy = new LayerOccupancy();
+            if (scope?.Objects == null) return occupancy;
 
             // A TEMPLATE'S ROOT OCCUPIES A LANE LIKE ANY OTHER OBJECT, and it is a FIELD rather than
             // an entry in Objects (see Prefab.Root), so a sweep of the dictionary alone reported its
             // lane as free - and every object created inside a template landed on top of the root's
-            // own row, which is what the Prefab timeline draws at that lane. Its span is the
-            // template's whole timeline, so it is checked for overlap like everything else rather
-            // than added unconditionally: a caller asking about a window is entitled to the same
-            // answer here as anywhere.
-            if (scope is Prefab prefab && prefab.Root != null && Overlaps(prefab.Root.Span, window))
-                used.Add(prefab.Root.Layer);
+            // own row, which is what the Prefab timeline draws at that lane.
+            if (scope is Prefab prefab && prefab.Root != null)
+                occupancy.Add(prefab.Root.Layer, prefab.Root.Span);
 
             var resolveCache = new Dictionary<ObjectId, FrameSpan>(scope.Objects.Count);
             foreach (var pair in scope.Objects)
             {
                 if (ignored != null && ignored.Contains(pair.Key)) continue;
                 if (!FrameSpanFitMath.TryResolve(scope, pair.Key, resolveCache, out var played)) continue;
-                if (!Overlaps(played, window)) continue;
 
-                used.Add(GetGlobalLayer(pair.Value, scope));
+                occupancy.Add(GetGlobalLayer(pair.Value, scope), played);
+            }
+
+            return occupancy;
+        }
+
+        // One list per OCCUPIED layer rather than a set of layer numbers, which is what makes the
+        // per-root question askable at all: "is lane L free over THIS span" instead of "is lane L
+        // touched anywhere". The lists stay short - they hold the objects sharing one effective
+        // layer - so a linear overlap scan beats sorting them, and nothing here outlives the call.
+        private sealed class LayerOccupancy
+        {
+            private readonly Dictionary<int, List<FrameSpan>> _spans = new();
+
+            /// <summary> Highest occupied layer; everything above it is free by construction.
+            /// MinLayer - 1 while nothing is occupied at all, so every search ends immediately. </summary>
+            public int MaxLayer { get; private set; } = ValueRules.MinLayer - 1;
+
+            public void Add(int layer, FrameSpan span)
+            {
+                if (!_spans.TryGetValue(layer, out var list))
+                {
+                    list = new List<FrameSpan>();
+                    _spans[layer] = list;
+                }
+
+                list.Add(span);
+                if (layer > MaxLayer) MaxLayer = layer;
+            }
+
+            public bool IsFree(int layer, FrameSpan window)
+            {
+                if (!_spans.TryGetValue(layer, out var list)) return true;
+
+                for (var i = 0; i < list.Count; i++)
+                {
+                    if (Overlaps(list[i], window)) return false;
+                }
+
+                return true;
             }
         }
 

@@ -21,7 +21,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         // EVERY POINT THIS DRAWS IS MEASURED AGAINST contentRect, so a mesh generated at one size is
         // wrong at every other one - and a canvas FILLED WHILE ITS PANEL IS HIDDEN is generated at
         // zero size, since a hidden subtree's layout is frozen (the same fact BaseTimelineView's
-        // CheckBecameVisible exists for). SearchPickerView.Open is exactly that case: it builds and
+        // PollVisibility exists for). SearchPickerView.Open is exactly that case: it builds and
         // binds every cell BEFORE Show(), so the picker's whole grid was drawn against a 0x0 rect and
         // only the cells something re-bound afterwards - a typed query narrowing the results - ever
         // appeared. Repainting on the geometry event is what makes the size the mesh was built for

@@ -35,6 +35,7 @@ namespace BH.Services.GameEditor.Services
         private const string SubjectOneKey = "editor_prefab-flatten_confirm-one";
         private const string SubjectManyKey = "editor_prefab-flatten_confirm-many";
         private const string BodyKey = "editor_prefab-flatten_confirm-body";
+        private const string RecursiveKey = "editor_prefab-flatten_recursive";
 
         private readonly GameData _gameData;
         private readonly LevelEditor _editor;
@@ -115,16 +116,27 @@ namespace BH.Services.GameEditor.Services
             if (_buffer.Count == 0) return;
 
             var targets = _buffer.ToArray();
-            _dangerousAction.Open(Message(targets), () => Flatten(targets));
+
+            // THE SWITCH OPENS OFF EVERY TIME, and that is the new default rather than a suggestion:
+            // ticking it is the OLD behaviour, where one press also unlinked every template nested
+            // inside the one pointed at. A flatten is already the invisible edit this confirmation
+            // exists for - an unasked-for recursive one is that twice over.
+            _dangerousAction.OpenWithOption(Message(targets), _text.Get(RecursiveKey),
+                recursive => Flatten(targets, recursive));
         }
 
-        private void Flatten(IReadOnlyList<ObjectId> ids)
+        private void Flatten(IReadOnlyList<ObjectId> ids, bool recursive)
             => _editor.ExecuteForEach<OpLevelObjectPrefabFlatten, ObjectId>(_operationPool, _gameData, ids,
-                (operation, id) => operation.Init(id));
+                (operation, id) => operation.Init(id, recursive));
 
         // The number that matters to the author is how many OBJECTS stop following their template,
         // not how many placements are selected - a placement standing for two hundred materialized
         // copies and one standing for two read identically otherwise.
+        //
+        // IT COUNTS THE WHOLE CHAIN WHATEVER THE SWITCH SAYS, deliberately: the sentence is written
+        // before the author has answered, and a number that moved as they ticked a box would be
+        // read as the cost of ticking it rather than as the ceiling it is. The chain is what a
+        // flatten can reach; the switch decides how much of that reach is taken.
         private string Message(IReadOnlyList<ObjectId> ids)
         {
             var objects = 0;

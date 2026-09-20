@@ -1,9 +1,8 @@
-using System;
+﻿using System;
 using BH.Core.Services;
 using BH.GameEditor.Services;
 using BH.SDK.Models;
 using BH.SDK.Models.Primitives;
-using BH.SDK.Serialization.Serializers;
 using BH.Services.Root.Models;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
@@ -37,15 +36,17 @@ namespace BH.Services.GameEditor.Services
     // touches: the copy goes to `backups/` and can collide with nothing, while the save writes the
     // level's own folder like `Ctrl+S` and must not race one. So this service still holds no slot of
     // its own - it only WAITS for a free one before starting, since a load or a delete repoints the
-    // level underneath it - and `EditorService.SaveQuietly` takes the slot for the half that needs
+    // level underneath it - and `EditorService.SaveCaptured` takes the slot for the half that needs
     // it. Greying the toolbar for the ten seconds a large level takes to serialize, unasked and on a
     // timer, is what the waiting avoids; the save's own window is the same one a manual save has.
     //
-    // The snapshot is taken the same way `EditorService.SaveInternal` takes one, and for the same
-    // reason (operations mutate `Level` in place on the main thread while the serializer walks it on
-    // a pool thread). What it deliberately does NOT do is refresh the capacity and font hints: those
-    // are advisory, they cost ~34 ms on a large level, and a backup is read by a human deciding to
-    // restore it, never by the loader's fast path.
+    // THE SNAPSHOT AND THE BYTES ARE TAKEN ONCE AND SERVE BOTH HALVES. `EditorService.TryCaptureSave`
+    // is the frozen window a manual save uses too (operations mutate `Level` in place on the main
+    // thread while the serializer walks it on a pool thread), and the save that follows is handed
+    // that same capture plus the payload already serialized for the backup - so one autosave is one
+    // copy and one serialization rather than two of each. What it deliberately does NOT do is refresh
+    // the capacity and font hints: those are advisory, they cost ~24 ms on a large level, and the
+    // next explicit save recomputes them.
     public class AutosaveService : IInitializable, ITickable, IDisposable
     {
         // Mirrors `[RuleMinValue(1f)]` on `AutosaveRate`. A settings file edited by hand can carry
@@ -57,7 +58,6 @@ namespace BH.Services.GameEditor.Services
         private readonly OperationBuffer _operationBuffer;
         private readonly EditorService _editorService;
         private readonly LevelBackupService _backup;
-        private readonly LevelProtectionService _protection;
         private readonly BusyGateService _busy;
         private readonly UserLogger _logger;
 
@@ -77,7 +77,7 @@ namespace BH.Services.GameEditor.Services
         private bool _writing;
 
         public AutosaveService(GameData gameData, PlayData playData, OperationBuffer operationBuffer,
-            EditorService editorService, LevelBackupService backup, LevelProtectionService protection,
+            EditorService editorService, LevelBackupService backup,
             BusyGateService busy, UserLogger logger)
         {
             _gameData = gameData;
@@ -85,7 +85,6 @@ namespace BH.Services.GameEditor.Services
             _operationBuffer = operationBuffer;
             _editorService = editorService;
             _backup = backup;
-            _protection = protection;
             _busy = busy;
             _logger = logger;
         }
@@ -98,7 +97,10 @@ namespace BH.Services.GameEditor.Services
             // and `LevelOpened` has to be one of them: opening a level clears the operation buffer,
             // which raises `BufferUpdated` like any other edit would.
             _editorService.LevelOpened.Subscribe(OnLevelSettled).AddTo(_disposables);
-            _editorService.LevelSaved.Subscribe(OnLevelSettled).AddTo(_disposables);
+            // The payload says whether that save announced itself, which only a sound cares about -
+            // a copy is owed by the same amount either way, including for the one this service
+            // started itself.
+            _editorService.LevelSaved.Subscribe(_ => OnLevelSettled(Unit.Default)).AddTo(_disposables);
         }
 
         public void Dispose()
@@ -143,15 +145,20 @@ namespace BH.Services.GameEditor.Services
             if (_gameData.MetaInfo.IsNotValid() || _gameData.Level == null) return;
 
             // ---- Main thread, nothing awaited. See the header: an `await` here is a torn copy.
-            var snapshot = _gameData.Level.Copy();
-            var levelId = _gameData.MetaInfo.Meta.LevelId;
-            var format = _gameData.MetaInfo.LevelFormat;
+            //
+            // ONE CAPTURE FOR BOTH HALVES. It used to be a `Level.Copy()` here for the backup and a
+            // second one inside the save that followed - the same state, copied twice, ~120 ms each
+            // on a large level and both of them in one frame. `TryCaptureSave` freezes everything a
+            // write reads (the snapshot, the metadata, the directory, the formats and the level's own
+            // passphrase, so a protection change mid-write cannot produce a mixture), and both halves
+            // read that.
+            //
+            // `refreshHints: false` is the other half of the saving: the capacity and glyph sweeps
+            // are advisory, cost ~24 ms on a large level, and a level that is only ever autosaved
+            // simply carries the ones its last explicit save computed.
+            if (!_editorService.TryCaptureSave(refreshHints: false, out var request)) return;
 
-            // A BACKUP OF A PROTECTED LEVEL IS PROTECTED. Read inside the frozen window like
-            // everything else the write needs, so a level whose protection changes mid-write is
-            // backed up as it was when the snapshot was taken rather than as a mixture. Null when the
-            // level carries no password, which is what an ordinary level does.
-            var passphrase = _gameData.MetaInfo.LevelProtected ? _protection.Get(levelId) : null;
+            var levelId = _gameData.MetaInfo.Meta.LevelId;
 
             // Cleared at the SNAPSHOT rather than after the write, so an edit landing during the write
             // is owed a copy of its own instead of being swallowed by the one already in flight.
@@ -160,20 +167,26 @@ namespace BH.Services.GameEditor.Services
             _writing = true;
             // ---- End of the frozen window.
 
-            WriteAsync(levelId, snapshot, format, maxFiles, passphrase).Forget();
+            WriteAsync(levelId, request, maxFiles).Forget();
         }
 
         // NO CANCELLATION TOKEN, deliberately: a half-written backup is worse than a late one, and
         // cancelling `File.WriteAllBytesAsync` is exactly how a truncated file happens. The work it
         // holds onto is a snapshot nothing else can reach, so letting it finish after the editor
         // closes costs one pool thread and nothing else.
-        private async UniTaskVoid WriteAsync(LevelId levelId, Level snapshot, SerializationType format,
-            int maxFiles, char[] passphrase)
+        private async UniTaskVoid WriteAsync(LevelId levelId, EditorService.SaveRequest request, int maxFiles)
         {
             try
             {
-                var file = await _backup.SaveBackup(levelId, snapshot, format, maxFiles, DateTime.Now,
-                    passphrase);
+                // ONE SERIALIZATION FOR BOTH FILES. The backup and the level's own file are the same
+                // model in the same format, so they are the same bytes - and walking the model twice
+                // cost the whole serialization twice (~930 ms of pool time on a large level) plus a
+                // second buffer the size of the file. What is still done per file is the ENCRYPTION,
+                // since a passphrase binds the plaintext to the name it is written under.
+                var payload = await _editorService.SerializeCaptured(request);
+
+                var file = await _backup.SaveBackup(levelId, payload, request.LevelFormat, maxFiles,
+                    DateTime.Now, request.Passphrase);
 
                 // THE COPY FIRST, THE SAVE SECOND, and the order is the recovery story: the backup is
                 // of the state BEFORE this save overwrote the file, which is the copy an author
@@ -183,11 +196,11 @@ namespace BH.Services.GameEditor.Services
                 // `_changed` at the snapshot so an edit landing mid-write is owed a copy of its own;
                 // a save the gate turned away has to be owed one too, or the edit waits for the next
                 // EDIT instead of the next tick.
-                if (!await _editorService.SaveQuietly()) _changed = true;
+                if (!await _editorService.SaveCaptured(request, payload)) _changed = true;
 
                 // ONE LINE FOR THE PAIR. Two - a "backed up" and a "saved" - said one thing twice
-                // and, on a timer, filled the console with it; `SaveQuietly` is what keeps the
-                // second one out.
+                // and, on a timer, filled the console with it; the save's own quiet flag is what
+                // keeps the second one out.
                 _logger.InfoKey("editor_level_autosaved", file.Name);
                 _autosaved.OnNext(Unit.Default);
             }

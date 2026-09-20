@@ -44,12 +44,14 @@ namespace BH.Services.GameEditor.Timelines.Utils
         /// still reads as prefab content first. </summary>
         public static Color ForCollapsedPrefab(Color prefabTint) => Warm(prefabTint, PrefabBias);
 
-        /// <summary> Mixes the cast into a base colour, keeping that colour's OWN alpha - a clip's
-        /// opacity says what kind of row it is, and a fold must not repaint it. </summary>
+        /// <summary> Mixes the cast into a base colour's HUE and hands it back opaque. A clip's
+        /// opacity used to be carried through here on the grounds that it said what kind of row
+        /// the clip was; it says nothing any more, since every item tint is drawn at full opacity
+        /// (TimelineItemsDrawer.ResolveTint). </summary>
         private static Color Warm(Color baseColor, float bias)
         {
             var mixed = Color.Lerp(baseColor, Fold, bias);
-            mixed.a = baseColor.a;
+            mixed.a = 1f;
             return mixed;
         }
     }

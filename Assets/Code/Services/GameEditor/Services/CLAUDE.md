@@ -81,8 +81,11 @@ DI singletons with editor-domain logic (selection, camera input, resource
   change, since nothing else tells those surfaces the answer moved. It used to be a private field on `FrameHierarchyView`, which was right while the tree
   was the only thing that folded. Two instances, not one, and
   `GameEditorSettings.Interface.SyncTimelineExpansion` decides which is handed out: the initial
-  RUNGS disagree on purpose (the hierarchy opens COLLAPSED, a timeline opens EXPANDED - folding
-  there removes rows rather than merely closing them), and synced hands the timeline the hierarchy's
+  RUNGS are BOTH `Partial` now - the rung that shows authored content and folds what the mask calls
+  structure, which is what a level is opened to look at on either surface. They used to disagree
+  (hierarchy COLLAPSED, timeline EXPANDED, each surface's own behaviour from before either was
+  configurable), and they are still two settings rather than one because they are two answers -
+  synced hands the timeline the hierarchy's
   own instance, which is what makes "both surfaces on one rung" fall out with no second mode to keep
   in step - and is why `Synced` needs no special case anywhere: one instance carries one mode.
   The scopes are separate and that is correctness rather than tidiness - a template numbers its
@@ -172,9 +175,12 @@ DI singletons with editor-domain logic (selection, camera input, resource
   write per operation: an edit is a keystroke away from the next one. Object creations, generator
   runs and resource additions are read off the applied operation itself rather than wired into each
   panel — `ICreateObjectOperation`, `OpRunGenerator`, and the resource operations' own namespace.
-- `AutosaveService` — the editor's autosave, and it is POLICY only: the timer, the dirty flag and. See `Docs/Editor/SAVING_AND_DIRTY_STATE.md`.
+- `AutosaveService` — the editor's autosave, and it is POLICY only: the timer, the dirty flag and
+  what is owed a copy. One autosave is ONE snapshot and ONE serialization, both taken here and handed
+  to the save that follows (`EditorService.TryCaptureSave`/`SerializeCaptured`/`SaveCaptured`). See
+  `Docs/Editor/SAVING_AND_DIRTY_STATE.md` and `Docs/Issues/AUTOSAVE_HISTORY.md`.
 - `LevelDirtyService` + `UnsavedChangesGuard` + `ViewsUnmanaged/UnsavedChangesView` — **the one gate. See `Docs/Editor/SAVING_AND_DIRTY_STATE.md`.
-- **`EditorService.SaveInternal` is the only place `OperationBuffer.ResetDirty()` is called.** It used
+- **`EditorService.WriteCaptured` (the tail of every save) is the only place `OperationBuffer.ResetDirty()` is called.** It used
   to be `EditorView.OnSaveClicked` and nothing else, so a save started from Quit, Play, a format
   change or the modal left `LevelDirtyService` saying clean while `OperationBuffer` still marked the
   node. One writer, one answer, whoever started the save.

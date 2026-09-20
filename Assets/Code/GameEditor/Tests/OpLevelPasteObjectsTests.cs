@@ -185,5 +185,70 @@ namespace BH.GameEditor.Tests
 
             Assert.AreEqual(2, reused.Objects.Count);
         }
+
+        // THE FOLD REACHES THE OPERATION, end to end: ClipboardService collects the hidden set off
+        // TimelineCollapseRules and hands it here, and the lanes it names count as free. Without
+        // it the copy climbs over a block of rows that are not on screen.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Redo_FoldedLanes_DoNotPushTheCopy()
+        {
+            var level = new Level();
+            var levelState = default(LevelState);
+
+            var climbed = PasteInto(MakeFoldedScope(), level, ref levelState, null);
+            var offered = PasteInto(MakeFoldedScope(), level, ref levelState,
+                new[] { new ObjectId(11), new ObjectId(12) });
+
+            Assert.Greater(climbed, offered, "the folded block is what the copy used to climb over");
+            Assert.AreEqual(1, offered, "folded away, the copy keeps the lane it was authored on");
+        }
+
+        // A template's root sits on lane 0 and is still drawn, so it occupies; its two children are
+        // the folded ones, on lanes 1 and 2.
+        private static Prefab MakeFoldedScope()
+        {
+            var scope = new Prefab { ObjectIdCounter = 100 };
+            scope.Root.Span = new FrameSpan(1, 200);
+
+            for (var i = 0; i < 2; i++)
+            {
+                var hidden = new RectObject
+                {
+                    ObjectId = new ObjectId(11 + i),
+                    ParentObjectId = ObjectId.PrefabRoot,
+                    Span = new FrameSpan(1, 200),
+                    Layer = 1 + i,
+                };
+                scope.Objects.Add(hidden.ObjectId, hidden);
+            }
+
+            return scope;
+        }
+
+        /// <summary> The layer the pasted ROOT landed on. </summary>
+        private static int PasteInto(Prefab scope, Level level, ref LevelState levelState,
+            ICollection<ObjectId> ignoredLayerOwners)
+        {
+            var source = CreateSource();
+            source[new ObjectId(1)].Layer = 1;
+
+            var operation = new OpLevelPasteObjects();
+            operation.Init(source, 10, ObjectId.Null, ignoredLayerOwners);
+            operation.TargetScope = scope;
+            operation.TargetCounter = scope;
+            operation.Redo(level, null, ref levelState);
+
+            // The copy's root is the one whose parent reference a paste dropped - a child keeps
+            // its own, remapped onto the copy beside it.
+            foreach (var created in operation.Created)
+            {
+                if (!created.ParentObjectId.IsNotNull()) return created.Layer;
+            }
+
+            return int.MinValue;
+        }
     }
 }

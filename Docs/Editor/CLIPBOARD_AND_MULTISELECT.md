@@ -34,7 +34,8 @@ Ctrl+C/Ctrl+V/Ctrl+D plus the toolbar's own Copy/Paste buttons.
     layer and a different lifetime than the original, which is not what "duplicate" says. A kept id
     that does not resolve in the destination scope falls back to parentless, so nothing about a paste
     changed - except for one thing a paste now keeps, below. Two consequences worth knowing: the free-layer hunt runs on the EFFECTIVE layer per root
-    (`LayerMath.FindFreeLayerOffset`'s parentless form), and "root of this paste" is now "its parent
+    (`LayerMath.FindFreeLayerOffset` takes the sums already resolved, which is the only form it has
+    now), and "root of this paste" is now "its parent
     is not also in this paste" rather than "it has no parent" — the old test selected nothing at all
     for a duplicate.
   - **A RESERVED parent survives a PASTE too**, and it is the only reference one keeps.
@@ -47,8 +48,18 @@ Ctrl+C/Ctrl+V/Ctrl+D plus the toolbar's own Copy/Paste buttons.
     that template is not, and `RuleParentObjectIdValid` rejects it at level scope outright -
     `ObjectSubtreeUtils.ResolveRootParent` checks every reserved id against the destination now.
   - **The free-layer hunt is scoped to the frames the copies land on**, like every other one
-    (`LayerMath`, "a layer is only taken where something is on it"). A paste onto an empty stretch of
-    timeline collides with nothing and keeps the layers it was authored with.
+    (`LayerMath`, "a layer is only taken where something is on it"), and EACH ROOT answers for its
+    own span rather than for one window covering the whole selection - two objects copied from
+    opposite ends of a level used to make everything between them count as occupied. A paste onto an
+    empty stretch of timeline collides with nothing and keeps the layers it was authored with.
+  - **A lane hidden by a FOLD counts as free to a paste**, exactly as it does to a create.
+    `ClipboardService` collects what the fold took away (`TimelineCollapseRules.CollectHidden`, off
+    `ExpansionService.Timeline`, so Prefab Mode answers about the template) and hands it to
+    `OpLevelPasteObjects`, which passes it down into the hunt. Without it a folded prefab of thirty
+    objects is thirty occupied lanes the author cannot see and the copy climbed over all of them.
+    Overlapping hidden content is the trade the fold already makes - it removes rows, it never moves
+    one. Ctrl+D is the same path. A SPLIT is the exception and passes nothing, because it runs no
+    hunt at all: the second half keeps the layer of the object it was cut from.
   - **A copy's name is renumbered, not carried over.** A trailing `_<digits>` is the object's own id
     (`CreateObjectOperation` writes `Shape_12`, an unnamed audio track lists as `Track_3`), so
     `Core`'s `NameIdSuffix.Rewrite` puts the NEW id there — otherwise two objects both claim to be

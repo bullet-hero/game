@@ -1,5 +1,6 @@
 using BH.SDK;
 using BH.SDK.Models.Primitives;
+using BH.SDK.Rules;
 using BH.Services.Menu.Models;
 using BH.Shared;
 using BH.SDK.Transforms;
@@ -94,9 +95,11 @@ namespace BH.Services.Menu.Services.Attacks
 
         internal static readonly float2 Centre = new(0.5f, 0.5f);
 
-        // Zero, and camera-parented: a hazard sits in front of nothing and behind nothing that
-        // matters. The avatar carries its own layers (AvatarData), and the arena draws no background
-        // of its own.
-        internal const float HazardLayer = 0f;
+        // ABOVE THE AVATAR'S OWN BAND, and camera-parented. It was zero, i.e. the floor of the
+        // (0, 1) band AvatarInitData reserves, so every hazard drew BEHIND the thing it is aimed at -
+        // the one pair on this screen whose draw order carries meaning, since a bullet the avatar
+        // hides is a hit nobody saw coming. FirstLayerAbovePlayer is that band's upper edge and the
+        // same constant level content is measured against, so the arena cannot drift off it.
+        internal const float HazardLayer = ValueRules.FirstLayerAbovePlayer;
     }
 }

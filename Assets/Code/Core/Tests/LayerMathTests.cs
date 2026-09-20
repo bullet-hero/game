@@ -365,5 +365,166 @@ namespace BH.Core.Tests
 
             Assert.AreEqual(ValueRules.DefaultLayer + 2, layer);
         }
+
+        // ==================== FindFreeLayerOffset ====================
+
+        private static (int GlobalLayer, FrameSpan Span) Root(int layer, int startFrame, int duration) =>
+            (layer, new FrameSpan(startFrame, duration));
+
+        private static RectObject Occupy(TestScope scope, int id, int layer, int startFrame, int duration)
+        {
+            var obj = MakeObject(id, layer);
+            obj.Span = new FrameSpan(startFrame, duration);
+            scope.Objects.Add(obj.ObjectId, obj);
+            return obj;
+        }
+
+        // A FOLDED SUBTREE'S LANES ARE FREE TO A PASTE, exactly as they are to a create. The paste
+        // used to answer about the whole scope, so a folded prefab of thirty objects was thirty
+        // lanes the author cannot see and the copy climbed over every one of them.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void FindFreeLayerOffset_AFoldedSubtree_DoesNotPushTheCopy()
+        {
+            var scope = new TestScope();
+            var hidden = new List<ObjectId>();
+            for (var layer = 0; layer <= 5; layer++)
+                hidden.Add(Occupy(scope, layer + 1, layer, FrameRules.MinFrame, 100).ObjectId);
+
+            var roots = new[] { Root(0, FrameRules.MinFrame, 100) };
+
+            var climbed = LayerMath.FindFreeLayerOffset(scope, roots);
+            var offered = LayerMath.FindFreeLayerOffset(scope, roots, hidden);
+
+            Assert.AreEqual(6, climbed, "with nothing ignored the whole block is in the way");
+            Assert.AreEqual(0, offered, "folded away, the copy lands where it was authored");
+        }
+
+        // EACH ROOT ANSWERS FOR ITS OWN SPAN. One window covering the whole selection made content
+        // between two far-apart roots count as occupied, although neither root shares a frame
+        // with it.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void FindFreeLayerOffset_ContentBetweenTwoRoots_DoesNotBlockEither()
+        {
+            var scope = new TestScope();
+            Occupy(scope, 1, 0, 200, 100);
+
+            var roots = new[] { Root(0, FrameRules.MinFrame, 10), Root(0, 500, 10) };
+
+            Assert.AreEqual(0, LayerMath.FindFreeLayerOffset(scope, roots));
+        }
+
+        // The same layer, the same frames - that one IS a collision, so the pair still moves.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void FindFreeLayerOffset_OneRootColliding_MovesTheWholeSet()
+        {
+            var scope = new TestScope();
+            Occupy(scope, 1, 0, 500, 10);
+
+            var roots = new[] { Root(0, FrameRules.MinFrame, 10), Root(0, 500, 10) };
+
+            Assert.AreEqual(1, LayerMath.FindFreeLayerOffset(scope, roots));
+        }
+
+        // THE SEARCH STOPS WHERE THE LEVEL'S CONTENT STOPS, not at MaxLayer and not at zero: the
+        // old loop walked a thousand offsets and answered 0 - i.e. "overlap in place" - when it
+        // ran out.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void FindFreeLayerOffset_ADenseColumn_LandsOnTheFirstLaneAboveIt()
+        {
+            var scope = new TestScope();
+            for (var layer = 0; layer <= 9; layer++)
+                Occupy(scope, layer + 1, layer, FrameRules.MinFrame, 100);
+
+            var offset = LayerMath.FindFreeLayerOffset(scope,
+                new[] { Root(0, FrameRules.MinFrame, 100) });
+
+            Assert.AreEqual(10, offset);
+        }
+
+        // A hole in the middle of a column is taken before climbing over it, which is the whole
+        // reason the search is per lane rather than "above the highest one".
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void FindFreeLayerOffset_AHoleInTheColumn_IsUsed()
+        {
+            var scope = new TestScope();
+            Occupy(scope, 1, 0, FrameRules.MinFrame, 100);
+            Occupy(scope, 2, 1, FrameRules.MinFrame, 100);
+            Occupy(scope, 3, 3, FrameRules.MinFrame, 100);
+
+            var offset = LayerMath.FindFreeLayerOffset(scope,
+                new[] { Root(0, FrameRules.MinFrame, 100) });
+
+            Assert.AreEqual(2, offset);
+        }
+
+        // THE SPACING THE AUTHOR GAVE THEM SURVIVES - one shared offset, never a per-root settle
+        // into the nearest hole.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void FindFreeLayerOffset_TwoRootsApart_MoveAsOneBlock()
+        {
+            var scope = new TestScope();
+            Occupy(scope, 1, 0, FrameRules.MinFrame, 100);
+            Occupy(scope, 2, 4, FrameRules.MinFrame, 100);
+
+            var roots = new[] { Root(0, FrameRules.MinFrame, 100), Root(4, FrameRules.MinFrame, 100) };
+
+            // One offset frees both - lane 0 is free for neither root on its own terms, and the
+            // pair settling separately (0 -> 1, 4 -> 5 by different amounts) is what would lose
+            // the four lanes the author put between them.
+            Assert.AreEqual(1, LayerMath.FindFreeLayerOffset(scope, roots));
+        }
+
+        // A LEVEL WITH NO DRAW ORDER LEFT CLAMPS. The highest root sits ON the ceiling and the set
+        // overlaps what is there - a content limit rather than a search failure, and the one case
+        // this method knowingly answers with an occupied lane.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Hard)]
+        public void FindFreeLayerOffset_AtTheCeiling_ClampsInsteadOfOverflowing()
+        {
+            var scope = new TestScope();
+            Occupy(scope, 1, ValueRules.MaxLayer - 1, FrameRules.MinFrame, 100);
+            Occupy(scope, 2, ValueRules.MaxLayer, FrameRules.MinFrame, 100);
+
+            var offset = LayerMath.FindFreeLayerOffset(scope,
+                new[] { Root(ValueRules.MaxLayer - 1, FrameRules.MinFrame, 100) });
+
+            Assert.AreEqual(1, offset, "one lane up is all the ceiling allows");
+        }
+
+        // Nothing occupied at all is the fresh-level case and must not walk anything: every root
+        // keeps the layer it was authored with.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void FindFreeLayerOffset_AnEmptyScope_MovesNothing()
+        {
+            var scope = new TestScope();
+
+            Assert.AreEqual(0, LayerMath.FindFreeLayerOffset(scope,
+                new[] { Root(7, FrameRules.MinFrame, 100) }));
+            Assert.AreEqual(0, LayerMath.FindFreeLayerOffset(scope,
+                System.Array.Empty<(int, FrameSpan)>()));
+        }
     }
 }

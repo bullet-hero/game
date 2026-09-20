@@ -292,7 +292,6 @@ namespace BH.GameEditor.Composites.Values
                 VectorType.RandomLerpStep => new Vector2LerpStep(
                     C(_lerpStepFromX, "fromx"), C(_lerpStepFromY, "fromy"), C(_lerpStepToX, "tox"), C(_lerpStepToY, "toy"),
                     M(_lerpStepStep, "step")),
-                    M(_rectStepStep, "step")),
                 VectorType.RandomCircle => new Vector2Circle(
                     C(_circleX, "x"), C(_circleY, "y"), M(_circleRadius, "radius")),
                 _ => new Vector2Value(0f, 0f),

@@ -31,23 +31,37 @@ namespace BH.GameEditor.Operations
         private IReadOnlyDictionary<ObjectId, RectObject> _source;
         private int _targetFrame;
         private ObjectId _parentId;
+        private ICollection<ObjectId> _ignoredLayerOwners;
 
         // Same "mint once, replay forever" contract CreateObjectOperation documents: an id handed
         // out on the first Redo is the object's identity from then on, so a redo-after-undo must
         // re-insert the very same instances rather than materialize a second copy.
         private OperationValueCached<List<RectObject>> _createdCache;
 
-        public void Init(IReadOnlyDictionary<ObjectId, RectObject> source, int targetFrame, ObjectId parentId)
+        // WHAT THE AUTHOR CANNOT SEE DOES NOT PUSH THE COPY UP. `ignoredLayerOwners` is the set of
+        // objects FOLDED out of the timeline that made the request, and their lanes count as free
+        // when the layer hunt runs - the same set and the same reason CreateObjectOperation takes
+        // one. A folded prefab of thirty objects is thirty lanes that are not drawn, so climbing
+        // over them dropped the paste far above anything the author can point at. Overlapping
+        // hidden content is legal authored data and is the trade the fold already makes.
+        //
+        // Null is what a caller with no view of the timeline passes. A SPLIT passes nothing at all
+        // because it runs no search - see ObjectSubtreeUtils.MaterializePreserving.
+        public void Init(IReadOnlyDictionary<ObjectId, RectObject> source, int targetFrame, ObjectId parentId,
+            ICollection<ObjectId> ignoredLayerOwners = null)
         {
             _source = source;
             _targetFrame = targetFrame;
             _parentId = parentId;
+            _ignoredLayerOwners = ignoredLayerOwners;
         }
+
         public override void Reset()
         {
             _source = null;
             _targetFrame = FrameRules.NoFrame;
             _parentId = ObjectId.Null;
+            _ignoredLayerOwners = null;
             _createdCache.Reset();
         }
 
@@ -79,7 +93,7 @@ namespace BH.GameEditor.Operations
 
                 created = new List<RectObject>(_source.Count);
                 ObjectSubtreeUtils.Materialize(_source, scope, counter,
-                    _targetFrame, _parentId, created);
+                    _targetFrame, _parentId, created, _ignoredLayerOwners);
                 _createdCache.Set(created);
             }
 

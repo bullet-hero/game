@@ -89,6 +89,70 @@ namespace BH.Services.GameEditor.Tests
             selection.Dispose();
         }
 
+        // THE REGRESSION THIS FIXTURE EXISTS TO HOLD DOWN. ObjectId.PrefabRoot is -3, so IsValid()
+        // - "an id the level can mint" - answers false for it, and the plain IsValid() guard Select
+        // used to carry dropped every attempt to select the template's root: the Prefab timeline's
+        // root row, the inspector's "select the root" button, arrow navigation and
+        // PrefabModeService.OpenAndHighlight all called Select and nothing happened.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void Select_TheTemplateRoot_AddsToSelection()
+        {
+            var gameData = PrefabScope(new ObjectId(1));
+            var selection = Service(gameData);
+
+            selection.Select(ObjectId.PrefabRoot);
+
+            Assert.AreEqual(1, selection.SelectedCount);
+            Assert.IsTrue(selection.IsSelected(ObjectId.PrefabRoot));
+
+            selection.Dispose();
+        }
+
+        // The other half of the same guard - a ctrl-click on an already selected root, and the
+        // filtered removal DeleteSelectionService/ClipboardService make.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void Deselect_TheTemplateRoot_RemovesIt()
+        {
+            var gameData = PrefabScope(new ObjectId(1));
+            var selection = Service(gameData);
+
+            selection.Select(ObjectId.PrefabRoot);
+            selection.Deselect(ObjectId.PrefabRoot);
+
+            Assert.AreEqual(0, selection.SelectedCount);
+
+            selection.Dispose();
+        }
+
+        // What the widened guard must still refuse. Camera and LocalPlayer are level-runtime objects
+        // with no authored content behind them, the inframe ids are further out still, and Null is
+        // not an address at all - letting any of them in would put a row nothing can resolve into
+        // every panel that splits the selection against a scope.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void Select_TheReservedLevelIds_StaysRefused()
+        {
+            var gameData = PrefabScope(new ObjectId(1));
+            var selection = Service(gameData);
+
+            selection.Select(ObjectId.Null);
+            selection.Select(ObjectId.Camera);
+            selection.Select(ObjectId.LocalPlayer);
+            selection.Select(ObjectId.MaxInframe);
+
+            Assert.AreEqual(0, selection.SelectedCount);
+
+            selection.Dispose();
+        }
+
         // The root is selectable by click but is not content: a template without one materializes
         // onto nothing, so a Select All that handed Delete the root of the thing being edited would
         // be a trap rather than a shortcut.

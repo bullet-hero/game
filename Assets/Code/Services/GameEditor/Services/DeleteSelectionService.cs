@@ -57,6 +57,7 @@ namespace BH.Services.GameEditor.Services
         private readonly AppAudioService _audio;
 
         private readonly CompositeDisposable _disposables = new(1);
+        private readonly List<ObjectId> _deleteRoots = new();
         private readonly List<ObjectId> _deleteTargets = new();
 
         public DeleteSelectionService(KeybindingsService keybindings, KeySelectionService keySelection,
@@ -183,16 +184,16 @@ namespace BH.Services.GameEditor.Services
             // like any other row but it is not content - a template without a root materializes onto
             // nothing (see Prefab.Root) - so a selection of the root plus three objects deletes the
             // three. Outside Prefab Mode no id can be PrefabRoot, so the filter costs nothing there.
-            _deleteTargets.Clear();
+            _deleteRoots.Clear();
             foreach (var objectId in _objectSelection.SelectedIds)
                 if (objectId != ObjectId.PrefabRoot)
-                    _deleteTargets.Add(objectId);
+                    _deleteRoots.Add(objectId);
 
             // Deselect BEFORE executing the deletes, not after - see the comment above.
             _objectSelection.DeselectAll();
-            if (_deleteTargets.Count == 0) return false;
+            if (_deleteRoots.Count == 0) return false;
 
-            DeleteSubtrees(_deleteTargets);
+            DeleteSubtrees(_deleteRoots);
             return true;
         }
 

@@ -25,6 +25,20 @@ namespace BH.Services.GameEditor.Timelines.Utils
         /// but at most once per frame (coalescing in BaseTimelineView.MarkDirty).
         /// </summary>
         void Draw(in TimelineDrawContext context);
+
+        /// <summary>
+        /// Give up every element this drawer holds and let its pools shed what they keep in the
+        /// panel. Called when the timeline stops being visible: a hidden subtree is skipped by
+        /// layout and by drawing but NOT by UI Toolkit's own per-frame panel walk, so a tab
+        /// switched away from went on costing exactly what it cost while it was open (see
+        /// Docs/Plans/UI_PANEL_COST_PLAN.md for the measurement). The next Draw rebuilds from
+        /// nothing, which the idempotence contract above already requires.
+        ///
+        /// Default: nothing to give up. A drawer owning a pool overrides it.
+        /// </summary>
+        void ReleaseAll()
+        {
+        }
     }
 
     /// <summary>

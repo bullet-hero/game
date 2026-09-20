@@ -37,11 +37,14 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         private VisualElement _layer;
         private TimelineElementPool<Label> _pool;
 
-        private readonly Dictionary<int, Label> _active = new();     // frame -> living Label
-        private readonly HashSet<int> _needed = new();               // frames needed in the current Draw
-        private readonly List<int> _releaseBuffer = new();           // cannot mutate _active inside a foreach over it
-        private readonly Dictionary<int, string> _textCache = new(); // int.ToString() cache — zero allocations when scrolling back and forth
-        private readonly List<BarLabel> _barLabels = new();           // one redraw's bar labels, reused
+        private readonly Dictionary<int, Label> _active = new(); // frame -> living Label
+        private readonly HashSet<int> _needed = new(); // frames needed in the current Draw
+        private readonly List<int> _releaseBuffer = new(); // cannot mutate _active inside a foreach over it
+
+        private readonly Dictionary<int, string>
+            _textCache = new(); // int.ToString() cache — zero allocations when scrolling back and forth
+
+        private readonly List<BarLabel> _barLabels = new(); // one redraw's bar labels, reused
 
         // What _textCache was filled against. A format, a framerate or a step that moved makes every
         // cached string wrong rather than merely stale - "0:21" and "0:21:15" address the same frame.
@@ -56,6 +59,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             _timeFormat = timeFormat;
             _bars = bars;
         }
+
         public FrameTextDrawer(VisualTreeAsset template, ITimelineTimeFormatSource timeFormat = null,
             TimelineBarIndex bars = null)
         {
@@ -102,8 +106,9 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             // instead of empty.
             var withBeat = false;
             var useBars = format == TimelineTimeFormat.BarsBeats && _bars != null
-                && _bars.TryCollect(first, last, _config.minLabelSpacingPx / frameWidth,
-                    _barLabels, out withBeat);
+                                                                 && _bars.TryCollect(first, last,
+                                                                     _config.minLabelSpacingPx / frameWidth,
+                                                                     _barLabels, out withBeat);
 
             // The label is sized to the slot it owns - the whole gap to its neighbour, minus a
             // gutter - and centred on its own tick. That width is what makes the template's
@@ -210,6 +215,16 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             _barLabels.Clear();
         }
 
+        /// <summary> See ITimelineDrawer.ReleaseAll. </summary>
+        public void ReleaseAll()
+        {
+            foreach (var kv in _active)
+                _pool.Release(kv.Value);
+            _active.Clear();
+            _barLabels.Clear();
+            _pool.DetachAllFree();
+        }
+
         private string GetFrameText(int frame, TimelineTimeFormat format, int framerate, int step)
         {
             if (!_textCache.TryGetValue(frame, out var text))
@@ -223,6 +238,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                     : TimeTextFormatter.Format(frame, framerate, format, step);
                 _textCache.Add(frame, text);
             }
+
             return text;
         }
 
@@ -240,6 +256,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 _textCache.Add(frame, text);
                 return text;
             }
+
             return string.Empty;
         }
 
@@ -282,29 +299,36 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 label = _config.template.Instantiate().Q<Label>();
             label ??= new Label();
 
-            label.pickingMode = PickingMode.Ignore;         // don't intercept PointerDown/Move on ScrollView (otherwise drag will break)
-            label.usageHints = UsageHints.DynamicTransform; // hint to renderer: element is frequently moved via transform
+            label.pickingMode =
+                PickingMode.Ignore; // don't intercept PointerDown/Move on ScrollView (otherwise drag will break)
+            label.usageHints =
+                UsageHints.DynamicTransform; // hint to renderer: element is frequently moved via transform
             label.style.position = new StyleEnum<Position>(Position.Absolute);
 
             // Into our OWN layer — EXACTLY ONCE. Thereafter only style.translate.
             _layer.Add(label);
             return label;
         }
-        
+
         [Serializable]
         public struct Config
         {
             /// <summary> Optional UXML template; expects a Label inside. null = plain new Label(). </summary>
             public VisualTreeAsset template;
+
             /// <summary> Width of one frame in pixels at Scale = 1. </summary>
             public float pixelsPerFrame;
+
             /// <summary> Minimum distance between labels in px — the adaptive step is calculated from it. </summary>
             public float minLabelSpacingPx;
+
             /// <summary> Gutter kept between two neighbouring labels in px; the rest of the step is
             /// the label's own width, which is what the template's best-fit shrinks the font to. </summary>
             public float labelGapPx;
+
             /// <summary> Overscan beyond viewport bounds, so labels don't appear exactly at the screen edge. </summary>
             public float overscanPx;
+
             /// <summary> Number of Labels to pre-create in the pool during initialization. </summary>
             public int warmupCount;
 
@@ -317,6 +341,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 overscanPx = 200f;
                 warmupCount = 32;
             }
+
             public Config(VisualTreeAsset template, float pixelsPerFrame,
                 float minLabelSpacingPx, float labelGapPx, float overscanPx, int warmupCount)
             {
@@ -327,7 +352,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 this.overscanPx = overscanPx;
                 this.warmupCount = warmupCount;
             }
-        
+
             public static Config Default => new()
             {
                 template = null,

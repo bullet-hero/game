@@ -10,6 +10,15 @@
     --color-transparent: rgba(0, 0, 0, 0);
     --color-background-blackout: rgba(0, 0, 0, 0.2);
 
+    /* THE TEXT CARET, EVERY FIELD IN THE GAME. `--unity-cursor-color` is UI Toolkit's own custom
+       property and the only way the caret is coloured - it is not `color`, so a field whose text
+       this sheet repaints kept the theme's black caret on a dark field, i.e. an invisible one. It
+       sits on :root rather than on `.field1` because a custom property INHERITS: one declaration
+       reaches every text field, including the ones that carry no class of ours (a slider's own
+       number box, a search field, the Raw tab's generated rows). Foreground3 rather than pure
+       white, so it is the same rung as the brightest text it sits in. */
+    --unity-cursor-color: var(--color-foreground3);
+
     /* THE SECOND DIM, for a modal the screen behind is INERT under rather than merely covered by.
        The rung above is deliberately weak - a hint window is read against the panel it explains, so
        what is behind it has to stay legible. A window that takes every press until it is answered
@@ -2192,12 +2201,18 @@
    button is disabled while this is up, so nothing under it can be read as available anyway, and
    inserting a child into the flow would resize every toolbar it sits in. */
 
+/* THE PIVOT IS SPELLED OUT, and it is the same trap the hierarchy's fold arrow hit
+   (FrameHierarchyStyle.uss): Unity's theme can give an element a transform-origin measured in
+   PIXELS, and a pixel origin on a box stretched across a whole button is nowhere near its middle -
+   so `rotate` swung the circle around a point off to one side and it wobbled instead of spinning.
+   A keyword origin is immune to the element's size, which is what this box's is driven by. */
 .busy-spinner {
     position: absolute;
     top: 0;
     left: 0;
     right: 0;
     bottom: 0;
+    transform-origin: center;
     background-image: url("project://database/Assets/Art/Sprites/Vector/Circle%20Dotted.svg?fileID=7388822144124034973&guid=7a0cf2e1f2055ce4a84a1e5c334032fa&type=3#Circle%20Dotted");
     background-size: var(--size-image-width) var(--size-image-width);
     background-position: center;

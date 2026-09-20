@@ -842,7 +842,7 @@ namespace BH.Services.GameEditor.Timelines
             if (!IsBound) return;
             if (click.lane < 0 || click.lane >= _activeTracks.Length) return;
 
-            var frame = Mathf.Clamp(Mathf.RoundToInt(click.frame), FrameRules.MinFrame,
+            var frame = Mathf.Clamp(TimelineItemGeometry.ToFrameCell(click.frame), FrameRules.MinFrame,
                 FrameRules.LastFrameOf(GetBoundDurationFrames()));
             var track = _activeTracks[click.lane];
             var keyId = IsAudioBound ? new KeyId(_boundAudioId, track, frame) : new KeyId(_boundObjectId, track, frame);

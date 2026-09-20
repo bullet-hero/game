@@ -56,12 +56,17 @@ namespace BH.GameEditor.Tests
             return copy;
         }
 
-        private static OpLevelObjectPrefabFlatten Rent(OperationPool pool, Prefab scope, ObjectId target)
+        // recursive defaults to TRUE here and to FALSE in the operation, and the disagreement is on
+        // purpose: the fixtures below were written against the chain behaviour and still describe
+        // it, while the editor's own default is now the one press an author asks for. The top-only
+        // fixtures pass it explicitly.
+        private static OpLevelObjectPrefabFlatten Rent(OperationPool pool, Prefab scope, ObjectId target,
+            bool recursive = true)
         {
             var operation = pool.Get<OpLevelObjectPrefabFlatten>();
             operation.TargetScope = scope;
             operation.TargetCounter = scope;
-            operation.Init(target);
+            operation.Init(target, recursive);
             return operation;
         }
 
@@ -164,6 +169,99 @@ namespace BH.GameEditor.Tests
 
             foreach (var obj in scope.Objects.Values)
                 Assert.IsFalse(obj is PrefabObject, obj.Name + " came back as a placement on the second redo");
+        }
+
+
+        // ==================== Top only, the default ====================
+
+        // The operation defaults to flattening ONE placement. A nested copy is kept as a genuine
+        // placement instead, which is legal only because its table is rebased onto the host's ids
+        // first - see PrefabFlattenUtils' header for what reading it unrebased does.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Redo_TopOnly_KeepsTheNestedPlacementAndRebasesIt()
+        {
+            using var pool = MakePool();
+            var level = new Level();
+            var scope = new Prefab { ObjectIdCounter = 1 };
+            var levelState = default(LevelState);
+
+            var outer = AddPlacement(scope, "outer");
+            var nested = AddPlacement(scope, "nested");
+            var child = AddPlacement(scope, "child");
+
+            // outer materialized both; nested names `child` by the id it had in OUTER's template.
+            var childTemplateId = new ObjectId(2);
+            outer.ObjectIds[new ObjectId(1)] = nested.ObjectId;
+            outer.ObjectIds[childTemplateId] = child.ObjectId;
+            nested.ObjectIds[new ObjectId(9)] = childTemplateId;
+
+            Rent(pool, scope, outer.ObjectId, recursive: false).Redo(level, null, ref levelState);
+
+            Assert.IsFalse(scope.Objects[outer.ObjectId] is PrefabObject, "the top one flattens");
+            var keptNested = scope.Objects[nested.ObjectId] as PrefabObject;
+            Assert.IsNotNull(keptNested, "the nested one stays a placement of its own template");
+            Assert.AreEqual(child.ObjectId, keptNested.ObjectIds[new ObjectId(9)],
+                "and its table now names host objects rather than ids in a scope that just stopped existing");
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Undo_TopOnly_PutsTheRebasedTableBack()
+        {
+            using var pool = MakePool();
+            var level = new Level();
+            var scope = new Prefab { ObjectIdCounter = 1 };
+            var levelState = default(LevelState);
+
+            var outer = AddPlacement(scope, "outer");
+            var nested = AddPlacement(scope, "nested");
+            var child = AddPlacement(scope, "child");
+
+            var childTemplateId = new ObjectId(2);
+            outer.ObjectIds[new ObjectId(1)] = nested.ObjectId;
+            outer.ObjectIds[childTemplateId] = child.ObjectId;
+            nested.ObjectIds[new ObjectId(9)] = childTemplateId;
+
+            var operation = Rent(pool, scope, outer.ObjectId, recursive: false);
+            operation.Redo(level, null, ref levelState);
+            operation.Undo(level, null, ref levelState);
+
+            // The rebase writes into a LIVING object rather than replacing an entry, so it is the
+            // one half of this operation an undo has to put back by hand.
+            var restored = (PrefabObject)scope.Objects[nested.ObjectId];
+            Assert.AreEqual(childTemplateId, restored.ObjectIds[new ObjectId(9)]);
+        }
+
+        // A copy the owner cannot name is flattened rather than kept: a table half in one scope is
+        // the one state neither answer survives.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Redo_TopOnly_FlattensANestedCopyItCannotRebase()
+        {
+            using var pool = MakePool();
+            var level = new Level();
+            var scope = new Prefab { ObjectIdCounter = 1 };
+            var levelState = default(LevelState);
+
+            var outer = AddPlacement(scope, "outer");
+            var nested = AddPlacement(scope, "nested");
+            var deepest = AddPlacement(scope, "deepest");
+            outer.ObjectIds[new ObjectId(1)] = nested.ObjectId;
+            nested.ObjectIds[new ObjectId(1)] = deepest.ObjectId; // an id outer's table never names
+
+            LogAssert.ignoreFailingMessages = true;
+            Rent(pool, scope, outer.ObjectId, recursive: false).Redo(level, null, ref levelState);
+            LogAssert.ignoreFailingMessages = false;
+
+            foreach (var obj in scope.Objects.Values)
+                Assert.IsFalse(obj is PrefabObject, obj.Name + " is still a placement");
         }
 
         // Flattening a copy while its owner still stands would be undone by the owner's next resync,

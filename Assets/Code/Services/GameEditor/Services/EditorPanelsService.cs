@@ -11,6 +11,7 @@ using BH.SDK.Models.Audio;
 using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
+using BH.SDK.Utils;
 using JetBrains.Annotations;
 using UniRx;
 using Unity.Collections;
@@ -539,6 +540,7 @@ namespace BH.Services.GameEditor.Services
             _rightTabRequest.Request((int)tab);
             SetTab(_rightTabView, _rightPanel, (int)tab);
         }
+
         public void SetBottomPanelTab(BottomPanelTab tab) => SetTab(_bottomTabView, _bottomPanel, (int)tab);
 
         private void SetTab(TabView tabView, Panel panel, int index)
@@ -719,8 +721,10 @@ namespace BH.Services.GameEditor.Services
             // ActiveObjectScope, not the hardcoded level - while Prefab Mode is active, the
             // selected id is one of the TEMPLATE's own inner ids (see ObjectId's own doc comment:
             // ids are only unique within their own scope), which can numerically coincide with an
-            // unrelated Level.Game object's id.
-            return _gameData.ActiveObjectScope.Objects.TryGetValue(ids[0], out obj);
+            // unrelated Level.Game object's id. TryGetObject rather than Objects[..], since a
+            // template's root is a FIELD and answers to no dictionary lookup (see Prefab.Root) -
+            // with the plain lookup, selecting the root left autoplay looping over the whole level.
+            return _gameData.ActiveObjectScope.TryGetObject(ids[0], out obj);
         }
 
         private bool TryGetSingleSelectedAudioTrack(out LevelTrack track)

@@ -410,7 +410,7 @@ namespace BH.Services.GameEditor.Timelines
         private void CreateBeatAt(float frame)
         {
             var settings = _gameData.Level.Settings;
-            var startFrame = Mathf.Clamp(Mathf.RoundToInt(frame), FrameRules.MinFrame, FrameRules.LastFrameOf(settings.FrameDuration));
+            var startFrame = Mathf.Clamp(TimelineItemGeometry.ToFrameCell(frame), FrameRules.MinFrame, FrameRules.LastFrameOf(settings.FrameDuration));
 
             var defaultDuration = Mathf.Max(1, Mathf.RoundToInt(
                 BeatMath.FramesPerBeat(LevelRules.DefaultBpm, settings.Fps) * LevelRules.DefaultBeatsPerBar * 4));

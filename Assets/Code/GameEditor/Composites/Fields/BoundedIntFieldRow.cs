@@ -38,6 +38,7 @@ namespace BH.GameEditor.Composites.Fields
 
         /// <summary> Fires with the clamped value once edits settle. </summary>
         public IObservable<int> ValueChanged => _valueChanged;
+
         public int Value => _value;
         public ValueRange Range => _range;
 
@@ -61,7 +62,11 @@ namespace BH.GameEditor.Composites.Fields
                 _slider.style.flexGrow = 1;
                 Add(_slider);
 
+                // See BoundedFieldRow for why the class is here: the number box beside a slider is
+                // the same control as the one that stands alone on a wide interval, so it cannot
+                // draw Unity's stock theme while its neighbour draws ours.
                 _field = new IntegerField { isDelayed = true };
+                _field.AddToClassList("field1");
                 _field.style.width = SliderFieldWidth;
                 _field.style.flexShrink = 0;
                 Add(_field);

@@ -54,15 +54,23 @@ namespace BH.Services.GameEditor.Services
         // already has `GameData`. `AutosaveService` is the first one: a backup exists to cover edits
         // nothing else has, so both a fresh level and a manual save reset its clock.
         private readonly Subject<Unit> _levelOpened = new();
-        private readonly Subject<Unit> _levelSaved = new();
+        private readonly Subject<bool> _levelSaved = new();
         private readonly Subject<Unit> _levelCreated = new();
         private readonly Subject<Unit> _levelDeleted = new();
 
         /// <summary> Fires once a level has been loaded or created and is fully in memory. </summary>
         public IObservable<Unit> LevelOpened => _levelOpened;
 
-        /// <summary> Fires once level.* and metadata.* on disk match the open level. </summary>
-        public IObservable<Unit> LevelSaved => _levelSaved;
+        // THE PAYLOAD IS WHETHER THE SAVE ANNOUNCED ITSELF, which is the one thing a quiet save and
+        // a manual one differ in - and the only reason it is carried at all is that a listener may
+        // be a SOUND. An autosave fires this channel exactly as `Ctrl+S` does, so a subscriber that
+        // cannot tell them apart played the save clip every few minutes at a moment nobody asked
+        // for anything. Everything that merely reacts to "the file and the model agree" (the dirty
+        // flag, the autosave clock, the counter) ignores it and is right to.
+
+        /// <summary> Fires once level.* and metadata.* on disk match the open level. True when the
+        /// save announced itself, false for a quiet one (autosave). </summary>
+        public IObservable<bool> LevelSaved => _levelSaved;
 
         // SEPARATE FROM LevelOpened, which fires for a created level too - so a listener that wanted
         // to tell the two apart could not. Creating and deleting are the two things a counter of
@@ -152,7 +160,7 @@ namespace BH.Services.GameEditor.Services
 
             _gameData.SetMeta(info.WithLevelProtection(!string.IsNullOrEmpty(passphrase)));
 
-            _levelSaved.OnNext(Unit.Default);
+            _levelSaved.OnNext(true);
             _logger.InfoKey(string.IsNullOrEmpty(passphrase)
                 ? "editor_protection_removed"
                 : "editor_protection_set");
@@ -488,18 +496,33 @@ namespace BH.Services.GameEditor.Services
         // what the pair looked like before. Everything else is the ordinary save, slot included:
         // this one DOES write the level's own folder, unlike the backup, so it cannot skip the gate.
         //
+        // IT TAKES A SNAPSHOT THE CALLER ALREADY HOLDS, which is what stopped an autosave from
+        // costing two of them. AutosaveService needs its own copy for the backup it writes first; it
+        // used to hand the LIVE level back to a save that copied it a second time, so a large level
+        // paid ~120 ms twice in one frame for two copies of the same state. Now the capture happens
+        // once (CaptureSave), and both halves read it.
+        //
         // Reports whether it actually ran, because the caller has already cleared its "an edit is
         // owed a copy" flag by the time it gets here: a save the gate refused has to put that flag
         // back, or the edit waits for the next one instead of the next tick.
 
-        /// <summary> Saves without announcing it. False when the busy slot was taken. </summary>
-        public async UniTask<bool> SaveQuietly(CancellationToken token = new())
+        /// <summary> Saves a captured snapshot without announcing it. False when the busy slot was
+        /// taken. </summary>
+        public async UniTask<bool> SaveCaptured(SaveRequest request, byte[] payload,
+            CancellationToken token = new())
         {
             if (!_busy.TryEnter(out var slot)) return false;
             using var _ = slot;
 
-            await SaveInternal(token, quiet: true);
+            await WriteCaptured(request, payload, quiet: true, token);
             return true;
+        }
+
+        /// <summary> Serializes a captured snapshot off the main thread, for a caller writing those
+        /// bytes somewhere of its own first. </summary>
+        public async UniTask<byte[]> SerializeCaptured(SaveRequest request, CancellationToken token = new())
+        {
+            return await _levelLoader.SerializeLevel(request.Snapshot, request.LevelFormat, token);
         }
 
         // SAVING WRITES A SNAPSHOT, NOT THE LIVE LEVEL, and that is what shrinks the freeze from the
@@ -508,75 +531,115 @@ namespace BH.Services.GameEditor.Services
         // walks it on a pool thread, which is a `Collection was modified` or a torn file. Freeze,
         // snapshot, thaw, serialize the snapshot: the author edits through the write.
         //
-        // MEASURED on this project's own two levels, since the whole design rests on the ratio:
+        // MEASURED on this project's own levels (Core.Tests' SaveCostTests over TestLevels/BotCorpus,
+        // Editor Mono, min of three passes), since the whole design rests on the ratio:
         //
         //            level.json     snapshot     serialize     hint sweeps
-        //   small        3.2 MB        31 ms       2796 ms         (noise)
-        //   large       13.8 MB       124 ms       9627 ms       11 + 23 ms
+        //   small         0.9 MB        18 ms         88 ms         (noise)
+        //   large        12.3 MB       121 ms        931 ms        8 + 16 ms
         //
-        // So the blocked window goes from ~10 s to ~160 ms on the worst level here, and both halves
-        // scale linearly with the level - the ratio does not move as levels grow.
+        // So the blocked window is the snapshot and nothing else, and both halves scale linearly with
+        // the level - the ratio does not move as levels grow.
         //
-        // The hint sweeps stay on the LIVE level and inside the freeze, deliberately: they are 34 ms
-        // together, and computing them on the snapshot instead would leave the model in memory
-        // disagreeing with the file it was just written to (the Raw tab reads that model). Awaiting
-        // them would be worse still - an edit landing between the sweep and the snapshot writes hints
-        // that describe a level that was never saved.
+        // The hint sweeps stay on the LIVE level and inside the freeze, deliberately: computing them
+        // on the snapshot instead would leave the model in memory disagreeing with the file it was
+        // just written to (the Raw tab reads that model). Awaiting them would be worse still - an edit
+        // landing between the sweep and the snapshot writes hints that describe a level that was
+        // never saved. An AUTOSAVE skips them (`refreshHints: false`): they are advisory, and a level
+        // that is only ever autosaved simply carries the ones its last explicit save computed.
         //
         // Saving does NOT raise the loading screen: the level stays open and unchanged, so covering the
         // editor would take a screen away for an operation that changes nothing on it. The busy slot
         // and the spinner on the button that started it are the whole feedback.
         private async UniTask SaveInternal(CancellationToken token, bool quiet = false)
         {
-            if (!_playData.levelInitialized) return;
+            if (!TryCaptureSave(refreshHints: true, out var request)) return;
+
+            await WriteCaptured(request, payload: null, quiet, token);
+        }
+
+        // WHAT A SAVE FREEZES THE MAIN THREAD FOR, and nothing else may join it: this is the half
+        // that reads the LIVE level, so an `await` anywhere in it is a bug - it is what lets an edit
+        // land mid-snapshot. Split off `SaveInternal` so that a caller needing the snapshot for
+        // something of its own (AutosaveService, which writes a backup out of it) takes ONE rather
+        // than handing the live level back for a second one.
+
+        // EVERYTHING A WRITE READS, TAKEN AT ONE INSTANT. It is a struct of values rather than a
+        // reference to `GameData` on purpose: a load, a delete or a format change repoints that
+        // underneath a write in flight, and the whole point of the capture is that the write reads
+        // the frozen answer to every question, not just to "which level".
+
+        /// <summary> One save's frozen input: the snapshot, its metadata and where they go. </summary>
+        public readonly struct SaveRequest
+        {
+            public readonly Level Snapshot;
+            public readonly LevelMeta Meta;
+            public readonly DirectoryInfo LevelDirectory;
+            public readonly SerializationType LevelFormat;
+            public readonly SerializationType MetaFormat;
+
+            /// <summary> The level's own passphrase, null when it carries none. </summary>
+            public readonly char[] Passphrase;
+
+            public SaveRequest(Level snapshot, LevelMeta meta, DirectoryInfo levelDirectory,
+                SerializationType levelFormat, SerializationType metaFormat, char[] passphrase)
+            {
+                Snapshot = snapshot;
+                Meta = meta;
+                LevelDirectory = levelDirectory;
+                LevelFormat = levelFormat;
+                MetaFormat = metaFormat;
+                Passphrase = passphrase;
+            }
+        }
+
+        /// <summary> Freezes what a save will write. False when there is no open level. </summary>
+        public bool TryCaptureSave(bool refreshHints, out SaveRequest request)
+        {
+            request = default;
+            if (!_playData.levelInitialized) return false;
 
             _gameData.AssertLevel();
             _gameData.AssertMeta();
 
             var level = _gameData.Level;
 
-            // ---- Everything from here to the snapshot runs on the main thread with nothing awaited.
-            // ---- An `await` in this block is a bug: it is what lets an edit land mid-snapshot.
+            if (refreshHints)
+            {
+                // Refresh the advisory per-frame capacity measurement (see LevelHints.Limits). An
+                // explicit save is the only place it's recomputed - it's a whole-level sweep, and a
+                // stale hint costs nothing worse than one reallocation at load time. The Auto
+                // verdicts come from LevelState rather than being re-derived, so the hint splits the
+                // two shape pools the same way the running player does (see
+                // PlayerService.EnsureLevelCapacity).
+                var shaders = _gameData.LevelState.ShapeInstances.Shaders;
+                var opaqueShapes = new HashSet<ObjectId>();
+                foreach (var pair in shaders)
+                    if (pair.Value)
+                        opaqueShapes.Add(pair.Key);
 
-            // Refresh the advisory per-frame capacity measurement (see LevelHints.Limits). Saving is
-            // the only place it's recomputed - it's a whole-level sweep, and a stale hint costs
-            // nothing worse than one reallocation at load time. The Auto verdicts come from
-            // LevelState rather than being re-derived, so the hint splits the two shape pools the
-            // same way the running player does (see PlayerService.EnsureLevelCapacity).
-            var shaders = _gameData.LevelState.ShapeInstances.Shaders;
-            var opaqueShapes = new HashSet<ObjectId>();
-            foreach (var pair in shaders)
-                if (pair.Value)
-                    opaqueShapes.Add(pair.Key);
+                level.Hints.Limits = LevelCapacityUtils.GetPeakUsage(level,
+                    shape => opaqueShapes.Contains(shape.ObjectId));
 
-            level.Hints.Limits = LevelCapacityUtils.GetPeakUsage(level,
-                shape => opaqueShapes.Contains(shape.ObjectId));
+                // Same deal for the per-font character sets (see LevelHints.FontCharacters): also
+                // advisory, also a whole-level sweep, and also pointless to recompute on every
+                // keystroke - a set that lags the text by one save costs an unwarmed glyph, nothing
+                // more. The gen_font_cache generator is the on-demand rebuild for a level that
+                // arrived from elsewhere; this is what keeps the author's own levels current without
+                // them asking.
+                FontCharacterService.Apply(level.Hints, level.Game);
+            }
 
-            // Same deal for the per-font character sets (see LevelHints.FontCharacters): also
-            // advisory, also a whole-level sweep, and also pointless to recompute on every keystroke
-            // - a set that lags the text by one save costs an unwarmed glyph, nothing more. The
-            // gen_font_cache generator is the on-demand rebuild for a level that arrived from
-            // elsewhere; this is what keeps the author's own levels current without them asking.
-            FontCharacterService.Apply(level.Hints, level.Game);
-
-            // A FRESH COPY PER SAVE, and the alternative was measured rather than assumed. Keeping one
-            // snapshot for the session and refilling it with `Update`/`Pull` should allocate less; on
-            // this project's own levels it does not, because `GameLevel.Pull` re-copies `Objects`
-            // wholesale (`Objects = src.Objects.CopyDictionary()`) and the objects ARE the level:
-            //
-            //           Copy    Update    Pull
-            //   small    34        35      32   ms
-            //   large   131       120     124   ms
-            //
-            // So a retained buffer would hold a second full level graph for the whole session - the
-            // very cost that ruled out keeping a live shadow copy - and buy nothing back. A per-save
-            // copy is garbage the moment the write ends. Make `GameLevel.Pull` merge `Objects` in
-            // place and this becomes worth revisiting; it is a two-line change here.
+            // A FRESH COPY PER SAVE, and the alternative was measured rather than assumed. Keeping
+            // one snapshot for the session and refilling it with `Update`/`Pull` should allocate
+            // less; measured over TestLevels/BotCorpus it does not. `GameLevel.Pull` DOES merge
+            // `Objects` in place (ModelUtils.PullDictionary), but the collections under each object
+            // are still copied wholesale, so `Pull` allocates 80-95 % of what `Copy` does (volcano:
+            // 22.5 MB against 28.1) and is no faster. A retained buffer would hold a second full
+            // level graph for the whole session - the very cost that ruled out keeping a live shadow
+            // copy - and buy nothing back. A per-save copy is garbage the moment the write ends.
             var snapshot = level.Copy();
             var meta = _gameData.MetaInfo.Meta.Copy();
-            var levelDirectory = _gameData.MetaInfo.LevelDirectory;
-            var levelFormat = _gameData.MetaInfo.LevelFormat;
-            var metaFormat = _gameData.MetaInfo.MetaFormat;
 
             // A protected level is written back protected, from the passphrase this session already
             // holds - which is the whole reason the cache exists: without it autosave would stop
@@ -585,14 +648,36 @@ namespace BH.Services.GameEditor.Services
                 ? _protection.Get(_gameData.MetaInfo.Meta.LevelId)
                 : null;
 
-            // ---- End of the frozen window. Everything below reads the snapshot alone.
+            request = new SaveRequest(snapshot, meta, _gameData.MetaInfo.LevelDirectory,
+                _gameData.MetaInfo.LevelFormat, _gameData.MetaInfo.MetaFormat, passphrase);
+            return true;
+        }
+
+        // Everything below the frozen window, reading the snapshot alone. `payload` is the level
+        // already serialized: null means "serialize it here", which is what every caller but the
+        // autosave does - that one has written those same bytes into `backups/` first and must not
+        // walk the model a second time to write them again.
+        private async UniTask WriteCaptured(SaveRequest request, byte[] payload, bool quiet,
+            CancellationToken token)
+        {
+            var snapshot = request.Snapshot;
+            var meta = request.Meta;
+            var levelDirectory = request.LevelDirectory;
+            var levelFormat = request.LevelFormat;
+            var passphrase = request.Passphrase;
 
             DenormaliseDuration(meta, snapshot.Settings.FrameDuration, snapshot.Settings.Fps);
 
             _levelLoader.ValidateLevelDirectory(levelDirectory);
             await BackupBeforeOverwritingADegradedLevel(levelDirectory, levelFormat, passphrase, token);
-            await _levelLoader.SaveMetaInfo(levelDirectory, meta, metaFormat, token);
-            await _levelLoader.SaveLevelProtected(levelDirectory, snapshot, levelFormat, passphrase, token);
+            await _levelLoader.SaveMetaInfo(levelDirectory, meta, request.MetaFormat, token);
+
+            if (payload == null)
+                await _levelLoader.SaveLevelProtected(levelDirectory, snapshot, levelFormat, passphrase,
+                    token);
+            else
+                await _levelLoader.SaveLevelPayload(levelDirectory, payload, levelFormat, passphrase,
+                    token);
 
             // RESET HERE RATHER THAN AT THE BUTTON, because six different presses reach a save and
             // only one of them used to do this. `LevelDirtyService` clears on `LevelSaved` while
@@ -606,7 +691,7 @@ namespace BH.Services.GameEditor.Services
             // file is the one place that can move the number describing it.
             _gameData.SetMeta(_gameData.MetaInfo.WithModifiedUtc(DateTime.UtcNow));
 
-            _levelSaved.OnNext(Unit.Default);
+            _levelSaved.OnNext(!quiet);
             // Quiet only silences THIS line. The findings report below still speaks: it is about the
             // level's own validation rather than about the save, and an autosave is exactly when an
             // author is not looking for it and most needs it said.

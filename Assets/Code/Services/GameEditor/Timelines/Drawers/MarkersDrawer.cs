@@ -45,12 +45,12 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         private TimelineElementPool<VisualElement> _linePool;
         private TimelineElementPool<VisualElement> _flagPool;
 
-        private readonly Dictionary<int, Entry> _active = new();      // frame -> living pair
-        private readonly Dictionary<int, Color> _visible = new();     // frame -> color, rebuilt every Draw
-        private readonly List<int> _releaseBuffer = new();            // cannot mutate _active inside a foreach over it
+        private readonly Dictionary<int, Entry> _active = new(); // frame -> living pair
+        private readonly Dictionary<int, Color> _visible = new(); // frame -> color, rebuilt every Draw
+        private readonly List<int> _releaseBuffer = new(); // cannot mutate _active inside a foreach over it
 
         private int _lastMarkerVersion = int.MinValue;
-        private float _lastContentHeight = -1f;                       // line height is touched only when it really changes
+        private float _lastContentHeight = -1f; // line height is touched only when it really changes
 
         public MarkersDrawer(Config config, ITimelineMarkerSource source)
         {
@@ -143,11 +143,16 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             _visible.Clear();
         }
 
-        private void ReleaseAll()
+        /// <summary> See ITimelineDrawer.ReleaseAll. Two pools here, one per layer - the line in the
+        /// content and the flag in the ruler - and both have to shed. </summary>
+        public void ReleaseAll()
         {
             foreach (var pair in _active)
                 Release(pair.Value);
             _active.Clear();
+
+            _linePool.DetachAllFree();
+            _flagPool.DetachAllFree();
         }
 
         private void Release(in Entry entry)
@@ -195,8 +200,8 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         {
             var element = new VisualElement
             {
-                pickingMode = PickingMode.Ignore,           // markers are informational - never intercept a scrub or a clip click
-                usageHints = UsageHints.DynamicTransform,   // hint to renderer: element is frequently moved via transform
+                pickingMode = PickingMode.Ignore, // markers are informational - never intercept a scrub or a clip click
+                usageHints = UsageHints.DynamicTransform, // hint to renderer: element is frequently moved via transform
             };
             element.style.position = new StyleEnum<Position>(Position.Absolute);
             return element;
@@ -219,21 +224,29 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         {
             /// <summary> Optional UXML template cloned inside the line element. null = plain colored bar. </summary>
             public VisualTreeAsset lineTemplate;
+
             /// <summary> Optional UXML template cloned inside the flag element. null = plain colored box. </summary>
             public VisualTreeAsset flagTemplate;
+
             /// <summary> Width of one frame in pixels at Scale = 1. Must match the other drawers. </summary>
             public float pixelsPerFrame;
+
             /// <summary> Line thickness in px (not scaled by zoom). </summary>
             public float lineWidthPx;
+
             /// <summary> Multiplies the marker's own alpha for the line only, so a full-height stripe
             /// stays readable as an annotation over the clips it crosses. </summary>
             public float lineOpacity;
+
             /// <summary> Flag width in px (not scaled by zoom); the flag is centered on its frame. </summary>
             public float flagWidthPx;
+
             /// <summary> Flag height in px, measured up from the bottom of the frame ruler. </summary>
             public float flagHeightPx;
+
             /// <summary> Overscan beyond viewport bounds, so a marker doesn't pop in at the screen edge. </summary>
             public float overscanPx;
+
             /// <summary> Elements to pre-create in EACH of the two pools during initialization. </summary>
             public int warmupCount;
 

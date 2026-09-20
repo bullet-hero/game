@@ -78,9 +78,14 @@ here too but have moved to `Primitives/` (see below).
     and miss. The lower bound is `BinarySearchFirstAtLeast`, deliberately not the strict twin: an
     item starting exactly on the bound still ends on `xMin`, which counts as inside.
 - **`TimelineElementPool<T>`** (`VisualElement` pool) — UI Toolkit-specific pool where "release" is
-  `display:none` and "rent" is `display:flex`, never actual `Add`/`Remove` from the hierarchy (those
-  are expensive layout/style operations in UI Toolkit) — the element is added to its parent exactly
-  once, in the factory passed to the constructor.
+  `display:none` and "rent" is `display:flex` rather than an `Add`/`Remove` (those are expensive
+  layout/style operations in UI Toolkit) — the element is added to its parent once, in the factory
+  passed to the constructor. **Up to `MaxAttachedFree` of them**: `display:none` keeps an element out
+  of layout and out of drawing but NOT out of the panel, and UI Toolkit's per-frame `UpdatePanels`
+  walk visits every element in it, so an uncapped pool turned one dense frame into a permanent cost
+  (`Docs/Plans/UI_PANEL_COST_PLAN.md` measured 18 211 hidden elements at ~4 ms of main thread). Free
+  elements past the cap are detached and re-`Add`ed on rent; `DetachAllFree()` sheds the rest, which
+  is what a timeline calls when it stops being visible.
 - **`BiDictionary<TFirst, TSecond>`** — strict 1:1 bidirectional dictionary (`Add` throws on either
   side already existing; `TryAdd` for the non-throwing form).
 - **`CircularBuffer<T>`** — fixed-capacity ring buffer supporting *both* queue (`Enqueue` overwrites

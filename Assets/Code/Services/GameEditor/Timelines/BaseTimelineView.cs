@@ -240,6 +240,7 @@ namespace BH.Services.GameEditor.Timelines
             _horizontalAreaScrubbed.AddTo(Disposables);
 
             InitializeContextMenu();
+            StartVisibilityPoll();
 
             base.InitializeImpl();
             return;
@@ -271,7 +272,7 @@ namespace BH.Services.GameEditor.Timelines
             base.DisposeImpl();
 
             StopFocusMarkerFollow();
-            StopHiddenRetry();
+            StopVisibilityPoll();
 
             for (var i = 0; i < _drawers.Count; i++)
                 _drawers[i].Dispose();
@@ -389,8 +390,9 @@ namespace BH.Services.GameEditor.Timelines
             // The scroller values are recorded either way: a press with the Marquee tool on can
             // still turn out to be a pan (the middle button), and two floats cost nothing.
             _marqueeActive = _marqueeDrawer != null && area == TimelineArea.Main
-                && EditorInputRoles.ResolveTimelineDrag(e.pointerType, e.button, MarqueeToolActive,
-                    isMainArea: true) == TimelineDragRole.Marquee;
+                                                    && EditorInputRoles.ResolveTimelineDrag(e.pointerType, e.button,
+                                                        MarqueeToolActive,
+                                                        isMainArea: true) == TimelineDragRole.Marquee;
             _marqueeHasRect = false;
             if (_marqueeActive)
             {
@@ -776,7 +778,12 @@ namespace BH.Services.GameEditor.Timelines
 
             if (ctrlHeld)
             {
-                SetHorizontal(_view.horizontalScroller.value + e.delta.y * ConfigData.panWheelSensitivity);
+                // NEGATED: wheel UP moves the timeline FORWARD in time. WheelEvent.delta.y is
+                // positive when the wheel turns towards the author, so adding it drove the playhead
+                // BACK on a push and forward on a pull - the opposite of every other surface here,
+                // where a push moves the content away from you. One sign, every horizontal timeline,
+                // since all six share this handler.
+                SetHorizontal(_view.horizontalScroller.value - e.delta.y * ConfigData.panWheelSensitivity);
 
                 e.StopPropagation();
                 view.focusController.IgnoreEvent(e);
@@ -902,7 +909,8 @@ namespace BH.Services.GameEditor.Timelines
                     scrollerOffset = new float2(0f, _viewVertical.verticalScroller.value);
                     break;
                 case TimelineArea.Main:
-                    scrollerOffset = new float2(ToContentX(_view.horizontalScroller.value), _view.verticalScroller.value);
+                    scrollerOffset = new float2(ToContentX(_view.horizontalScroller.value),
+                        _view.verticalScroller.value);
                     break;
                 case TimelineArea.None:
                 default:
@@ -1299,7 +1307,6 @@ namespace BH.Services.GameEditor.Timelines
 
             _pendingReveal = item;
             _hasPendingReveal = true;
-            StartHiddenRetry();
         }
 
         // HORIZONTALLY THIS REVEALS A READABLE EDGE RATHER THAN THE ITEM'S START, and the reason is
@@ -1536,6 +1543,7 @@ namespace BH.Services.GameEditor.Timelines
                     _cycleLongPress.AddTo(Disposables);
                 }
             }
+
             return;
 
             void Subscribe(Button button, TimelineToolMode mode)
@@ -1893,10 +1901,10 @@ namespace BH.Services.GameEditor.Timelines
         {
             var before = _scale;
             SetScale(value);
-            if (Mathf.Approximately(_scale, before)) return; // упёрлись в min/maxScale — ничего не сдвинулось
+            if (Mathf.Approximately(_scale, before)) return; // hit min/maxScale - nothing moved
 
             var contentX = ToContentX(_view.horizontalScroller.value) + anchorX;
-            SetHorizontalDeferred(FromContentX(contentX * (_scale / before)) - anchorX);
+            SetHorizontalAnchorDeferred(contentX * (_scale / before), anchorX);
         }
 
         // A Scroller clamps to its highValue, and that highValue only catches up with the widened
@@ -1909,7 +1917,30 @@ namespace BH.Services.GameEditor.Timelines
         {
             SetHorizontal(value);
 
+            _pendingContentAnchor = float.NaN;
             _pendingHorizontal = value;
+            if (_hasPendingHorizontal) return;
+            _hasPendingHorizontal = true;
+            Root.schedule.Execute(ApplyPendingHorizontal);
+        }
+
+        // A ZOOM DEFERS THE ANCHOR, NEVER THE SCROLLER VALUE, and that is the whole of why there
+        // are two of these. Translating between content pixels and the scroller reads
+        // StartReservePx - and the zoom itself MOVES that reserve: the ruler remeasures its widest
+        // label during the redraw the same zoom schedules (FrameTextDrawer.ReserveEdges ->
+        // SetEdgeReservePx -> UpdateContainers rewrites the containers' padding). The redraw is
+        // queued before this replay, so a number computed against the old reserve was written back
+        // over the new geometry one tick later: the view rendered one correct frame at the new
+        // scale and then jumped. What does not go stale is the CONTENT position the author zoomed
+        // at, so that is what is kept and converted at the moment of the write.
+
+        /// <summary> Deferred horizontal scroll expressed as "hold this content x at anchorX". </summary>
+        private void SetHorizontalAnchorDeferred(float contentX, float anchorX)
+        {
+            SetHorizontal(FromContentX(contentX) - anchorX);
+
+            _pendingContentAnchor = contentX;
+            _pendingAnchorX = anchorX;
             if (_hasPendingHorizontal) return;
             _hasPendingHorizontal = true;
             Root.schedule.Execute(ApplyPendingHorizontal);
@@ -1918,10 +1949,14 @@ namespace BH.Services.GameEditor.Timelines
         private void ApplyPendingHorizontal()
         {
             _hasPendingHorizontal = false;
-            SetHorizontal(_pendingHorizontal);
+            SetHorizontal(float.IsNaN(_pendingContentAnchor)
+                ? _pendingHorizontal
+                : FromContentX(_pendingContentAnchor) - _pendingAnchorX);
         }
 
         private float _pendingHorizontal;
+        private float _pendingContentAnchor = float.NaN;
+        private float _pendingAnchorX;
         private bool _hasPendingHorizontal;
 
         /// <summary> Vertical counterpart of SetHorizontalDeferred - same layout-lag problem, same
@@ -1971,10 +2006,11 @@ namespace BH.Services.GameEditor.Timelines
         private bool _redrawScheduled;
         private bool _redrawArrowOnly;
         private bool _redrawMissed;
-        private IVisualElementScheduledItem _hiddenRetry;
+        private IVisualElementScheduledItem _visibilityPoll;
+        private bool _wasVisible;
 
-        /// <summary> How often a timeline that skipped a redraw while hidden re-checks whether it
-        /// became visible again. Only walks the parent chain - no layout, no drawing. </summary>
+        /// <summary> How often a timeline re-checks whether it is on screen - in both directions,
+        /// see PollVisibility. Only walks the parent chain: no layout, no drawing. </summary>
         private const long HiddenRetryIntervalMs = 200;
 
         /// <summary>
@@ -2046,7 +2082,6 @@ namespace BH.Services.GameEditor.Timelines
             if (!Root.IsDisplayedInHierarchy())
             {
                 _redrawMissed = true;
-                StartHiddenRetry();
                 return;
             }
 
@@ -2078,23 +2113,42 @@ namespace BH.Services.GameEditor.Timelines
                 _drawers[i].Draw(in context);
         }
 
-        private void StartHiddenRetry()
+        private void StartVisibilityPoll()
         {
-            if (_hiddenRetry != null) return;
-            _hiddenRetry = Root.schedule.Execute(CheckBecameVisible).Every(HiddenRetryIntervalMs);
+            if (_visibilityPoll != null) return;
+            _visibilityPoll = Root.schedule.Execute(PollVisibility).Every(HiddenRetryIntervalMs);
         }
 
-        private void StopHiddenRetry()
+        private void StopVisibilityPoll()
         {
-            _hiddenRetry?.Pause();
-            _hiddenRetry = null;
+            _visibilityPoll?.Pause();
+            _visibilityPoll = null;
         }
 
-        private void CheckBecameVisible()
+        // IT LATCHES BOTH DIRECTIONS, and the second one is why it runs unconditionally rather than
+        // only after a missed redraw. Nothing tells a VisualElement that an ancestor hid it either:
+        // a tab switch and a collapsed panel write `display` on an ancestor, fire no event here, and
+        // leave this timeline holding every element its last Draw rented - which UI Toolkit's panel
+        // walk goes on visiting every frame (Docs/Plans/UI_PANEL_COST_PLAN.md). Waiting for a
+        // MarkDirty to notice would never happen with the editor paused, which is exactly the state
+        // the cost was reported in. One parent-chain walk five times a second, per timeline, buys
+        // both halves.
+        private void PollVisibility()
         {
-            if (!Root.IsDisplayedInHierarchy()) return;
+            var visible = Root.IsDisplayedInHierarchy();
+            if (visible == _wasVisible) return;
+            _wasVisible = visible;
 
-            StopHiddenRetry();
+            if (!visible)
+            {
+                for (var i = 0; i < _drawers.Count; i++)
+                    _drawers[i].ReleaseAll();
+
+                // Everything drawn is gone, so whatever is scheduled is no longer enough: the next
+                // pass has to be a full one whether or not anything else marks this dirty.
+                _redrawMissed = true;
+                return;
+            }
 
             // The scroll first, the redraw after: scrolling is what decides which items the redraw
             // then has to build elements for.

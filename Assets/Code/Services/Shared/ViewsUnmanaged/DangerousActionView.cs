@@ -7,6 +7,7 @@ using UniRx;
 using UnityEngine.UIElements;
 using VContainer.Unity;
 using BH.Services.Shared.Audio;
+using BH.Services.Shared.Elements;
 
 namespace BH.Services.Shared.ViewsUnmanaged
 {
@@ -27,12 +28,16 @@ namespace BH.Services.Shared.ViewsUnmanaged
     public class DangerousActionView : View, IInitializable
     {
         private readonly Label _message;
+        private readonly VisualElement _option;
+        private readonly Toggle _optionToggle;
+        private readonly HintWindowButton _optionHint;
         private readonly Button _confirm;
         private readonly Button _cancel;
         private readonly Button _close;
 
         private readonly CompositeDisposable _disposables = new(4);
         private Action _onConfirmed;
+        private Action<bool> _onConfirmedWithOption;
         private UniTaskCompletionSource<bool> _pending;
 
         private readonly AppAudioService _audio;
@@ -46,6 +51,9 @@ namespace BH.Services.Shared.ViewsUnmanaged
             _audio = audio;
             _keybindings = keybindings;
             _message = Root.Q<Label>("dangerous-action-message");
+            _option = Root.Q<VisualElement>("dangerous-action-option");
+            _optionToggle = Root.Q<Toggle>("dangerous-action-option-toggle");
+            _optionHint = Root.Q<HintWindowButton>("dangerous-action-option-hint");
             _confirm = Root.Q<Button>("dangerous-action-confirm");
             _cancel = Root.Q<Button>("cancel");
             _close = Root.Q<Button>("close");
@@ -85,7 +93,15 @@ namespace BH.Services.Shared.ViewsUnmanaged
             _cancelDisposable = null;
 
             _onConfirmed = null;
+            _onConfirmedWithOption = null;
             _message.text = string.Empty;
+
+            // THE OPTION IS RESET HERE RATHER THAN ON OPEN, and both would work - what would not is
+            // leaving it: the window is one instance shared by every caller, so a tick left behind
+            // is a tick the NEXT question opens with, on an action that never offered it.
+            _option.style.display = DisplayStyle.None;
+            _optionToggle.SetValueWithoutNotify(false);
+            _optionToggle.text = string.Empty;
 
             // A window that closes any other way - Cancel, the close button, the backdrop, Back -
             // is a NO, and an awaiting caller has to be told so rather than left holding a task that
@@ -107,6 +123,26 @@ namespace BH.Services.Shared.ViewsUnmanaged
             _message.text = message;
             _onConfirmed = onConfirmed;
             Show();
+        }
+
+        // THE `?` KEY LIVES IN THE MARKUP, not here, and that is not a style choice: a window hint
+        // is TWO entries (`_header`/`_body`) derived at runtime, so the audit that checks every hint
+        // has text reads the key off the UXML attribute. A key spelled in code instead is reported
+        // as a bare key with no entry of its own, which is exactly what it would be.
+
+        /// <summary> Opens the confirmation with one labelled switch on it, and answers both what
+        /// the author chose and how they left that switch. Always opens with it OFF. </summary>
+        public void OpenWithOption(string message, string optionLabel, Action<bool> onConfirmed)
+        {
+            _optionToggle.text = optionLabel;
+            _optionToggle.SetValueWithoutNotify(false);
+            _optionHint.style.display = string.IsNullOrEmpty(_optionHint.HintKey)
+                ? DisplayStyle.None
+                : DisplayStyle.Flex;
+            _option.style.display = DisplayStyle.Flex;
+
+            _onConfirmedWithOption = onConfirmed;
+            Open(message, null);
         }
 
         // THE AWAITABLE HALF, for a caller that has to hold something across the answer - the same
@@ -132,11 +168,14 @@ namespace BH.Services.Shared.ViewsUnmanaged
         private void OnConfirmClicked(ClickEvent evt)
         {
             var callback = _onConfirmed;
+            var optionCallback = _onConfirmedWithOption;
+            var option = _optionToggle.value;
             var pending = _pending;
             _pending = null;
 
             Hide();
 
+            optionCallback?.Invoke(option);
             pending?.TrySetResult(true);
             callback?.Invoke();
         }

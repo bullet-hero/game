@@ -55,11 +55,19 @@ namespace BH.Services.GameEditor.Services
         private readonly GameData _gameData;
         private readonly LevelEditor _editor;
         private readonly OperationPool _operationPool;
+        private readonly ExpansionService _expansions;
         private readonly ScreenPanel _panel;
         private readonly UserLogger _logger;
         private readonly ILocalizedText _text;
 
         private readonly ClipboardData _buffer = new();
+
+        // Rebuilt per paste rather than borrowed from LevelTimelineView, which holds the same set
+        // for its own rebuild: a service reaching into a view's private state answers nothing when
+        // that view has never drawn, and a paste is reachable from a shortcut with the timeline tab
+        // closed. The walk is capped by LevelRules.MaxObjectDepth per object - see
+        // TimelineCollapseRules on why it is not memoized.
+        private readonly HashSet<ObjectId> _hiddenLayerOwners = new();
         private readonly Subject<Unit> _changed = new();
         private readonly Subject<ClipboardReport> _reported = new();
         private readonly CompositeDisposable _disposables = new(4);
@@ -92,7 +100,7 @@ namespace BH.Services.GameEditor.Services
             AudioSelectionService audioSelection, PrefabModeService prefabModeService,
             PrefabTimelineView prefabTimeline, PlayerService playerService, PlayData playData,
             GameData gameData, LevelEditor editor, OperationPool operationPool,
-            ScreenPanel panel, UserLogger logger, ILocalizedText text)
+            ExpansionService expansions, ScreenPanel panel, UserLogger logger, ILocalizedText text)
         {
             _keybindings = keybindings;
             _panels = panels;
@@ -106,6 +114,7 @@ namespace BH.Services.GameEditor.Services
             _gameData = gameData;
             _editor = editor;
             _operationPool = operationPool;
+            _expansions = expansions;
             _panel = panel;
             _logger = logger;
             _text = text;
@@ -435,8 +444,16 @@ namespace BH.Services.GameEditor.Services
 
             var targetFrame = EditorFrameUtils.GetActiveFrame(_panels, _prefabModeService, _playData);
 
+            // A LANE HIDDEN BY A FOLD COUNTS AS FREE, exactly as it does for a create - the paste
+            // used to answer about the whole scope, so a folded subtree was a block of occupied
+            // lanes the author cannot see and the copy climbed over all of them. ExpansionService
+            // .Timeline already resolves off GameData.ActivePrefabId, so Prefab Mode gets the
+            // template's own fold state with no branch here.
+            TimelineCollapseRules.CollectHidden(_gameData.ActiveObjectScope,
+                _expansions.Timeline, _hiddenLayerOwners);
+
             var operation = _operationPool.Get<OpLevelPasteObjects>();
-            operation.Init(source, targetFrame, ObjectId.Null);
+            operation.Init(source, targetFrame, ObjectId.Null, _hiddenLayerOwners);
 
             // Prefab Mode never shares SelectionService (see PrefabTimelineView's header comment),
             // so the two halves select through different mechanisms - the level's through the undo

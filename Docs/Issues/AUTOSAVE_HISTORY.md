@@ -264,8 +264,8 @@ on.** Autosave writes to `backups/` and nothing else, correctly (§1) — but fi
 ### Protection, and the two defects it fixed
 
 A backup of a protected level is **protected**, under that level's own passphrase:
-`SaveBackup` takes one and writes through `SaveEnvelopeProtected`, `AutosaveService` reads it off
-`LevelProtectionService` inside its frozen window like everything else the write needs, and the file
+`SaveBackup` takes one and writes through `SaveEnvelopeProtected`, the capture reads it off
+`LevelProtectionService` inside the frozen window like everything else the write needs, and the file
 is `backup_level_<timestamp>.<format>.gpg`. It used to go through the plain path, so an author who
 put a password on a level got the content that password was for accumulating beside it in the clear,
 on a timer.
@@ -286,6 +286,51 @@ Restoring stays a byte copy, so an encrypted backup restores as `level.*.gpg` an
 cannot produce a file nobody can open. `Core.Tests`' `LevelBackupServiceTests` covers all four
 (the encrypted write, the listing and free-name probe, the restore, and the restore over a protected
 level).
+
+## One snapshot and one serialization per autosave
+
+**Added 2026-09-20.** `Docs/Plans/AUTOSAVE_SPIKE_PLAN.md` is the plan; this is what it measured and
+what it left behind.
+
+An autosave used to pay for the same state TWICE. `AutosaveService` took a `Level.Copy()` for the
+backup and then called `EditorService.SaveQuietly`, which took a second one for the save, and each
+half serialized that model independently. Measured in the Editor's own Mono by `Core.Tests`'
+`SaveCostTests` over `TestLevels/BotCorpus` (min of three passes per stage):
+
+| level | level.json | objects | `Copy()` | heap kept | `GetPeakUsage` | `FontCharacters` | serialize |
+|---|---|---|---|---|---|---|---|
+| party | 0.7 MB | 822 | 13 ms | 0.0 MB | 0 ms | 0 ms | 70 ms |
+| maze | 0.9 MB | 914 | 18 ms | 0.8 MB | 0 ms | 0 ms | 88 ms |
+| weathergirl | 1.8 MB | 1933 | 28 ms | 0.1 MB | 2 ms | 2 ms | 142 ms |
+| quaternions | 2.1 MB | 1690 | 31 ms | 1.0 MB | 1 ms | 0 ms | 191 ms |
+| volcano | 12.3 MB | 12771 | 121 ms | 12.1 MB | 8 ms | 16 ms | 931 ms |
+
+So the frozen main-thread window was `2 x copy + both hint sweeps` — **265 ms on volcano, 37 ms on a
+0.9 MB level** — beside ~2 x 931 ms of pool time allocating the payload twice. (The 9627 ms in
+`LOADING_HISTORY.md` §6 predates the generated codecs; serialization is an order of magnitude cheaper
+now, which is what moved the copy to the top of the bill.)
+
+Four changes, in the order they matter:
+
+- **One capture serves both halves.** `EditorService.TryCaptureSave(refreshHints)` is the frozen
+  window on its own, returning a `SaveRequest` (snapshot, metadata, directory, both formats, the
+  level's own passphrase); `SaveCaptured` is `SaveQuietly` taking one of those instead of the live
+  level. `SaveQuietly` is gone — autosave was its only caller.
+- **One serialization reaches both files.** `FileLoaderService` split into
+  `SerializeEnvelopeBytes` + `WriteEnvelopeBytes`, so `backups/` and the level's own folder are
+  written from the same payload. The ENCRYPTION is still per file: a passphrase binds the plaintext
+  to the name it is written under, so a protected level and its backup differ in bytes.
+- **An autosave skips the hint sweeps** (`refreshHints: false`). They are advisory, the next explicit
+  save recomputes them, and a backup never read them at all.
+- **The file-system tails moved onto the pool.** `DeleteOtherFormats` now runs inside the same
+  `RunOnThreadPool` as the write it follows, and `LevelBackupService.Prune` in one of its own. Both
+  used to resume on the main thread — four directory probes and deletes mid-frame, on a timer.
+
+The frozen window an autosave now holds is ONE copy: 121 ms on volcano, 18 ms on maze. What that
+does not do is make the copy itself cheaper, and it is what is left of this problem — a time-sliced
+snapshot (copy N objects per frame, restart on `BufferUpdated`, blocking fallback) is the next design
+and has no plan yet. Refilling a retained buffer with `Pull` is NOT that design and was measured
+again the same day: see `LOADING_HISTORY.md`, "Two optimisations that were measured and rejected".
 
 ### Still not done
 

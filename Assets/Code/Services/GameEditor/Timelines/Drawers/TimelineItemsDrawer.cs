@@ -61,6 +61,12 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         private readonly HashSet<int> _needElement = new(); // subset of _visible drawn as elements
         private readonly List<int> _releaseBuffer = new();
 
+        // Every visible item's resolved geometry, in the order TimelineOcclusion sorted it, plus
+        // the ids that sweep found nothing would show. Fields rather than locals: a Draw runs on
+        // every scroll step and these are one entry per clip in the viewport.
+        private readonly List<TimelineOcclusionItem> _occlusionBuffer = new(256);
+        private readonly HashSet<int> _culled = new();
+
         // ids currently marked as selected, independent of whether they're in _active right now —
         // needed so a pooled element correctly resyncs :focus the moment it becomes visible again
         private readonly HashSet<int> _selectedIds = new();
@@ -294,6 +300,42 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             _itemCut.Dispose();
         }
 
+        /// <summary>
+        /// See ITimelineDrawer.ReleaseAll. A GESTURE IN FLIGHT OWNS ITS ELEMENTS, so this declines
+        /// while one is running - a drag cannot be in flight on a timeline nobody can see, but the
+        /// poll that calls this and the gesture do not share a thread of reasoning and the cost of
+        /// the guard is one bool.
+        /// </summary>
+        public void ReleaseAll()
+        {
+            if (_dragging) return;
+
+            foreach (var kv in _active)
+            {
+                kv.Value.Container.SetCheckedPseudoState(false);
+                _pool.Release(kv.Value);
+            }
+
+            _active.Clear();
+            _needElement.Clear();
+            _visible.Clear();
+            _culled.Clear();
+            _occlusionBuffer.Clear();
+            _pool.DetachAllFree();
+
+            // The mesh layer holds its own copy of last draw's rectangles, and it is not a pool.
+            _mesh.BeginFrame();
+            _mesh.EndFrame();
+
+            // EVERY DIFF THIS DRAWER KEEPS IS NOW AGAINST A STATE THAT NO LONGER EXISTS. The next
+            // Draw rents fresh elements and must write width, height, text and tint onto all of
+            // them rather than deciding from "the scale did not move" that they already say it.
+            // _selectedIds is NOT cleared - it is selection, not geometry, and nothing about it
+            // stopped being true.
+            _lastFrameWidth = -1f;
+            _lastSourceVersion = -1;
+        }
+
         public void Draw(in TimelineDrawContext context)
         {
             var frameWidth = _config.pixelsPerFrame * context.Scale;
@@ -323,24 +365,61 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             for (var i = 0; i < _queryResults.Length; i++)
                 _visible.Add(_queryResults[i]);
 
-            // 3) draw everything visible: small clips into the mesh, the rest as real elements
-            _needElement.Clear();
-            _mesh.BeginFrame();
+            // 3) resolve every visible item's geometry ONCE, then decide which of them nothing
+            // would show (TimelineOcclusion - the whole reason is in that file's header). The
+            // buffer is a field rather than a local for BaseTimelineView._rebuildBuffer's own
+            // reason: this runs on every scroll step, over every clip in the viewport.
+            _occlusionBuffer.Clear();
 
             foreach (var id in _visible)
             {
                 if (!_source.TryGetItem(id, out var item)) continue; // Id exists in index but no data — skip
 
-                var isPointItem = IsPoint(id);
-                var itemWidthPx = TimelineItemGeometry.ResolveWidthPx(item.Width, frameWidth,
-                    isPointItem ? PointWidthPx : 0f);
-                var itemLeftPx = TimelineItemGeometry.ResolveLeftPx(item.StartX, item.Width, frameWidth,
-                    startPad, itemWidthPx);
-                var itemTopPx = (item.Lane - _view.MinLane) * laneHeight;
+                var isPoint = IsPoint(id);
+                var widthPx = TimelineItemGeometry.ResolveWidthPx(item.Width, frameWidth,
+                    isPoint ? PointWidthPx : 0f);
+                var leftPx = TimelineItemGeometry.ResolveLeftPx(item.StartX, item.Width, frameWidth,
+                    startPad, widthPx);
 
-                if (!NeedsElement(id, isPointItem, itemWidthPx))
+                _occlusionBuffer.Add(new TimelineOcclusionItem
                 {
-                    _mesh.AddQuad(itemLeftPx, itemTopPx, itemWidthPx, laneHeight, _source.GetItemTint(id));
+                    Id = id,
+                    Lane = item.Lane,
+                    LeftPx = leftPx,
+                    RightPx = leftPx + widthPx,
+                    IsElement = NeedsElement(id, isPoint, widthPx),
+                    Pinned = _selectedIds.Contains(id) || IsGestured(id),
+                    Occludes = !isPoint,
+                });
+            }
+
+            // An AUDIO timeline skips the sweep entirely: its clips paint a waveform into their own
+            // content slot, so one covering another would still have to be drawn, and it has two
+            // lanes to save anything on. The sort is then the only thing it would buy.
+            if (_onItemContentRefresh == null)
+                TimelineOcclusion.Cull(_occlusionBuffer, _culled);
+            else
+                _culled.Clear();
+
+            // 4) draw what is left: small clips into the mesh, the rest as real elements. In the
+            // sweep's order, which is what gives the mesh's quad order a meaning it did not have.
+            _needElement.Clear();
+            _mesh.BeginFrame();
+
+            for (var i = 0; i < _occlusionBuffer.Count; i++)
+            {
+                var occlusion = _occlusionBuffer[i];
+                var id = occlusion.Id;
+                if (_culled.Contains(id)) continue;
+
+                var isPointItem = !occlusion.Occludes;
+                var itemLeftPx = occlusion.LeftPx;
+                var itemWidthPx = occlusion.RightPx - occlusion.LeftPx;
+                var itemTopPx = (occlusion.Lane - _view.MinLane) * laneHeight;
+
+                if (!occlusion.IsElement)
+                {
+                    _mesh.AddQuad(itemLeftPx, itemTopPx, itemWidthPx, laneHeight, ResolveTint(id));
                     continue;
                 }
 
@@ -409,7 +488,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                     // style property depends on Config.tintBackgroundColor (see its own doc comment) -
                     // a flat-color template (clips) blends into backgroundColor instead, since
                     // unityBackgroundImageTintColor has no visible effect without a real image.
-                    var tint = _source.GetItemTint(id);
+                    var tint = ResolveTint(id);
 
                     // A SELECTED POINT DRAWS ITS COLOUR INVERTED, and only a point: the tint of a
                     // point lands on the icon, where it paints over `.timeline-point:checked` -
@@ -436,13 +515,14 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
             _mesh.EndFrame();
 
-            // 4) whatever no longer needs an element of its own -> back to the pool. It runs AFTER
+            // 5) whatever no longer needs an element of its own -> back to the pool. It runs AFTER
             // the draw pass rather than before it, because "does this id need an element" is no
             // longer answerable from the viewport query alone: a clip that merely got too small is
-            // still visible, and its element still has to be given up.
+            // still visible, and one the sweep culled is still in the query's answer - both have to
+            // give their element up, and neither is missing from _visible to say so.
             _releaseBuffer.Clear();
             foreach (var kv in _active)
-                if (!_needElement.Contains(kv.Key))
+                if (!_needElement.Contains(kv.Key) && !IsGestured(kv.Key))
                     _releaseBuffer.Add(kv.Key);
             foreach (var id in _releaseBuffer)
             {
@@ -451,6 +531,48 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 _pool.Release(_active[id]);
                 _active.Remove(id);
             }
+
+            // A DRAW WRITES EVERY RENTED ELEMENT'S TRANSFORM FROM THE MODEL, so it undoes the
+            // gesture's own preview - and a redraw arriving mid-gesture is ordinary rather than
+            // rare: a viewport drag EXECUTES an operation at pointer-down (GizmosInputService adds
+            // the first keyframe), LevelEditor.AnyApplied rebuilds every timeline, and the item
+            // snapped back to where it started for exactly one frame until the next pointer move
+            // repainted it. That is the blink, on clips and on keyframe points alike - one surface,
+            // one defect. Reapplying here rather than teaching Draw about the preview keeps the
+            // gesture the only thing that knows what it looks like.
+            RefreshDragPreview();
+        }
+
+        // Is this id part of the gesture in flight - what may not be recycled while it runs. The
+        // viewport query answers from an item's MODEL lane, which a drag does not move, so dragging
+        // a clip far enough up released its element and left the preview with nothing to draw on:
+        // the clip stopped rendering while the pointer still held it. Only ids that already HAVE an
+        // element are kept (this is asked from the release pass), so a big selection cannot inflate
+        // the element count - what was on screen when the gesture started stays on screen.
+        private bool IsGestured(int id)
+        {
+            if (!_dragging) return false;
+            return id == _dragItemId || _selectedIds.Contains(id) || _carriedIds.Contains(id);
+        }
+
+        // ALPHA IS NOT A FEATURE OF A TIMELINE ITEM, and this is the one place that decides it. A
+        // half-transparent clip lets whatever is behind it show through, which on a lane holding a
+        // thousand overlapping clips is not a colour anyone authored - and it is what would make
+        // TimelineOcclusion unsound, since a covering clip would stop hiding the one underneath.
+        // Every source's tint is therefore taken for its RGB and drawn opaque, whatever alpha it
+        // carried: EditorSettings' prefab tint, a fold's warm cast (TimelineCollapseTint), an
+        // Events marker's authored colour. SelectionTint.Invert answers opaque for the same reason.
+
+        /// <summary> The colour item <paramref name="id"/> draws in, always fully opaque. Null =
+        /// no tint at all, i.e. whatever the template and USS would apply. </summary>
+        private Color? ResolveTint(int id)
+        {
+            var tint = _source.GetItemTint(id);
+            if (!tint.HasValue) return null;
+
+            var color = tint.Value;
+            color.a = 1f;
+            return color;
         }
 
         // A clip that cannot be read, hovered or grabbed does not need an element of its own - the
@@ -663,9 +785,11 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         }
 
         // Nothing to refresh until the drag has actually started (the threshold), and nothing to
-        // refresh it ON if the element was recycled under us - a rebuild during a gesture is rare
-        // but a pooled element is not something to assume.
-        private void RefreshDragAfterScroll()
+        // refresh it ON if the element was recycled under us - IsGestured keeps the dragged item
+        // rented, but a carried child whose element was never rented is not something to assume.
+        // Two callers: the edge-scroll ticker (the content moved under a pointer that did not) and
+        // the end of Draw (the model position was just written over the preview).
+        private void RefreshDragPreview()
         {
             if (_dragPointerId == -1 || _dragItemId < 0) return;
             if (!_active.TryGetValue(_dragItemId, out var element)) return;
@@ -789,7 +913,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             // edge and dropped there is an ordinary edit, and without the wait every one of those
             // would send the view travelling first. The refresh is this drawer's own preview -
             // only it knows what the dragged item should look like once the content has moved.
-            _view.BeginEdgeScroll(e.position, _edgeScrollDelaySeconds, RefreshDragAfterScroll);
+            _view.BeginEdgeScroll(e.position, _edgeScrollDelaySeconds, RefreshDragPreview);
 
             element.Container.CapturePointer(e.pointerId);
             e.StopPropagation();

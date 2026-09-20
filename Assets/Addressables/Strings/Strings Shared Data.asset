@@ -12351,6 +12351,18 @@ MonoBehaviour:
     m_Key: hint_editor_value-type-number
     m_Metadata:
       m_Items: []
+  - m_Id: 34421009053376512
+    m_Key: editor_prefab-flatten_recursive
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34421009086930944
+    m_Key: hint_editor_prefab-flatten-recursive_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34421009086930945
+    m_Key: hint_editor_prefab-flatten-recursive_body
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

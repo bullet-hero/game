@@ -362,6 +362,26 @@ namespace BH.Core.Services
                 format, passphrase, token);
         }
 
+        // THE SAME LEVEL REACHES TWO FILES ON THE AUTOSAVE PATH - the level's own folder and
+        // `backups/` - and serializing it once for both is what these two exist for. See
+        // FileLoaderService's own header on the split; here they are only named for a level, since a
+        // level is the one document big enough for the second walk to be felt.
+
+        /// <summary> The level's envelope bytes, off the main thread, for a caller writing them itself. </summary>
+        public async UniTask<byte[]> SerializeLevel(Level level, SerializationType format,
+            CancellationToken token = new())
+        {
+            return await _fileLoader.SerializeEnvelopeBytes(level, format, token);
+        }
+
+        /// <summary> Writes an already-serialized level, behind a passphrase when there is one. </summary>
+        public async UniTask SaveLevelPayload(DirectoryInfo levelDirectory, byte[] payload,
+            SerializationType format, char[] passphrase, CancellationToken token = new())
+        {
+            await _fileLoader.WriteEnvelopeBytes(levelDirectory, FileNames.LevelFileBaseName, payload,
+                format, passphrase, nameof(Level), token);
+        }
+
         public async UniTask DeleteLevel(DirectoryInfo levelDirectory)
         {
             if (!levelDirectory.Exists) return;

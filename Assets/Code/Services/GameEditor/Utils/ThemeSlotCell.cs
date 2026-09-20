@@ -20,7 +20,10 @@ namespace BH.Services.GameEditor.Utils
 
         // 56 rather than the 40 this started at: the grid is a touch target on a phone, and a
         // 40px swatch with 4px between them is below every finger-size floor there is. The two
-        // grids' own containers are sized from it - 8 * (CellSize + margins).
+        // grids' own containers are sized from it - 8 * (CellSize + margins), PLUS 16px of
+        // slack and flex-shrink: 0. An exact 8 * 60 container shrinks or rounds down by a
+        // fraction of a pixel and wraps the eighth cell onto a ninth row; the slack is what
+        // keeps the matrix square.
         public const float CellSize = 56f;
 
         private const float IdleBorderWidth = 1f;

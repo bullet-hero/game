@@ -214,13 +214,18 @@ levels - no machine, no build configuration, no corpus revision. Treat both bull
 they are strong enough to stop a repeat attempt on the same code, and not strong enough to settle
 the question on different hardware or a changed `GameLevel.Pull`.
 
-- **A retained snapshot refilled with `Update`/`Pull` instead of a fresh `Copy` per save.** It should
-  allocate less and does not: `GameLevel.Pull` re-copies `Objects` wholesale
-  (`Objects = src.Objects.CopyDictionary()`), and the objects ARE the level. Measured
-  Copy/Update/Pull: **34/35/32 ms** small, **131/120/124 ms** large — one number inside noise. A
-  retained buffer would hold a second full level graph for the entire session, which is the very cost
-  that ruled out the live-shadow design, and buy nothing. Make `GameLevel.Pull` merge `Objects` in
-  place and this is worth revisiting; it is two lines in `SaveInternal`.
+- **A retained snapshot refilled with `Update`/`Pull` instead of a fresh `Copy` per save.** It
+  should allocate less and does not. Measured twice, five months apart, with the same verdict and
+  different reasoning. FIRST: `GameLevel.Pull` re-copied `Objects` wholesale
+  (`Objects = src.Objects.CopyDictionary()`) and the objects ARE the level - Copy/Update/Pull
+  **34/35/32 ms** small, **131/120/124 ms** large, one number inside noise. SECOND (2026-09-20, .NET
+  8 headless over `TestLevels/BotCorpus`): `ModelUtils.PullDictionary` merges in place now, so that
+  reasoning is dead - but the collections UNDER each object are still copied wholesale, so `Pull`
+  allocates **80-95 %** of what `Copy` allocates (volcano 22.5 MB against 28.1 MB) and is no faster
+  (37 ms against 28 ms). A retained buffer would hold a second full level graph for the entire
+  session, which is the very cost that ruled out the live-shadow design, and buy nothing.
+  **What DID pay was removing a snapshot rather than making one cheaper** - see
+  `Docs/Issues/AUTOSAVE_HISTORY.md`, "One snapshot and one serialization per autosave".
 - **Bson instead of Json for a big level.** It is **slower AND larger**, in both directions and on
   both levels: write 3422 ms / 4.1 MB vs 2823 ms / 3.2 MB on the small one, and 15575 ms / 17.9 MB vs
   9627 ms / 13.8 MB on the large one; read 3841 ms vs 3337 ms. A level is mostly small floats, which

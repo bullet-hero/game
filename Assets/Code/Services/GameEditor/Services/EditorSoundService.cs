@@ -45,8 +45,12 @@ namespace BH.Services.GameEditor.Services
 
         public void Initialize()
         {
-            // A save, an export and an import all end in one of these three.
-            _editor.LevelSaved.Subscribe(_ => Play(UiSound.Confirm)).AddTo(_disposables);
+            // A save, an export and an import all end in one of these three. A QUIET save is the one
+            // that must not be heard: an autosave writes the level on a timer, and a confirmation
+            // clip every few minutes is a sound the author never asked for and cannot act on - the
+            // very fatigue UiSoundScale.Editor exists to avoid. Ctrl+S keeps it.
+            _editor.LevelSaved.Where(announced => announced)
+                .Subscribe(_ => Play(UiSound.Confirm)).AddTo(_disposables);
             _editor.LevelCreated.Subscribe(_ => Play(UiSound.Confirm)).AddTo(_disposables);
 
             // Undo and redo are the one thing here that repeats, so they take the quietest clip in

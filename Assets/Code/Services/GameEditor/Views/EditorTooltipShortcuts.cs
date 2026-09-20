@@ -33,7 +33,11 @@ namespace BH.Services.GameEditor.Views
             { "paste", ShortcutId.EditorPaste },
             { "duplicate", ShortcutId.EditorDuplicate },
             { "inspector-delete", ShortcutId.EditorDelete },
-            { "inspector-prefab-flatten", ShortcutId.EditorPackPrefab },
+
+            // Flatten Prefab has NO shortcut, and this line used to advertise Ctrl+G on it - the
+            // PACK shortcut, i.e. the inverse action. A tooltip naming the wrong key is worse than
+            // one naming none, and the inspector button it pointed at is the only surface that
+            // showed it.
 
             // Viewport tools, right cluster.
             { "search-content", ShortcutId.EditorSearchContent },

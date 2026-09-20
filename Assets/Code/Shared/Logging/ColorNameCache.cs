@@ -10,18 +10,27 @@ namespace BH.Shared.Logging
         private const int InitialCacheCapacity = 100;
         private const byte MinLightColor = 128;
         
+        // LOCKED, because the one caller is BHLogger and it is reached from pool threads as well as
+        // from the main one - two writers growing the same Dictionary is a corrupted table rather than
+        // a wrong colour. Contention is nil in practice: the cache is warm after each type's first line.
         private static readonly Dictionary<int, Color32> ColorCache = new(InitialCacheCapacity);
+
+        private static readonly object CacheGate = new();
 
         public static void ClearCache()
         {
-            ColorCache.Clear();
+            lock (CacheGate) ColorCache.Clear();
         }
         
         public static Color32 GetRandomColor(string typeName)
         {
             var hash = typeName.GetHashCode();
-            if (ColorCache.TryGetValue(hash, out var color))
-                return color;
+            lock (CacheGate)
+            {
+                if (ColorCache.TryGetValue(hash, out var cached)) return cached;
+            }
+
+            Color32 color;
             
             var rgbaBytes = BitConverter.GetBytes(hash);
             rgbaBytes[0] = (byte)(rgbaBytes[0] % MinLightColor + MinLightColor);
@@ -29,7 +38,7 @@ namespace BH.Shared.Logging
             rgbaBytes[2] = (byte)(rgbaBytes[2] % MinLightColor + MinLightColor);
             color = new Color32(rgbaBytes[0], rgbaBytes[1], rgbaBytes[2], byte.MaxValue);
             
-            ColorCache[hash] = color;
+            lock (CacheGate) ColorCache[hash] = color;
             return color;
         }
         

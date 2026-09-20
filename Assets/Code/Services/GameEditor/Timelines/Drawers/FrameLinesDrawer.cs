@@ -92,8 +92,9 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             // labels do rather than out of a step - see FrameTextDrawer. The spacing asked for is the
             // LINE one, so a bar ruler still gets its beats drawn under its bar labels.
             var useBars = format == TimelineTimeFormat.BarsBeats && _bars != null
-                && _bars.TryCollect(first, last, _config.minLineSpacingPx / frameWidth,
-                    _barLabels, out _);
+                                                                 && _bars.TryCollect(first, last,
+                                                                     _config.minLineSpacingPx / frameWidth,
+                                                                     _barLabels, out _);
 
             var contentHeight = context.ContentSize.y;
             var heightChanged = !Mathf.Approximately(contentHeight, _lastContentHeight);
@@ -181,6 +182,15 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             _active.Clear();
         }
 
+        /// <summary> See ITimelineDrawer.ReleaseAll. </summary>
+        public void ReleaseAll()
+        {
+            foreach (var kv in _active)
+                _pool.Release(kv.Value);
+            _active.Clear();
+            _pool.DetachAllFree();
+        }
+
         private VisualElement CreateLine()
         {
             var line = new VisualElement
@@ -195,15 +205,17 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             _layer.Add(line); // in its OWN layer, not directly into the container — z-order is fixed by layers
             return line;
         }
-        
+
         [Serializable]
         public struct Config
         {
             /// <summary> Width of one frame in pixels at Scale = 1. Must match FrameTextDrawer. </summary>
             public float pixelsPerFrame;
+
             /// <summary> Minimum distance between lines in px. Lines may be FINER than labels: the
             /// line step is derived as a divisor of the label step, so every label still sits on one. </summary>
             public float minLineSpacingPx;
+
             /// <summary>
             /// Minimum distance between LABELS in px - it decides the step lines are divided out of,
             /// so it MUST match FrameTextDrawer's own. Left at 0 - which is what an asset written
@@ -225,12 +237,16 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
             /// <summary> The label spacing this drawer derives its step from, with the fallback applied. </summary>
             public float LabelSpacingPx => minLabelSpacingPx > 0f ? minLabelSpacingPx : DefaultLabelSpacingPx;
+
             /// <summary> Overscan beyond viewport bounds in px. </summary>
             public float overscanPx;
+
             /// <summary> Line thickness in px (not scaled by zoom). </summary>
             public float lineWidthPx;
+
             /// <summary> Line color. </summary>
             public Color lineColor;
+
             /// <summary> Pool warmup count. </summary>
             public int warmupCount;
 

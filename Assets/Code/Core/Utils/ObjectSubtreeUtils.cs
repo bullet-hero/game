@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using BH.SDK.Models.Enums;
 using BH.SDK.Models.Interfaces;
@@ -133,21 +134,24 @@ namespace BH.Core.Utils
         /// <summary>
         /// Writes a fresh, permanently-id'd copy of <paramref name="source"/> into
         /// <paramref name="host"/>, shifting the copy so its earliest object starts at
-        /// <paramref name="targetFrame"/> and moving every root onto free layers.
+        /// <paramref name="targetFrame"/> and moving every root onto free layers, counting
+        /// <paramref name="ignoredLayerOwners"/>' lanes as free.
         /// Appends what it created to <paramref name="created"/>.
         /// </summary>
         public static void Materialize(IReadOnlyDictionary<ObjectId, RectObject> source, IObjectScope host,
-            IObjectIdCounter counter, int targetFrame, ObjectId parentId, List<RectObject> created)
+            IObjectIdCounter counter, int targetFrame, ObjectId parentId, List<RectObject> created,
+            ICollection<ObjectId> ignoredLayerOwners = null)
         {
             if (source == null || source.Count == 0) return;
 
             var frameOffset = targetFrame - GetMinStartFrame(source);
 
-            // The window is where the COPIES land, not where the originals sit - a paste onto an
-            // empty stretch of timeline collides with nothing and keeps the layers it was authored
-            // with. See LayerMath's own note on why a layer is only taken where something is on it.
+            // The spans asked about are where the COPIES land, not where the originals sit - a paste
+            // onto an empty stretch of timeline collides with nothing and keeps the layers it was
+            // authored with. See LayerMath's own note on why a layer is only taken where something
+            // is on it, and on why each root answers for its own span rather than one shared window.
             var layerOffset = LayerMath.FindFreeLayerOffset(host,
-                CollectRootGlobalLayers(source, host, parentId), GetRootWindow(source, frameOffset));
+                CollectRoots(source, host, parentId, frameOffset), ignoredLayerOwners);
 
             Materialize(source, host, counter, parentId, frameOffset, layerOffset, created);
         }
@@ -215,7 +219,14 @@ namespace BH.Core.Utils
                 // the parent's edge and drawn on frames before its own start, which is the
                 // "Frame must be at least 1" assertion out of BuildInstancesJob.
                 copy.Span = copy.Span.Shifted(frameOffset);
-                if (isRoot) copy.Layer += layerOffset;
+
+                // Clamped where the offset lands rather than trusted: Layer carries a RuleInRange,
+                // which is validation run on demand and not a write-time guard, so a copy pushed
+                // past the ceiling used to be authored out of range and reported much later by the
+                // analyzer. The hunt already refuses to exceed it - this is the second writer.
+                if (isRoot)
+                    copy.Layer = Math.Clamp(copy.Layer + layerOffset,
+                        ValueRules.MinLayer, ValueRules.MaxLayer);
 
                 // A copied placement owns none of the originals' materialized children - the caller
                 // re-materializes it, which is what refills this map. Modifications survive: they
@@ -276,41 +287,31 @@ namespace BH.Core.Utils
         // GLOBAL rather than local, because the roots of one set no longer share a parent: a
         // duplicate keeps each of them under the parent it was copied from. Resolving the sum here
         // is what lets the offset itself stay shared - see LayerMath.FindFreeLayerOffset.
-        // Roots alone, for GetMinStartFrame's reason: a child is contained in its parent, so it is
-        // already inside the window its root opens.
+        // Roots alone, for GetMinStartFrame's reason: a child rides its root's offset, and the
+        // author's decision is that only the roots are asked about - a set dense enough to have its
+        // children tested too would be pushed far up a dense level, which is the opposite of what
+        // the hunt is for.
+        //
+        // THE LAYER AND THE SPAN TRAVEL TOGETHER, as one pair per root. They used to be collected
+        // separately, the spans merged into one window covering the whole selection - so two roots
+        // copied from opposite ends of a level made everything between them count as occupied.
 
-        /// <summary> The stretch of timeline the copies will occupy once shifted. </summary>
-        private static FrameSpan GetRootWindow(IReadOnlyDictionary<ObjectId, RectObject> source, int frameOffset)
+        /// <summary> Each root's effective layer paired with the span its copy will occupy. </summary>
+        private static List<(int GlobalLayer, FrameSpan Span)> CollectRoots(
+            IReadOnlyDictionary<ObjectId, RectObject> source, IObjectScope host, ObjectId parentId,
+            int frameOffset)
         {
-            var from = int.MaxValue;
-            var to = int.MinValue;
-
-            foreach (var pair in source)
-            {
-                if (source.ContainsKey(pair.Value.ParentObjectId)) continue;
-
-                var span = pair.Value.Span.Shifted(frameOffset);
-                if (span.StartFrame < from) from = span.StartFrame;
-                if (span.EndFrame > to) to = span.EndFrame;
-            }
-
-            if (from == int.MaxValue) return new FrameSpan(FrameRules.MinFrame, 1);
-            return new FrameSpan(from, to - from);
-        }
-
-        private static List<int> CollectRootGlobalLayers(IReadOnlyDictionary<ObjectId, RectObject> source,
-            IObjectScope host, ObjectId parentId)
-        {
-            var layers = new List<int>();
+            var roots = new List<(int GlobalLayer, FrameSpan Span)>();
             foreach (var pair in source)
             {
                 if (source.ContainsKey(pair.Value.ParentObjectId)) continue;
 
                 var rootParentId = ResolveRootParent(pair.Value.ParentObjectId, host, parentId);
-                layers.Add(LayerMath.GetGlobalLayer(rootParentId, host) + pair.Value.Layer);
+                roots.Add((LayerMath.GetGlobalLayer(rootParentId, host) + pair.Value.Layer,
+                    pair.Value.Span.Shifted(frameOffset)));
             }
 
-            return layers;
+            return roots;
         }
 
         // A DELETE IS THE ONE CALLER THAT WANTS IDS AND NOT COPIES, and the walk is the same one
@@ -330,6 +331,14 @@ namespace BH.Core.Utils
         public static void CollectIds(IObjectScope scope, IEnumerable<ObjectId> roots, List<ObjectId> into)
         {
             if (scope?.Objects == null || into == null) return;
+
+            // ROOTS AND INTO MAY BE THE SAME LIST, and a caller reusing one buffer for both is the
+            // shape that reached here: roots is walked lazily while into is appended to, so the
+            // aliased case either enumerates a collection being modified or - if the caller cleared
+            // the buffer first, believing the two were separate - walks nothing and reports that the
+            // selection held no objects. Snapshotting is one allocation on a path that already
+            // builds two indexes, and it is what makes the signature honest.
+            if (ReferenceEquals(roots, into)) roots = new List<ObjectId>(into);
 
             var childrenByParent = BuildChildrenIndex(scope);
             var materialized = BuildMaterializedIndex(scope);

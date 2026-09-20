@@ -289,8 +289,8 @@ authored content among them was the complaint this exists to answer.
 - **The state is `Models/HierarchyExpansion`, owned by `Services/ExpansionService`** - the same
   default-plus-exceptions model the frame hierarchy folds by, and with
   `GameEditorSettings.Interface.SyncTimelineExpansion` on it is the same INSTANCE. The defaults
-  disagree on purpose (the hierarchy opens collapsed, a timeline opens expanded), which is why
-  synced also means "both collapsed" with no second set of defaults to keep in step. Session state:
+  are both `Partial` (they used to disagree - hierarchy collapsed, timeline expanded), so synced
+  needs no second set of defaults to keep in step. Session state:
   a level load clears it, so does FLIPPING that setting (the swap is resolved on read and would
   otherwise show up only at the next unrelated rebuild, with the timeline reading exceptions
   collected against the other default), and nothing is written to disk. `Tests/TimelineCollapseRulesTests` is what
@@ -514,5 +514,14 @@ additive with a zero default, so no model generation moved and no migrator exist
   element itself* still reads `Flex`. Use `Shared`'s `VisualElement.IsDisplayedInHierarchy()`.
   Nothing notifies an element that an ancestor became visible again (a restored layout identical to
   the frozen one fires no `GeometryChangedEvent`), so a skipped update records a debt and a cheap
-  parent-chain poll repays it — see `BaseTimelineView.CheckBecameVisible` /
+  parent-chain poll repays it — see `BaseTimelineView.PollVisibility` /
   `FrameHierarchyView.CheckBecameVisible`.
+
+  **A timeline's poll LATCHES BOTH DIRECTIONS and therefore runs unconditionally**, where the
+  hierarchy's still starts only after a skipped update. Nothing notifies an element that an ancestor
+  HID it either, and a hidden timeline that keeps its last draw goes on costing UI Toolkit's own
+  `UpdatePanels` walk exactly what it cost while it was open (`Docs/Plans/UI_PANEL_COST_PLAN.md`) —
+  so on the way out it calls `ITimelineDrawer.ReleaseAll` on every drawer and sets `_redrawMissed`.
+  Waiting for a `MarkDirty` to notice would never happen with the editor paused, which is the state
+  the cost was reported in. One parent-chain walk five times a second, per timeline, buys both
+  halves.

@@ -21,8 +21,12 @@ namespace BH.Services.GameEditor.Timelines.Utils
     // band is deliberately narrow: outside it a plain inversion is both truer to the authored
     // colour and further from it than any rule could be.
     //
-    // ALPHA IS NEVER TOUCHED. An author who made a marker faint meant it to be faint, and a
-    // selection that also made it opaque would be reporting two things at once.
+    // THE RESULT IS ALWAYS OPAQUE, because a timeline item is. Alpha used to be carried through
+    // from the authored colour on the grounds that a marker made faint was meant to be faint; it
+    // is not carried any more, since TimelineItemsDrawer.ResolveTint now draws every item at full
+    // opacity before this is ever reached. Transparency on a lane holding a thousand overlapping
+    // clips is not a colour anyone authored, and TimelineOcclusion depends on a covering item
+    // actually hiding the one underneath.
 
     /// <summary> The colour a selected timeline item draws in, given the one it was authored with. </summary>
     public static class SelectionTint
@@ -35,10 +39,11 @@ namespace BH.Services.GameEditor.Timelines.Utils
         /// weighting UI Toolkit's own contrast decisions use, and the reason a saturated blue is
         /// treated as dark while a yellow of the same value is not. </summary>
         private const float RedLuma = 0.299f;
+
         private const float GreenLuma = 0.587f;
         private const float BlueLuma = 0.114f;
 
-        /// <summary> Inverts <paramref name="color"/>, keeping its alpha - and sends a colour too
+        /// <summary> Inverts <paramref name="color"/>, always opaque - and sends a colour too
         /// close to mid grey to the opposite end of the ramp instead, since inverting that one
         /// changes nothing a reader can see. </summary>
         public static Color Invert(Color color)
@@ -52,10 +57,10 @@ namespace BH.Services.GameEditor.Timelines.Utils
                 // tie is broken towards white, which is the more legible of the two over this
                 // project's own dark timeline.
                 var value = luma > 0.5f ? 0f : 1f;
-                return new Color(value, value, value, color.a);
+                return new Color(value, value, value, 1f);
             }
 
-            return new Color(1f - color.r, 1f - color.g, 1f - color.b, color.a);
+            return new Color(1f - color.r, 1f - color.g, 1f - color.b, 1f);
         }
 
         private static float Luma(Color color)

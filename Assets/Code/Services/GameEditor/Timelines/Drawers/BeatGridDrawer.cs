@@ -138,10 +138,13 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             _visible.Clear();
         }
 
-        private void ReleaseAll()
+        /// <summary> See ITimelineDrawer.ReleaseAll - also the drawer's own "the grid changed
+        /// wholesale" path, which is why it was here before the interface had the member. </summary>
+        public void ReleaseAll()
         {
             foreach (var pair in _active) _pool.Release(pair.Value);
             _active.Clear();
+            _pool.DetachAllFree();
         }
 
         private void Paint(VisualElement line, in Entry entry)
@@ -184,19 +187,26 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         {
             /// <summary> Width of one frame in pixels at Scale = 1. Must match the other drawers. </summary>
             public float pixelsPerFrame;
+
             /// <summary> Ordinary beat line thickness in px (not scaled by zoom). </summary>
             public float lineWidthPx;
+
             /// <summary> First-beat-of-a-bar thickness in px. </summary>
             public float downbeatWidthPx;
+
             /// <summary> Multiplies the segment's own alpha for ordinary beats. </summary>
             public float lineOpacity;
+
             /// <summary> The same for downbeats - higher, so bars stay countable at a glance. </summary>
             public float downbeatOpacity;
+
             /// <summary> Below this on-screen spacing the whole grid is skipped, since lines closer
             /// together than they are thick read as a wash rather than as a grid. </summary>
             public float minSpacingPx;
+
             /// <summary> Overscan beyond viewport bounds, so a line doesn't pop in at the screen edge. </summary>
             public float overscanPx;
+
             /// <summary> Elements to pre-create during initialization. </summary>
             public int warmupCount;
 

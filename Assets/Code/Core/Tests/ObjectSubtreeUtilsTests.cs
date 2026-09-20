@@ -467,6 +467,32 @@ namespace BH.Core.Tests
                 "parents before children, so a caller undoing in reverse restores a parent first");
         }
 
+
+        // ONE BUFFER FOR BOTH ARGUMENTS IS WHAT A CALLER ACTUALLY DID, and it deleted nothing at
+        // all: DeleteSelectionService filled its roots list, handed that same list over as the
+        // output, and this method's first act cleared it - so the lazy walk over `roots` found an
+        // empty collection, collected nothing, and Delete reported an empty selection while the
+        // objects stayed on screen. The snapshot is what makes the signature honest.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void CollectIds_RootsAndIntoMayBeTheSameList()
+        {
+            var scope = new TestScope();
+            AddObject(scope, 1);
+            AddObject(scope, 2, parentId: 1);
+            AddObject(scope, 3); // unrelated
+
+            var buffer = new List<ObjectId> { new ObjectId(1) };
+            ObjectSubtreeUtils.CollectIds(scope, buffer, buffer);
+
+            CollectionAssert.AreEqual(
+                new[] { new ObjectId(1), new ObjectId(1), new ObjectId(2) }, buffer,
+                "the roots the caller put in stay where they were - the subtree is APPENDED, exactly " +
+                "as it is for two separate lists");
+        }
+
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -611,6 +637,124 @@ namespace BH.Core.Tests
             ObjectSubtreeUtils.Materialize(collected, level, new TestCounter(), 0, ObjectId.Null, created);
 
             Assert.AreEqual(ObjectId.Null, created[0].ParentObjectId);
+        }
+
+        // A FOLDED SUBTREE'S LANES ARE FREE TO A PASTE. The set arrives from the surface that drew
+        // the fold (Services.GameEditor's TimelineCollapseRules) and names what is not on screen;
+        // climbing over those lanes is what dropped a copy far above anything the author can point
+        // at. See LayerMath's own note - the create path has taken the same set for longer.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Materialize_FoldedLanes_DoNotPushTheCopy()
+        {
+            // Two hosts rather than one: the first paste OCCUPIES a lane, so asking the same scope
+            // twice would measure that copy instead of the fold.
+            var withFold = MakeFoldedHost();
+            var withoutFold = MakeFoldedHost();
+
+            // Authored on lane 1, i.e. a lane one of the folded children holds - exactly the case
+            // the fold is supposed to hand back. The folded parent itself stays on lane 0 and is
+            // still drawn, so it still occupies.
+            var source = new TestScope();
+            AddObject(source, 10, layer: 1);
+            var collected = ObjectSubtreeUtils.Collect(source, new[] { new ObjectId(10) });
+
+            var climbed = new List<RectObject>();
+            ObjectSubtreeUtils.Materialize(collected, withoutFold, new TestCounter(),
+                FrameRules.MinFrame, ObjectId.Null, climbed);
+
+            var offered = new List<RectObject>();
+            ObjectSubtreeUtils.Materialize(collected, withFold, new TestCounter(),
+                FrameRules.MinFrame, ObjectId.Null, offered,
+                new[] { new ObjectId(2), new ObjectId(3) });
+
+            Assert.AreEqual(3, climbed[0].Layer, "with nothing folded the whole block is in the way");
+            Assert.AreEqual(1, offered[0].Layer, "folded away, the copy keeps its authored layer");
+        }
+
+        /// <summary> A parent on lane 0 with two children folded under it, on lanes 1 and 2. </summary>
+        private static TestScope MakeFoldedHost()
+        {
+            var scope = new TestScope();
+            AddObject(scope, 1, layer: 0);
+            AddObject(scope, 2, parentId: 1, layer: 1);
+            AddObject(scope, 3, parentId: 1, layer: 2);
+            return scope;
+        }
+
+        // A ROOT IS BLOCKED BY WHAT OVERLAPS IT, not by everything between two roots. The window
+        // used to be the union of the whole selection, so a copy spread across a level counted the
+        // content in the gap as occupied.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Materialize_ContentBetweenTwoRoots_DoesNotMoveThem()
+        {
+            var scope = new TestScope();
+            AddObject(scope, 1, startFrame: 200, frameDuration: 100, layer: 0);
+
+            var source = new TestScope();
+            AddObject(source, 10, startFrame: 1, frameDuration: 10, layer: 0);
+            AddObject(source, 11, startFrame: 500, frameDuration: 10, layer: 0);
+            var collected = ObjectSubtreeUtils.Collect(source,
+                new[] { new ObjectId(10), new ObjectId(11) });
+
+            var created = new List<RectObject>();
+            ObjectSubtreeUtils.Materialize(collected, scope, new TestCounter(),
+                FrameRules.MinFrame, ObjectId.Null, created);
+
+            foreach (var copy in created) Assert.AreEqual(0, copy.Layer);
+        }
+
+        // LAYER IS CLAMPED WHERE THE OFFSET LANDS. RuleInRange on the field is validation run on
+        // demand, not a write-time guard, so a copy pushed past the ceiling used to be authored out
+        // of range and reported much later by the analyzer.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Hard)]
+        public void Materialize_AtTheCeiling_ClampsTheCopysLayer()
+        {
+            var scope = new TestScope();
+            AddObject(scope, 1, layer: ValueRules.MaxLayer - 1);
+            AddObject(scope, 2, layer: ValueRules.MaxLayer);
+
+            var source = new TestScope();
+            AddObject(source, 10, layer: ValueRules.MaxLayer - 1);
+            var collected = ObjectSubtreeUtils.Collect(source, new[] { new ObjectId(10) });
+
+            var created = new List<RectObject>();
+            ObjectSubtreeUtils.Materialize(collected, scope, new TestCounter(),
+                FrameRules.MinFrame, ObjectId.Null, created);
+
+            Assert.AreEqual(ValueRules.MaxLayer, created[0].Layer);
+        }
+
+        // A SPLIT STILL ANSWERS ABOUT THE WHOLE SCOPE, because it runs no search at all: the second
+        // half IS the object it was cut from, so it keeps that object's frame and its layer, fold
+        // or no fold.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void MaterializePreserving_OnAnOccupiedLane_MovesNothing()
+        {
+            var scope = new TestScope();
+            AddObject(scope, 1, layer: 0);
+
+            var source = new TestScope();
+            AddObject(source, 10, startFrame: 5, frameDuration: 10, layer: 0);
+            var collected = ObjectSubtreeUtils.Collect(source, new[] { new ObjectId(10) });
+
+            var created = new List<RectObject>();
+            ObjectSubtreeUtils.MaterializePreserving(collected, scope, new TestCounter(),
+                ObjectId.Null, created);
+
+            Assert.AreEqual(0, created[0].Layer);
+            Assert.AreEqual(5, created[0].Span.StartFrame);
         }
     }
 }

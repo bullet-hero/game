@@ -192,6 +192,14 @@ resync, so an edit to one must record a `Modification` or be undone by the next 
   copies of that answer is three chances for one to offer a flatten `OpLevelObjectPrefabFlatten` then
   refuses. `CanFlatten` excludes a placement that is itself another placement's materialized copy
   (`PrefabMaterializer.TryFindOwningPlacement`), matching the operation's own refusal.
+  **It flattens the TOP placement alone unless the author asks otherwise.** The confirmation carries
+  one switch, `Recursive`, and it opens OFF every time - ticking it is the old behaviour, where one
+  press also unlinked every template nested inside the one pointed at. What makes the default legal
+  is the REBASE: a nested copy's `ObjectIds` names ids in the outer TEMPLATE's scope, so it is
+  rewritten through the outer placement's own table into host ids before that table is dropped, and
+  the copy becomes a genuine placement of its own template. A copy the outer table cannot name is
+  flattened along with its chain instead - a half-rebased table is the one state neither answer
+  survives, and the SDK's `PrefabFlattenUtils` header carries the rest.
   **The confirmation is not because flattening is destructive** — it deletes nothing, keeps the
   template and is one undo step — **but because it is invisible**: the level looks pixel-identical
   afterwards, so an accidental press is discovered much later, when a template edit stops reaching a

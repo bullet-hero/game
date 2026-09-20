@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+- A prefab template's root is selectable at last. Clicking its row in the Prefab timeline binds the
+  inspector and the local timeline to it, so its keyframes can be edited like any other object's,
+  and opening a placement lands on the root instead of on nothing. Selecting it loops autoplay over
+  the template's own length. It was never a missing feature - every surface was already built for
+  it, and one selection guard threw the root away before any of them saw it
+
+- An autosave freezes the frame for half as long and writes the file once. It used to copy the whole
+  level twice in one frame - once for the backup, once for the save beside it - and serialize each
+  copy separately: 265 ms of frozen main thread on a 12.3 MB level, against 133 ms now, plus ~930 ms
+  of thread-pool work and one full payload buffer saved per copy. The hint sweeps left the autosave
+  path too, since the next explicit save recomputes them
+
+- Every save writes its files without touching the main thread for the cleanup after them. Deleting
+  the other format's stale file and rotating the backups folder both used to land mid-frame, four
+  times per autosave
+
 ## gv 0.12.0 - 2026-09-20
 
 - A theme slot carries a name now. The theme editor names whichever swatch is selected, the ThemeRef

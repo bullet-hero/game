@@ -240,5 +240,62 @@ namespace BH.Services.GameEditor.Tests
             Assert.IsFalse(TimelineItemGeometry.TryGetDistanceToCenter(centre + 1f, centre - 0.05f,
                 TimelineItemGeometry.ResolveWidthPx(PointWidthFrames, frameWidth, 0f), out _));
         }
+
+        // ==================== The cell rule ====================
+
+        // ToFrameCell is what every click-to-frame surface goes through, and the property it has to
+        // hold is that it AGREES WITH ResolveLeftPx: whatever pixel a frame is drawn from, up to the
+        // last pixel before the next frame, answers with that frame. Rounding answered with the
+        // nearest boundary instead, which put a created keyframe one frame left of the pointer.
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        [TestCase(1f, 0)]
+        [TestCase(1f, 5)]
+        [TestCase(8f, 0)]
+        [TestCase(8f, 5)]
+        [TestCase(37.5f, -1)]
+        public void ToFrameCell_AnswersTheCellTheFrameIsDrawnIn(float frameWidth, int contentOffsetFrames)
+        {
+            for (var frame = 1; frame <= 4; frame++)
+            {
+                var leftPx = (frame + contentOffsetFrames) * frameWidth;
+
+                Assert.AreEqual(frame, TimelineItemGeometry.ToFrameCell(leftPx, frameWidth, contentOffsetFrames),
+                    "the frame's own first pixel");
+                Assert.AreEqual(frame, TimelineItemGeometry.ToFrameCell(leftPx + frameWidth * 0.5f,
+                    frameWidth, contentOffsetFrames), "the middle of the cell, where its number is drawn");
+                Assert.AreEqual(frame, TimelineItemGeometry.ToFrameCell(leftPx + frameWidth * 0.99f,
+                    frameWidth, contentOffsetFrames), "the last pixel before the next frame");
+            }
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ToFrameCell_NeverAnswersTheFrameLeftOfThePointer()
+        {
+            const float frameWidth = 20f;
+            const int offset = 0;
+
+            // Half a cell past frame 3's own start is still frame 3 - this is the exact position
+            // rounding used to answer 4 at, and the neighbouring one it answered 3 at.
+            Assert.AreEqual(3, TimelineItemGeometry.ToFrameCell(3 * frameWidth + 10f, frameWidth, offset));
+            Assert.AreEqual(2, TimelineItemGeometry.ToFrameCell(3 * frameWidth - 1f, frameWidth, offset));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ToFrameCell_ADegenerateZoomAnswersTheOrigin()
+        {
+            // Below the epsilon every pixel is every frame; answering the offset keeps the caller's
+            // clamp in charge rather than dividing by something near zero.
+            Assert.AreEqual(4, TimelineItemGeometry.ToFrameCell(1234f, 0f, 4));
+        }
     }
 }

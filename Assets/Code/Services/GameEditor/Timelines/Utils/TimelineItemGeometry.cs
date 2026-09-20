@@ -17,6 +17,25 @@ namespace BH.Services.GameEditor.Timelines.Utils
     /// </summary>
     public static class TimelineItemGeometry
     {
+        // A FRAME IS A CELL AND A CLICK LANDS IN ONE, so the frame a pointer picked is the cell it
+        // fell inside - never the nearer cell boundary. ResolveLeftPx draws frame F at
+        // (F + contentOffsetFrames) * frameWidth and everything that labels a frame follows it: the
+        // playhead bar spans that cell, the ruler number sits over its middle, a point marker is
+        // centred on it. Rounding a pointer instead answers with the cell whose EDGE is nearest, so
+        // the pre-image of F is half a cell left of the cell F is drawn in - which is why clicking
+        // the playhead line, or anywhere in the half cell right of a frame's own number, created the
+        // keyframe one frame to the left. This is the same rule FrameUtils.ToFrame states for time,
+        // and TimelineMarqueeMath already floored: those three are one rule, not three.
+
+        /// <summary> The frame a continuous frame-space position falls in. </summary>
+        public static int ToFrameCell(float frame) => (int)math.floor(frame);
+
+        /// <summary> The frame a content-pixel X falls in, for a caller holding pixels. </summary>
+        public static int ToFrameCell(float contentX, float frameWidth, int contentOffsetFrames)
+            => frameWidth < 1e-3f
+                ? contentOffsetFrames
+                : ToFrameCell(contentX / frameWidth - contentOffsetFrames);
+
         /// <summary>
         /// On-screen width of an item. <paramref name="fixedWidthPx"/> above zero pins it there
         /// whatever the zoom; zero (the default for every span item) sizes it in frame space.

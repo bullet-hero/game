@@ -793,7 +793,7 @@ namespace BH.Services.GameEditor.Timelines
             if (info.IsHeader) return;
 
             var track = info.Track.Value;
-            var frame = Mathf.Clamp(Mathf.RoundToInt(click.frame), FrameRules.MinFrame,
+            var frame = Mathf.Clamp(TimelineItemGeometry.ToFrameCell(click.frame), FrameRules.MinFrame,
                 FrameRules.LastFrameOf(_gameData.Level.Settings.FrameDuration));
             var keyId = KeyId.Event((int)track, frame);
 
@@ -867,7 +867,7 @@ namespace BH.Services.GameEditor.Timelines
         private void CreateBeatAt(float frame)
         {
             var settings = _gameData.Level.Settings;
-            var startFrame = Mathf.Clamp(Mathf.RoundToInt(frame), FrameRules.MinFrame, FrameRules.LastFrameOf(settings.FrameDuration));
+            var startFrame = Mathf.Clamp(TimelineItemGeometry.ToFrameCell(frame), FrameRules.MinFrame, FrameRules.LastFrameOf(settings.FrameDuration));
 
             var defaultDuration = Mathf.Max(1, Mathf.RoundToInt(
                 BeatMath.FramesPerBeat(LevelRules.DefaultBpm, settings.Fps) * LevelRules.DefaultBeatsPerBar * 4));

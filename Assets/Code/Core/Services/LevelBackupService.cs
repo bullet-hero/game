@@ -66,23 +66,34 @@ namespace BH.Core.Services
         public async UniTask<FileInfo> SaveBackup(LevelId levelId, Level level, SerializationType format,
             int maxFiles, DateTime timestamp, char[] passphrase = null, CancellationToken token = default)
         {
+            var payload = await _fileLoader.SerializeEnvelopeBytes(level, format, token);
+            return await SaveBackup(levelId, payload, format, maxFiles, timestamp, passphrase, token);
+        }
+
+        // THE PAYLOAD IS THE CALLER'S WHEN THE CALLER ALREADY HAS ONE, and on the autosave path it
+        // does: the same level reaches `backups/` and the level's own folder in the same pass, so
+        // serializing it twice is the whole walk and the whole buffer for bytes that are equal by
+        // construction. What is NOT shared is the encryption - a passphrase binds the plaintext to
+        // the name it is written under, so the two files differ even here. See FileLoaderService.
+
+        /// <summary> The same backup from a level that has already been serialized. </summary>
+        public async UniTask<FileInfo> SaveBackup(LevelId levelId, byte[] payload, SerializationType format,
+            int maxFiles, DateTime timestamp, char[] passphrase = null, CancellationToken token = default)
+        {
             var directory = PathUtils.GetBackupsDirectoryInfo(levelId);
             if (!directory.Exists) directory.Create();
 
             var baseName = ResolveFreeBaseName(directory, timestamp);
             var suffix = format.ToFileExtension();
+            if (passphrase is { Length: > 0 }) suffix += FileNames.EncryptedExtension;
 
-            if (passphrase is { Length: > 0 })
-            {
-                await _fileLoader.SaveEnvelopeProtected(directory, baseName, level, format, passphrase, token);
-                suffix += FileNames.EncryptedExtension;
-            }
-            else
-            {
-                await _fileLoader.SaveEnvelope(directory, baseName, level, format, token);
-            }
+            await _fileLoader.WriteEnvelopeBytes(directory, baseName, payload, format, passphrase,
+                nameof(Level), token);
 
-            Prune(directory, maxFiles);
+            // ON THE POOL, because the await above resumes on the main thread: a rotation left here
+            // enumerates a directory and deletes files mid-frame, on a timer. It still runs after the
+            // write, which is the whole of what the rotation's own rule asks for.
+            await UniTask.RunOnThreadPool(() => Prune(directory, maxFiles), cancellationToken: token);
             return new FileInfo(Path.Combine(directory.FullName, baseName + suffix));
         }
 

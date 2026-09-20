@@ -47,20 +47,20 @@
                                     </Bindings>
                                 </ui:Label>
                             </ui:VisualElement>
-                            <ui:VisualElement name="bottom-input-panel" style="position: absolute; bottom: 0; align-self: center; flex-direction: column-reverse; left: 0; right: 0; top: auto;">
-                                <ui:VisualElement name="console-panel" style="flex-grow: 1; width: 100%; flex-direction: column;"/>
+                            <ui:VisualElement picking-mode="Ignore" name="bottom-input-panel" style="position: absolute; bottom: 0; align-self: center; flex-direction: column-reverse; left: 0; right: 0; top: auto;">
+                                <ui:VisualElement picking-mode="Ignore" name="console-panel" style="flex-grow: 1; width: 100%; flex-direction: column;"/>
                             </ui:VisualElement>
-                            <ui:VisualElement name="viewport-tools-left" style="flex-grow: 1; position: absolute; left: 0;">
-                                <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row;">
-                                    <ui:VisualElement name="" class="container1" style="flex-grow: 1; flex-direction: row-reverse;">
+                            <ui:VisualElement picking-mode="Ignore" name="viewport-tools-left" style="flex-grow: 1; position: absolute; left: 0;">
+                                <ui:VisualElement picking-mode="Ignore" name="" style="flex-grow: 1; flex-direction: row;">
+                                    <ui:VisualElement picking-mode="Ignore" name="" class="container1" style="flex-grow: 1; flex-direction: row-reverse;">
                                         <ui:Button name="level-settings" tooltip="Level settings - the level's own core, metadata, resources and rules" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Settings.svg?fileID=7388822144124034973&amp;guid=dce90c9199debf64e88eb59c066767f3&amp;type=3#Settings&quot;);">
                                             <Bindings>
                                                 <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(32998781845757952)"/>
                                             </Bindings>
-                                            <ui:VisualElement class="front3" style="flex-grow: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Folder.svg?fileID=7388822144124034973&amp;guid=7a0face4a6366f44c82ab762cdb4730c&amp;type=3#Folder&quot;); background-position-x: right 0; background-position-y: bottom 0; background-size: 50% 50%;"/>
+                                            <ui:VisualElement picking-mode="Ignore" class="front3" style="flex-grow: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Folder.svg?fileID=7388822144124034973&amp;guid=7a0face4a6366f44c82ab762cdb4730c&amp;type=3#Folder&quot;); background-position-x: right 0; background-position-y: bottom 0; background-size: 50% 50%;"/>
                                         </ui:Button>
                                     </ui:VisualElement>
-                                    <ui:VisualElement name="" class="container1" style="flex-grow: 1; flex-direction: row;">
+                                    <ui:VisualElement picking-mode="Ignore" name="" class="container1" style="flex-grow: 1; flex-direction: row;">
                                         <ui:Button name="undo" tooltip="Undo the last operation" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Undo.svg?fileID=7388822144124034973&amp;guid=829c152759b97a14cadfca413d831d07&amp;type=3#Undo&quot;);">
                                             <Bindings>
                                                 <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(32998781862535168)"/>
@@ -72,14 +72,14 @@
                                             </Bindings>
                                         </ui:Button>
                                     </ui:VisualElement>
-                                    <ui:VisualElement name="" class="container1" style="flex-grow: 1; flex-direction: row;">
+                                    <ui:VisualElement picking-mode="Ignore" name="" class="container1" style="flex-grow: 1; flex-direction: row;">
                                         <ui:Button name="save" tooltip="Save the level to its folder" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Save.svg?fileID=7388822144124034973&amp;guid=516e4069e2fb7354c8fbffc403366dc6&amp;type=3#Save&quot;);">
                                             <Bindings>
                                                 <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(32998781862535170)"/>
                                             </Bindings>
                                         </ui:Button>
                                     </ui:VisualElement>
-                                    <ui:VisualElement name="" class="container1" style="flex-grow: 0; flex-direction: row;">
+                                    <ui:VisualElement picking-mode="Ignore" name="" class="container1" style="flex-grow: 0; flex-direction: row;">
                                         <ui:Button name="copy" tooltip="Copy the selection" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Content%20Copy.svg?fileID=7388822144124034973&amp;guid=f62af9761cd74504da1c20bd92d25b95&amp;type=3#Content Copy&quot;);">
                                             <Bindings>
                                                 <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(32998781866729472)"/>
@@ -101,7 +101,7 @@
                                             </Bindings>
                                         </ui:Button>
                                     </ui:VisualElement>
-                                    <ui:VisualElement name="" class="container1" style="flex-grow: 0; flex-direction: row;">
+                                    <ui:VisualElement picking-mode="Ignore" name="" class="container1" style="flex-grow: 0; flex-direction: row;">
                                         <ui:Button name="add-object" tooltip="Add an object to the level" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Plus.svg?fileID=7388822144124034973&amp;guid=272a4e79f574e434a8d010800b49aa55&amp;type=3#Plus&quot;);">
                                             <Bindings>
                                                 <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(32998781866729474)"/>
@@ -109,8 +109,8 @@
                                         </ui:Button>
                                     </ui:VisualElement>
                                 </ui:VisualElement>
-                                <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row;">
-                                    <ui:VisualElement name="" class="container1" style="flex-direction: row;">
+                                <ui:VisualElement picking-mode="Ignore" name="" style="flex-grow: 1; flex-direction: row;">
+                                    <ui:VisualElement picking-mode="Ignore" name="" class="container1" style="flex-direction: row;">
                                         <ui:Button name="editor-minimize-panels" tooltip="Minimize every docked panel, leaving the viewport alone" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Minimize.svg?fileID=7388822144124034973&amp;guid=5d5168b951a8aeb4391d9492b24bd9c2&amp;type=3#Minimize&quot;);">
                                             <Bindings>
                                                 <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(32998781866729475)"/>
@@ -125,7 +125,7 @@
                                             <Bindings>
                                                 <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263463157769)"/>
                                             </Bindings>
-                                            <ui:VisualElement class="front3" style="flex-grow: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/ObjectCamera.svg?fileID=7388822144124034973&amp;guid=fcbce8bcaa6525d47b9b5021e672d77f&amp;type=3#ObjectCamera&quot;); background-position-x: right 0; background-position-y: bottom 0; background-size: 50% 50%;"/>
+                                            <ui:VisualElement picking-mode="Ignore" class="front3" style="flex-grow: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/ObjectCamera.svg?fileID=7388822144124034973&amp;guid=fcbce8bcaa6525d47b9b5021e672d77f&amp;type=3#ObjectCamera&quot;); background-position-x: right 0; background-position-y: bottom 0; background-size: 50% 50%;"/>
                                         </ui:Button>
                                         <ui:Button name="editor-mute" tooltip="Mute the level's audio while editing - the level itself is untouched" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Sound.svg?fileID=7388822144124034973&amp;guid=0cd6d092a54280e4fb9259580418fd08&amp;type=3#Sound&quot;);">
                                             <Bindings>
@@ -148,7 +148,7 @@
                                             </Bindings>
                                         </ui:Button>
                                     </ui:VisualElement>
-                                    <ui:VisualElement name="" class="container1" style="flex-grow: 0; flex-direction: row;">
+                                    <ui:VisualElement picking-mode="Ignore" name="" class="container1" style="flex-grow: 0; flex-direction: row;">
                                         <ui:Button name="gizmos-magnet" tooltip="Snap what a gizmo drags to the grid" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Magnet.svg?fileID=7388822144124034973&amp;guid=0ee358b253361ed44bd4f2d085b8efda&amp;type=3#Magnet&quot;);">
                                             <Bindings>
                                                 <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(32998781866729479)"/>
@@ -166,8 +166,8 @@
                                         </ui:Button>
                                     </ui:VisualElement>
                                 </ui:VisualElement>
-                                <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row;">
-                                    <ui:VisualElement name="" class="container1" style="flex-grow: 0; flex-direction: row;">
+                                <ui:VisualElement picking-mode="Ignore" name="" style="flex-grow: 1; flex-direction: row;">
+                                    <ui:VisualElement picking-mode="Ignore" name="" class="container1" style="flex-grow: 0; flex-direction: row;">
                                         <ui:Button name="gizmos-selection" tooltip="Selection only - no gizmo handles in the viewport" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Hand%20Off.svg?fileID=7388822144124034973&amp;guid=16912e7159adb084285b60287bd6aab3&amp;type=3#Hand Off&quot;);">
                                             <Bindings>
                                                 <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(32998781866729480)"/>
@@ -210,7 +210,7 @@
                                         </ui:Button>
                                     </ui:VisualElement>
                                 </ui:VisualElement>
-                                <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row;">
+                                <ui:VisualElement picking-mode="Ignore" name="" style="flex-grow: 1; flex-direction: row;">
                                     <ui:Button text="Not editing a Prefab" name="prefab-mode-status" tooltip="Which prefab template is being edited - press to leave Prefab Mode" class="btn1 runtime-text editor-tool-row" style="font-size: 24px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 24px;">
                                         <Bindings>
                                             <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(33241328572686384)"/>
@@ -223,10 +223,10 @@
                                     </ui:Button>
                                 </ui:VisualElement>
                             </ui:VisualElement>
-                            <ui:VisualElement name="viewport-tools-right" style="flex-grow: 1; position: absolute; top: 0; right: 0;">
-                                <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row-reverse;">
-                                    <ui:VisualElement name="viewport-tools-toggle-row" style="flex-grow: 1; flex-direction: row-reverse;">
-                                        <ui:VisualElement name="" class="container1" style="flex-grow: 0; flex-direction: row;">
+                            <ui:VisualElement picking-mode="Ignore" name="viewport-tools-right" style="flex-grow: 1; position: absolute; top: 0; right: 0;">
+                                <ui:VisualElement picking-mode="Ignore" name="" style="flex-grow: 1; flex-direction: row-reverse;">
+                                    <ui:VisualElement picking-mode="Ignore" name="viewport-tools-toggle-row" style="flex-grow: 1; flex-direction: row-reverse;">
+                                        <ui:VisualElement picking-mode="Ignore" name="" class="container1" style="flex-grow: 0; flex-direction: row;">
                                             <ui:Button name="viewport-tools-toggle" tooltip="Hide every viewport tool button" class="btn-icon1 editor-tool">
                                                 <Bindings>
                                                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(28931581606354944)"/>
@@ -234,15 +234,15 @@
                                             </ui:Button>
                                         </ui:VisualElement>
                                     </ui:VisualElement>
-                                    <ui:VisualElement name="" class="container1" style="flex-direction: row;">
+                                    <ui:VisualElement picking-mode="Ignore" name="" class="container1" style="flex-direction: row;">
                                         <ui:Button name="editor-settings" tooltip="Editor settings - how the editor itself behaves, plus the author's guide" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Settings.svg?fileID=7388822144124034973&amp;guid=dce90c9199debf64e88eb59c066767f3&amp;type=3#Settings&quot;);">
                                             <Bindings>
                                                 <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(32998781875118080)"/>
                                             </Bindings>
-                                            <ui:VisualElement class="front3" style="flex-grow: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Data.svg?fileID=7388822144124034973&amp;guid=15f791b373b96e047912df5b22d6b023&amp;type=3#Data&quot;); background-position-x: left 0; background-position-y: bottom 0; background-size: 50% 50%;"/>
+                                            <ui:VisualElement picking-mode="Ignore" class="front3" style="flex-grow: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Data.svg?fileID=7388822144124034973&amp;guid=15f791b373b96e047912df5b22d6b023&amp;type=3#Data&quot;); background-position-x: left 0; background-position-y: bottom 0; background-size: 50% 50%;"/>
                                         </ui:Button>
                                     </ui:VisualElement>
-                                    <ui:VisualElement name="" class="container1" style="flex-direction: row;">
+                                    <ui:VisualElement picking-mode="Ignore" name="" class="container1" style="flex-direction: row;">
                                         <ui:Button name="settings" tooltip="Game settings - graphics, audio, controls and language" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Settings.svg?fileID=7388822144124034973&amp;guid=dce90c9199debf64e88eb59c066767f3&amp;type=3#Settings&quot;);">
                                             <Bindings>
                                                 <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(32998781875118081)"/>
@@ -250,8 +250,8 @@
                                         </ui:Button>
                                     </ui:VisualElement>
                                 </ui:VisualElement>
-                                <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row-reverse;">
-                                    <ui:VisualElement name="" class="container1" style="flex-grow: 0; flex-direction: row;">
+                                <ui:VisualElement picking-mode="Ignore" name="" style="flex-grow: 1; flex-direction: row-reverse;">
+                                    <ui:VisualElement picking-mode="Ignore" name="" class="container1" style="flex-grow: 0; flex-direction: row;">
                                         <ui:Button name="open-generators" tooltip="Generators - build content from parameters instead of by hand" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Threads.svg?fileID=7388822144124034973&amp;guid=5d3f9892107912d4ab055f45fe0a87f9&amp;type=3#Threads&quot;);">
                                             <Bindings>
                                                 <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(32998781875118082)"/>
@@ -263,7 +263,7 @@
                                             </Bindings>
                                         </ui:Button>
                                     </ui:VisualElement>
-                                    <ui:VisualElement name="" class="container1" style="flex-grow: 0; flex-direction: row;">
+                                    <ui:VisualElement picking-mode="Ignore" name="" class="container1" style="flex-grow: 0; flex-direction: row;">
                                         <ui:Button name="open-beat" tooltip="Beat grid - tap a tempo and place the grid on the music" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Music.svg?fileID=7388822144124034973&amp;guid=d9044c387f5455b45a21598169a5cc15&amp;type=3#Music&quot;);">
                                             <Bindings>
                                                 <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(28688535346208768)"/>
@@ -271,19 +271,19 @@
                                         </ui:Button>
                                     </ui:VisualElement>
                                 </ui:VisualElement>
-                                <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row-reverse;">
-                                    <ui:VisualElement name="" class="container1" style="flex-direction: row;">
+                                <ui:VisualElement picking-mode="Ignore" name="" style="flex-grow: 1; flex-direction: row-reverse;">
+                                    <ui:VisualElement picking-mode="Ignore" name="" class="container1" style="flex-direction: row;">
                                         <ui:Button name="search-content" tooltip="Search the level&apos;s objects and audio tracks (Ctrl+F)" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Find.svg?fileID=7388822144124034973&amp;guid=358312b4fea4be24593ad621308a380f&amp;type=3#Find&quot;);">
                                             <Bindings>
                                                 <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263471546371)"/>
                                             </Bindings>
-                                            <ui:VisualElement class="front3" style="flex-grow: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Object.svg?fileID=7388822144124034973&amp;guid=4e9e314fb4c4edd46b01fa545dc58408&amp;type=3#Object&quot;); background-position-x: left 0; background-position-y: bottom 0; background-size: 50% 50%;"/>
+                                            <ui:VisualElement picking-mode="Ignore" class="front3" style="flex-grow: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Object.svg?fileID=7388822144124034973&amp;guid=4e9e314fb4c4edd46b01fa545dc58408&amp;type=3#Object&quot;); background-position-x: left 0; background-position-y: bottom 0; background-size: 50% 50%;"/>
                                         </ui:Button>
                                         <ui:Button name="search-commands" tooltip="Search the editor&apos;s commands (Ctrl+Shift+P)" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Find.svg?fileID=7388822144124034973&amp;guid=358312b4fea4be24593ad621308a380f&amp;type=3#Find&quot;);">
                                             <Bindings>
                                                 <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263471546372)"/>
                                             </Bindings>
-                                            <ui:VisualElement class="front3" style="flex-grow: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Other.svg?fileID=7388822144124034973&amp;guid=0301e7a17941ebc49a042eafcbc903f0&amp;type=3#Other&quot;); background-position-x: left 0; background-position-y: bottom 0; background-size: 50% 50%;"/>
+                                            <ui:VisualElement picking-mode="Ignore" class="front3" style="flex-grow: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Other.svg?fileID=7388822144124034973&amp;guid=0301e7a17941ebc49a042eafcbc903f0&amp;type=3#Other&quot;); background-position-x: left 0; background-position-y: bottom 0; background-size: 50% 50%;"/>
                                         </ui:Button>
                                     </ui:VisualElement>
                                 </ui:VisualElement>
@@ -732,11 +732,11 @@
                                 <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_inspector_span" class="hint-btn--field"/>
                             </ui:VisualElement>
                             <ui:VisualElement name="" class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
-                                <ui:IntegerField label="Layer" value="42" name="inspector-layer" class="field1" style="flex-grow: 1;">
+                                <BH.Services.GameEditor.UI.DragScaledIntegerField label="Layer" value="42" name="inspector-layer" drag-scale="0.3" class="field1" style="flex-grow: 1;">
                                     <Bindings>
                                         <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263538655232)"/>
                                     </Bindings>
-                                </ui:IntegerField>
+                                </BH.Services.GameEditor.UI.DragScaledIntegerField>
                                 <ui:Toggle name="inspector-layer-override" class="override-toggle"/>
                                 <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_inspector_layer" class="hint-btn--field"/>
                             </ui:VisualElement>
@@ -1787,11 +1787,11 @@
                                 </ui:Slider>
                             </ui:VisualElement>
                             <ui:VisualElement name="" class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
-                                <ui:IntegerField label="Layer" value="42" name="inspector-layer" class="field1" style="flex-grow: 1;">
+                                <BH.Services.GameEditor.UI.DragScaledIntegerField label="Layer" value="42" name="inspector-layer" drag-scale="0.3" class="field1" style="flex-grow: 1;">
                                     <Bindings>
                                         <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263911948288)"/>
                                     </Bindings>
-                                </ui:IntegerField>
+                                </BH.Services.GameEditor.UI.DragScaledIntegerField>
                             </ui:VisualElement>
                             <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                                 <ui:Button text="AudioResourceId=0" name="inspector-audio-id" class="btn1 runtime-text picker-btn" style="flex-grow: 1; font-size: 26px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 26px;"/>

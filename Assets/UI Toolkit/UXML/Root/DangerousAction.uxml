@@ -16,6 +16,15 @@
             </ui:VisualElement>
             <ui:VisualElement name="content" style="flex-grow: 1; justify-content: center; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
                 <ui:Label text="" name="dangerous-action-message" class="text1" style="flex-shrink: 1; font-size: 26px; white-space: normal; -unity-text-align: middle-center;"/>
+                <!-- One optional switch on the question itself, for a caller whose action has two
+                     shapes rather than two outcomes (Flatten Prefab: this placement, or everything
+                     nested in it). Hidden unless the caller asks for it, ALWAYS off when the window
+                     opens, and its label and its `?` are the caller's - this view knows neither.
+                     A second one would be a different question and wants a window of its own. -->
+                <ui:VisualElement name="dangerous-action-option" picking-mode="Ignore" style="flex-direction: row; justify-content: center; align-items: center; margin-top: 10px; display: none;">
+                    <ui:Toggle name="dangerous-action-option-toggle" class="toggle1"/>
+                    <BH.Services.Shared.Elements.HintWindowButton name="dangerous-action-option-hint" key="hint_editor_prefab-flatten-recursive" class="hint-btn--field"/>
+                </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="buttons" style="height: 22%; flex-direction: row; justify-content: center; align-items: center;">
                 <ui:Button text="Cancel" name="cancel" class="btn1 nav-first" style="flex-shrink: 0; font-size: 30px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 18px 30px;">

@@ -76,7 +76,13 @@ namespace BH.GameEditor.Composites.Fields
                 _slider.style.flexGrow = 1;
                 Add(_slider);
 
+                // `field1` HERE TOO, and it was the one control in this row that never got it: a
+                // number box beside the slider is the same number box as the one that replaces the
+                // whole row when the interval is too wide, so it cannot be left drawing Unity's own
+                // theme - a stock grey input next to a styled track is what "the styles never
+                // applied" looks like. The width stays inline; that is geometry, not appearance.
                 _field = new FloatField { isDelayed = true };
+                _field.AddToClassList("field1");
                 _field.style.width = SliderFieldWidth;
                 _field.style.flexShrink = 0;
                 Add(_field);

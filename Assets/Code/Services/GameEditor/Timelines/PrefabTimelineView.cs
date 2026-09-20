@@ -91,7 +91,11 @@ namespace BH.Services.GameEditor.Timelines
 
         private readonly FrameLinesDrawer _frameLinesDrawer;
         private readonly TimelineTimeFormatBinding _timeFormat;
+        /// <summary> The first lane drawn IN FRONT of the avatar - see LevelTimelineView. </summary>
+        private const int AvatarLane = 1;
+
         private readonly LaneLinesDrawer _laneLinesDrawer;
+        private readonly LaneLinesDrawer _laneAccentDrawer;
         private readonly TimelineItemsDrawer _itemsDrawer;
         private readonly FrameTextDrawer _frameTextDrawer;
         private readonly LaneTextDrawer _laneTextDrawer;
@@ -195,7 +199,11 @@ namespace BH.Services.GameEditor.Timelines
             _timeFormat = new TimelineTimeFormatBinding(gameData);
 
             _frameLinesDrawer = new FrameLinesDrawer(settings.Timeline.FrameLines, _timeFormat);
-            _laneLinesDrawer = new LaneLinesDrawer(settings.Timeline.LaneLines);
+            // Same boundary the level timeline accents, for the same reason - a template's content
+            // is placed into a level and draws against the same avatar.
+            _laneLinesDrawer = new LaneLinesDrawer(settings.Timeline.LaneLines, accentLane: AvatarLane);
+            _laneAccentDrawer = new LaneLinesDrawer(settings.Timeline.LaneLines, accentLane: AvatarLane,
+                accentOnly: true);
             _itemsDrawer = new TimelineItemsDrawer(settings.Timeline.Items, this,
                 edgeScrollDelaySeconds: settings.Timeline.EdgeScrollDelaySeconds);
             _frameTextDrawer = new FrameTextDrawer(settings.Timeline.FrameText, _timeFormat);
@@ -226,6 +234,7 @@ namespace BH.Services.GameEditor.Timelines
 
             RegisterDrawer(_frameLinesDrawer);
             RegisterDrawer(_laneLinesDrawer);
+            RegisterDrawer(_laneAccentDrawer);
             RegisterDrawer(_itemsDrawer);
             RegisterDrawer(_frameTextDrawer);
             RegisterDrawer(_laneTextDrawer);
@@ -893,7 +902,7 @@ namespace BH.Services.GameEditor.Timelines
             // New objects are created directly into the template (TargetScope == the Prefab), so
             // their span is stored LOCAL to it - clamp to the template's own timeline.
             var prefabDuration = prefab.Root.Span.FrameDuration;
-            frame = Mathf.Clamp(Mathf.RoundToInt(frameFloat), FrameRules.MinFrame,
+            frame = Mathf.Clamp(TimelineItemGeometry.ToFrameCell(frameFloat), FrameRules.MinFrame,
                 FrameRules.LastFrameOf(prefabDuration));
             var globalLayer = math.clamp(lane, ValueRules.MinLayer, ValueRules.MaxLayer);
 
