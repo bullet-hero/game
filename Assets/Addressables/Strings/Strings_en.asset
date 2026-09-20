@@ -8477,6 +8477,9 @@ MonoBehaviour:
       <color=#B48CE0><b>Worth knowing:</b></color> a record describing a resource the level no longer has is reported as advice rather than an error. It blocks nothing, and clearing it is still worth doing
 
 
+      <color=#B48CE0><b>Worth knowing:</b></color> a record can be marked to show on the level''s card, and the music is what that is for. The card then names one resource in a line under the level''s own authors, and everything else stays in the full credits
+
+
       Next: <link="guide_licensing_publish-readiness"><color=#59A6FF>Readiness to publish</color></link>, <link="guide_reference_metadata"><color=#59A6FF>Metadata and sharing a level</color></link>'
     m_Metadata:
       m_Items: []
@@ -14682,6 +14685,18 @@ MonoBehaviour:
 
 
       The templates themselves are kept in the level either way, and a flatten is one undo step'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34453506580676608
+    m_Localized: Music
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34453506610036736
+    m_Localized: Who wrote the music, as the level's own metadata records it. The Licenses button holds every other resource the level carries
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34453506610036737
+    m_Localized: Show on the level card
     m_Metadata:
       m_Items: []
   references:

@@ -1616,6 +1616,11 @@
                         <UnityEngine.Localization.LocalizedString property="placeholderText" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264524316674)"/>
                     </Bindings>
                 </ui:TextField>
+                <ui:Toggle label="Show on the level card" name="resource-meta-featured" class="toggle1">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(34453506610036737)"/>
+                    </Bindings>
+                </ui:Toggle>
                 <ui:Label text="Sources" class="text1">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264524316675)"/>

@@ -1,6 +1,12 @@
 # Fixes, round 4
 
-**Status:** ACTIVE (opened 2026-09-20). Nothing taken yet.
+**Status:** DONE (2026-09-20). Every item in all three buckets is closed. The Hard bucket produced
+four plans of its own, each completed and kept: `PASTE_LAYER_SEARCH_PLAN_COMPLETED.md`,
+`AUTOSAVE_SPIKE_PLAN_COMPLETED.md`, `TIMELINE_ELEMENT_COST_PLAN_COMPLETED.md` and
+`FEATURED_RESOURCE_CREDIT_PLAN_COMPLETED.md`. Two of them carry **verification outstanding** inside
+themselves - the timeline cost plan has never had its frame times re-measured, and the resource
+credit plan's by-hand list is undone; both need Play mode. The theme grid and the prefab root were
+closed without a plan file, the reason recorded on the item.
 
 The author's fourth pass over the in-game editor, written the same way as
 `Docs/Plans/FIXES_3_PLAN_COMPLETED.md`. Like `TODO-TRIAGE.md` this is a **queue, not a plan** — it
@@ -99,11 +105,15 @@ Every item here gets its **own** plan in `Docs/Plans/`. Do not merge them.
       has to search *inside* for a free lane, and preferably check the frames there too. This is an
       algorithm change: it must stay efficient and must not throw the pasted object straight out to
       layer 100. — `PASTE_LAYER_SEARCH_PLAN.md`.
-- [ ] **Credit the authors of external resources, not only of levels.** Competitors state the music's
+- [x] **Credit the authors of external resources, not only of levels.** Competitors state the music's
       author explicitly. This is a UI question rather than an editor one — concretely the level
       preview: where the resource authors go and how they read beside the level's own author.
-      — `FEATURED_RESOURCE_CREDIT_PLAN.md` (the music line; the browser card and an in-run splash
-      stay separate items).
+      Done: `Docs/Plans/FEATURED_RESOURCE_CREDIT_PLAN_COMPLETED.md` (the music line; the browser
+      card and an in-run splash stay separate items).
+      *The design question was never "where", it was "which resource": `metadata.json` cannot know
+      which track is the music, so the RECORD says it about itself (`ResourceMeta.ResourceFeatured`,
+      generic rather than audio-only). A level holding exactly one audio record gets the line without
+      the flag, which is what makes every level authored before it benefit.*
 - [x] **Theme editor: the 8 × 8 grid is broken.** The 40 → 56 cell bump (`44963b48`) resized the
       ThemeRef picker grid correctly (496px, `flex-shrink: 0`, no fixed height) and left the theme
       editor grid at an exact 480 × 480 — 8 × 60 with zero slack and the default `flex-shrink: 1`, so
@@ -118,9 +128,14 @@ Every item here gets its **own** plan in `Docs/Plans/`. Do not merge them.
       `IsValid()` — "an id the level can mint" — answers false for it, and `SelectionService.Select`
       dropped every attempt on the floor: the root row, the inspector's "select the root" button,
       arrow navigation and `OpenAndHighlight`'s own post-enter selection. No plan file needed.*
-- [ ] **Timeline rendering cost with ~1000 objects.** Unfolding everything cost a 1–2 s hitch and
+- [x] **Timeline rendering cost with ~1000 objects.** Unfolding everything cost a 1–2 s hitch and
       then 40–45 ms frames; folding back left 9 ms frames where the editor had been holding a steady
       4 ms (vsync). Two separate tasks: optimize the direct rendering of timeline elements (most of
       them overlap each other, and display precision must not degrade), and find out why the created
       elements keep costing ~5 ms per frame after they return to the pool. —
-      `TIMELINE_ELEMENT_COST_PLAN.md`.
+      `TIMELINE_ELEMENT_COST_PLAN_COMPLETED.md`.
+      *The second half was already measured elsewhere: `display: none` leaves an element in the
+      panel, and UI Toolkit's `UpdatePanels` walk visits it every frame. The pool never dropped one,
+      and a hidden tab never gave one up. Both now do. The first half is per-lane occlusion, which
+      needed the clips' z-order specified before anything could be culled.
+      **The frame-time re-measurement is outstanding** — it needs Play mode.*

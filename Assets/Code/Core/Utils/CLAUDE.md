@@ -13,7 +13,8 @@ static math/helper classes: `EffectGameStatic`/`AudioGameStatic` (shader-propert
   `ComponentUtils`, `CompositeShapeUtils`, `Easings`, `LayerMath` (see below), `RandomTracks`
   (see "Determinism"), `ShapeMeshUtils`/`ShapeShaderResolver` (see "Shapes: geometry and the two
   render paths"), `PathUtils`, `ResourceUtils`, `SerializationModeUtils`, `UIMath`,
-  `WebRequestUtils`, plus the four that own image loading — `ImageHeaderReader` (what a PNG's or
+  `WebRequestUtils`, `ResourceCreditUtils` (which resource a level CARD credits - see below), plus
+  the four that own image loading — `ImageHeaderReader` (what a PNG's or
   JPEG's header states, read without decoding), `TextureLoadPlanner` (author's `TextureAuthoring`
   x player's `TexturesGraphicsSettings` x device -> one `TextureLoadPlan`), `TextureDecoder`
   (executes it: decode, repack, resize, mips, compress, wrap, drop the CPU copy) and
@@ -31,6 +32,16 @@ static math/helper classes: `EffectGameStatic`/`AudioGameStatic` (shader-propert
     filtered while being RESIZED answers to `Kind == PixelArt` and to nothing else. `Repack` reads
     `Resample`; reading `Filter` there would let a player who chose Point globally — or an author who
     asked for hard pixels — turn every downscale into a nearest-neighbour one.
+  - **`ResourceCreditUtils`** answers which resource a level's CARD names, from `metadata.json`
+    alone. That constraint is its whole shape: which track is "the music" is a fact of `level.json`,
+    and presenting a level may never open that file. So the record says it about itself
+    (`ResourceMeta.ResourceFeatured`) and this picks the first audio record carrying the flag.
+    **The single-audio fallback is not a convenience** - every `metadata.json` written before the
+    flag reads it back as false, silently, so without it the feature would stay invisible until
+    somebody reopened each level and ticked a box. Two featured records is authored data rather than
+    an error: the card has one line, the first in list order wins, and there is deliberately no
+    validation rule and no repair. An empty line is the ANSWER, not a placeholder - the card hides a
+    fact it does not have instead of writing "unknown".
   - **`CursorResolver`** turns one frame of device input into a WORLD-space cursor target, as pure
     math with no engine state — which is what lets the whole device x mode matrix be tested with
     nothing attached. Two spaces meet here and mixing them up is the mistake to avoid: a sample is

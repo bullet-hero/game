@@ -1,7 +1,28 @@
 # Featured resource credit — the music line on the level card
 
-**Status:** ACTIVE (opened 2026-09-20). Taken from `Docs/Plans/FIXES_4_PLAN.md`, Hard bucket,
-"Credit the authors of external resources, not only of levels".
+**Status:** COMPLETED (opened and executed 2026-09-20). Taken from `Docs/Plans/FIXES_4_PLAN.md`,
+Hard bucket, "Credit the authors of external resources, not only of levels". **Verification
+outstanding:** the by-hand list at the end is undone - it needs Play mode and a level with an audio
+resource.
+
+Every step landed as written. Tests: **3110 passed, 0 failed, 98.8 s** (EditMode, `BH.SDK.Tests` +
+`Core.Tests`, `1_very_easy` … `4_hard`), of which the 14 new cases are
+`ResourceMetaFeaturedTests` (4) and `ResourceCreditUtilsTests` (10). The SDK half also runs headless:
+`dotnet test Assets/Plugins/BulletHeroSDK/Tests/BH.SDK.Tests.csproj --filter
+FullyQualifiedName~ResourceMetaFeaturedTests` reported 4 passed with no Unity involved.
+
+Two notes on how it landed:
+
+- **The minted string ids** are `level_credit_music` = 34453506580676608,
+  `hint_menu_level-music` = 34453506610036736,
+  `settings_level-settings_resource-meta-featured` = 34453506610036737. The last one is what the
+  toggle's UXML binding carries.
+- **The line uses a spaced hyphen**, not the em dash step 4 spelled - `Music: Title - Author`. An em
+  dash is forbidden in every text this project ships (`kostya-churakov-style`), and the line is
+  player-facing text like any other.
+- **The Google Sheet has NOT been pushed.** The three keys and the guide paragraph are in
+  `Strings.csv` and in the table; pushing them to the sheet is a `sheet_sync.py diff` + `push` away
+  and was left for a session that can confirm the OAuth token is still alive.
 
 ## Goal
 

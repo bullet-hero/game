@@ -52,6 +52,14 @@ namespace BH.Services.Menu.Views
         // holds the full list with each author's url - what it is bad at is being read while a
         // player decides whether to play, which is a glance rather than a click.
         private readonly Label _authorsLine;
+
+        // WHO MADE THE MUSIC, under the level's own authors and quieter than them. The row is
+        // hidden rather than left empty when there is nothing to say - see ShowImpl, and the cover
+        // right above it for the same call. Which record it names is ResourceCreditUtils' answer,
+        // read from metadata.json like everything else on this screen.
+        private readonly Label _musicLine;
+        private readonly VisualElement _musicContainer;
+
         private readonly Label _identityLine;
 
         private LevelPlayerInfo _playerInfo;
@@ -106,6 +114,8 @@ namespace BH.Services.Menu.Views
 
             _ageRating = Root.Q<Label>("age-rating");
             _authorsLine = Root.Q<Label>("authors-line");
+            _musicLine = Root.Q<Label>("music-line");
+            _musicContainer = Root.Q<VisualElement>("music-container");
             _identityLine = Root.Q<Label>("identity-line");
 
             _lifeOptionsView = new PlayerLifeOptionsView(_playerInfo.LifeCount, root.Q("life-options"));
@@ -155,6 +165,7 @@ namespace BH.Services.Menu.Views
             _playerOptions?.RegisterCallback<ChangeEvent<string>>(OnOptionsChanged);
             _playerOptions?.RegisterCallback<ChangeEvent<ToggleButtonGroupState>>(OnOptionsChanged);
         }
+
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
@@ -253,6 +264,18 @@ namespace BH.Services.Menu.Views
             _ageRating.text = _text.GetOr(EnumKeys.Key(meta.LevelAgeRating),
                 LicensingDisplayUtils.GetAgeRatingLabel(meta.LevelAgeRating));
             _authorsLine.text = BuildAuthorsLine(meta);
+
+            // HIDDEN, NOT LEFT EMPTY, for the cover's own reason a few lines up: a level with no
+            // resource records would otherwise hold a blank row open between the authors and the
+            // rating. Empty is the answer ResourceCreditUtils gives when there is nothing to say.
+            var musicLine = ResourceCreditUtils.TryGetFeaturedMusic(meta, out var musicRecord)
+                ? ResourceCreditUtils.BuildMusicLine(musicRecord, _localization, _text)
+                : string.Empty;
+            _musicLine.text = musicLine;
+            _musicContainer.style.display = string.IsNullOrEmpty(musicLine)
+                ? DisplayStyle.None
+                : DisplayStyle.Flex;
+
             _identityLine.text = BuildIdentityLine(_gameData.MetaInfo);
 
             // THE COMMAND LINE SEEDS THE CONTROLS AND THEN PRESSES THE BUTTON, rather than
@@ -275,6 +298,7 @@ namespace BH.Services.Menu.Views
 
             if (autoPlay) StartPlay();
         }
+
         protected override void HideImpl()
         {
             base.HideImpl();
@@ -287,6 +311,12 @@ namespace BH.Services.Menu.Views
             _description.text = null;
             _ageRating.text = null;
             _authorsLine.text = null;
+
+            // The row is shown again here, not only cleared: the next level starts from a known
+            // state rather than from whatever the last one happened to hide.
+            _musicLine.text = null;
+            _musicContainer.style.display = DisplayStyle.Flex;
+
             _identityLine.text = null;
 
             _lifeOptionsView.Dispose();
@@ -312,6 +342,7 @@ namespace BH.Services.Menu.Views
             _gameData.ClearMeta();
             Hide();
         }
+
         // Joined here rather than in the SDK because the separator is a UI decision and the names
         // are IString - they resolve through the same localization service every other level
         // string does. An empty list produces an empty line rather than a placeholder: a level
@@ -371,15 +402,18 @@ namespace BH.Services.Menu.Views
         {
             _authorsView.Show();
         }
+
         private void OpenLicenses(ClickEvent e)
         {
             _licensesView.Show();
         }
+
         private void CloseModals()
         {
             _authorsView.Hide();
             _licensesView.Hide();
         }
+
         private void Play(ClickEvent e) => StartPlay();
 
         private void StartPlay()

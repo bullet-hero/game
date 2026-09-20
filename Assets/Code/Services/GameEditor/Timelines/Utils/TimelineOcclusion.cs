@@ -7,7 +7,7 @@ namespace BH.Services.GameEditor.Timelines.Utils
     // onto a handful of effective layers puts most of its clips on the same lane, on top of each
     // other, and every one of them that is wide enough to be read costs a real VisualElement - a
     // style resolution, a layout entry, a clipping context and a draw range, every frame, to render
-    // nothing. See Docs/Plans/TIMELINE_ELEMENT_COST_PLAN.md for the measurement that led here.
+    // nothing. See Docs/Plans/TIMELINE_ELEMENT_COST_PLAN_COMPLETED.md for the measurement that led here.
     //
     // THE Z-ORDER HAD TO BE SPECIFIED BEFORE ANYTHING COULD BE CULLED. Clip elements are siblings
     // in one layer, so their z-order was their pool rental order - arbitrary, and unstable across

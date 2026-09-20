@@ -169,6 +169,22 @@
     opacity: 0.85;
 }
 
+/* WHO MADE THE MUSIC, a second line under the level's own authors and deliberately quieter than it.
+   The hierarchy is the point: the level's authors stay the loudest fact on the card and the resource
+   credit reads as a note beneath it. Matching the two sizes is what LevelAuthorsView and
+   LevelLicensesView were split apart to avoid. */
+.level-music-line {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    font-size: 18px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    margin-bottom: 4px;
+    opacity: 0.85;
+}
+
 /* The identification line. Smaller and quieter than the authors line above it - it is reference
    rather than presentation, read when something has to be matched against a report or a folder -
    and it ellipsizes for the same reason: a guid plus a folder name is longer than the column. */

@@ -28,6 +28,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly StringValueView _title;
         private readonly StringValueView _description;
         private readonly TextField _url;
+
+        /// <summary> Whether this record is the one a level's CARD names - see
+        /// <see cref="BH.Core.Utils.ResourceCreditUtils"/> for who reads it and why the record
+        /// answers rather than the client guessing. </summary>
+        private readonly Toggle _featured;
+
         private readonly SourcesEditorView _sources;
         private readonly LicenseValueView _license;
         private readonly AuthorsEditorView _authors;
@@ -54,10 +60,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _title = new StringValueView(Root.Q<VisualElement>("resource-meta-title"), _text);
             _description = new StringValueView(Root.Q<VisualElement>("resource-meta-description"), _text);
             _url = Root.Q<TextField>("resource-meta-url");
+            _featured = Root.Q<Toggle>("resource-meta-featured");
             _sources = new SourcesEditorView(Root.Q<VisualElement>("resource-meta-sources-list"),
                 Root.Q<Button>("resource-meta-sources-add"), editorSettings.Templates.SourceItem,
                 localizedEditor, _text);
-            _license = new LicenseValueView(Root.Q<VisualElement>("resource-meta-license"), _text, editorSettings.LicenseInfo);
+            _license = new LicenseValueView(Root.Q<VisualElement>("resource-meta-license"), _text,
+                editorSettings.LicenseInfo);
             _authors = new AuthorsEditorView(Root.Q<VisualElement>("resource-meta-authors-list"),
                 Root.Q<Button>("resource-meta-authors-add"), editorSettings.Templates.AuthorItem,
                 localizedEditor, _text);
@@ -87,6 +95,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _close.SubscribeCallback<ClickEvent>(OnCancelClicked).AddTo(_disposables);
             Root.SubscribeBackdropClose(Hide).AddTo(_disposables);
         }
+
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
@@ -97,6 +106,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _authors.Dispose();
             _sources.Dispose();
         }
+
         protected override void HideImpl()
         {
             base.HideImpl();
@@ -139,6 +149,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _title.Bind(_draft.ResourceTitle);
             _description.Bind(_draft.ResourceDescription);
             _url.SetValueWithoutNotify(_draft.ResourceUrl);
+            _featured.SetValueWithoutNotify(_draft.ResourceFeatured);
             _sources.Bind(_draft.ResourceSources);
             _license.Bind(_draft.ResourceLicense);
             _authors.Bind(_draft.ResourceAuthors);
@@ -152,6 +163,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 _draft.ResourceTitle = value;
                 _title.Bind(value);
             });
+
         private void OnEditLocalizedDescription()
             => _localizedEditor.Open(_draft.ResourceDescription, value =>
             {
@@ -162,18 +174,21 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private void OnApplyClicked(ClickEvent evt)
         {
             _draft.ResourceUrl = _url.value ?? string.Empty;
+            _draft.ResourceFeatured = _featured.value;
 
             var committed = _draft.Copy();
             var callback = _onCommitted;
             Hide();
             callback?.Invoke(committed);
         }
+
         private void OnRemoveClicked(ClickEvent evt)
         {
             var callback = _onRemoved;
             Hide();
             callback?.Invoke();
         }
+
         private void OnCancelClicked(ClickEvent evt) => Hide();
     }
 }

@@ -25,6 +25,10 @@
                             <ui:Label text="" name="authors-line" class="text2 runtime-text level-authors-line"/>
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_menu_level-authors" class="hint-btn--field"/>
                         </ui:VisualElement>
+                        <ui:VisualElement name="music-container" class="level-hero-row">
+                            <ui:Label text="" name="music-line" class="text2 runtime-text level-music-line"/>
+                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_menu_level-music" class="hint-btn--field"/>
+                        </ui:VisualElement>
                         <ui:VisualElement name="rating-container" class="level-hero-row">
                             <ui:Label text="Not rated" name="age-rating" class="text1 runtime-text" style="font-size: 32px; -unity-font-style: bold; margin-right: 12px;"/>
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_menu_level-rating" class="hint-btn--field"/>

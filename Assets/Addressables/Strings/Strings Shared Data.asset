@@ -12363,6 +12363,18 @@ MonoBehaviour:
     m_Key: hint_editor_prefab-flatten-recursive_body
     m_Metadata:
       m_Items: []
+  - m_Id: 34453506580676608
+    m_Key: level_credit_music
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34453506610036736
+    m_Key: hint_menu_level-music
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34453506610036737
+    m_Key: settings_level-settings_resource-meta-featured
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

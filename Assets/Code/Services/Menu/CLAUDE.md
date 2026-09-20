@@ -62,6 +62,14 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   index** — never by parsing the visible string, which stops being an enum name the moment the
   language changes. The editor's Play tab carries the twin of this dropdown; the editor's PREVIEW
   player is a bool instead, see `Docs/Bots/README.md` §2.
+  **The music line names the resource, not the level** (`music-container`, filled from `Core`'s
+  `ResourceCreditUtils`). Competitors state the musician on the card and this screen only had the
+  modal, which is a click rather than a glance. Which record it names is decided BY THE RECORD -
+  `ResourceMeta.ResourceFeatured` - because which track is "the music" is a fact of `level.json`,
+  and nothing on this screen may open that file. A level holding exactly one audio record gets the
+  line without the flag, which is what makes every level authored before the flag benefit. The row
+  **hides itself when the line is empty**, exactly as the cover does, and `HideImpl` shows it again
+  so the next level starts from a known state. The full credits stay in `LevelLicensesView`.
   **The hero splits in half**: the cover and the two facts beside it (authors, age rating) take the
   top, the description takes the bottom, as two `flex-basis: 0` siblings rather than a percentage
   that stops being true when the window changes shape. The cover is sized by the height of ITS half

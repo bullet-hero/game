@@ -79,13 +79,9 @@ namespace BH.Shared.Collections
         {
             element.style.display = DisplayStyle.None;
 
-            if (_attachedFree.Count < MaxAttachedFree)
-            {
-                _attachedFree.Push(element);
-                return;
-            }
+            if (_attachedFree.Count >= MaxAttachedFree && TryDetach(element)) return;
 
-            Detach(element);
+            _attachedFree.Push(element);
         }
 
         /// <summary>
@@ -95,8 +91,20 @@ namespace BH.Shared.Collections
         /// </summary>
         public void DetachAllFree()
         {
-            while (_attachedFree.Count > 0)
-                Detach(_attachedFree.Pop());
+            // Bounded by the count taken up front, and it gives up the moment one element cannot be
+            // detached: TryDetach putting an unparented element back would otherwise be handing it
+            // straight back to a `while (Count > 0)` loop, which is an infinite one on the main
+            // thread - and every element in one pool shares the container, so the first refusal is
+            // the answer for all of them.
+            var count = _attachedFree.Count;
+            for (var i = 0; i < count; i++)
+            {
+                var element = _attachedFree.Pop();
+                if (TryDetach(element)) continue;
+
+                _attachedFree.Push(element);
+                return;
+            }
         }
 
         private T RentFree()
@@ -109,21 +117,19 @@ namespace BH.Shared.Collections
             return element;
         }
 
-        // An element that was never parented has nothing to gain from this and no container to come
-        // back to, so it stays where it is - a pool whose factory does not add to a tree (a test,
-        // or a drawer that parents later) keeps working exactly as it did.
-        private void Detach(T element)
+        // An element that was never parented has no container to come back to, so it cannot be
+        // detached at all - a pool whose factory does not add to a tree (a test, or a drawer that
+        // parents later) keeps working exactly as it did. It answers false rather than putting the
+        // element anywhere: where it goes instead is the CALLER's decision, and both callers put it
+        // back in _attachedFree - which is why this must not do that itself.
+        private bool TryDetach(T element)
         {
             _container ??= element.parent;
-
-            if (_container == null)
-            {
-                _attachedFree.Push(element);
-                return;
-            }
+            if (_container == null) return false;
 
             element.RemoveFromHierarchy();
             _detachedFree.Push(element);
+            return true;
         }
 
         private T CreateNew()

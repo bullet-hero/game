@@ -2,6 +2,30 @@
 
 ## [Unreleased]
 
+- A level card names who wrote the music, on its own line under the level's own authors. Which
+  resource gets named is a tick box on the resource's own record, `Show on the level card` - a level
+  holding exactly one audio resource gets the line without ticking anything. The Licenses modal is
+  unchanged and still holds everything else
+
+- A timeline stops drawing a clip that is entirely behind another one on the same lane, and the
+  order that decides which is which is a rule now rather than the order the pool happened to hand
+  elements out in: a wider clip lies under a narrower one, and a selected or dragged clip sits on
+  top of its whole lane. What is culled is exact-duplicate spans and clips paved over by narrower
+  ones above them, and hit testing is untouched - a clip nobody draws is still clickable
+
+- A timeline item is drawn opaque whatever alpha its colour carried. `_prefabItemTintColor` is
+  `0.489, 0.319, 0.745` at alpha 1, which is what `0.55, 0.35, 0.85` at alpha 0.85 already looked
+  like over the lane behind it
+
+- A timeline gives its elements back the moment it stops being visible, and the element pool keeps
+  at most 32 free ones in the panel. `display: none` takes an element out of layout and out of
+  drawing but not out of UI Toolkit's own per-frame walk, so an unfolded level went on being paid
+  for after it was folded back and an unselected tab cost what it cost while it was open
+
+## gv 0.13.0 - 2026-09-20
+
+sv 0.13.0 · mg 1
+
 - A prefab template's root is selectable at last. Clicking its row in the Prefab timeline binds the
   inspector and the local timeline to it, so its keyframes can be edited like any other object's,
   and opening a placement lands on the root instead of on nothing. Selecting it loops autoplay over

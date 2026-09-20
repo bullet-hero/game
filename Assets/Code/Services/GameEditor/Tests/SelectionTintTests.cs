@@ -76,15 +76,20 @@ namespace BH.Services.GameEditor.Tests
             Assert.AreEqual(0f, result.b, Tolerance);
         }
 
-        // An author who made a marker faint meant it to be faint. Both branches have to agree.
+        // A TIMELINE ITEM IS OPAQUE, so what comes out of here is too - whatever alpha went in.
+        // Alpha used to be carried through on the grounds that an author who made a marker faint
+        // meant it to be faint; TimelineItemsDrawer.ResolveTint now strips it before this is ever
+        // reached, because a half-transparent clip on a lane holding a thousand overlapping ones is
+        // not a colour anyone authored and TimelineOcclusion could not be sound with it. Both
+        // branches have to agree.
         [TestCase(0.5f, 0.5f, 0.5f)]
         [TestCase(1f, 0f, 0f)]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void Invert_NeverTouchesAlpha(float r, float g, float b)
+        public void Invert_AlwaysAnswersOpaque(float r, float g, float b)
         {
-            Assert.AreEqual(0.35f, SelectionTint.Invert(new Color(r, g, b, 0.35f)).a, Tolerance);
+            Assert.AreEqual(1f, SelectionTint.Invert(new Color(r, g, b, 0.35f)).a, Tolerance);
         }
 
         // Inverting twice is not required to return the original - the band deliberately breaks
@@ -95,7 +100,9 @@ namespace BH.Services.GameEditor.Tests
         [Category(Metadata.Category.Easy)]
         public void Invert_OutsideTheBand_IsItsOwnInverse()
         {
-            var source = new Color(0.9f, 0.15f, 0.4f, 0.8f);
+            // Opaque, since that is the only alpha an item is ever drawn with now - and the round
+            // trip has to hold for the colour an item actually carries.
+            var source = new Color(0.9f, 0.15f, 0.4f, 1f);
 
             var round = SelectionTint.Invert(SelectionTint.Invert(source));
 

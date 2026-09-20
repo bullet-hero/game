@@ -1,6 +1,28 @@
 ﻿# Timeline rendering cost with ~1000 objects
 
-**Status:** ACTIVE (opened 2026-09-20). Nothing executed yet.
+**Status:** COMPLETED (opened and executed 2026-09-20). **Verification outstanding:** the frame-time
+re-measurement (Step 5) has not been taken — it needs Play mode, which is the author's to give, and
+the manual checks at the end are undone. Every code step landed and the suite is green: 1844 passed,
+0 failed, 12.03 s (EditMode, `Services.GameEditor.Tests` + `Shared.Tests`, `1_very_easy` …
+`4_hard`).
+
+## What landed, and what is not proved
+
+- **Steps 1–4 and 6 landed in full.** The alpha decision, `TimelineOcclusion`, the pool's cap and
+  `ReleaseAll` on a hidden timeline are all in, tested and documented.
+- **Steps 0 and 5 did not run.** Step 0 was skipped on the author's call; Step 5 needs the same Play
+  mode session. So **nothing here has been shown to make the editor faster** — the mechanism is
+  measured (`UI_PANEL_COST_PLAN.md`), this particular fix to it is not. No
+  `Docs/Issues/TIMELINE_COST_HISTORY.md` was written, because there are no numbers to protect yet.
+- **Two things came out differently from the plan**, both recorded in place below: the cover test is
+  the conservative reading (a shared edge alone does not count, so what is culled is exact duplicates
+  and clips paved over by narrower ones), and `SelectionTintTests` already pinned the old alpha rule
+  and moved with the decision.
+- **One defect was found by the suite hanging rather than failing.** `DetachAllFree` looped forever
+  on a pool whose elements were never parented, because `Detach` handed the element back to the very
+  stack the loop was draining. `TryDetach` answers `false` now and the caller decides where the
+  element goes; the test that caught it is
+  `TimelineElementPoolTests.APoolWhoseElementsWereNeverParented_SurvivesTheCap`.
 
 Takes the last open Hard item of `Docs/Plans/FIXES_4_PLAN.md`. It is the continuation
 `Docs/Plans/UI_PANEL_COST_PLAN.md` names in its own "What is left": *"the hidden TABS, which are
