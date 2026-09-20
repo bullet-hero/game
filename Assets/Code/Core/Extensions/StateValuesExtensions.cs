@@ -142,28 +142,34 @@ namespace BH.Core.Extensions
 
                     return new float2(xRect, yRect);
                 }
-                // ONE roll, shared by every axis: the point slides along the rect's diagonal
-                // instead of landing anywhere inside it. The step form still quantizes PER AXIS -
-                // the shared roll decides the point, the grid decides where it lands, and
-                // quantizing the roll itself would make one step mean a different distance on each
-                // axis. Both draw from ChannelX, the same channel their per-component sibling's x
-                // uses: a value is only ever one variant at a time, so the two can never collide.
-                case VectorType.RandomRectUniform:
+                // ONE roll, read by every axis at the same position, so the value travels the
+                // straight segment from `From` to `To` and never leaves it. The step form still
+                // quantizes PER AXIS - the shared roll picks the point, the grid decides where it
+                // lands, and quantizing the roll itself would make one step mean a different
+                // distance on each axis. The grid clamps against the ORDERED pair rather than
+                // against (from, to) as authored: a segment may run downwards, and math.clamp with
+                // a low above its high answers that low for every input, which would pin a
+                // descending axis to its start. Both draw from ChannelX, the same channel their
+                // per-component sibling's x uses: a value is only ever one variant at a time, so
+                // the two can never collide.
+                case VectorType.RandomLerp:
                 {
                     var value = state.GetValue();
                     var value2 = state.GetValue2();
 
                     return math.lerp(value, value2, key.Next(ChannelX));
                 }
-                case VectorType.RandomRectStepUniform:
+                case VectorType.RandomLerpStep:
                 {
                     var value = state.GetValue();
                     var value2 = state.GetValue2();
                     var step = state.GetAdditional();
 
                     var rect = math.lerp(value, value2, key.Next(ChannelX));
-                    rect.x = BHMath.ClampStep(rect.x, value.x, value2.x, step);
-                    rect.y = BHMath.ClampStep(rect.y, value.y, value2.y, step);
+                    rect.x = BHMath.ClampStep(rect.x, math.min(value.x, value2.x),
+                        math.max(value.x, value2.x), step);
+                    rect.y = BHMath.ClampStep(rect.y, math.min(value.y, value2.y),
+                        math.max(value.y, value2.y), step);
 
                     return rect;
                 }
@@ -228,23 +234,26 @@ namespace BH.Core.Extensions
 
                     return new float3(xRect, yRect, zRect);
                 }
-                case VectorType.RandomRectUniform:
+                case VectorType.RandomLerp:
                 {
                     var value = state.GetValue();
                     var value2 = state.GetValue2();
 
                     return math.lerp(value, value2, key.Next(ChannelX));
                 }
-                case VectorType.RandomRectStepUniform:
+                case VectorType.RandomLerpStep:
                 {
                     var value = state.GetValue();
                     var value2 = state.GetValue2();
                     var step = state.GetAdditional();
 
                     var rect = math.lerp(value, value2, key.Next(ChannelX));
-                    rect.x = BHMath.ClampStep(rect.x, value.x, value2.x, step);
-                    rect.y = BHMath.ClampStep(rect.y, value.y, value2.y, step);
-                    rect.z = BHMath.ClampStep(rect.z, value.z, value2.z, step);
+                    rect.x = BHMath.ClampStep(rect.x, math.min(value.x, value2.x),
+                        math.max(value.x, value2.x), step);
+                    rect.y = BHMath.ClampStep(rect.y, math.min(value.y, value2.y),
+                        math.max(value.y, value2.y), step);
+                    rect.z = BHMath.ClampStep(rect.z, math.min(value.z, value2.z),
+                        math.max(value.z, value2.z), step);
 
                     return rect;
                 }
@@ -307,24 +316,28 @@ namespace BH.Core.Extensions
 
                     return new float4(xRect, yRect, zRect, wRect);
                 }
-                case VectorType.RandomRectUniform:
+                case VectorType.RandomLerp:
                 {
                     var value = state.GetValue();
                     var value2 = state.GetValue2();
 
                     return math.lerp(value, value2, key.Next(ChannelX));
                 }
-                case VectorType.RandomRectStepUniform:
+                case VectorType.RandomLerpStep:
                 {
                     var value = state.GetValue();
                     var value2 = state.GetValue2();
                     var step = state.GetAdditional();
 
                     var rect = math.lerp(value, value2, key.Next(ChannelX));
-                    rect.x = BHMath.ClampStep(rect.x, value.x, value2.x, step);
-                    rect.y = BHMath.ClampStep(rect.y, value.y, value2.y, step);
-                    rect.z = BHMath.ClampStep(rect.z, value.z, value2.z, step);
-                    rect.w = BHMath.ClampStep(rect.w, value.w, value2.w, step);
+                    rect.x = BHMath.ClampStep(rect.x, math.min(value.x, value2.x),
+                        math.max(value.x, value2.x), step);
+                    rect.y = BHMath.ClampStep(rect.y, math.min(value.y, value2.y),
+                        math.max(value.y, value2.y), step);
+                    rect.z = BHMath.ClampStep(rect.z, math.min(value.z, value2.z),
+                        math.max(value.z, value2.z), step);
+                    rect.w = BHMath.ClampStep(rect.w, math.min(value.w, value2.w),
+                        math.max(value.w, value2.w), step);
 
                     return rect;
                 }
@@ -373,7 +386,7 @@ namespace BH.Core.Extensions
                 // the two bounds rather than a mix of three unrelated draws. Still offset by
                 // channelOffset, which is what keeps a Color4X4's four corners independent of each
                 // other while each of them is internally uniform.
-                case ColorType.RandomMinMaxUniform:
+                case ColorType.RandomLerp:
                 {
                     var t = key.Next(channelOffset + ChannelX);
                     var rgb = math.lerp(value1, value2, t);
@@ -405,7 +418,7 @@ namespace BH.Core.Extensions
                     var a = math.lerp(value1.w, value2.w, key.Next(channelOffset + ChannelW));
                     return new float4(r, g, b, a);
                 }
-                case ColorType.RandomMinMaxUniform:
+                case ColorType.RandomLerp:
                 {
                     var t = key.Next(channelOffset + ChannelX);
                     return math.lerp(value1, value2, t);

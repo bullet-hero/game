@@ -196,10 +196,14 @@ model, which cannot be migrated after release (rule 11 buys the freedom to break
       `value1`/`value2`/`additional` layout already fits), blob append-only respected, and the
       project's own vocabulary reused - `IEffectColor`/`IEffectScale` have distinguished
       `RandomUniform` from `RandomPerComponent` all along. Eight new sealed models:
-      `Vector2/3/4RectUniform`, `Vector2/3/4RectStepUniform`, `Color3/4MinMaxUniform`.
+      `Vector2/3/4Lerp`, `Vector2/3/4LerpStep`, `Color3/4Lerp`. They started out as a rect with the
+      roll shared, which the author read back and corrected: the object is a SEGMENT between two
+      authored points, not a box with a flag, and naming it after the box is what made it unreadable
+      at a glance. Renamed, and the property-order rule dropped with it - ordering `From` against
+      `To` had been quietly making a line that falls as it advances unrepresentable.
       **`RandomCircle` is excluded** (one roll collapses a disc to a spiral line) and float/int
       unchanged (one component already draws one number). The step form still quantizes PER AXIS: the
-      shared roll picks the point on the diagonal, the grid decides where it lands.
+      shared roll picks the point on the segment, the grid decides where it lands.
       **`Color4X4` stays per-corner** - four corners with one identical uniform range must still draw
       four colours, which is what `CornerStride` exists for, and it has a comment saying so.
       The channel invariant held: every existing per-component form reads the channels it always did,

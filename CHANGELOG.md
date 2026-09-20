@@ -2,16 +2,23 @@
 
 ## [Unreleased]
 
+## gv 0.12.0 - 2026-09-20
+
 - A theme slot carries a name now. The theme editor names whichever swatch is selected, the ThemeRef
   picker shows that name under the index, and a colour field pointing at slot 12 reads
   `12 - background` instead of `12`. A palette nobody named costs one null in the file, and a fully
   transparent slot reads as an empty box rather than as a hole in the grid
 
-- A random vector or colour can roll ONE number for the whole value instead of one per component.
-  Under "Rnd in Rect, Uniform" a rect range travels its diagonal and a colour range stays on the
-  line between its two ends, which is what makes a random tint read as a tint. The four corners of a
-  texture colour still roll separately, or a gradient written with one range on every corner would
-  come out flat
+- A random vector or colour can be a SEGMENT rather than a box: two points, one roll, and the value
+  travels the straight line between them instead of landing anywhere inside. That is what makes a
+  random tint read as a tint and a random drift read as a direction. An axis is pinned by giving it
+  the same number at both ends, and the line may fall as it advances - there is no min/max ordering
+  on it, unlike every box in the format. The four corners of a texture colour still roll separately,
+  or a gradient written with one segment on every corner would come out flat
+
+- Every value field says what its modes mean. The `?` beside the Type dropdown explains each entry
+  in the list it belongs to - what rolls per axis, what rolls once, what snaps to a grid, and that a
+  random value is addressed rather than drawn, so a level plays the same everywhere
 
 - `Vector4` and `Int` parameters draw a real editor. Both had none at all, so a generator taking one
   showed a placeholder and `Vector4Rect`'s W bounds could not be typed in the editor at any point

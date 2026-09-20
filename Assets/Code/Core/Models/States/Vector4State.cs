@@ -48,14 +48,14 @@ namespace BH.Core.Models.States
                     value2 = randomRectStep.MaxToFloat4();
                     additional = randomRectStep.Step;
                     break;
-                case VectorType.RandomRectUniform:
-                    var randomRectUniform = (Vector4RectUniform)value;
+                case VectorType.RandomLerp:
+                    var randomRectUniform = (Vector4Lerp)value;
                     this.value = randomRectUniform.MinToFloat4();
                     value2 = randomRectUniform.MaxToFloat4();
                     additional = 0f;
                     break;
-                case VectorType.RandomRectStepUniform:
-                    var randomRectStepUniform = (Vector4RectStepUniform)value;
+                case VectorType.RandomLerpStep:
+                    var randomRectStepUniform = (Vector4LerpStep)value;
                     this.value = randomRectStepUniform.MinToFloat4();
                     value2 = randomRectStepUniform.MaxToFloat4();
                     additional = randomRectStepUniform.Step;

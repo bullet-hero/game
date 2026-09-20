@@ -33,7 +33,7 @@ namespace BH.GameEditor.Composites.Values
         private static readonly ColorType[] TypeValues =
         {
             ColorType.Value, ColorType.ThemeRef, ColorType.RandomMinMax,
-            ColorType.RandomMinMaxUniform,
+            ColorType.RandomLerp,
         };
 
         private readonly DropdownField _type;
@@ -41,6 +41,8 @@ namespace BH.GameEditor.Composites.Values
         private readonly VisualElement _panelValue;
         private readonly VisualElement _panelThemeRef;
         private readonly VisualElement _panelMinMax;
+        private readonly Label _minMaxLabelMin, _minMaxLabelMax;
+        private readonly ILocalizedText _text;
 
         private readonly Button _themeButton;
         private readonly VisualElement _themeSwatch;
@@ -68,6 +70,9 @@ namespace BH.GameEditor.Composites.Values
             _panelValue = this.Q<VisualElement>("panel-value");
             _panelThemeRef = this.Q<VisualElement>("panel-themeref");
             _panelMinMax = this.Q<VisualElement>("panel-randomminmax");
+            _minMaxLabelMin = this.Q<Label>("minmax-label-min");
+            _minMaxLabelMax = this.Q<Label>("minmax-label-max");
+            _text = text;
             _themeButton = this.Q<Button>("themeref-button");
             _themeSwatch = this.Q<VisualElement>("themeref-swatch");
             _themeRefPicker = themeRefPicker;
@@ -154,10 +159,10 @@ namespace BH.GameEditor.Composites.Values
                     _wheelMin.SetColor(new Color(minMax.MinR, minMax.MinG, minMax.MinB));
                     _wheelMax.SetColor(new Color(minMax.MaxR, minMax.MaxG, minMax.MaxB));
                     break;
-                case ColorType.RandomMinMaxUniform:
-                    var minMaxUniform = (Color3MinMaxUniform)value;
-                    _wheelMin.SetColor(new Color(minMaxUniform.MinR, minMaxUniform.MinG, minMaxUniform.MinB));
-                    _wheelMax.SetColor(new Color(minMaxUniform.MaxR, minMaxUniform.MaxG, minMaxUniform.MaxB));
+                case ColorType.RandomLerp:
+                    var minMaxUniform = (Color3Lerp)value;
+                    _wheelMin.SetColor(new Color(minMaxUniform.FromR, minMaxUniform.FromG, minMaxUniform.FromB));
+                    _wheelMax.SetColor(new Color(minMaxUniform.ToR, minMaxUniform.ToG, minMaxUniform.ToB));
                     break;
             }
         }
@@ -165,8 +170,18 @@ namespace BH.GameEditor.Composites.Values
         {
             _panelValue.style.display = _currentType == ColorType.Value ? DisplayStyle.Flex : DisplayStyle.None;
             _panelThemeRef.style.display = _currentType == ColorType.ThemeRef ? DisplayStyle.Flex : DisplayStyle.None;
-            _panelMinMax.style.display = _currentType is ColorType.RandomMinMax or ColorType.RandomMinMaxUniform
+            _panelMinMax.style.display = _currentType is ColorType.RandomMinMax or ColorType.RandomLerp
                 ? DisplayStyle.Flex : DisplayStyle.None;
+
+            // The two wheels are the same two wheels in both variants, so the panel is shared
+            // and only its captions move: a box has a min and a max, a segment has a start and
+            // an end that nothing orders. Duplicating the panel would have duplicated two colour
+            // wheels to relabel them. Rewritten on EVERY refresh, not once, because these two
+            // labels also carry a localized text binding for the box wording and the binding is
+            // what wins whenever the panel is reattached.
+            var lerp = _currentType == ColorType.RandomLerp;
+            _minMaxLabelMin.text = _text.Get(lerp ? "editor_value_lerp-from" : "editor_color3-value-view_min");
+            _minMaxLabelMax.text = _text.Get(lerp ? "editor_value_lerp-to" : "editor_color3-value-view_max");
         }
 
         private void RefreshThemeRefDisplay()
@@ -195,7 +210,7 @@ namespace BH.GameEditor.Composites.Values
             var seed = _currentType switch
             {
                 ColorType.Value => _wheelValue.CurrentColor,
-                ColorType.RandomMinMax or ColorType.RandomMinMaxUniform => _wheelMin.CurrentColor,
+                ColorType.RandomMinMax or ColorType.RandomLerp => _wheelMin.CurrentColor,
                 _ => Color.white,
             };
             IColor3 newValue = newType switch
@@ -203,7 +218,7 @@ namespace BH.GameEditor.Composites.Values
                 ColorType.Value => new Color3Value(seed.r, seed.g, seed.b),
                 ColorType.ThemeRef => new Color3ThemeRef(ValueRules.MinThemeIndex),
                 ColorType.RandomMinMax => new Color3MinMax(seed.r, seed.g, seed.b, seed.r, seed.g, seed.b),
-                ColorType.RandomMinMaxUniform => new Color3MinMaxUniform(seed.r, seed.g, seed.b, seed.r, seed.g, seed.b),
+                ColorType.RandomLerp => new Color3Lerp(seed.r, seed.g, seed.b, seed.r, seed.g, seed.b),
                 _ => new Color3Value(seed.r, seed.g, seed.b),
             };
 
@@ -218,12 +233,12 @@ namespace BH.GameEditor.Composites.Values
         }
         private void OnMinMaxChanged()
         {
-            if (!IsBind || _currentType is not (ColorType.RandomMinMax or ColorType.RandomMinMaxUniform)) return;
+            if (!IsBind || _currentType is not (ColorType.RandomMinMax or ColorType.RandomLerp)) return;
 
             var min = _wheelMin.CurrentColor;
             var max = _wheelMax.CurrentColor;
-            _valueChanged.OnNext(_currentType == ColorType.RandomMinMaxUniform
-                ? (IColor3)new Color3MinMaxUniform(min.r, min.g, min.b, max.r, max.g, max.b)
+            _valueChanged.OnNext(_currentType == ColorType.RandomLerp
+                ? (IColor3)new Color3Lerp(min.r, min.g, min.b, max.r, max.g, max.b)
                 : new Color3MinMax(min.r, min.g, min.b, max.r, max.g, max.b));
         }
 

@@ -3,7 +3,7 @@
     "packages": [
         {
             "name": "media.lightside.unitext",
-            "version": "3.8.2"
+            "version": "3.9.2"
         },
         {
             "name": "media.lightside.core",
@@ -58,7 +58,8 @@
         "shape/LightSide.UniText/RuleValues->PropertyValues",
         "shape/UniTextSelectable/selectionStyle->selectionHighlight",
         "value/LightSide.UniText/EasingType->Ease",
-        "value/LightSide.UniText/RevealFillVisibleClusters->Front"
+        "value/LightSide.UniText/RevealFillVisibleClusters->Front",
+        "value/LightSide.UniText/PhaseModifier.clock=Manual"
     ],
     "assetCompletions": []
 }

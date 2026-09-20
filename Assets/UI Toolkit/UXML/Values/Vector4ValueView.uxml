@@ -1,11 +1,14 @@
 <ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
     <ui:VisualElement name="vector4-value-view-root" style="flex-grow: 1;">
-        <ui:DropdownField label="Type" name="value-type" class="dropdown1" style="flex-grow: 1; width: 100%; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0;">
+        <ui:VisualElement name="value-type-row" style="flex-direction: row; align-items: center;">
+            <ui:DropdownField label="Type" name="value-type" class="dropdown1" style="flex-grow: 1; flex-shrink: 1;  margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0;">
             <Bindings>
-                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(34155963316428806)"/>
+            <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(34155963316428806)"/>
             </Bindings>
-        </ui:DropdownField>
+            </ui:DropdownField>
+            <BH.Services.Shared.Elements.HintTooltipButton key="hint_editor_value-type-vector" class="hint-btn--field"/>
+        </ui:VisualElement>
         <ui:VisualElement name="panel-value" style="flex-grow: 1; flex-direction: row;">
             <ui:FloatField label="X" name="value-x" class="field1" style="flex-grow: 1; flex-basis: 0;">
                 <Bindings>
@@ -74,6 +77,52 @@
                 </ui:FloatField>
             </ui:VisualElement>
         </ui:VisualElement>
+        <ui:VisualElement name="panel-randomlerp" style="flex-grow: 1;">
+            <ui:VisualElement style="flex-grow: 1; flex-direction: row;">
+                <ui:FloatField label="From X" name="lerp-fromx" class="field1" style="flex-grow: 1; flex-basis: 0;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(34318032611303424)"/>
+                    </Bindings>
+                </ui:FloatField>
+                <ui:FloatField label="From Y" name="lerp-fromy" class="field1" style="flex-grow: 1; flex-basis: 0;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(34318032611303425)"/>
+                    </Bindings>
+                </ui:FloatField>
+                <ui:FloatField label="From Z" name="lerp-fromz" class="field1" style="flex-grow: 1; flex-basis: 0;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(34318032611303426)"/>
+                    </Bindings>
+                </ui:FloatField>
+                <ui:FloatField label="From W" name="lerp-fromw" class="field1" style="flex-grow: 1; flex-basis: 0;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(34318032615497728)"/>
+                    </Bindings>
+                </ui:FloatField>
+            </ui:VisualElement>
+            <ui:VisualElement style="flex-grow: 1; flex-direction: row;">
+                <ui:FloatField label="To X" name="lerp-tox" class="field1" style="flex-grow: 1; flex-basis: 0;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(34318032615497729)"/>
+                    </Bindings>
+                </ui:FloatField>
+                <ui:FloatField label="To Y" name="lerp-toy" class="field1" style="flex-grow: 1; flex-basis: 0;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(34318032615497730)"/>
+                    </Bindings>
+                </ui:FloatField>
+                <ui:FloatField label="To Z" name="lerp-toz" class="field1" style="flex-grow: 1; flex-basis: 0;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(34318032615497731)"/>
+                    </Bindings>
+                </ui:FloatField>
+                <ui:FloatField label="To W" name="lerp-tow" class="field1" style="flex-grow: 1; flex-basis: 0;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(34318032615497732)"/>
+                    </Bindings>
+                </ui:FloatField>
+            </ui:VisualElement>
+        </ui:VisualElement>
         <ui:VisualElement name="panel-randomrectstep" style="flex-grow: 1;">
             <ui:VisualElement style="flex-grow: 1; flex-direction: row;">
                 <ui:FloatField label="Min X" name="rectstep-minx" class="field1" style="flex-grow: 1; flex-basis: 0;">
@@ -122,6 +171,57 @@
             <ui:FloatField label="Step" name="rectstep-step" class="field1" style="flex-grow: 1;">
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(34155963316428822)"/>
+                </Bindings>
+            </ui:FloatField>
+        </ui:VisualElement>
+        <ui:VisualElement name="panel-randomlerpstep" style="flex-grow: 1;">
+            <ui:VisualElement style="flex-grow: 1; flex-direction: row;">
+                <ui:FloatField label="From X" name="lerpstep-fromx" class="field1" style="flex-grow: 1; flex-basis: 0;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(34318032619692032)"/>
+                    </Bindings>
+                </ui:FloatField>
+                <ui:FloatField label="From Y" name="lerpstep-fromy" class="field1" style="flex-grow: 1; flex-basis: 0;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(34318032619692033)"/>
+                    </Bindings>
+                </ui:FloatField>
+                <ui:FloatField label="From Z" name="lerpstep-fromz" class="field1" style="flex-grow: 1; flex-basis: 0;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(34318032619692034)"/>
+                    </Bindings>
+                </ui:FloatField>
+                <ui:FloatField label="From W" name="lerpstep-fromw" class="field1" style="flex-grow: 1; flex-basis: 0;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(34318032623886336)"/>
+                    </Bindings>
+                </ui:FloatField>
+            </ui:VisualElement>
+            <ui:VisualElement style="flex-grow: 1; flex-direction: row;">
+                <ui:FloatField label="To X" name="lerpstep-tox" class="field1" style="flex-grow: 1; flex-basis: 0;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(34318032623886337)"/>
+                    </Bindings>
+                </ui:FloatField>
+                <ui:FloatField label="To Y" name="lerpstep-toy" class="field1" style="flex-grow: 1; flex-basis: 0;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(34318032623886338)"/>
+                    </Bindings>
+                </ui:FloatField>
+                <ui:FloatField label="To Z" name="lerpstep-toz" class="field1" style="flex-grow: 1; flex-basis: 0;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(34318032623886339)"/>
+                    </Bindings>
+                </ui:FloatField>
+                <ui:FloatField label="To W" name="lerpstep-tow" class="field1" style="flex-grow: 1; flex-basis: 0;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(34318032623886340)"/>
+                    </Bindings>
+                </ui:FloatField>
+            </ui:VisualElement>
+            <ui:FloatField label="Step" name="lerpstep-step" class="field1" style="flex-grow: 1;">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(34318032623886341)"/>
                 </Bindings>
             </ui:FloatField>
         </ui:VisualElement>

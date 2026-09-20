@@ -81,7 +81,7 @@ namespace BH.Core.Utils
                     return IsOpaque(value1.w);
 
                 case ColorType.RandomMinMax:
-                case ColorType.RandomMinMaxUniform:
+                case ColorType.RandomLerp:
                     // Both ends, because any draw between them is possible and only a range that is
                     // opaque at both ends is opaque for every roll. The uniform form draws from the
                     // same two ends - sharing one roll narrows WHICH colours can come out, never

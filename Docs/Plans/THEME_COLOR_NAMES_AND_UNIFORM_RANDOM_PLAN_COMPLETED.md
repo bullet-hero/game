@@ -49,10 +49,9 @@ feature. Float and int are unchanged: a single component already draws exactly o
 - `ThemeData.ColorNames` — key `clrn`, a nullable `List<string>` of `ValueRules.ThemeCount`, declared
   LAST (blob is append-only), `[RuleOptional, RuleCollectionCount(ValueRules.ThemeCount)]`,
   constructed null in every constructor.
-- `VectorType` gained `RandomRectUniform = 4`, `RandomRectStepUniform = 5`; `ColorType` gained
-  `RandomMinMaxUniform = 3`.
-- Eight new `sealed` models beside their per-component siblings: `Vector2/3/4RectUniform`,
-  `Vector2/3/4RectStepUniform`, `Color3/4MinMaxUniform`. **No shared base**, deliberately — `sealed`
+- `VectorType` gained `RandomLerp = 4`, `RandomLerpStep = 5`; `ColorType` gained `RandomLerp = 3`.
+- Eight new `sealed` models beside their box siblings: `Vector2/3/4Lerp`, `Vector2/3/4LerpStep`,
+  `Color3/4Lerp`, each holding a `From` point and a `To` point. **No shared base**, deliberately — `sealed`
   is the generator's only "can anything override this" signal, un-sealing `Vector2Rect` would make it
   a polymorphic family ROOT while it is already a family MEMBER, and `ModelUtils.PullFrom` between two
   siblings through a common base is the documented no-op trap.
@@ -150,6 +149,41 @@ Everything below needs the running game, which is the author's to start.
 - **Open `3a3c260c-…` and play it end to end.** It must look identical — nothing here touches the
   channels its 72 existing `RandomRect` values read. Saving it once normalises its pair keys.
 
+## The correction that followed, and why it was the real design
+
+They shipped first as `*Uniform` - the same RECT, rolled once instead of per axis. The author read
+that back and rejected the framing, and the second reading is the one in the code now: the object is
+a **segment** between two authored points, and the shared roll is what makes it one. Renaming it was
+not cosmetic, because two things fell out of the box framing that nobody had noticed:
+
+- **`RulePropertyOrder` was on all eight.** Its `Fix` SWAPS the pair, so a segment running downwards
+  (x up, y down) was quietly straightened back into an ascending one - the exact shape a correlated
+  value exists for. The rule is off those eight models now, and each says in a comment why.
+- **The step form clamped against `(from, to)` as authored.** `math.clamp` with a low above its high
+  answers that low for every input, so a descending axis would have been pinned to its start. It
+  clamps against the ordered pair now.
+
+`RuleIVector2Ordered` also got STRICTER-and-looser at once: a rect has to compare its highest X
+against its lowest Y, because the axes are independent, while a segment's components are both linear
+in one roll, so checking the two ends is the complete condition rather than an approximation of it.
+A segment whose axis spans overlap now passes where the rect with the same numbers must fail.
+
+`FromX`/`ToX` reuse the `minx`/`maxx` KEYS: a key belongs to a slot in the file, the two models can
+never coexist in one value, and renaming keys would have cost bytes for nothing.
+
+### What the editor shows for it
+
+A segment has its own panel rather than borrowing the rect's, since "min" and "max" read as an error
+the moment nothing orders them - `panel-randomlerp` / `panel-randomlerpstep` per vector view, 39 new
+localized labels harvested with `Tools/Localization/Harvest UXML`. The two colour views SHARE the
+min/max panel and move its two captions instead: duplicating it would have duplicated two colour
+wheels to relabel them, and the captions are rewritten on every refresh because they also carry a
+localized binding for the box wording.
+
+Every value field also grew a `?` beside its Type dropdown (`hint_editor_value-type-vector` /
+`-color` / `-number`), which is what finally states in the product what each mode does - including
+that a random value is addressed rather than drawn.
+
 ## Out of scope
 
 - `Core/Models/ThemeMatrix.cs` gains nothing — it is an unmanaged fixed buffer Burst reads every
@@ -161,5 +195,8 @@ Everything below needs the running game, which is the author's to start.
   like its per-component sibling instead of falling to the default arm and losing the value.
 - No per-entry string-length rule on `ColorNames` — no such rule attribute exists and `RuleStringMax`
   on a collection throws rather than reporting. The bound lives on the `TextField`.
-- No uniform sibling for `RandomCircle`, `FloatType` or `IntType`.
+- No segment sibling for `RandomCircle`, `FloatType` or `IntType`.
+- **Partial correlation is not expressible** - one axis independent while the others share a roll. A
+  degenerate range pins an axis, which is not the same thing. Doing it properly means a channel index
+  per axis, i.e. a key per axis in the file, and it was not worth that.
 - No migration, no snapshot, no generation bump.

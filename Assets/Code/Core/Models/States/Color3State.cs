@@ -51,8 +51,8 @@ namespace BH.Core.Models.States
                     value2 = randomMinMax.MaxToFloat3();
                     additional = 0;
                     break;
-                case ColorType.RandomMinMaxUniform:
-                    var randomMinMaxUniform = (Color3MinMaxUniform)value;
+                case ColorType.RandomLerp:
+                    var randomMinMaxUniform = (Color3Lerp)value;
                     value1 = randomMinMaxUniform.MinToFloat3();
                     value2 = randomMinMaxUniform.MaxToFloat3();
                     additional = 0;

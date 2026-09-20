@@ -145,13 +145,13 @@ namespace BH.GameEditor.Tests
         {
             var serializer = Serializer();
             var text = RawValueCodec.ToText(
-                new Vector2RectUniform(0f, 0f, 1f, 1f), typeof(IVector2), serializer);
+                new Vector2Lerp(0f, 0f, 1f, 1f), typeof(IVector2), serializer);
 
-            Assert.IsTrue(text.StartsWith("[" + (int)VectorType.RandomRectUniform),
+            Assert.IsTrue(text.StartsWith("[" + (int)VectorType.RandomLerp),
                 "the uniform variant did not write its own tag: " + text);
             Assert.IsTrue(RawValueCodec.TryParse(text, typeof(IVector2), serializer, out var parsed, out var error),
                 error);
-            Assert.IsInstanceOf<Vector2RectUniform>(parsed);
+            Assert.IsInstanceOf<Vector2Lerp>(parsed);
         }
 
         [Test]

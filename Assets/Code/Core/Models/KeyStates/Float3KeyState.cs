@@ -63,17 +63,17 @@ namespace BH.Core.Models.KeyStates
                     value2 = vectorRandomRectStep.MaxToFloat3();
                     additional = vectorRandomRectStep.Step;
                     break;
-                case VectorType.RandomRectUniform:
-                    var vectorRandomRectUniform = (Vector3RectUniform)value;
-                    value1 = vectorRandomRectUniform.MinToFloat3();
-                    value2 = vectorRandomRectUniform.MaxToFloat3();
+                case VectorType.RandomLerp:
+                    var vectorRandomLerp = (Vector3Lerp)value;
+                    value1 = vectorRandomLerp.MinToFloat3();
+                    value2 = vectorRandomLerp.MaxToFloat3();
                     additional = 0f;
                     break;
-                case VectorType.RandomRectStepUniform:
-                    var vectorRandomRectStepUniform = (Vector3RectStepUniform)value;
-                    value1 = vectorRandomRectStepUniform.MinToFloat3();
-                    value2 = vectorRandomRectStepUniform.MaxToFloat3();
-                    additional = vectorRandomRectStepUniform.Step;
+                case VectorType.RandomLerpStep:
+                    var vectorRandomLerpStep = (Vector3LerpStep)value;
+                    value1 = vectorRandomLerpStep.MinToFloat3();
+                    value2 = vectorRandomLerpStep.MaxToFloat3();
+                    additional = vectorRandomLerpStep.Step;
                     break;
                 case VectorType.RandomCircle:
                     var vectorRandomCircle = (Vector3Circle)value;

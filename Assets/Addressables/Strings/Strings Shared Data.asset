@@ -12152,15 +12152,15 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 34155963316428833
-    m_Key: enum_vector-type_random-rect-uniform
+    m_Key: enum_vector-type_random-lerp
     m_Metadata:
       m_Items: []
   - m_Id: 34155963316428834
-    m_Key: enum_vector-type_random-rect-step-uniform
+    m_Key: enum_vector-type_random-lerp-step
     m_Metadata:
       m_Items: []
   - m_Id: 34155963316428835
-    m_Key: enum_color-type_random-min-max-uniform
+    m_Key: enum_color-type_random-lerp
     m_Metadata:
       m_Items: []
   - m_Id: 34155963316428836
@@ -12173,6 +12173,182 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 34168900751974400
     m_Key: hint_settings_audio-editor-game
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34317933864804352
+    m_Key: editor_value_lerp-from
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34317933910941696
+    m_Key: editor_value_lerp-to
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34318032443531264
+    m_Key: editor_vector2-value-view_lerp-fromx
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34318032456114176
+    m_Key: editor_vector2-value-view_lerp-fromy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34318032456114177
+    m_Key: editor_vector2-value-view_lerp-tox
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34318032456114178
+    m_Key: editor_vector2-value-view_lerp-toy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34318032456114179
+    m_Key: editor_vector2-value-view_lerpstep-fromx
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34318032460308480
+    m_Key: editor_vector2-value-view_lerpstep-fromy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34318032460308481
+    m_Key: editor_vector2-value-view_lerpstep-tox
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34318032460308482
+    m_Key: editor_vector2-value-view_lerpstep-toy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34318032460308483
+    m_Key: editor_vector2-value-view_lerpstep-step
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34318032502251520
+    m_Key: editor_vector3-value-view_lerp-fromx
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34318032502251521
+    m_Key: editor_vector3-value-view_lerp-fromy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34318032506445824
+    m_Key: editor_vector3-value-view_lerp-fromz
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34318032506445825
+    m_Key: editor_vector3-value-view_lerp-tox
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34318032510640128
+    m_Key: editor_vector3-value-view_lerp-toy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34318032510640129
+    m_Key: editor_vector3-value-view_lerp-toz
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34318032510640130
+    m_Key: editor_vector3-value-view_lerpstep-fromx
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34318032510640131
+    m_Key: editor_vector3-value-view_lerpstep-fromy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34318032586137600
+    m_Key: editor_vector3-value-view_lerpstep-fromz
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34318032590331904
+    m_Key: editor_vector3-value-view_lerpstep-tox
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34318032590331905
+    m_Key: editor_vector3-value-view_lerpstep-toy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34318032590331906
+    m_Key: editor_vector3-value-view_lerpstep-toz
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34318032590331907
+    m_Key: editor_vector3-value-view_lerpstep-step
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34318032611303424
+    m_Key: editor_vector4-value-view_lerp-fromx
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34318032611303425
+    m_Key: editor_vector4-value-view_lerp-fromy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34318032611303426
+    m_Key: editor_vector4-value-view_lerp-fromz
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34318032615497728
+    m_Key: editor_vector4-value-view_lerp-fromw
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34318032615497729
+    m_Key: editor_vector4-value-view_lerp-tox
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34318032615497730
+    m_Key: editor_vector4-value-view_lerp-toy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34318032615497731
+    m_Key: editor_vector4-value-view_lerp-toz
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34318032615497732
+    m_Key: editor_vector4-value-view_lerp-tow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34318032619692032
+    m_Key: editor_vector4-value-view_lerpstep-fromx
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34318032619692033
+    m_Key: editor_vector4-value-view_lerpstep-fromy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34318032619692034
+    m_Key: editor_vector4-value-view_lerpstep-fromz
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34318032623886336
+    m_Key: editor_vector4-value-view_lerpstep-fromw
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34318032623886337
+    m_Key: editor_vector4-value-view_lerpstep-tox
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34318032623886338
+    m_Key: editor_vector4-value-view_lerpstep-toy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34318032623886339
+    m_Key: editor_vector4-value-view_lerpstep-toz
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34318032623886340
+    m_Key: editor_vector4-value-view_lerpstep-tow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34318032623886341
+    m_Key: editor_vector4-value-view_lerpstep-step
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34318343367286784
+    m_Key: hint_editor_value-type-vector
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34318343367286785
+    m_Key: hint_editor_value-type-color
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34318343367286786
+    m_Key: hint_editor_value-type-number
     m_Metadata:
       m_Items: []
   m_Metadata:

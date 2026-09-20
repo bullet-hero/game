@@ -21,8 +21,8 @@ namespace BH.GameEditor.Composites.Values
         // wrapper indexes this array, so it is what the value is read back out of.
         private static readonly VectorType[] TypeValues =
         {
-            VectorType.Value, VectorType.RandomRect, VectorType.RandomRectUniform,
-            VectorType.RandomRectStep, VectorType.RandomRectStepUniform, VectorType.RandomCircle,
+            VectorType.Value, VectorType.RandomRect, VectorType.RandomLerp,
+            VectorType.RandomRectStep, VectorType.RandomLerpStep, VectorType.RandomCircle,
         };
 
         private readonly DropdownField _type;
@@ -30,12 +30,16 @@ namespace BH.GameEditor.Composites.Values
         private readonly VisualElement _panelValue;
         private readonly VisualElement _panelRect;
         private readonly VisualElement _panelRectStep;
+        private readonly VisualElement _panelLerp;
+        private readonly VisualElement _panelLerpStep;
         private readonly VisualElement _panelCircle;
 
         private readonly FloatField _valueX, _valueY, _valueZ, _valueW;
         private readonly FloatField _rectMinX, _rectMinY, _rectMinZ, _rectMinW, _rectMaxX, _rectMaxY, _rectMaxZ, _rectMaxW;
         private readonly FloatField _rectStepMinX, _rectStepMinY, _rectStepMinZ, _rectStepMinW,
             _rectStepMaxX, _rectStepMaxY, _rectStepMaxZ, _rectStepMaxW, _rectStepStep;
+        private readonly FloatField _lerpFromX, _lerpFromY, _lerpFromZ, _lerpFromW, _lerpToX, _lerpToY, _lerpToZ, _lerpToW;
+        private readonly FloatField _lerpStepFromX, _lerpStepFromY, _lerpStepFromZ, _lerpStepFromW, _lerpStepToX, _lerpStepToY, _lerpStepToZ, _lerpStepToW, _lerpStepStep;
         private readonly FloatField _circleX, _circleY, _circleZ, _circleW, _circleRadius;
 
         private readonly AsyncRunner<ChangeEvent<float>> _fieldRunner;
@@ -66,6 +70,8 @@ namespace BH.GameEditor.Composites.Values
             _panelRect = this.Q<VisualElement>("panel-randomrect");
             _panelRectStep = this.Q<VisualElement>("panel-randomrectstep");
             _panelCircle = this.Q<VisualElement>("panel-randomcircle");
+            _panelLerp = this.Q<VisualElement>("panel-randomlerp");
+            _panelLerpStep = this.Q<VisualElement>("panel-randomlerpstep");
 
             _valueX = this.Q<FloatField>("value-x");
             _valueY = this.Q<FloatField>("value-y");
@@ -88,6 +94,23 @@ namespace BH.GameEditor.Composites.Values
             _rectStepMaxZ = this.Q<FloatField>("rectstep-maxz");
             _rectStepMaxW = this.Q<FloatField>("rectstep-maxw");
             _rectStepStep = this.Q<FloatField>("rectstep-step");
+            _lerpFromX = this.Q<FloatField>("lerp-fromx");
+            _lerpFromY = this.Q<FloatField>("lerp-fromy");
+            _lerpFromZ = this.Q<FloatField>("lerp-fromz");
+            _lerpFromW = this.Q<FloatField>("lerp-fromw");
+            _lerpToX = this.Q<FloatField>("lerp-tox");
+            _lerpToY = this.Q<FloatField>("lerp-toy");
+            _lerpToZ = this.Q<FloatField>("lerp-toz");
+            _lerpToW = this.Q<FloatField>("lerp-tow");
+            _lerpStepFromX = this.Q<FloatField>("lerpstep-fromx");
+            _lerpStepFromY = this.Q<FloatField>("lerpstep-fromy");
+            _lerpStepFromZ = this.Q<FloatField>("lerpstep-fromz");
+            _lerpStepFromW = this.Q<FloatField>("lerpstep-fromw");
+            _lerpStepToX = this.Q<FloatField>("lerpstep-tox");
+            _lerpStepToY = this.Q<FloatField>("lerpstep-toy");
+            _lerpStepToZ = this.Q<FloatField>("lerpstep-toz");
+            _lerpStepToW = this.Q<FloatField>("lerpstep-tow");
+            _lerpStepStep = this.Q<FloatField>("lerpstep-step");
             _circleX = this.Q<FloatField>("circle-x");
             _circleY = this.Q<FloatField>("circle-y");
             _circleZ = this.Q<FloatField>("circle-z");
@@ -104,6 +127,7 @@ namespace BH.GameEditor.Composites.Values
                 field.SubscribeCallbackValue(_fieldRunner.CallAsync).AddTo(_disposables);
             }
             ValueFieldClamp.SetRangeTooltip(_rectStepStep, _magnitude);
+            ValueFieldClamp.SetRangeTooltip(_lerpStepStep, _magnitude);
             ValueFieldClamp.SetRangeTooltip(_circleRadius, _magnitude);
             _typeChoices.Register().AddTo(_disposables);
             _type.SubscribeCallbackValue(OnTypeChanged).AddTo(_disposables);
@@ -117,6 +141,8 @@ namespace BH.GameEditor.Composites.Values
             yield return _rectStepMinX; yield return _rectStepMinY; yield return _rectStepMinZ; yield return _rectStepMinW;
             yield return _rectStepMaxX; yield return _rectStepMaxY; yield return _rectStepMaxZ; yield return _rectStepMaxW;
             yield return _rectStepStep;
+            yield return _lerpFromX; yield return _lerpFromY; yield return _lerpFromZ; yield return _lerpFromW; yield return _lerpToX; yield return _lerpToY; yield return _lerpToZ; yield return _lerpToW;
+            yield return _lerpStepFromX; yield return _lerpStepFromY; yield return _lerpStepFromZ; yield return _lerpStepFromW; yield return _lerpStepToX; yield return _lerpStepToY; yield return _lerpStepToZ; yield return _lerpStepToW; yield return _lerpStepStep;
             yield return _circleX; yield return _circleY; yield return _circleZ; yield return _circleW; yield return _circleRadius;
         }
 
@@ -140,9 +166,14 @@ namespace BH.GameEditor.Composites.Values
             MixedValueUI.Set(_rectMaxX, mixedX);
             MixedValueUI.Set(_rectStepMinX, mixedX);
             MixedValueUI.Set(_rectStepMaxX, mixedX);
+            MixedValueUI.Set(_lerpFromX, mixedX);
+            MixedValueUI.Set(_lerpToX, mixedX);
+            MixedValueUI.Set(_lerpStepFromX, mixedX);
+            MixedValueUI.Set(_lerpStepToX, mixedX);
             MixedValueUI.Set(_circleX, mixedX);
             MixedValueUI.Set(_circleRadius, mixedX);
             MixedValueUI.Set(_rectStepStep, mixedX);
+            MixedValueUI.Set(_lerpStepStep, mixedX);
 
             var mixedY = mask.HasFlag(ValueMixedMask.Y);
             MixedValueUI.Set(_valueY, mixedY);
@@ -150,6 +181,10 @@ namespace BH.GameEditor.Composites.Values
             MixedValueUI.Set(_rectMaxY, mixedY);
             MixedValueUI.Set(_rectStepMinY, mixedY);
             MixedValueUI.Set(_rectStepMaxY, mixedY);
+            MixedValueUI.Set(_lerpFromY, mixedY);
+            MixedValueUI.Set(_lerpToY, mixedY);
+            MixedValueUI.Set(_lerpStepFromY, mixedY);
+            MixedValueUI.Set(_lerpStepToY, mixedY);
             MixedValueUI.Set(_circleY, mixedY);
 
             var mixedW = mask.HasFlag(ValueMixedMask.W);
@@ -163,7 +198,15 @@ namespace BH.GameEditor.Composites.Values
             MixedValueUI.Set(_rectStepMinZ, mixedZ);
             MixedValueUI.Set(_rectStepMinW, mixedW);
             MixedValueUI.Set(_rectStepMaxZ, mixedZ);
+            MixedValueUI.Set(_lerpFromZ, mixedZ);
+            MixedValueUI.Set(_lerpToZ, mixedZ);
+            MixedValueUI.Set(_lerpStepFromZ, mixedZ);
+            MixedValueUI.Set(_lerpStepToZ, mixedZ);
             MixedValueUI.Set(_rectStepMaxW, mixedW);
+            MixedValueUI.Set(_lerpFromW, mixedW);
+            MixedValueUI.Set(_lerpToW, mixedW);
+            MixedValueUI.Set(_lerpStepFromW, mixedW);
+            MixedValueUI.Set(_lerpStepToW, mixedW);
             MixedValueUI.Set(_circleZ, mixedZ);
             MixedValueUI.Set(_circleW, mixedW);
         }
@@ -188,9 +231,9 @@ namespace BH.GameEditor.Composites.Values
                     _valueZ.SetValueWithoutNotify(v.Z);
                     _valueW.SetValueWithoutNotify(v.W);
                     break;
-                // The uniform variants hold exactly the same fields and reuse the same panel;
-                // only the tag differs. The interface carries no members, so the cast cannot be
-                // shared and the arm is spelled twice.
+                // A segment has its OWN panel rather than borrowing the rect's: the two ends are
+                // "from" and "to", not "min" and "max", and nothing orders them, so a descending
+                // segment would read as an error under the rect's labels.
                 case VectorType.RandomRect:
                     var rect = (Vector4Rect)value;
                     _rectMinX.SetValueWithoutNotify(rect.MinX);
@@ -202,16 +245,16 @@ namespace BH.GameEditor.Composites.Values
                     _rectMaxZ.SetValueWithoutNotify(rect.MaxZ);
                     _rectMaxW.SetValueWithoutNotify(rect.MaxW);
                     break;
-                case VectorType.RandomRectUniform:
-                    var rectUniform = (Vector4RectUniform)value;
-                    _rectMinX.SetValueWithoutNotify(rectUniform.MinX);
-                    _rectMinY.SetValueWithoutNotify(rectUniform.MinY);
-                    _rectMinZ.SetValueWithoutNotify(rectUniform.MinZ);
-                    _rectMinW.SetValueWithoutNotify(rectUniform.MinW);
-                    _rectMaxX.SetValueWithoutNotify(rectUniform.MaxX);
-                    _rectMaxY.SetValueWithoutNotify(rectUniform.MaxY);
-                    _rectMaxZ.SetValueWithoutNotify(rectUniform.MaxZ);
-                    _rectMaxW.SetValueWithoutNotify(rectUniform.MaxW);
+                case VectorType.RandomLerp:
+                    var lerp = (Vector4Lerp)value;
+                    _lerpFromX.SetValueWithoutNotify(lerp.FromX);
+                    _lerpFromY.SetValueWithoutNotify(lerp.FromY);
+                    _lerpFromZ.SetValueWithoutNotify(lerp.FromZ);
+                    _lerpFromW.SetValueWithoutNotify(lerp.FromW);
+                    _lerpToX.SetValueWithoutNotify(lerp.ToX);
+                    _lerpToY.SetValueWithoutNotify(lerp.ToY);
+                    _lerpToZ.SetValueWithoutNotify(lerp.ToZ);
+                    _lerpToW.SetValueWithoutNotify(lerp.ToW);
                     break;
                 case VectorType.RandomRectStep:
                     var rectStep = (Vector4RectStep)value;
@@ -225,17 +268,17 @@ namespace BH.GameEditor.Composites.Values
                     _rectStepMaxW.SetValueWithoutNotify(rectStep.MaxW);
                     _rectStepStep.SetValueWithoutNotify(rectStep.Step);
                     break;
-                case VectorType.RandomRectStepUniform:
-                    var rectStepUniform = (Vector4RectStepUniform)value;
-                    _rectStepMinX.SetValueWithoutNotify(rectStepUniform.MinX);
-                    _rectStepMinY.SetValueWithoutNotify(rectStepUniform.MinY);
-                    _rectStepMinZ.SetValueWithoutNotify(rectStepUniform.MinZ);
-                    _rectStepMinW.SetValueWithoutNotify(rectStepUniform.MinW);
-                    _rectStepMaxX.SetValueWithoutNotify(rectStepUniform.MaxX);
-                    _rectStepMaxY.SetValueWithoutNotify(rectStepUniform.MaxY);
-                    _rectStepMaxZ.SetValueWithoutNotify(rectStepUniform.MaxZ);
-                    _rectStepMaxW.SetValueWithoutNotify(rectStepUniform.MaxW);
-                    _rectStepStep.SetValueWithoutNotify(rectStepUniform.Step);
+                case VectorType.RandomLerpStep:
+                    var lerpStep = (Vector4LerpStep)value;
+                    _lerpStepFromX.SetValueWithoutNotify(lerpStep.FromX);
+                    _lerpStepFromY.SetValueWithoutNotify(lerpStep.FromY);
+                    _lerpStepFromZ.SetValueWithoutNotify(lerpStep.FromZ);
+                    _lerpStepFromW.SetValueWithoutNotify(lerpStep.FromW);
+                    _lerpStepToX.SetValueWithoutNotify(lerpStep.ToX);
+                    _lerpStepToY.SetValueWithoutNotify(lerpStep.ToY);
+                    _lerpStepToZ.SetValueWithoutNotify(lerpStep.ToZ);
+                    _lerpStepToW.SetValueWithoutNotify(lerpStep.ToW);
+                    _lerpStepStep.SetValueWithoutNotify(lerpStep.Step);
                     break;
                 case VectorType.RandomCircle:
                     var circle = (Vector4Circle)value;
@@ -250,9 +293,13 @@ namespace BH.GameEditor.Composites.Values
         private void UpdatePanels()
         {
             _panelValue.style.display = _currentType == VectorType.Value ? DisplayStyle.Flex : DisplayStyle.None;
-            _panelRect.style.display = _currentType is VectorType.RandomRect or VectorType.RandomRectUniform
+            _panelRect.style.display = _currentType == VectorType.RandomRect
                 ? DisplayStyle.Flex : DisplayStyle.None;
-            _panelRectStep.style.display = _currentType is VectorType.RandomRectStep or VectorType.RandomRectStepUniform
+            _panelRectStep.style.display = _currentType == VectorType.RandomRectStep
+                ? DisplayStyle.Flex : DisplayStyle.None;
+            _panelLerp.style.display = _currentType == VectorType.RandomLerp
+                ? DisplayStyle.Flex : DisplayStyle.None;
+            _panelLerpStep.style.display = _currentType == VectorType.RandomLerpStep
                 ? DisplayStyle.Flex : DisplayStyle.None;
             _panelCircle.style.display = _currentType == VectorType.RandomCircle ? DisplayStyle.Flex : DisplayStyle.None;
         }
@@ -268,8 +315,10 @@ namespace BH.GameEditor.Composites.Values
             var (seedX, seedY, seedZ, seedW) = _currentType switch
             {
                 VectorType.Value => (_valueX.value, _valueY.value, _valueZ.value, _valueW.value),
-                VectorType.RandomRect or VectorType.RandomRectUniform => (_rectMinX.value, _rectMinY.value, _rectMinZ.value, _rectMinW.value),
-                VectorType.RandomRectStep or VectorType.RandomRectStepUniform => (_rectStepMinX.value, _rectStepMinY.value, _rectStepMinZ.value, _rectStepMinW.value),
+                VectorType.RandomRect => (_rectMinX.value, _rectMinY.value, _rectMinZ.value, _rectMinW.value),
+                VectorType.RandomRectStep => (_rectStepMinX.value, _rectStepMinY.value, _rectStepMinZ.value, _rectStepMinW.value),
+                VectorType.RandomLerp => (_lerpFromX.value, _lerpFromY.value, _lerpFromZ.value, _lerpFromW.value),
+                VectorType.RandomLerpStep => (_lerpStepFromX.value, _lerpStepFromY.value, _lerpStepFromZ.value, _lerpStepFromW.value),
                 VectorType.RandomCircle => (_circleX.value, _circleY.value, _circleZ.value, _circleW.value),
                 _ => (0f, 0f, 0f, 0f),
             };
@@ -277,9 +326,9 @@ namespace BH.GameEditor.Composites.Values
             {
                 VectorType.Value => new Vector4Value(seedX, seedY, seedZ, seedW),
                 VectorType.RandomRect => new Vector4Rect(seedX, seedY, seedZ, seedW, seedX, seedY, seedZ, seedW),
-                VectorType.RandomRectUniform => new Vector4RectUniform(seedX, seedY, seedZ, seedW, seedX, seedY, seedZ, seedW),
+                VectorType.RandomLerp => new Vector4Lerp(seedX, seedY, seedZ, seedW, seedX, seedY, seedZ, seedW),
                 VectorType.RandomRectStep => new Vector4RectStep(seedX, seedY, seedZ, seedW, seedX, seedY, seedZ, seedW, 0f),
-                VectorType.RandomRectStepUniform => new Vector4RectStepUniform(seedX, seedY, seedZ, seedW, seedX, seedY, seedZ, seedW, 0f),
+                VectorType.RandomLerpStep => new Vector4LerpStep(seedX, seedY, seedZ, seedW, seedX, seedY, seedZ, seedW, 0f),
                 VectorType.RandomCircle => new Vector4Circle(seedX, seedY, seedZ, seedW, 0f),
                 _ => new Vector4Value(seedX, seedY, seedZ, seedW),
             };
@@ -299,15 +348,16 @@ namespace BH.GameEditor.Composites.Values
                 VectorType.RandomRect => new Vector4Rect(
                     C(_rectMinX, "minX"), C(_rectMinY, "minY"), C(_rectMinZ, "minZ"), C(_rectMinW, "minW"),
                     C(_rectMaxX, "maxX"), C(_rectMaxY, "maxY"), C(_rectMaxZ, "maxZ"), C(_rectMaxW, "maxW")),
-                VectorType.RandomRectUniform => new Vector4RectUniform(
-                    C(_rectMinX, "minX"), C(_rectMinY, "minY"), C(_rectMinZ, "minZ"), C(_rectMinW, "minW"),
+                VectorType.RandomLerp => new Vector4Lerp(
+                    C(_lerpFromX, "fromx"), C(_lerpFromY, "fromy"), C(_lerpFromZ, "fromz"), C(_lerpFromW, "fromw"), C(_lerpToX, "tox"), C(_lerpToY, "toy"), C(_lerpToZ, "toz"), C(_lerpToW, "tow")),
                     C(_rectMaxX, "maxX"), C(_rectMaxY, "maxY"), C(_rectMaxZ, "maxZ"), C(_rectMaxW, "maxW")),
                 VectorType.RandomRectStep => new Vector4RectStep(
                     C(_rectStepMinX, "minX"), C(_rectStepMinY, "minY"), C(_rectStepMinZ, "minZ"), C(_rectStepMinW, "minW"),
                     C(_rectStepMaxX, "maxX"), C(_rectStepMaxY, "maxY"), C(_rectStepMaxZ, "maxZ"), C(_rectStepMaxW, "maxW"),
                     M(_rectStepStep, "step")),
-                VectorType.RandomRectStepUniform => new Vector4RectStepUniform(
-                    C(_rectStepMinX, "minX"), C(_rectStepMinY, "minY"), C(_rectStepMinZ, "minZ"), C(_rectStepMinW, "minW"),
+                VectorType.RandomLerpStep => new Vector4LerpStep(
+                    C(_lerpStepFromX, "fromx"), C(_lerpStepFromY, "fromy"), C(_lerpStepFromZ, "fromz"), C(_lerpStepFromW, "fromw"), C(_lerpStepToX, "tox"), C(_lerpStepToY, "toy"), C(_lerpStepToZ, "toz"), C(_lerpStepToW, "tow"),
+                    M(_lerpStepStep, "step")),
                     C(_rectStepMaxX, "maxX"), C(_rectStepMaxY, "maxY"), C(_rectStepMaxZ, "maxZ"), C(_rectStepMaxW, "maxW"),
                     M(_rectStepStep, "step")),
                 VectorType.RandomCircle => new Vector4Circle(

@@ -406,14 +406,14 @@ namespace BH.Core.Tests
         // real check rather than a restatement of the implementation.
 
         private static Float2KeyState Uniform2(float2 min, float2 max) =>
-            new(new Vector2RectUniform(min.x, min.y, max.x, max.y),
+            new(new Vector2Lerp(min.x, min.y, max.x, max.y),
                 FrameRules.MinFrame, 0f, FrameRules.DefaultEase);
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Normal)]
-        public void GetFloat2_RandomRectUniform_MovesBothAxesByOneRoll()
+        public void GetFloat2_RandomLerp_MovesBothAxesByOneRoll()
         {
             var state = Uniform2(new float2(0f, 0f), new float2(1f, 10f));
 
@@ -447,7 +447,7 @@ namespace BH.Core.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Normal)]
-        public void GetFloat2_RandomRectUniform_StaysInsideTheRect()
+        public void GetFloat2_RandomLerp_StaysInsideTheRect()
         {
             var state = Uniform2(new float2(-2f, 5f), new float2(2f, 9f));
 
@@ -465,7 +465,7 @@ namespace BH.Core.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Normal)]
-        public void GetFloat2_RandomRectUniform_IsAddressedNotDrawn()
+        public void GetFloat2_RandomLerp_IsAddressedNotDrawn()
         {
             var state = Uniform2(new float2(0f, 0f), new float2(1f, 10f));
 
@@ -482,10 +482,10 @@ namespace BH.Core.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Normal)]
-        public void GetFloat2_RandomRectStepUniform_LandsOnTheGrid()
+        public void GetFloat2_RandomLerpStep_LandsOnTheGrid()
         {
             var state = new Float2KeyState(
-                new Vector2RectStepUniform(0f, 0f, 4f, 4f, 1f),
+                new Vector2LerpStep(0f, 0f, 4f, 4f, 1f),
                 FrameRules.MinFrame, 0f, FrameRules.DefaultEase);
 
             for (var frame = 0; frame < 32; frame++)
@@ -500,10 +500,10 @@ namespace BH.Core.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Normal)]
-        public void GetFloat3_RandomRectUniform_MovesEveryAxisByOneRoll()
+        public void GetFloat3_RandomLerp_MovesEveryAxisByOneRoll()
         {
             var state = new Float3KeyState(
-                new Vector3RectUniform(0f, 0f, 0f, 1f, 10f, 100f),
+                new Vector3Lerp(0f, 0f, 0f, 1f, 10f, 100f),
                 FrameRules.MinFrame, 0f, FrameRules.DefaultEase);
 
             for (var frame = 0; frame < 16; frame++)
@@ -518,10 +518,10 @@ namespace BH.Core.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Normal)]
-        public void GetFloat4_RandomRectUniform_MovesEveryAxisByOneRoll()
+        public void GetFloat4_RandomLerp_MovesEveryAxisByOneRoll()
         {
             var state = new Float4KeyState(
-                new Vector4RectUniform(0f, 0f, 0f, 0f, 1f, 2f, 3f, 4f),
+                new Vector4Lerp(0f, 0f, 0f, 0f, 1f, 2f, 3f, 4f),
                 FrameRules.MinFrame, 0f, FrameRules.DefaultEase);
 
             for (var frame = 0; frame < 16; frame++)
@@ -537,10 +537,10 @@ namespace BH.Core.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Normal)]
-        public void GetColor4_RandomMinMaxUniform_PutsTheResultOnTheLineBetweenTheBounds()
+        public void GetColor4_RandomLerp_PutsTheResultOnTheLineBetweenTheBounds()
         {
             var state = new Color4KeyState(
-                new Color4MinMaxUniform(0f, 0f, 0f, 0f, 1f, 0.5f, 0.25f, 1f),
+                new Color4Lerp(0f, 0f, 0f, 0f, 1f, 0.5f, 0.25f, 1f),
                 FrameRules.MinFrame, 0f, FrameRules.DefaultEase);
             var themes = ThemeMatrix.Default;
 
@@ -563,10 +563,10 @@ namespace BH.Core.Tests
         public void GetColor4X4_UniformCorners_StillDrawIndependently()
         {
             var state = new Color4X4KeyState(
-                new Color4MinMaxUniform(0f, 0f, 0f, 1f, 1f, 1f, 1f, 1f),
-                new Color4MinMaxUniform(0f, 0f, 0f, 1f, 1f, 1f, 1f, 1f),
-                new Color4MinMaxUniform(0f, 0f, 0f, 1f, 1f, 1f, 1f, 1f),
-                new Color4MinMaxUniform(0f, 0f, 0f, 1f, 1f, 1f, 1f, 1f),
+                new Color4Lerp(0f, 0f, 0f, 1f, 1f, 1f, 1f, 1f),
+                new Color4Lerp(0f, 0f, 0f, 1f, 1f, 1f, 1f, 1f),
+                new Color4Lerp(0f, 0f, 0f, 1f, 1f, 1f, 1f, 1f),
+                new Color4Lerp(0f, 0f, 0f, 1f, 1f, 1f, 1f, 1f),
                 FrameRules.MinFrame, 0f, FrameRules.DefaultEase);
             var themes = ThemeMatrix.Default;
 

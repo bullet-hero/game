@@ -37,16 +37,16 @@ namespace BH.Core.Extensions
         public static float2 MaxToFloat2(this Vector2RectStep value) => new(value.MaxX, value.MaxY);
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float2 MinToFloat2(this Vector2RectUniform value) => new(value.MinX, value.MinY);
+        public static float2 MinToFloat2(this Vector2Lerp value) => new(value.FromX, value.FromY);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float2 MaxToFloat2(this Vector2RectUniform value) => new(value.MaxX, value.MaxY);
+        public static float2 MaxToFloat2(this Vector2Lerp value) => new(value.ToX, value.ToY);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float2 MinToFloat2(this Vector2RectStepUniform value) => new(value.MinX, value.MinY);
+        public static float2 MinToFloat2(this Vector2LerpStep value) => new(value.FromX, value.FromY);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float2 MaxToFloat2(this Vector2RectStepUniform value) => new(value.MaxX, value.MaxY);
+        public static float2 MaxToFloat2(this Vector2LerpStep value) => new(value.ToX, value.ToY);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float2 CenterToFloat2(this Vector2Circle value) => new(value.X, value.Y);
@@ -68,16 +68,16 @@ namespace BH.Core.Extensions
         public static float3 MaxToFloat3(this Vector3RectStep value) => new(value.MaxX, value.MaxY, value.MaxZ);
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float3 MinToFloat3(this Vector3RectUniform value) => new(value.MinX, value.MinY, value.MinZ);
+        public static float3 MinToFloat3(this Vector3Lerp value) => new(value.FromX, value.FromY, value.FromZ);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float3 MaxToFloat3(this Vector3RectUniform value) => new(value.MaxX, value.MaxY, value.MaxZ);
+        public static float3 MaxToFloat3(this Vector3Lerp value) => new(value.ToX, value.ToY, value.ToZ);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float3 MinToFloat3(this Vector3RectStepUniform value) => new(value.MinX, value.MinY, value.MinZ);
+        public static float3 MinToFloat3(this Vector3LerpStep value) => new(value.FromX, value.FromY, value.FromZ);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float3 MaxToFloat3(this Vector3RectStepUniform value) => new(value.MaxX, value.MaxY, value.MaxZ);
+        public static float3 MaxToFloat3(this Vector3LerpStep value) => new(value.ToX, value.ToY, value.ToZ);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float3 CenterToFloat3(this Vector3Circle value) => new(value.X, value.Y, value.Z);
@@ -99,16 +99,16 @@ namespace BH.Core.Extensions
         public static float4 MaxToFloat4(this Vector4RectStep value) => new(value.MaxX, value.MaxY, value.MaxZ, value.MaxW);
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float4 MinToFloat4(this Vector4RectUniform value) => new(value.MinX, value.MinY, value.MinZ, value.MinW);
+        public static float4 MinToFloat4(this Vector4Lerp value) => new(value.FromX, value.FromY, value.FromZ, value.FromW);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float4 MaxToFloat4(this Vector4RectUniform value) => new(value.MaxX, value.MaxY, value.MaxZ, value.MaxW);
+        public static float4 MaxToFloat4(this Vector4Lerp value) => new(value.ToX, value.ToY, value.ToZ, value.ToW);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float4 MinToFloat4(this Vector4RectStepUniform value) => new(value.MinX, value.MinY, value.MinZ, value.MinW);
+        public static float4 MinToFloat4(this Vector4LerpStep value) => new(value.FromX, value.FromY, value.FromZ, value.FromW);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float4 MaxToFloat4(this Vector4RectStepUniform value) => new(value.MaxX, value.MaxY, value.MaxZ, value.MaxW);
+        public static float4 MaxToFloat4(this Vector4LerpStep value) => new(value.ToX, value.ToY, value.ToZ, value.ToW);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float4 CenterToFloat4(this Vector4Circle value) => new(value.X, value.Y, value.Z, value.W);
@@ -127,10 +127,10 @@ namespace BH.Core.Extensions
         public static float4 MaxToFloat4(this Color4MinMax value) => new(value.MaxR, value.MaxG, value.MaxB, value.MaxA);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float4 MinToFloat4(this Color4MinMaxUniform value) => new(value.MinR, value.MinG, value.MinB, value.MinA);
+        public static float4 MinToFloat4(this Color4Lerp value) => new(value.FromR, value.FromG, value.FromB, value.FromA);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float4 MaxToFloat4(this Color4MinMaxUniform value) => new(value.MaxR, value.MaxG, value.MaxB, value.MaxA);
+        public static float4 MaxToFloat4(this Color4Lerp value) => new(value.ToR, value.ToG, value.ToB, value.ToA);
 
 
         // alpha is not stored: any IColor3 is implicitly fully opaque (alpha = 1)
@@ -147,10 +147,10 @@ namespace BH.Core.Extensions
         public static float3 MaxToFloat3(this Color3MinMax value) => new(value.MaxR, value.MaxG, value.MaxB);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float3 MinToFloat3(this Color3MinMaxUniform value) => new(value.MinR, value.MinG, value.MinB);
+        public static float3 MinToFloat3(this Color3Lerp value) => new(value.FromR, value.FromG, value.FromB);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float3 MaxToFloat3(this Color3MinMaxUniform value) => new(value.MaxR, value.MaxG, value.MaxB);
+        public static float3 MaxToFloat3(this Color3Lerp value) => new(value.ToR, value.ToG, value.ToB);
 
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -249,8 +249,8 @@ namespace BH.Core.Extensions
                 case VectorType.Value: return new Vector2Value(value.x, value.y);
                 case VectorType.RandomRect: return new Vector2Rect(value.x, value.y, value2.x, value2.y);
                 case VectorType.RandomRectStep: return new Vector2RectStep(value.x, value.y, value2.x, value2.y, state.GetAdditional());
-                case VectorType.RandomRectUniform: return new Vector2RectUniform(value.x, value.y, value2.x, value2.y);
-                case VectorType.RandomRectStepUniform: return new Vector2RectStepUniform(value.x, value.y, value2.x, value2.y, state.GetAdditional());
+                case VectorType.RandomLerp: return new Vector2Lerp(value.x, value.y, value2.x, value2.y);
+                case VectorType.RandomLerpStep: return new Vector2LerpStep(value.x, value.y, value2.x, value2.y, state.GetAdditional());
                 case VectorType.RandomCircle: return new Vector2Circle(value.x, value.y, state.GetAdditional());
                 default: throw new ArgumentOutOfRangeException();
             }
@@ -265,8 +265,8 @@ namespace BH.Core.Extensions
                 case VectorType.Value: return new Vector2Value(value.x, value.y);
                 case VectorType.RandomRect: return new Vector2Rect(value.x, value.y, value2.x, value2.y);
                 case VectorType.RandomRectStep: return new Vector2RectStep(value.x, value.y, value2.x, value2.y, state.GetAdditional());
-                case VectorType.RandomRectUniform: return new Vector2RectUniform(value.x, value.y, value2.x, value2.y);
-                case VectorType.RandomRectStepUniform: return new Vector2RectStepUniform(value.x, value.y, value2.x, value2.y, state.GetAdditional());
+                case VectorType.RandomLerp: return new Vector2Lerp(value.x, value.y, value2.x, value2.y);
+                case VectorType.RandomLerpStep: return new Vector2LerpStep(value.x, value.y, value2.x, value2.y, state.GetAdditional());
                 case VectorType.RandomCircle: return new Vector2Circle(value.x, value.y, state.GetAdditional());
                 default: throw new ArgumentOutOfRangeException();
             }
@@ -281,8 +281,8 @@ namespace BH.Core.Extensions
                 case VectorType.Value: return new Vector3Value(value.x, value.y, value.z);
                 case VectorType.RandomRect: return new Vector3Rect(value.x, value.y, value.z, value2.x, value2.y, value2.z);
                 case VectorType.RandomRectStep: return new Vector3RectStep(value.x, value.y, value.z, value2.x, value2.y, value2.z, state.GetAdditional());
-                case VectorType.RandomRectUniform: return new Vector3RectUniform(value.x, value.y, value.z, value2.x, value2.y, value2.z);
-                case VectorType.RandomRectStepUniform: return new Vector3RectStepUniform(value.x, value.y, value.z, value2.x, value2.y, value2.z, state.GetAdditional());
+                case VectorType.RandomLerp: return new Vector3Lerp(value.x, value.y, value.z, value2.x, value2.y, value2.z);
+                case VectorType.RandomLerpStep: return new Vector3LerpStep(value.x, value.y, value.z, value2.x, value2.y, value2.z, state.GetAdditional());
                 case VectorType.RandomCircle: return new Vector3Circle(value.x, value.y, value.z, state.GetAdditional());
                 default: throw new ArgumentOutOfRangeException();
             }

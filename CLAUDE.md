@@ -291,16 +291,25 @@ A `RandomMinMax[Step]`/`RandomRect[Step]`/`RandomCircle` value resolves to
 so the same level plays the same on any device, in any job order (`Shared`'s `HashRandom`, `Core`'s
 `RandomSource`/`RandomKey`/`RandomTracks`).
 
-**A value may share ONE roll across its components instead of drawing one each.** The `*Uniform`
-variants (`VectorType.RandomRectUniform`/`RandomRectStepUniform`, `ColorType.RandomMinMaxUniform`)
-put every component at the same `t` along its own range - a rect becomes its diagonal, a colour range
-becomes the line between its two ends. They are separate enum members rather than a flag, which costs
-nothing on the wire and nothing in the `*KeyState` structs, and they draw from `ChannelX` alone.
+**A value may be a SEGMENT instead of a box.** The `*Lerp` variants (`VectorType.RandomLerp`/
+`RandomLerpStep`, `ColorType.RandomLerp`) hold two points, `From` and `To`, and roll ONE number that
+every component is read at - so the value travels the straight line between them and never leaves it,
+where the `Rect`/`MinMax` siblings roll each component independently and fill the whole box. They are
+separate enum members rather than a flag on the box, which costs nothing on the wire and nothing in
+the `*KeyState` structs, and they draw from `ChannelX` alone.
+
+**A segment has no smaller end, so it carries no ordering rule**, unlike every box in the format:
+ordering `From` against `To` would swap them and make a line that falls as it advances (x up, y down)
+unrepresentable - exactly the case a correlated value exists for. That also makes a per-axis pin the
+natural gesture: give one axis the same number in both ends and it holds still while the rest roll.
+What no variant expresses is PARTIAL correlation - one axis independent while the others share a roll
+- and that would need a channel per axis, i.e. a key per axis in the file.
+
 **The existing per-component forms keep the channels they have** (`ChannelX..W`, `ChannelRadius`,
 `ChannelAngle`, `CornerStride`), or every level already authored rerolls - that is the one thing this
-area may not change. `Color4X4` stays per-CORNER: four corners with one identical uniform range still
-draw four colours, which is what `CornerStride` exists for. `RandomCircle` has no uniform sibling (one
-roll collapses it to a spiral), and neither does a float or an int - a single component already draws
+area may not change. `Color4X4` stays per-CORNER: four corners with one identical segment still draw
+four colours, which is what `CornerStride` exists for. `RandomCircle` has no segment sibling (one roll
+ties its radius to its angle), and neither does a float or an int - a single component already draws
 exactly one number.
 
 The key is built from numbers the **author edits in the editor**, never from an `ObjectId`, so a run
