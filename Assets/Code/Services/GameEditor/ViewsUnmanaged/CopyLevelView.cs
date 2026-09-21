@@ -1,4 +1,6 @@
+﻿using System;
 using System.Threading;
+using BH.Services.Shared;
 using BH.Shared.Extensions;
 using BH.Shared.Localization;
 using Cysharp.Threading.Tasks;
@@ -50,12 +52,17 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly Button _copy;
         private readonly Button _cancel;
 
+        private readonly KeybindingsService _keybindings;
+        private IDisposable _cancelDisposable;
+
         private readonly CompositeDisposable _disposables = new(4);
 
         private UniTaskCompletionSource<CopyLevelAnswer> _pending;
 
-        public CopyLevelView(ILocalizedText text, VisualElement root) : base(root)
+        public CopyLevelView(ILocalizedText text, VisualElement root,
+            KeybindingsService keybindings) : base(root)
         {
+            _keybindings = keybindings;
             _text = text;
 
             _title = root.Q<Label>("copy-level-title");
@@ -84,9 +91,25 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             Hide();
         }
 
+        // Escape closes it, subscribed while shown and dropped when hidden - the shape every
+        // modal in this project uses, see KeybindingsService.SubscribeCancelWindow.
+        protected override void ShowImpl()
+        {
+            base.ShowImpl();
+            _cancelDisposable = _keybindings.SubscribeCancelWindow(() => Answer(CopyLevelAnswer.Cancel));
+        }
+
+        protected override void HideImpl()
+        {
+            base.HideImpl();
+            _cancelDisposable?.Dispose();
+            _cancelDisposable = null;
+        }
+
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
+            _cancelDisposable?.Dispose();
             Answer(CopyLevelAnswer.Cancel);
             _disposables.Dispose();
         }

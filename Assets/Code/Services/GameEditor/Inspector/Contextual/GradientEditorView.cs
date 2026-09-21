@@ -5,6 +5,7 @@ using BH.SDK.Models.Enums.Values;
 using BH.SDK.Models.Values;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Settings;
+using BH.Services.Shared;
 using BH.Shared.Localization;
 using BH.Services.GameEditor.ViewsUnmanaged.Resources;
 using BH.Shared.Extensions;
@@ -71,6 +72,9 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         private readonly Button _done;
         private readonly Button _close;
 
+        private readonly KeybindingsService _keybindings;
+        private IDisposable _cancelDisposable;
+
         private readonly CompositeDisposable _disposables = new(8);
         private Subject<GradientValue> _valueChanged;
 
@@ -79,8 +83,9 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         private readonly ILocalizedText _loc;
 
         public GradientEditorView(EditorSettings editorSettings, VisualElement root,
-            ILocalizedText loc, LocalizedBinder binder) : base(root)
+            ILocalizedText loc, LocalizedBinder binder, KeybindingsService keybindings) : base(root)
         {
+            _keybindings = keybindings;
             _loc = loc;
 
             _title = Root.Q<Label>("gradient-editor-title");
@@ -178,6 +183,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
+            _cancelDisposable?.Dispose();
             _disposables.Dispose();
             _valueChanged?.Dispose();
             _canvas.Dispose();
@@ -187,9 +193,19 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         // scheduler - the two conditions Docs/Plans/UI_PANEL_COST_PLAN.md sets for this.
         protected override bool DetachWhenHidden => true;
 
+        // Escape closes it, subscribed while shown and dropped when hidden - the shape every
+        // modal in this project uses, see KeybindingsService.SubscribeCancelWindow.
+        protected override void ShowImpl()
+        {
+            base.ShowImpl();
+            _cancelDisposable = _keybindings.SubscribeCancelWindow(Hide);
+        }
+
         protected override void HideImpl()
         {
             base.HideImpl();
+            _cancelDisposable?.Dispose();
+            _cancelDisposable = null;
             _valueChanged?.OnCompleted();
             _valueChanged = null;
             _canvas.ClearCanvas();

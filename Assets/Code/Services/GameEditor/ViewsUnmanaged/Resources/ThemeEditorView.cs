@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using BH.GameEditor.Composites.Values;
@@ -8,6 +8,7 @@ using BH.SDK.Rules;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
+using BH.Services.Shared;
 using BH.Shared.Extensions;
 using BH.Shared.Localization;
 using SimpleUITK;
@@ -42,6 +43,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private readonly Button _regenerateId;
 
         private readonly ThemeSlotCell[] _cells = new ThemeSlotCell[ValueRules.ThemeCount];
+        private readonly KeybindingsService _keybindings;
+        private IDisposable _cancelDisposable;
+
         private readonly CompositeDisposable _disposables = new(8);
 
         private ThemeId _themeId;
@@ -59,8 +63,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private readonly ILocalizedText _text;
 
         public ThemeEditorView(LevelThemesService themesService, EditorSettings editorSettings,
-            ILocalizedText text, VisualElement root) : base(root)
+            ILocalizedText text, VisualElement root, KeybindingsService keybindings) : base(root)
         {
+            _keybindings = keybindings;
             _text = text;
             _themesService = themesService;
             _editorSettings = editorSettings;
@@ -104,12 +109,23 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
+            _cancelDisposable?.Dispose();
             _disposables.Dispose();
             _colorWheel.Dispose();
         }
+        // Escape closes it, subscribed while shown and dropped when hidden - the shape every
+        // modal in this project uses, see KeybindingsService.SubscribeCancelWindow.
+        protected override void ShowImpl()
+        {
+            base.ShowImpl();
+            _cancelDisposable = _keybindings.SubscribeCancelWindow(Hide);
+        }
+
         protected override void HideImpl()
         {
             base.HideImpl();
+            _cancelDisposable?.Dispose();
+            _cancelDisposable = null;
             _themeId = ThemeId.Null;
             _originalThemeId = ThemeId.Null;
             _matrix = null;

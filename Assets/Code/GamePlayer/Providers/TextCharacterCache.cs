@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using BH.Core;
 using BH.Core.Extensions;
 using BH.Core.Services;
@@ -14,10 +14,31 @@ using Object = UnityEngine.Object;
 
 namespace BH.GamePlayer.Providers
 {
-    // The glyph-atlas warm-up pool: one hidden UniTextWorld per font, holding that font's whole
+    // The glyph-atlas warm-up pool: one hidden text component per font, holding that font's whole
     // character set, so UniText rasterizes the glyphs once at load instead of stalling the first
     // frame each character appears on. Not part of the per-frame pipeline - LevelPlayer drives it at
     // level open and close.
+    //
+    // A SLOT IS A CANVASLESS UniText, BUILT HERE RATHER THAN INSTANTIATED FROM CacheText.prefab, and
+    // the difference is the whole of whether the warm-up works at all. The prefab is a UniTextWorld
+    // at localScale ZERO - which is how it stayed invisible - and from UniText 3.8.3 on that
+    // configuration rasterizes NOTHING: a world text asks CameraRangeViewport.TryProjectCameraViewport
+    // for the camera's view on its own plane, that projection runs through
+    // Transform.InverseTransformPoint, and under a zero scale it comes back degenerate, so the
+    // component's whole rebuild collapses. Measured under 3.9.2: a zero-scale UniTextWorld adds zero
+    // atlas entries for any font size, while the same string in a scale-1 one adds its glyphs
+    // normally. Nothing reports it - the warm-up simply stops warming and every glyph goes back to
+    // being paid for on the frame it first appears on.
+    //
+    // A UniText with NO Canvas above it is the configuration that owes nothing to a camera: its
+    // ProjectedEmPixels is +infinity (UniText.ProjectedEmPixels answers that for a null canvas), so it
+    // is never greeked below the legibility floor, and its ResolveDisplayBounds is null, so glyph
+    // collection is unbounded instead of clipped to what some camera can see. It also draws strictly
+    // less than the old slot did: with no canvas there is no CanvasRenderer output at all, where a
+    // scale-1 world text would emit real geometry at alpha zero.
+    //
+    // RenderMode is copied from the level's own text prefab because the atlas is per mode
+    // (GlyphAtlas.GetInstance) - warming SDF while the level draws MSDF warms an atlas nobody reads.
     //
     // The sets are read straight off the level (LevelHints.FontCharacters) rather than computed
     // here by walking every text object, which is what this used to do through Core's
@@ -35,8 +56,8 @@ namespace BH.GamePlayer.Providers
     {
         private readonly FontRegistry _fontRegistry;
         private readonly LocalizationService _localization;
-        private readonly UniTextWorld _prefab;
-        private UniTextWorld[] _texts;
+        private readonly UniTextRenderMode _renderMode;
+        private UniText[] _texts;
         private NativeArray<FontResourceId> _resourceIds;
 
         private readonly Transform _root;
@@ -48,11 +69,12 @@ namespace BH.GamePlayer.Providers
         {
             _fontRegistry = fontRegistry;
             _localization = localization;
-            _prefab = gameResources.TextCachePrefab;
+            _renderMode = gameResources.TextPrefab.RenderMode;
 
+            // Deliberately NOT under a Canvas - see the header. Nothing else parents to this root.
             _root = new GameObject("TextCaches").transform;
 
-            _texts = Array.Empty<UniTextWorld>();
+            _texts = Array.Empty<UniText>();
             _resourceIds = new NativeArray<FontResourceId>(0, Allocator.Persistent);
             EnsureCapacity(resourceSettings.InitialDefinedFonts);
         }
@@ -76,12 +98,26 @@ namespace BH.GamePlayer.Providers
 
             for (var textIndex = previousCount; textIndex < count; textIndex++)
             {
-                _texts[textIndex] = Object.Instantiate(_prefab, Vector3.zero, Quaternion.identity, _root);
+                _texts[textIndex] = CreateSlot(textIndex);
 
                 ResetFont(textIndex);
                 Disable(textIndex);
             }
         }
+        // Everything here is about rasterizing, nothing about drawing: the component has no canvas to
+        // draw into, so colour and size would change nothing either way. RaycastTarget is off because
+        // a Graphic defaults it on and an invisible one still answers a pointer under some modules.
+        private UniText CreateSlot(int textIndex)
+        {
+            var go = new GameObject($"TextCache{textIndex}", typeof(RectTransform));
+            go.transform.SetParent(_root, false);
+
+            var text = go.AddComponent<UniText>();
+            text.RenderMode = _renderMode;
+            text.raycastTarget = false;
+            return text;
+        }
+
         public void Dispose()
         {
             _disposed = true;

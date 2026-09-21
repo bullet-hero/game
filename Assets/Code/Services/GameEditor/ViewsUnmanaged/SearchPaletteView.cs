@@ -1,5 +1,7 @@
+﻿using System;
 using System.Collections.Generic;
 using BH.Services.GameEditor.Models.Search;
+using BH.Services.Shared;
 using BH.Services.GameEditor.Services.Search;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
@@ -63,6 +65,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly Button _close;
 
         private readonly List<SearchService.Result> _results = new();
+        private readonly KeybindingsService _keybindings;
+        private IDisposable _cancelDisposable;
+
         private readonly CompositeDisposable _disposables = new(8);
 
         private SearchPaletteMode _mode = SearchPaletteMode.Content;
@@ -75,9 +80,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         public SearchPaletteView(SearchService searchService, SearchSourceRegistry sources,
             SearchNavigationService navigation, UINavigationService uiNavigation,
             EditorSettings editorSettings, ILocalizedText text,
-            IFieldInputOpener scrub, VisualElement root)
+            IFieldInputOpener scrub, VisualElement root, KeybindingsService keybindings)
             : base(root)
         {
+            _keybindings = keybindings;
             _text = text;
             _filters.SetLocalization(text);
             _searchService = searchService;
@@ -126,9 +132,17 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _close.SubscribeCallback<ClickEvent>(_ => Hide()).AddTo(_disposables);
             Root.SubscribeBackdropClose(Hide).AddTo(_disposables);
 
-            // Enter runs the highlighted row and Escape closes, both from the text field itself: the
-            // author never leaves it, so the list must be drivable without focusing it. KeyDown rather
-            // than KeyUp so a held Enter does not fire again on release, after the palette has closed.
+            // Enter runs the highlighted row from the text field itself: the author never leaves it,
+            // so the list must be drivable without focusing it. KeyDown rather than KeyUp so a held
+            // Enter does not fire again on release, after the palette has closed.
+            //
+            // ESCAPE IS DELIBERATELY NOT HANDLED HERE ANY MORE. Closing from this callback consumed
+            // the UI Toolkit event and nothing else: the Cancel action still fired the same frame,
+            // found the palette already gone and handed the press to whatever was under it - which
+            // in the editor is EditorEscapeService opening the settings screen. It goes through
+            // SubscribeCancelWindow like every other modal now, which also means the documented
+            // two-stage behaviour applies: the first press gives the search field up, the second
+            // closes the palette.
             _input.RegisterCallback<KeyDownEvent>(OnInputKeyDown);
 
             // THE RING CLASS DOES NOT REACH THIS WINDOW ON ITS OWN. `.nav-visible` lives on the
@@ -141,6 +155,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
+            _cancelDisposable?.Dispose();
             _uiNavigation.UnregisterRingScope(Root);
             _disposables.Dispose();
         }
@@ -149,9 +164,19 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         // scheduler - the two conditions Docs/Plans/UI_PANEL_COST_PLAN.md sets for this.
         protected override bool DetachWhenHidden => true;
 
+        // Escape closes it, subscribed while shown and dropped when hidden - the shape every
+        // modal in this project uses, see KeybindingsService.SubscribeCancelWindow.
+        protected override void ShowImpl()
+        {
+            base.ShowImpl();
+            _cancelDisposable = _keybindings.SubscribeCancelWindow(Hide);
+        }
+
         protected override void HideImpl()
         {
             base.HideImpl();
+            _cancelDisposable?.Dispose();
+            _cancelDisposable = null;
 
             _open = false;
             _frameJump = null;
@@ -253,11 +278,6 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             switch (evt.keyCode)
             {
-                case KeyCode.Escape:
-                    Hide();
-                    evt.StopPropagation();
-                    return;
-
                 case KeyCode.Return:
                 case KeyCode.KeypadEnter:
                     Activate(_list.selectedIndex);

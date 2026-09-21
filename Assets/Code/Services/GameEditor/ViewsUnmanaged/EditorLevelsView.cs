@@ -79,7 +79,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             CopyLevelView copyLevel, LevelCopyService levelCopy, ContextMenuView contextMenu,
             LevelDeleteView levelDelete, LevelDeleteService levelDeleteService,
             IFieldInputOpener fieldInput, LaunchArgsService launchArgs,
-            DangerousActionView dangerousAction, VisualElement root)
+            DangerousActionView dangerousAction, KeybindingsService keybindings, VisualElement root)
             : base(root)
         {
             _dangerousAction = dangerousAction;
@@ -93,7 +93,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _localization = localization;
             _localizationForPrompt = localization;
             _protection = protection;
-            _passphrase = new LevelPassphraseView(root.Q<VisualElement>("level-passphrase"), fieldInput);
+            _passphrase = new LevelPassphraseView(root.Q<VisualElement>("level-passphrase"), fieldInput, keybindings);
             _gameData = gameData;
             _editorSettings = editorSettings;
             _manager = manager;

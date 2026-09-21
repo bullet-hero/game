@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using BH.Core;
 using BH.GameEditor.Composites.Values;
 using BH.GamePlayer.Utils;
@@ -55,6 +55,9 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         private readonly Button _close;
 
         private readonly ThemeSlotCell[] _cells = new ThemeSlotCell[ValueRules.ThemeCount];
+        private readonly KeybindingsService _keybindings;
+        private IDisposable _cancelDisposable;
+
         private readonly CompositeDisposable _disposables = new(8);
 
         // Not localized on purpose: it is punctuation standing in for a name, and every locale
@@ -68,8 +71,10 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         private readonly ILocalizedText _text;
 
         public ThemeRefSelectorView(GameData gameData, GameResources gameResources,
-            EditorSettings editorSettings, ILocalizedText text, VisualElement root) : base(root)
+            EditorSettings editorSettings, ILocalizedText text, VisualElement root,
+            KeybindingsService keybindings) : base(root)
         {
+            _keybindings = keybindings;
             _text = text;
             _gameData = gameData;
             _gameResources = gameResources;
@@ -111,6 +116,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
+            _cancelDisposable?.Dispose();
             _disposables.Dispose();
         }
 
@@ -118,9 +124,19 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         // scheduler - the two conditions Docs/Plans/UI_PANEL_COST_PLAN.md sets for this.
         protected override bool DetachWhenHidden => true;
 
+        // Escape closes it, subscribed while shown and dropped when hidden - the shape every
+        // modal in this project uses, see KeybindingsService.SubscribeCancelWindow.
+        protected override void ShowImpl()
+        {
+            base.ShowImpl();
+            _cancelDisposable = _keybindings.SubscribeCancelWindow(Hide);
+        }
+
         protected override void HideImpl()
         {
             base.HideImpl();
+            _cancelDisposable?.Dispose();
+            _cancelDisposable = null;
             _onPicked = null;
         }
 

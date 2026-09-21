@@ -81,6 +81,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         private readonly Dictionary<string, object> _parametersByKey = new();
         private readonly List<IScopeGenerator> _listed = new();
+        private readonly KeybindingsService _keybindings;
+        private IDisposable _cancelDisposable;
+
         private readonly CompositeDisposable _disposables = new(16);
 
         private IScopeGenerator _current;
@@ -91,8 +94,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         public GeneratorsView(GameData gameData, PlayData playData, SelectionService selection,
             LevelEditor editor, OperationPool operationPool, GeneratorFormBuilder formBuilder,
             GeneratorExternalInputsService externalInputs, DangerousActionView dangerousAction,
-            ILocalizedText loc, VisualElement root) : base(root)
+            ILocalizedText loc, VisualElement root, KeybindingsService keybindings) : base(root)
         {
+            _keybindings = keybindings;
             _loc = loc;
             _gameData = gameData;
             _playData = playData;
@@ -155,6 +159,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
+            _cancelDisposable?.Dispose();
             _form?.Dispose();
             _form = null;
             _disposables.Dispose();
@@ -167,9 +172,19 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         // The list and the form are rebuilt on every Open, so nothing is kept alive while closed
         // except what the author typed: their parameters, and which generator they were on (Generate
         // closes the modal, and reopening onto a different generator would look like a reset).
+        // Escape closes it, subscribed while shown and dropped when hidden - the shape every
+        // modal in this project uses, see KeybindingsService.SubscribeCancelWindow.
+        protected override void ShowImpl()
+        {
+            base.ShowImpl();
+            _cancelDisposable = _keybindings.SubscribeCancelWindow(Hide);
+        }
+
         protected override void HideImpl()
         {
             base.HideImpl();
+            _cancelDisposable?.Dispose();
+            _cancelDisposable = null;
             _currentKey = _current?.NameKey;
             ClearForm();
             _list.Clear();
@@ -210,8 +225,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         }
 
         // The window is bounded by the timeline it writes into, not by whatever the author types: a
-        // generator handed an out-of-range window writes objects the format itself rejects
-        // (RuleLevelFrame), and the failure would only surface later, as a level that won't validate.
+        // generator handed an out-of-range window writes content the author never sees, either off
+        // the left edge (which RuleLevelFrame does report) or past the end they are working to.
         // FrameDuration is a COUNT and the timeline counts frames from one, so the last legal frame
         // IS that count - FrameRules.LastFrameOf spells it. Inside Prefab Mode the
         // bound is the template's own FrameDuration - that is the timeline being edited there.

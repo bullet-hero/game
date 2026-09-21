@@ -16,6 +16,7 @@ using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Rules;
+using BH.SDK.Utils;
 using BH.Shared.Collections;
 using BH.Shared.Primitives;
 using BH.SDK.Transforms;
@@ -169,6 +170,7 @@ namespace BH.Core
 
             AddAudio(job.Level, ref levelState, job.Framerate);
             AddCompositeShapes(job.Level, ref levelState.CompositeShapes);
+
             return false;
         }
 

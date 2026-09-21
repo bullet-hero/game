@@ -1,8 +1,9 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Values;
 using BH.SDK.Utils;
+using BH.Services.Shared;
 using BH.Shared.Extensions;
 using SimpleUITK;
 using UniRx;
@@ -36,11 +37,15 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         private readonly Button _close;
 
         private readonly List<StringLanguage> _current = new();
+        private readonly KeybindingsService _keybindings;
+        private IDisposable _cancelDisposable;
+
         private readonly CompositeDisposable _disposables = new(4);
         private Action<IString> _onChanged;
 
-        public StringLocalizedEditorView(VisualElement root) : base(root)
+        public StringLocalizedEditorView(VisualElement root, KeybindingsService keybindings) : base(root)
         {
+            _keybindings = keybindings;
             _backdrop = Root.Q<VisualElement>("string-localized-editor-view");
             _rows = Root.Q<VisualElement>("string-localized-rows");
             _addLanguage = Root.Q<Button>("string-localized-add");
@@ -60,6 +65,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
+            _cancelDisposable?.Dispose();
             _disposables.Dispose();
         }
 
@@ -71,9 +77,19 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         // nothing but this keeps it above the screen that opened it - see ViewStackOrder.
         protected override ViewStackOrder StackOrderOnShow => ViewStackOrder.Front;
 
+        // Escape closes it, subscribed while shown and dropped when hidden - the shape every
+        // modal in this project uses, see KeybindingsService.SubscribeCancelWindow.
+        protected override void ShowImpl()
+        {
+            base.ShowImpl();
+            _cancelDisposable = _keybindings.SubscribeCancelWindow(Hide);
+        }
+
         protected override void HideImpl()
         {
             base.HideImpl();
+            _cancelDisposable?.Dispose();
+            _cancelDisposable = null;
             _onChanged = null;
             _current.Clear();
             _rows.Clear();

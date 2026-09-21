@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Threading;
 using BH.Services.Shared.UI;
 using BH.Shared.Extensions;
@@ -26,6 +26,7 @@ namespace BH.Services.Shared.ViewsUnmanaged
     public class LevelPassphraseView : IDisposable
     {
         private readonly IFieldInputOpener _opener;
+        private readonly KeybindingsService _keybindings;
 
         private readonly VisualElement _root;
         private readonly Label _title;
@@ -37,9 +38,16 @@ namespace BH.Services.Shared.ViewsUnmanaged
 
         private UniTaskCompletionSource<string> _pending;
 
-        public LevelPassphraseView(VisualElement root, IFieldInputOpener opener)
+        // Taken while the prompt is up and dropped the moment it answers, so Back reaches THIS and
+        // not the level browser under it - see KeybindingsService.SubscribeCancelWindow. Nullable
+        // like the rest of this view's dependencies, since it is built by hand rather than resolved.
+        private IDisposable _cancelDisposable;
+
+        public LevelPassphraseView(VisualElement root, IFieldInputOpener opener,
+            KeybindingsService keybindings = null)
         {
             _opener = opener;
+            _keybindings = keybindings;
             _root = root;
             _title = root.Q<Label>("level-passphrase-title");
             _field = root.Q<TextField>("level-passphrase-field");
@@ -72,6 +80,7 @@ namespace BH.Services.Shared.ViewsUnmanaged
             if (_opener == null || !_opener.TryOpenFor(_field)) _field.Focus();
 
             _pending = new UniTaskCompletionSource<string>();
+            _cancelDisposable = _keybindings?.SubscribeCancelWindow(() => Answer(null));
 
             using (token.Register(() => Answer(null)))
                 return await _pending.Task;
@@ -92,6 +101,8 @@ namespace BH.Services.Shared.ViewsUnmanaged
             if (pending == null) return;
 
             _pending = null;
+            _cancelDisposable?.Dispose();
+            _cancelDisposable = null;
             _root.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
             _field.value = string.Empty;
 

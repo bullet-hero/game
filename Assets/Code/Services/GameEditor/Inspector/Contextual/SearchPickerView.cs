@@ -1,3 +1,4 @@
+﻿using System;
 using System.Collections.Generic;
 using BH.Services.GameEditor.Models.Search;
 using BH.Services.GameEditor.Settings;
@@ -77,6 +78,9 @@ namespace BH.Services.GameEditor.Inspector.Contextual
 
         private readonly List<SearchService.Result> _results = new();
         private readonly List<SearchFixedOption> _options = new();
+        private readonly KeybindingsService _keybindings;
+        private IDisposable _cancelDisposable;
+
         private readonly CompositeDisposable _disposables = new(8);
 
         private int _gridColumns = 1;
@@ -91,8 +95,9 @@ namespace BH.Services.GameEditor.Inspector.Contextual
 
         public SearchPickerView(SearchService searchService, SearchSourceRegistry sources,
             UINavigationService uiNavigation, EditorSettings editorSettings, GameData gameData,
-            ILocalizedText text, VisualElement root) : base(root)
+            ILocalizedText text, VisualElement root, KeybindingsService keybindings) : base(root)
         {
+            _keybindings = keybindings;
             _text = text;
             _filters.SetLocalization(text);
             _shapeFacets.SetLocalization(text);
@@ -186,6 +191,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
+            _cancelDisposable?.Dispose();
             _uiNavigation.UnregisterRingScope(Root);
             _disposables.Dispose();
         }
@@ -197,9 +203,19 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         // Everything the opening carried is dropped here rather than on the next Open: a request left
         // behind holds the caller's callback, and a stale callback fired later would commit an edit
         // against a field the author has since navigated away from.
+        // Escape closes it, subscribed while shown and dropped when hidden - the shape every
+        // modal in this project uses, see KeybindingsService.SubscribeCancelWindow.
+        protected override void ShowImpl()
+        {
+            base.ShowImpl();
+            _cancelDisposable = _keybindings.SubscribeCancelWindow(Hide);
+        }
+
         protected override void HideImpl()
         {
             base.HideImpl();
+            _cancelDisposable?.Dispose();
+            _cancelDisposable = null;
 
             _open = false;
             _request = default;

@@ -466,7 +466,7 @@ namespace BH.GamePlayer.Utils
         {
             if (slice.Length == 0) return fallbackValue;
 
-            var localFrame = FrameUtils.ToLocalFrame(frame, instance.GetStartFrame());
+            var localFrame = FrameUtils.ToLocalFrameClamped(frame, instance.GetStartFrame());
             LevelPlayerMath.FindBoundIndexes(ref slice, localFrame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case
@@ -499,7 +499,7 @@ namespace BH.GamePlayer.Utils
         {
             if (slice.Length == 0) return fallbackValue;
 
-            var localFrame = FrameUtils.ToLocalFrame(frame, instance.GetStartFrame());
+            var localFrame = FrameUtils.ToLocalFrameClamped(frame, instance.GetStartFrame());
             LevelPlayerMath.FindBoundIndexes(ref slice, localFrame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case
@@ -553,7 +553,7 @@ namespace BH.GamePlayer.Utils
                 return new float2(fallbackValue, fallbackValue);
             }
 
-            var localFrame = FrameUtils.ToLocalFrame(frame, instance.GetStartFrame());
+            var localFrame = FrameUtils.ToLocalFrameClamped(frame, instance.GetStartFrame());
             LevelPlayerMath.FindBoundIndexes(ref slice, localFrame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case
@@ -605,7 +605,7 @@ namespace BH.GamePlayer.Utils
                 return fallbackValue;
             }
 
-            var localFrame = FrameUtils.ToLocalFrame(frame, instance.GetStartFrame());
+            var localFrame = FrameUtils.ToLocalFrameClamped(frame, instance.GetStartFrame());
             LevelPlayerMath.FindBoundIndexes(ref slice, localFrame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case
@@ -633,7 +633,7 @@ namespace BH.GamePlayer.Utils
         {
             if (slice.Length == 0) return fallbackValue;
 
-            var localFrame = FrameUtils.ToLocalFrame(frame, instance.GetStartFrame());
+            var localFrame = FrameUtils.ToLocalFrameClamped(frame, instance.GetStartFrame());
             LevelPlayerMath.FindBoundIndexes(ref slice, localFrame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case
@@ -666,7 +666,7 @@ namespace BH.GamePlayer.Utils
         {
             if (slice.Length == 0) return fallbackValue;
 
-            var localFrame = FrameUtils.ToLocalFrame(frame, instance.GetStartFrame());
+            var localFrame = FrameUtils.ToLocalFrameClamped(frame, instance.GetStartFrame());
             LevelPlayerMath.FindBoundIndexes(ref slice, localFrame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case
@@ -699,7 +699,7 @@ namespace BH.GamePlayer.Utils
         {
             if (slice.Length == 0) return fallbackValue;
 
-            var localFrame = FrameUtils.ToLocalFrame(frame, instance.GetStartFrame());
+            var localFrame = FrameUtils.ToLocalFrameClamped(frame, instance.GetStartFrame());
             LevelPlayerMath.FindBoundIndexes(ref slice, localFrame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case
@@ -733,7 +733,7 @@ namespace BH.GamePlayer.Utils
         {
             if (slice.Length == 0) return fallbackValue;
 
-            var localFrame = FrameUtils.ToLocalFrame(frame, instance.GetStartFrame());
+            var localFrame = FrameUtils.ToLocalFrameClamped(frame, instance.GetStartFrame());
             LevelPlayerMath.FindBoundIndexes(ref slice, localFrame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case
@@ -767,7 +767,7 @@ namespace BH.GamePlayer.Utils
         {
             if (slice.Length == 0) return fallbackValue;
 
-            var localFrame = FrameUtils.ToLocalFrame(frame, instance.GetStartFrame());
+            var localFrame = FrameUtils.ToLocalFrameClamped(frame, instance.GetStartFrame());
             LevelPlayerMath.FindBoundIndexes(ref slice, localFrame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case
@@ -800,7 +800,7 @@ namespace BH.GamePlayer.Utils
         {
             if (slice.Length == 0) return fallbackValue;
 
-            var localFrame = FrameUtils.ToLocalFrame(frame, instance.GetStartFrame());
+            var localFrame = FrameUtils.ToLocalFrameClamped(frame, instance.GetStartFrame());
             LevelPlayerMath.FindBoundIndexes(ref slice, localFrame, out var lowestIndex, out var highestIndex);
 
             if (lowestIndex == highestIndex) // 1 element case
@@ -830,7 +830,12 @@ namespace BH.GamePlayer.Utils
         internal static float GetLerpT(float time, float startTime,
             float startStateTime, float endStateTime, EaseType endEase)
         {
-            time = FrameUtils.ToLocalTime(time, startTime);
+            // math.max, not the bare conversion: a frame before the instance's authored start
+            // is legal on the render path (see FrameUtils.ToLocalFrameClamped), and the local
+            // time it produces is negative - which would EXTRAPOLATE the first segment backwards
+            // instead of holding it, whenever the first keyframe sits on local MinFrame and the
+            // clamped frame brackets it against the next one.
+            time = math.max(FrameUtils.ToLocalTime(time, startTime), 0f);
 
             // rather use time-based lerp than frame-based lerp, it's more matched with client fps
             var t = (time - startStateTime) / (endStateTime - startStateTime);

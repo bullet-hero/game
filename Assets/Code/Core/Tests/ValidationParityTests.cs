@@ -190,12 +190,12 @@ namespace BH.Core.Tests
         {
             var overLong = new string('x', ValueRules.MaxEditorName + 1);
 
-            MutateScope(level.Game.Objects, overLong, level.Settings.FrameDuration + 1);
+            MutateScope(level.Game.Objects, overLong, FrameRules.NoFrame);
 
             foreach (var prefab in level.Resources.Prefabs.Values)
             {
                 if (prefab == null) continue;
-                MutateScope(prefab.Objects, overLong, prefab.Root.Span.FrameDuration + 1);
+                MutateScope(prefab.Objects, overLong, FrameRules.NoFrame);
             }
         }
 
@@ -213,6 +213,10 @@ namespace BH.Core.Tests
                 // RuleLevelFrame on the first key of each track. One key rather than all of them:
                 // every key would multiply the report by the level's whole keyframe count, and the
                 // first one already proves the walk entered that list at index 0 with the right path.
+                //
+                // BELOW the timeline, not past its end: the rule bounds a frame on the left only,
+                // since a level's end is a number the author drags and content parked beyond it is
+                // legal. A frame of NoFrame is the one an authored level can never hold.
                 BreakFirst(obj.Positions, frame);
                 BreakFirst(obj.Rotations, frame);
                 BreakFirst(obj.Scales, frame);
@@ -223,8 +227,8 @@ namespace BH.Core.Tests
             }
         }
 
-        /// <summary> Pushes one key past its scope's timeline. The value is past every legal frame,
-        /// so it stays unique inside its track and RuleCollectionUnique keeps passing. </summary>
+        /// <summary> Pushes one key off the timeline's left edge. The value is below every legal
+        /// frame, so it stays unique inside its track and RuleCollectionUnique keeps passing. </summary>
         private static void BreakFirst<T>(List<T> track, int frame)
             where T : BH.SDK.Models.Keyframes.Keyframe
         {

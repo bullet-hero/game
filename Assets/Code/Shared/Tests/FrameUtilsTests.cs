@@ -1,13 +1,45 @@
 ﻿using System;
+using System.Text.RegularExpressions;
 using BH.Shared.Utils;
 using NUnit.Framework;
 using BH.SDK.Rules;
+using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace BH.Shared.Tests
 {
     public class FrameUtilsTests
     {
         private const float Epsilon = 1e-4f;
+
+        // AN OUT-OF-RANGE ARGUMENT IS REPORTED, NOT THROWN, and these three are what that report
+        // looks like from a test. FrameUtils feeds Burst jobs, where a throw takes down every other
+        // object scheduled in the same batch and, in a Burst player build, the process - so it
+        // asserts and clamps instead (its own header carries the full reasoning). LogAssert.Expect
+        // is therefore part of the assertion here: without it the logged failure fails the test.
+        private static readonly Regex FrameMessage = new("Frame must be at least");
+        private static readonly Regex TimeMessage = new("Time can't be negative");
+        private static readonly Regex FramerateMessage = new("Framerate must be greater than 0");
+
+        // WHETHER AN ASSERTION LOGS OR THROWS IS GLOBAL EDITOR STATE, and this fixture measures the
+        // logging half, since that is what the game and the editor run with: a failed assertion is a
+        // reported line and execution carries on with the clamped value. Pinning the flag rather than
+        // trusting its default keeps the fixture independent of whatever else in the domain has set
+        // it, and the previous value goes back so nothing else inherits this one.
+        private bool _raiseExceptions;
+
+        [SetUp]
+        public void LogAssertionsInsteadOfThrowing()
+        {
+            _raiseExceptions = UnityEngine.Assertions.Assert.raiseExceptions;
+            UnityEngine.Assertions.Assert.raiseExceptions = false;
+        }
+
+        [TearDown]
+        public void RestoreAssertionBehaviour()
+        {
+            UnityEngine.Assertions.Assert.raiseExceptions = _raiseExceptions;
+        }
 
         // ==================== ToTime / ToFrame ====================
 
@@ -35,19 +67,24 @@ namespace BH.Shared.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void ToTime_FrameBelowTheFirstOne_Throws()
+        public void ToTime_FrameBelowTheFirstOne_ReportsAndClamps()
         {
-            Assert.Throws<Exception>(() => FrameUtils.ToTime(-1, 30));
-            Assert.Throws<Exception>(() => FrameUtils.ToTime(FrameRules.NoFrame, 30));
+            LogAssert.Expect(LogType.Assert, FrameMessage);
+            Assert.AreEqual(0f, FrameUtils.ToTime(-1, 30), Epsilon);
+
+            LogAssert.Expect(LogType.Assert, FrameMessage);
+            Assert.AreEqual(0f, FrameUtils.ToTime(FrameRules.NoFrame, 30), Epsilon);
         }
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void ToTime_ZeroFramerate_Throws()
+        public void ToTime_ZeroFramerate_ReportsAndClamps()
         {
-            Assert.Throws<Exception>(() => FrameUtils.ToTime(10, 0));
+            LogAssert.Expect(LogType.Assert, FramerateMessage);
+            Assert.AreEqual((10 - FrameRules.MinFrame) / (float)FrameRules.MinFramerate,
+                FrameUtils.ToTime(10, 0), Epsilon);
         }
 
         [Test]
@@ -73,9 +110,10 @@ namespace BH.Shared.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void ToFrame_NegativeTime_Throws()
+        public void ToFrame_NegativeTime_ReportsAndClamps()
         {
-            Assert.Throws<Exception>(() => FrameUtils.ToFrame(-0.1f, 30));
+            LogAssert.Expect(LogType.Assert, TimeMessage);
+            Assert.AreEqual(FrameRules.MinFrame, FrameUtils.ToFrame(-0.1f, 30));
         }
 
         // ==================== Clamp helpers ====================
@@ -182,9 +220,12 @@ namespace BH.Shared.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void ToLocalTime_NegativeStartTime_Throws()
+        public void ToLocalTime_NegativeStartTime_ReportsAndClamps()
         {
-            Assert.Throws<Exception>(() => FrameUtils.ToLocalTime(5f, -1f));
+            // The start clamps to the beginning of the level, so what is left is the whole of the
+            // time passed in - wrong, but bounded, which is the point.
+            LogAssert.Expect(LogType.Assert, TimeMessage);
+            Assert.AreEqual(5f, FrameUtils.ToLocalTime(5f, -1f), Epsilon);
         }
 
         [Test]
@@ -202,10 +243,37 @@ namespace BH.Shared.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void ToLocalFrame_StartFrameAfterFrame_NegativeResult_Throws()
+        public void ToLocalFrame_StartFrameAfterFrame_NegativeResult_ReportsAndClamps()
         {
-            // frame - startFrame would be negative, which AssertFrame rejects.
-            Assert.Throws<Exception>(() => FrameUtils.ToLocalFrame(3, 10));
+            // frame - startFrame is negative, which is still a defect - reported, then clamped onto
+            // the span's own first frame. ToLocalFrameClamped is the twin that does it in silence,
+            // for the callers where the same value is legal (an anchored start).
+            LogAssert.Expect(LogType.Assert, FrameMessage);
+            Assert.AreEqual(FrameRules.MinFrame, FrameUtils.ToLocalFrame(3, 10));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ToLocalFrameClamped_StartFrameAfterFrame_ReturnsFirstFrame()
+        {
+            // What the render path asks for: an anchored start makes this case legal data, so the
+            // lead-in resolves to the object's own first frame rather than throwing.
+            Assert.AreEqual(FrameRules.MinFrame, FrameUtils.ToLocalFrameClamped(3, 10));
+            Assert.AreEqual(FrameRules.MinFrame, FrameUtils.ToLocalFrameClamped(FrameRules.MinFrame, 19));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ToLocalFrameClamped_InsideTheSpan_MatchesToLocalFrame()
+        {
+            // Clamping may only affect the lead-in; everything at or after the start must stay
+            // bit-for-bit what the unclamped twin answers.
+            Assert.AreEqual(FrameUtils.ToLocalFrame(10, 3), FrameUtils.ToLocalFrameClamped(10, 3));
+            Assert.AreEqual(FrameUtils.ToLocalFrame(10, 10), FrameUtils.ToLocalFrameClamped(10, 10));
         }
 
         [Test]
@@ -255,10 +323,12 @@ namespace BH.Shared.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void LerpFrame_NegativeStartFrame_StillThrows()
+        public void LerpFrame_NegativeStartFrame_StillReports()
         {
-            // AssertFrame still rejects genuinely negative frames.
-            Assert.Throws<Exception>(() => FrameUtils.LerpFrame(-1, 10, 0.5f));
+            // A genuinely negative frame is still rejected - it just reports instead of throwing,
+            // and lerps from the clamped start.
+            LogAssert.Expect(LogType.Assert, FrameMessage);
+            Assert.AreEqual(5, FrameUtils.LerpFrame(-1, 10, 0.5f));
         }
 
         [Test]

@@ -1,4 +1,6 @@
+﻿using System;
 using System.Threading;
+using BH.Services.Shared;
 using BH.Shared.Extensions;
 using BH.Shared.Localization;
 using Cysharp.Threading.Tasks;
@@ -74,12 +76,19 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly Button _discard;
         private readonly Button _cancel;
 
+        // NULLABLE, like the other hand-built modals in the project: this view is constructed
+        // directly in its own tests, where there is no container to resolve a service out of.
+        private readonly KeybindingsService _keybindings;
+        private IDisposable _cancelDisposable;
+
         private readonly CompositeDisposable _disposables = new(4);
 
         private UniTaskCompletionSource<UnsavedChangesAnswer> _pending;
 
-        public UnsavedChangesView(LocalizedBinder binder, VisualElement root) : base(root)
+        public UnsavedChangesView(LocalizedBinder binder, VisualElement root,
+            KeybindingsService keybindings = null) : base(root)
         {
+            _keybindings = keybindings;
             _binder = binder;
 
             _title = root.Q<Label>("unsaved-changes-title");
@@ -112,9 +121,25 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             Hide();
         }
 
+        // Escape answers exactly as the backdrop does, subscribed while shown and dropped when
+        // hidden - see KeybindingsService.SubscribeCancelWindow.
+        protected override void ShowImpl()
+        {
+            base.ShowImpl();
+            _cancelDisposable = _keybindings?.SubscribeCancelWindow(() => Answer(UnsavedChangesAnswer.Cancel));
+        }
+
+        protected override void HideImpl()
+        {
+            base.HideImpl();
+            _cancelDisposable?.Dispose();
+            _cancelDisposable = null;
+        }
+
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
+            _cancelDisposable?.Dispose();
             Answer(UnsavedChangesAnswer.Cancel);
             _disposables.Dispose();
         }

@@ -13,11 +13,22 @@ work per frame after the first. The system stays.
 
 ## 1. What the system is
 
-`TextCharacterCache` (`Assets/Code/GamePlayer/Providers/`) creates one hidden `UniTextWorld` per
-font when a level loads (scale 0, alpha 0, rect 0×0, out of every camera's view), puts that font's
-whole character set into it and keeps the component **enabled** for the level's lifetime. UniText
-rasterizes a hidden component's string in full — measured, and pinned by `GlyphAtlasWarmTests` — so
-the frame a character first appears on stops being the frame it is rasterized on.
+`TextCharacterCache` (`Assets/Code/GamePlayer/Providers/`) creates one hidden text component per
+font when a level loads, puts that font's whole character set into it and keeps the component
+**enabled** for the level's lifetime. UniText rasterizes a hidden component's string in full —
+measured, and pinned by `GlyphAtlasWarmTests` — so the frame a character first appears on stops
+being the frame it is rasterized on.
+
+**The slot is a canvasless `UniText`, and the "canvasless" is the load-bearing word.** It was a
+`UniTextWorld` at scale 0 (alpha 0, rect 0×0, out of every camera's view), which is what UniText
+3.7.2 rasterized in full and what 3.8.3 stopped rasterizing at all: a world text resolves its glyph
+window by projecting a camera's view onto its own plane, that projection goes through
+`Transform.InverseTransformPoint`, and under a zero scale it degenerates and the component's whole
+rebuild collapses. Measured under 3.9.2 — a zero-scale `UniTextWorld` adds **zero** atlas entries at
+any font size. A `UniText` with no `Canvas` above it owes nothing to a camera: its
+`ProjectedEmPixels` is `+∞`, so it is never greeked below the legibility floor, and its
+`ResolveDisplayBounds` is null, so collection is unbounded. It also draws less than the old slot did
+— with no canvas there is no `CanvasRenderer` output at all. `CacheText.prefab` is no longer used.
 
 The character sets are not computed at load: the editor writes them into the level file itself
 (`LevelHints.FontCharacters`, built by the SDK's `FontCharacterService`). The hint is **optional by
@@ -104,7 +115,7 @@ What remains:
 |---|---|
 | components in the pool | **3** against **48** live text objects at peak (+6%) |
 | per-frame work in the text pipeline | **0** (the slot is not dirty) |
-| vertices in `UniTextWorldBatcher`'s combined mesh | ≤ 199 × 4 = **796** against a shard target of **16 384** (≈4.9%), degenerate (scale 0) — no fill cost |
+| vertices submitted by the pool | **0** — a canvasless `UniText` has no `CanvasRenderer` output (it was ≤ 199 × 4 = 796 degenerate ones in `UniTextWorldBatcher`'s combined mesh while the slot was a zero-scale `UniTextWorld`) |
 | resident glyphs in the SDF atlas | **200** |
 | `engine.Flush()` | on `UniTextBase.ProcessingEnded`, i.e. only on frames where something was dirty |
 

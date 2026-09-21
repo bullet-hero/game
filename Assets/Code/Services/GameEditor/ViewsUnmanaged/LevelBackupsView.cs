@@ -1,3 +1,4 @@
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading;
@@ -69,12 +70,23 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         private FileInfo _pending;
 
+        private readonly KeybindingsService _keybindings;
+        private IDisposable _cancelDisposable;
+
+        // THE NESTED CONFIRM GETS ITS OWN SUBSCRIPTION, taken while it is up and dropped when it
+        // closes. It is a plain element rather than a View, so nothing else would give Back a way
+        // to tell the two apart - and SubscribeCancelWindow hands the press to the most recently
+        // subscribed window, which is exactly the order these two are opened in.
+        private IDisposable _confirmCancelDisposable;
+
         private readonly CompositeDisposable _disposables = new(8);
 
         public LevelBackupsView(ViewManager manager, EditorService editor, GameData gameData,
             FileSystemService fileSystem, ILocalizedText loc, BusyGateService busy, ScreenPanel panel,
-            UnsavedChangesGuard unsavedChanges, VisualElement root) : base(root)
+            UnsavedChangesGuard unsavedChanges, VisualElement root,
+            KeybindingsService keybindings) : base(root)
         {
+            _keybindings = keybindings;
             _manager = manager;
             _editor = editor;
             _unsavedChanges = unsavedChanges;
@@ -128,12 +140,17 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
+            _confirmCancelDisposable?.Dispose();
+            _cancelDisposable?.Dispose();
             _disposables.Dispose();
         }
 
+        // Escape closes it, subscribed while shown and dropped when hidden - the shape every
+        // modal in this project uses, see KeybindingsService.SubscribeCancelWindow.
         protected override void ShowImpl()
         {
             base.ShowImpl();
+            _cancelDisposable = _keybindings.SubscribeCancelWindow(Hide);
             Refresh();
         }
 
@@ -143,6 +160,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             base.HideImpl();
             CloseConfirm();
+            _cancelDisposable?.Dispose();
+            _cancelDisposable = null;
         }
 
         /// <summary> Opens the browser on the currently open level's backups. </summary>
@@ -216,12 +235,16 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _pending = backup;
             _confirmMessage.text = _loc.Get("level_backups_confirm-message", backup.Name);
             _confirmWindow.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.Flex);
+            _confirmCancelDisposable?.Dispose();
+            _confirmCancelDisposable = _keybindings.SubscribeCancelWindow(CloseConfirm);
         }
 
         private void CloseConfirm()
         {
             _pending = null;
             _confirmWindow.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+            _confirmCancelDisposable?.Dispose();
+            _confirmCancelDisposable = null;
         }
 
         // Both modals close and so does the whole screen: every tab behind them reads the level that

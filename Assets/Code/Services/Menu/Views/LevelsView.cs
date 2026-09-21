@@ -81,7 +81,7 @@ namespace BH.Services.Menu.Views
             _deleteLevelRunner = new AsyncRunner<LevelMetaInfo>(DeleteLevel);
             _localization = localization;
             _protection = protection;
-            _passphrase = new LevelPassphraseView(root.Q<VisualElement>("level-passphrase"), fieldInput);
+            _passphrase = new LevelPassphraseView(root.Q<VisualElement>("level-passphrase"), fieldInput, keybindings);
             _gameData = gameData;
             _keybindings = keybindings;
             _levelsCache = levelsCache;

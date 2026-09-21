@@ -19,7 +19,6 @@ using BH.Shared.Collections;
 using BH.Shared.Extensions;
 using BH.Shared.Primitives;
 using BH.SDK.Transforms;
-using NUnit.Framework;
 using Unity.Collections;
 using Unity.Jobs;
 using Unity.Mathematics;
@@ -209,10 +208,20 @@ namespace BH.GamePlayer.Jobs
                         effectState = EffectState.Default;
                     var stateVersion = EffectInstances.GetStateVersion(effectInstance.EffectId);
 
+                    // CLAMPED ON THE DEFAULT BRANCH, for the reason FrameUtils.ToLocalFrameClamped
+                    // spells out in full: an object with an ANCHORED START is drawn on frames before
+                    // its own authored start, where this subtraction goes negative. Zero is that
+                    // effect's first instant, which is the same "hold the beginning" answer the
+                    // keyframe path gives, and the clamp is SILENT because nothing went wrong. The
+                    // inframe branch is not clamped here - its spawn time is recorded, never
+                    // resolved, so a negative there is a real defect and CheckedTime reports it
+                    // rather than throwing: an assertion costs this frame's effect, an exception
+                    // costs every other object scheduled in the same batch.
                     var localTime = effectInstance.UseSpawnRealTime
                         ? FrameUtils.ToLocalTime(FrameData.TimeData.Time, effectInstance.SpawnRealTime) // for inframe
-                        : FrameUtils.ToLocalTime(FrameData.Time, instance.startTime); // for default
-                    FrameRules.AssertTime(localTime);
+                        : FrameUtils.ClampTime(FrameUtils.ToLocalTime(FrameData.Time,
+                            instance.startTime)); // for default
+                    localTime = FrameUtils.CheckedTime(localTime);
 
                     EffectMath.GetEffect(ref effectState, src, ref themeThemeRef, out var properties);
 

@@ -1,4 +1,5 @@
 ﻿using BH.Core;
+using System;
 using BH.Core.Services;
 using BH.GameEditor;
 using BH.GameEditor.Services;
@@ -52,6 +53,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private readonly InspectorEffectScaleView _scaleView;
         private readonly InspectorEffectColorView _colorView;
 
+        private readonly KeybindingsService _keybindings;
+        private IDisposable _cancelDisposable;
+
         private readonly CompositeDisposable _disposables = new(6);
         private EffectId _effectId = EffectId.Null;
         private EffectData _draft;
@@ -65,8 +69,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             SearchPickerView picker, ReferenceNameService names,
             CurveEditorView curveEditor, GradientEditorView gradientEditor, ThemeRefSelectorView themeRefSelector,
             VisualElement root,
-            ILocalizedText loc, LocalizedBinder binder) : base(root)
+            ILocalizedText loc, LocalizedBinder binder, KeybindingsService keybindings) : base(root)
         {
+            _keybindings = keybindings;
             _loc = loc;
             _gameData = gameData;
             _effectsService = effectsService;
@@ -102,6 +107,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
+            _cancelDisposable?.Dispose();
             _disposables.Dispose();
             _configView.Dispose();
             _coreView.Dispose();
@@ -111,9 +117,19 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _scaleView.Dispose();
             _colorView.Dispose();
         }
+        // Escape closes it, subscribed while shown and dropped when hidden - the shape every
+        // modal in this project uses, see KeybindingsService.SubscribeCancelWindow.
+        protected override void ShowImpl()
+        {
+            base.ShowImpl();
+            _cancelDisposable = _keybindings.SubscribeCancelWindow(Hide);
+        }
+
         protected override void HideImpl()
         {
             base.HideImpl();
+            _cancelDisposable?.Dispose();
+            _cancelDisposable = null;
             UnbindCurrent();
         }
 

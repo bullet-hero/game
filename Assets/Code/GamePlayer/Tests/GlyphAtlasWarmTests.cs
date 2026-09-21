@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 using LightSide;
 using NUnit.Framework;
 using UnityEditor;
@@ -8,20 +8,30 @@ using Object = UnityEngine.Object;
 namespace BH.GamePlayer.Tests
 {
     // What TextCharacterCache claims, asserted against the real UniText pipeline instead of against
-    // the shape of our own code: a UniTextWorld that is enabled but drawn by nobody - zero scale,
-    // zero alpha, a 0x0 rect, off every camera, i.e. exactly the CacheText prefab - rasterizes its
-    // whole string into the shared glyph atlas, and the drawn text that asks for those characters
-    // later adds nothing to it.
+    // the shape of our own code: a hidden text component that nothing draws rasterizes its whole
+    // string into the shared glyph atlas, and the drawn text that asks for those characters later
+    // adds nothing to it.
     //
-    // Two mechanics behind that, both read out of UniText 3.7.2 and both load bearing: rasterization
-    // is driven by Canvas.preWillRenderCanvases/willRenderCanvases (UniTextBase_Parallel), never by a
-    // camera drawing the object, and the glyph set is collected from the SHAPED RUNS
-    // (GlyphBatchRasterizer.Collect) rather than from the generated mesh - so a degenerate rect
-    // cannot drop glyphs from the warm-up. Canvas.ForceUpdateCanvases is therefore what stands in for
-    // a frame here; outside play mode nothing else fires those callbacks, which is why
-    // CoreLoop.RequestEditorFrame calls exactly it.
+    // Two mechanics behind that, both load bearing: rasterization is driven by
+    // Canvas.preWillRenderCanvases/willRenderCanvases (UniTextBase_Parallel), never by a camera
+    // drawing the object, so Canvas.ForceUpdateCanvases is what stands in for a frame here - outside
+    // play mode nothing else fires those callbacks. And an atlas entry is REFERENCE COUNTED by the
+    // components using it: destroying the last component that asked for a glyph takes the entry back
+    // out, which is why every measurement below happens with the warm slot still alive and why the
+    // whole atlas reads back empty after TearDown.
+    //
+    // WHAT THE WARM SLOT IS MIRRORS TextCharacterCache.CreateSlot, and it is a canvasless UniText
+    // rather than the zero-scale UniTextWorld this fixture used to build. That component stopped
+    // rasterizing anything in UniText 3.8.3 and the fixture is what found it - read the header of
+    // TextCharacterCache for the mechanism. Keep the two in step: a warm slot this test builds
+    // differently from the one the game builds pins nothing.
+    //
+    // ONE PUMP IS NOT A FRAME. Collection, rasterization and the atlas write land across several
+    // canvas updates, so every count here is taken through Settle rather than after a fixed number
+    // of them; the fixed four this fixture used to pump measured the atlas before the pipeline had
+    // finished with it and read every delta as zero.
 
-    /// <summary> Pins that a hidden, unrendered UniTextWorld warms the glyph atlas and that a drawn
+    /// <summary> Pins that a hidden, unrendered text component warms the glyph atlas and that a drawn
     /// text reuses what it warmed. </summary>
     public class GlyphAtlasWarmTests
     {
@@ -32,6 +42,12 @@ namespace BH.GamePlayer.Tests
         // below would read zero.
         private const string Sample = "ЖФЩЪЭЮЯ";
         private const string ColdSample = "ЁЂЃЄЅІЇ";
+
+        /// <summary> Consecutive unchanged pumps that count as "the pipeline is done". </summary>
+        private const int StablePumps = 8;
+
+        /// <summary> Hard cap, so a pipeline that never settles fails the assertion rather than the run. </summary>
+        private const int MaxPumps = 96;
 
         private UniTextFont _font;
         private GameObject _slot;
@@ -51,7 +67,7 @@ namespace BH.GamePlayer.Tests
             if (_slot) Object.DestroyImmediate(_slot);
             _drawn = null;
             _slot = null;
-            Pump();
+            Settle();
         }
 
         // The number of live entries is what every assertion below reads, and it is the ONLY signal
@@ -83,55 +99,62 @@ namespace BH.GamePlayer.Tests
             return (int)entries.GetType().GetProperty("Count").GetValue(entries);
         }
 
-        private static void Pump()
+        /// <summary> Pumps canvas updates until the atlas stops moving, and returns its entry count. </summary>
+        private static int Settle()
         {
-            for (var i = 0; i < 4; i++) Canvas.ForceUpdateCanvases();
+            var last = AtlasEntryCount();
+            var stable = 0;
+            for (var pump = 0; pump < MaxPumps && stable < StablePumps; pump++)
+            {
+                Canvas.ForceUpdateCanvases();
+                var now = AtlasEntryCount();
+                stable = now == last ? stable + 1 : 0;
+                last = now;
+            }
+
+            return last;
         }
 
-        // Mirrors CacheText.prefab - if that prefab changes, this is what says whether the change
-        // cost the warm-up anything.
+        // Mirrors TextCharacterCache.CreateSlot - if that changes, this is what says whether the
+        // change cost the warm-up anything.
         //
-        // The content goes through the Text SETTER rather than SetText, and only after the component
-        // has been ticked once, which is an editor-only concern with a real cost: adding a component
-        // in edit mode runs its Reset, which writes UniText's own placeholder into the serialized
-        // field through SetSource(fromBuffer: false). That clears the flag SetText sets, so a SetText
-        // issued before the Reset settles is silently replaced by the placeholder and every delta
-        // below would measure the placeholder's glyphs. Play mode instantiates a prefab and runs no
+        // The component is left with NO text and the caller sets it, which is an editor-only concern
+        // with a real cost: adding a component in edit mode runs its Reset, which writes UniText's own
+        // placeholder into the serialized field through SetSource(fromBuffer: false). Those
+        // placeholder glyphs reach the atlas like any others, so a measurement taken across the
+        // creation would be counting them. Clearing the text here, before the baseline is read, is
+        // what keeps every delta below the sample's own. Play mode instantiates a prefab and runs no
         // Reset, so TextCharacterCache's own SetText is unaffected.
         //
-        // The FONT, by contrast, is assigned BEFORE that first tick, and the order is what makes
-        // this test measure anything at all: a Font set on a component that has already been
-        // through one canvas update is silently ignored - the component goes on shaping with
-        // UniText's default font for the rest of its life, and neither re-assigning the same font
-        // nor clearing it to null and back recovers it. Nothing about that is visible in the
-        // component: Font reports the asset it was given. It surfaces in the atlas instead,
-        // because a key is (varHash48, glyphIndex) and varHash48 is DefaultVarHash(FontDataHash) -
-        // a PROCESS-UNIQUE RUNTIME ID (UniTextFont.Core.AllocateRuntimeFontId), not a hash of the
-        // font's bytes - so two fonts can never share a key and a warm-up done under the wrong one
-        // is indistinguishable from no warm-up at all. Measured with the assignment after the
-        // pump: the slot warmed Play-Regular, the drawn text rasterized the same seven characters
-        // into the default font's key space, +7 entries on a 7-character sample.
-        private UniTextWorld CreateWarmSlot(string text)
+        // The FONT, by contrast, is assigned BEFORE the first pump, and the order is what makes this
+        // test measure anything at all: a Font set on a component that has already been through one
+        // canvas update is silently ignored - the component goes on shaping with UniText's default
+        // font for the rest of its life, and neither re-assigning the same font nor clearing it to
+        // null and back recovers it. Nothing about that is visible in the component: Font reports the
+        // asset it was given. It surfaces in the atlas instead, because a key is
+        // (varHash48, glyphIndex) and varHash48 is DefaultVarHash(FontDataHash) - a PROCESS-UNIQUE
+        // RUNTIME ID (UniTextFont.Core.AllocateRuntimeFontId), not a hash of the font's bytes - so two
+        // fonts can never share a key and a warm-up done under the wrong one is indistinguishable
+        // from no warm-up at all.
+        private UniText CreateWarmSlot()
         {
             _slot = new GameObject("WarmSlot", typeof(RectTransform));
             _slot.hideFlags = HideFlags.HideAndDontSave;
-            _slot.transform.localScale = Vector3.zero;
 
-            var slot = _slot.AddComponent<UniTextWorld>();
-            slot.color = new Color(1f, 1f, 1f, 0f);
-            slot.RaycastTarget = false;
+            var slot = _slot.AddComponent<UniText>();
+            slot.raycastTarget = false;
             slot.Font = _font;
             slot.FontSize = 1f;
-            Pump();
+            Settle();
 
-            slot.Text = text;
-            Pump();
+            slot.Text = string.Empty;
+            Settle();
             return slot;
         }
 
-        // Same font-before-the-first-pump rule as CreateWarmSlot, and here it is what the whole
-        // reuse assertion rests on.
-        private UniTextWorld CreateDrawnText(string text)
+        // What a level actually draws: TextsProvider's pool is GameText.prefab, a UniTextWorld at
+        // scale one. Same font-before-the-first-pump rule as CreateWarmSlot, and the same empty start.
+        private UniTextWorld CreateDrawnText()
         {
             _drawn = new GameObject("DrawnText", typeof(RectTransform));
             _drawn.hideFlags = HideFlags.HideAndDontSave;
@@ -141,10 +164,10 @@ namespace BH.GamePlayer.Tests
             drawn.Font = _font;
             drawn.FontSize = 48f;
             drawn.WordWrap = false;
-            Pump();
+            Settle();
 
-            drawn.Text = text;
-            Pump();
+            drawn.Text = string.Empty;
+            Settle();
             return drawn;
         }
 
@@ -154,9 +177,11 @@ namespace BH.GamePlayer.Tests
         [Category(Metadata.Category.Normal)]
         public void HiddenWorldText_RasterizesIntoTheAtlas()
         {
-            var before = AtlasEntryCount();
-            var slot = CreateWarmSlot(Sample);
-            var after = AtlasEntryCount();
+            var slot = CreateWarmSlot();
+            var before = Settle();
+
+            slot.Text = Sample;
+            var after = Settle();
 
             Assert.That(after, Is.GreaterThan(before),
                 $"A hidden warm slot rasterized nothing (text='{slot.Text}').");
@@ -171,16 +196,21 @@ namespace BH.GamePlayer.Tests
             // The whole point of TextCharacterCache in one assertion: the frame a level's text first
             // appears must add nothing to the atlas. The cold half is the control - without it a
             // pipeline that rasterized nothing at all would also "pass".
-            CreateWarmSlot(Sample);
-            var warmed = AtlasEntryCount();
+            //
+            // Both components exist before the baseline is taken, so what the drawn one costs is its
+            // TEXT alone - see CreateWarmSlot on the placeholder a fresh component carries.
+            var slot = CreateWarmSlot();
+            var drawn = CreateDrawnText();
 
-            var drawn = CreateDrawnText(Sample);
-            Assert.That(AtlasEntryCount(), Is.EqualTo(warmed),
+            slot.Text = Sample;
+            var warmed = Settle();
+
+            drawn.Text = Sample;
+            Assert.That(Settle(), Is.EqualTo(warmed),
                 "The drawn text re-rasterized characters the warm slot had already taken.");
 
             drawn.Text = ColdSample;
-            Pump();
-            Assert.That(AtlasEntryCount(), Is.GreaterThan(warmed),
+            Assert.That(Settle(), Is.GreaterThan(warmed),
                 "Unwarmed characters cost nothing either - the measurement is not measuring anything.");
         }
     }

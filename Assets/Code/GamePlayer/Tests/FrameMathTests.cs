@@ -444,6 +444,63 @@ namespace BH.GamePlayer.Tests
             }
         }
 
+        // A FRAME BEFORE THE OBJECT'S OWN START IS LEGAL ON THIS PATH, and the two cases below are
+        // the whole of what the render path owes it. An ANCHORED START sits on the parent's start
+        // while the instance keeps the AUTHORED one, so Frame2Id hands these methods frames the
+        // object has no local timeline for - which used to throw "Frame must be at least 1" out of
+        // a Burst job and take the whole batch with it. The answer is the first keyframe held: the
+        // clamped frame, and a local time clamped with it so the first segment is not extrapolated
+        // backwards. See FrameUtils.ToLocalFrameClamped.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void GetGlobalFloat2_FrameBeforeTheObjectsStart_HoldsTheFirstKey()
+        {
+            // The shape of the level that found this: a child anchored onto a parent starting 18
+            // frames before its own authored start.
+            var instance = Instance(18, 300);
+            var list = Float2List(Float2Key(new float2(3f, 4f), 0), Float2Key(new float2(10f, 20f), 30));
+            var slice = new NativeSlice<Float2KeyState>(list.AsArray());
+            try
+            {
+                var value = FrameMath.GetGlobalFloat2(F(0), Time(0), ref instance, ref slice,
+                    Source, Track, float2.zero);
+
+                Assert.AreEqual(3f, value.x, Tolerance, "the lead-in holds the first key, never extrapolates");
+                Assert.AreEqual(4f, value.y, Tolerance);
+            }
+            finally
+            {
+                list.Dispose();
+            }
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void GetGlobalFloat2_FrameBeforeTheFirstKey_HoldsTheFirstKey()
+        {
+            // Same lead-in, but the track's own first key sits later than the clamped frame - the
+            // single-key branch, where no interpolation happens at all.
+            var instance = Instance(18, 300);
+            var list = Float2List(Float2Key(new float2(3f, 4f), 10), Float2Key(new float2(10f, 20f), 30));
+            var slice = new NativeSlice<Float2KeyState>(list.AsArray());
+            try
+            {
+                var value = FrameMath.GetGlobalFloat2(F(5), Time(5), ref instance, ref slice,
+                    Source, Track, float2.zero);
+
+                Assert.AreEqual(3f, value.x, Tolerance);
+                Assert.AreEqual(4f, value.y, Tolerance);
+            }
+            finally
+            {
+                list.Dispose();
+            }
+        }
+
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

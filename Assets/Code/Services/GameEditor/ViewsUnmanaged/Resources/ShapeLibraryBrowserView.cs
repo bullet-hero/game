@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using BH.SDK.Models.Primitives;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
@@ -35,13 +35,17 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private readonly Button _close;
 
         private readonly AsyncRunner _fetchRunner;
+        private readonly KeybindingsService _keybindings;
+        private IDisposable _cancelDisposable;
+
         private readonly CompositeDisposable _disposables = new(8);
         private Action _onImported;
 
         public ShapeLibraryBrowserView(ShapeLibraryService library, LevelShapesService shapesService, GameData gameData,
             EditorSettings editorSettings, UserLogger logger, ILocalizedText text,
-            VisualElement root) : base(root)
+            VisualElement root, KeybindingsService keybindings) : base(root)
         {
+            _keybindings = keybindings;
             _library = library;
             _text = text;
             _shapesService = shapesService;
@@ -75,16 +79,22 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
+            _cancelDisposable?.Dispose();
             _disposables.Dispose();
         }
+        // Escape closes it, subscribed while shown and dropped when hidden - the shape every
+        // modal in this project uses, see KeybindingsService.SubscribeCancelWindow.
         protected override void ShowImpl()
         {
             base.ShowImpl();
+            _cancelDisposable = _keybindings.SubscribeCancelWindow(Hide);
             _fetchRunner.CallAsync();
         }
         protected override void HideImpl()
         {
             base.HideImpl();
+            _cancelDisposable?.Dispose();
+            _cancelDisposable = null;
             _fetchRunner.Cancel();
             _onImported = null;
         }

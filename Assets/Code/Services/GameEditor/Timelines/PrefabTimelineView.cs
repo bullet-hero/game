@@ -121,6 +121,13 @@ namespace BH.Services.GameEditor.Timelines
         // between the two timelines (only genuinely prefab-sourced rows get tinted, not everything).
         private readonly HashSet<ObjectId> _prefabTaggedIds = new();
 
+        // What the template does not draw - LevelTimelineView's own _inactiveIds, see there. The
+        // ROOT is folded in by hand: it is a FIELD rather than an entry in Objects, so ActiveMath's
+        // walk stops one short of it and an unticked root would otherwise leave its whole template
+        // reading as live. The root's own row is marked with it, since a template whose root is off
+        // draws nothing at all.
+        private readonly HashSet<ObjectId> _inactiveIds = new();
+
         // A drag's own working sets, reused rather than allocated per gesture - LevelTimelineView
         // carries the same four for the same reason.
         private readonly List<ObjectId> _draggedObjects = new();
@@ -310,6 +317,7 @@ namespace BH.Services.GameEditor.Timelines
             _bindings.Clear();
             _objectIdToTimelineId.Clear();
             _prefabTaggedIds.Clear();
+            _inactiveIds.Clear();
             _hiddenIds.Clear();
             _parentIds.Clear();
             _title.text = string.Empty;
@@ -330,6 +338,7 @@ namespace BH.Services.GameEditor.Timelines
             _bindings.Clear();
             _objectIdToTimelineId.Clear();
             _prefabTaggedIds.Clear();
+            _inactiveIds.Clear();
 
             // THE CHAIN, not this template's name alone: sessions nest, and at depth one this reads
             // exactly as it did before nesting landed (PrefabModeNames.Chain), so the string keeps
@@ -352,6 +361,9 @@ namespace BH.Services.GameEditor.Timelines
             var maxLane = _editorSettings.Timeline.DefaultMaxLayer;
 
             _spanResolveCache.Clear();
+
+            var rootActive = prefab.Root.Active;
+            if (!rootActive) _inactiveIds.Add(ObjectId.PrefabRoot);
 
             foreach (var pair in prefab.Objects)
             {
@@ -376,6 +388,11 @@ namespace BH.Services.GameEditor.Timelines
                 // whose Layer is pinned at zero, so "root = 0" falls out for free. See this type's
                 // header comment.
                 var globalLayer = LayerMath.GetGlobalLayer(obj, prefab);
+
+                // Inherited exactly as the layer beside it is - plus the root, which the walk
+                // cannot see (see _inactiveIds).
+                if (!rootActive || !ActiveMath.IsActiveInHierarchy(obj, prefab))
+                    _inactiveIds.Add(obj.ObjectId);
 
                 minLane = math.min(minLane, globalLayer);
                 maxLane = math.max(maxLane, globalLayer);
@@ -952,13 +969,21 @@ namespace BH.Services.GameEditor.Timelines
             var prefab = _prefabTaggedIds.Contains(objectId);
             var folded = _parentIds.Contains(objectId)
                          && !TimelineCollapseRules.IsExpandedRow(Scope, _expansions.Timeline, objectId);
+            var inactive = _inactiveIds.Contains(objectId);
 
+            Color? tint;
             if (folded)
-                return prefab
+                tint = prefab
                     ? TimelineCollapseTint.ForCollapsedPrefab(_editorSettings.Timeline.PrefabItemTintColor)
                     : TimelineCollapseTint.ForCollapsed();
+            else
+                tint = prefab ? _editorSettings.Timeline.PrefabItemTintColor : null;
 
-            return prefab ? _editorSettings.Timeline.PrefabItemTintColor : null;
+            if (!inactive) return tint;
+
+            return tint.HasValue
+                ? TimelineInactiveTint.Apply(tint.Value)
+                : TimelineInactiveTint.ForInactive();
         }
 
         private string FoldGlyph(ObjectId objectId)

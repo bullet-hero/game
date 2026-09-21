@@ -823,9 +823,15 @@ namespace BH.Services.GameEditor.Services
         }
 
         // Two ways a keyframe cannot land, both silent per keyframe and reported once at the end:
-        // outside the owner's own timeline (the format rejects it - RuleLevelFrame), or on a frame
-        // the track already uses (Frame is unique per track - RuleCollectionUnique - so adding a
-        // second one would collapse them and drop all but one).
+        // outside the owner's own timeline, or on a frame the track already uses (Frame is unique per
+        // track - RuleCollectionUnique - so adding a second one would collapse them and drop all but
+        // one).
+        //
+        // The first of those is THIS SURFACE's rule, not the format's. RuleLevelFrame bounds a frame
+        // on the left only - a level's end moves, so content past it is legal and waiting - while a
+        // paste that silently scattered keys beyond the timeline the author is looking at would be
+        // a paste they cannot see. Landing them is the editor's decision to make; validating them
+        // is not.
         private static bool CanPlaceKeyframe(LocalTracks.LocalTrack track, int frame, int frameDuration)
             => frame >= FrameRules.MinFrame && frame <= FrameRules.LastFrameOf(frameDuration)
                && track.Find(frame) == null;

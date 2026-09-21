@@ -88,7 +88,15 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
                 ValueRange.Of(ValueRules.MinPos, ValueRules.MaxPos), "Checkpoint.Position") { style = { flexGrow = 1 } };
             _space = new DropdownField(loc.Get("field_common_space"), SpaceChoices, 0);
             binder.BindLabel(_space, "field_common_space");
-            _space.AddToClassList("field1");
+            // `dropdown1`, not `field1`: the latter styles a TextField's own parts
+            // (`unity-base-text-field__*`), none of which a DropdownField has - so this
+            // control came up entirely unstyled. The two width lines are what every other
+            // dropdown in the inspector carries, since `.dropdown1` is `align-self: center`
+            // and would otherwise shrink to its longest choice - see
+            // InspectorEventKeyScreenLimitView for the same three.
+            _space.AddToClassList("dropdown1");
+            _space.style.flexGrow = 1;
+            _space.style.width = new StyleLength(new Length(100f, LengthUnit.Percent));
             _restoreHealth = new Toggle(loc.Get(RestoreHealthKey));
             binder.BindLabel(_restoreHealth, RestoreHealthKey);
             _restoreHealth.AddToClassList("toggle1");

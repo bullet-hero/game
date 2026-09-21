@@ -7,6 +7,7 @@ using BH.Services.GameEditor.Models;
 using BH.Shared.Localization;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
+using BH.Services.Shared;
 using BH.Shared.Extensions;
 using SimpleUITK;
 using UniRx;
@@ -57,14 +58,18 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private readonly FloatField _pointX;
         private readonly FloatField _pointY;
 
+        private readonly KeybindingsService _keybindings;
+        private IDisposable _cancelDisposable;
+
         private readonly CompositeDisposable _disposables = new(24);
 
         private ShapeId _shapeId;
         private Action _onSaved;
 
-        public ShapeEditorView(LevelShapesService shapesService, EditorSettings settings, ILocalizedText loc, VisualElement root)
-            : base(root)
+        public ShapeEditorView(LevelShapesService shapesService, EditorSettings settings, ILocalizedText loc, VisualElement root,
+            KeybindingsService keybindings) : base(root)
         {
+            _keybindings = keybindings;
             _loc = loc;
             _shapesService = shapesService;
 
@@ -128,12 +133,23 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
+            _cancelDisposable?.Dispose();
             _canvas.Dispose();
             _disposables.Dispose();
         }
+        // Escape closes it, subscribed while shown and dropped when hidden - the shape every
+        // modal in this project uses, see KeybindingsService.SubscribeCancelWindow.
+        protected override void ShowImpl()
+        {
+            base.ShowImpl();
+            _cancelDisposable = _keybindings.SubscribeCancelWindow(Hide);
+        }
+
         protected override void HideImpl()
         {
             base.HideImpl();
+            _cancelDisposable?.Dispose();
+            _cancelDisposable = null;
             _shapeId = ShapeId.Null;
             _onSaved = null;
             _nameField.SetValueWithoutNotify(string.Empty);

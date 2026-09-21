@@ -72,8 +72,9 @@ adding a generator means adding a class in the SDK and nothing at all here.
   "clean the whole level" case one click instead of two typed numbers. All four numeric fields are
   clamped on edit, not on run: frames into `[0, FrameDuration - 1]` of whichever timeline is active
   (inside Prefab Mode, the *template's* own length — its root's span) and never crossing each other, layer into
-  `ValueRules.[Min|Max]Layer` — an out-of-range window makes objects the format then rejects
-  (`RuleLevelFrame`), which would only surface later as a level that won't validate. Parameters and
+  `ValueRules.[Min|Max]Layer` — an out-of-range window makes objects the author never sees, and
+  only the ones off the left edge are reported (`RuleLevelFrame` bounds a frame there only, since a
+  level's end moves). Parameters and
   the selected generator survive a close/reopen (`_parametersByKey`/`_currentKey`).
   Its `generators-view` element is declared in `EditorScreen.uxml` **before** every
   `*-selector-view`/`*-editor-view`: sibling order is draw order, and this is the one modal whose own

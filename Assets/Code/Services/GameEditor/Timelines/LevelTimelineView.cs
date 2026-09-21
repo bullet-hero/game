@@ -90,6 +90,12 @@ namespace BH.Services.GameEditor.Timelines
         // everything else in RebuildFromLevelState, consumed by GetItemTint.
         private readonly HashSet<ObjectId> _prefabTaggedIds = new();
 
+        // Every object the level does not draw, its OWN checkbox or an ancestor's (ActiveMath, the
+        // same composition RectTransform2D.Apply does at runtime). Collected in the rebuild pass
+        // rather than asked per clip in GetItemTint, which the drawer calls once per visible item
+        // per Draw - and the walk it saves is the one LayerMath is already paying beside it.
+        private readonly HashSet<ObjectId> _inactiveIds = new();
+
         // A drag's own working sets, reused rather than allocated per gesture: the dragged objects
         // in the order the drawer named them, and what those drags carry (see CollectCarriedItems).
         private readonly List<ObjectId> _draggedObjects = new();
@@ -268,6 +274,7 @@ namespace BH.Services.GameEditor.Timelines
             _bindings.Clear();
             _objectIdToTimelineId.Clear();
             _prefabTaggedIds.Clear();
+            _inactiveIds.Clear();
 
             var minLane = _editorSettings.Timeline.DefaultMinLayer;
             var maxLane = _editorSettings.Timeline.DefaultMaxLayer;
@@ -304,6 +311,12 @@ namespace BH.Services.GameEditor.Timelines
 
                 var duration = played.FrameDuration;
                 var globalLayer = LayerMath.GetGlobalLayer(obj, _gameData.Level.Game);
+
+                // INHERITED, like the layer beside it: an object whose own Active is ticked is
+                // still absent from the level when an ancestor's is not, and a row saying otherwise
+                // would be the timeline disagreeing with the canvas.
+                if (!ActiveMath.IsActiveInHierarchy(obj, _gameData.Level.Game))
+                    _inactiveIds.Add(obj.ObjectId);
 
                 minLane = math.min(minLane, globalLayer);
                 maxLane = math.max(maxLane, globalLayer);
@@ -960,6 +973,10 @@ namespace BH.Services.GameEditor.Timelines
         // of row it is stays readable while it is folded, and the warm cast on top is what says
         // content is hidden under it. See TimelineCollapseTint for the two biases and why an
         // ordinary row takes more of the cast than a placement does.
+        //
+        // INACTIVE IS A FIFTH ANSWER LAID OVER ALL FOUR, not a branch among them - it is orthogonal
+        // to both questions above, so it wraps whatever they resolved to (TimelineInactiveTint) and
+        // an untinted ordinary row is washed from the copy of its USS colour rather than from null.
         Color? ITimelineItemsSource.GetItemTint(int id)
         {
             if (!_bindings.TryGet(id, out var objectId)) return null;
@@ -967,13 +984,21 @@ namespace BH.Services.GameEditor.Timelines
             var prefab = _prefabTaggedIds.Contains(objectId);
             var folded = _parentIds.Contains(objectId)
                          && !TimelineCollapseRules.IsExpandedRow(Scope, Expansion, objectId);
+            var inactive = _inactiveIds.Contains(objectId);
 
+            Color? tint;
             if (folded)
-                return prefab
+                tint = prefab
                     ? TimelineCollapseTint.ForCollapsedPrefab(_editorSettings.Timeline.PrefabItemTintColor)
                     : TimelineCollapseTint.ForCollapsed();
+            else
+                tint = prefab ? _editorSettings.Timeline.PrefabItemTintColor : null;
 
-            return prefab ? _editorSettings.Timeline.PrefabItemTintColor : null;
+            if (!inactive) return tint;
+
+            return tint.HasValue
+                ? TimelineInactiveTint.Apply(tint.Value)
+                : TimelineInactiveTint.ForInactive();
         }
 
         // ==================== ITimelineLaneSource ====================

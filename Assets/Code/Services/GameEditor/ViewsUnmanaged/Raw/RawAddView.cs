@@ -5,6 +5,7 @@ using BH.SDK.Serialization;
 using BH.Services.GameEditor.Services;
 using BH.Shared.Localization;
 using BH.Services.Root.Services;
+using BH.Services.Shared;
 using BH.Shared.Extensions;
 using SimpleUITK;
 using UniRx;
@@ -52,6 +53,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Raw
 
         private readonly RawTreeBuilder _builder = new();
         private readonly List<Type> _candidates = new();
+        private readonly KeybindingsService _keybindings;
+        private IDisposable _cancelDisposable;
+
         private readonly CompositeDisposable _disposables = new(8);
 
         private RawNode _target;
@@ -59,8 +63,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Raw
         private object _draft;
 
         public RawAddView(RawEditService rawEdit, SerializationService serialization, UserLogger logger, ILocalizedText loc,
-            VisualElement root) : base(root)
+            VisualElement root, KeybindingsService keybindings) : base(root)
         {
+            _keybindings = keybindings;
             _loc = loc;
             _rawEdit = rawEdit;
             _serialization = serialization;
@@ -90,9 +95,25 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Raw
             _type.SubscribeCallbackValue<string>(_ => RebuildDraft()).AddTo(_disposables);
         }
 
+        // Escape closes it, subscribed while shown and dropped when hidden - the shape every
+        // modal in this project uses, see KeybindingsService.SubscribeCancelWindow.
+        protected override void ShowImpl()
+        {
+            base.ShowImpl();
+            _cancelDisposable = _keybindings.SubscribeCancelWindow(Cancel);
+        }
+
+        protected override void HideImpl()
+        {
+            base.HideImpl();
+            _cancelDisposable?.Dispose();
+            _cancelDisposable = null;
+        }
+
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
+            _cancelDisposable?.Dispose();
             _disposables.Dispose();
         }
 

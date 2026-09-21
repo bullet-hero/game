@@ -1,6 +1,8 @@
+﻿using System;
 using System.Collections.Generic;
 using BH.SDK.Interop;
 using BH.Services.GameEditor.Utils;
+using BH.Services.Shared;
 using BH.Shared.Extensions;
 using SimpleUITK;
 using UniRx;
@@ -51,12 +53,16 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         // ListView needs an IList it can index; a report owns an IReadOnlyList, and this one is
         // sorted worst-first besides - so the window keeps its own.
         private readonly List<InteropIssue> _issues = new();
+        private readonly KeybindingsService _keybindings;
+        private IDisposable _cancelDisposable;
+
         private readonly CompositeDisposable _disposables = new(3);
 
         private string _plainText = string.Empty;
 
-        public InteropReportView(VisualElement root) : base(root)
+        public InteropReportView(VisualElement root, KeybindingsService keybindings) : base(root)
         {
+            _keybindings = keybindings;
             _title = Root.Q<Label>("interop-report-title");
             _summary = Root.Q<Label>("interop-report-summary");
             _list = Root.Q<ListView>("interop-report-list");
@@ -81,6 +87,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
+            _cancelDisposable?.Dispose();
             _disposables.Dispose();
         }
 
@@ -88,9 +95,19 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         // scheduler - the two conditions Docs/Plans/UI_PANEL_COST_PLAN.md sets for this.
         protected override bool DetachWhenHidden => true;
 
+        // Escape closes it, subscribed while shown and dropped when hidden - the shape every
+        // modal in this project uses, see KeybindingsService.SubscribeCancelWindow.
+        protected override void ShowImpl()
+        {
+            base.ShowImpl();
+            _cancelDisposable = _keybindings.SubscribeCancelWindow(Hide);
+        }
+
         protected override void HideImpl()
         {
             base.HideImpl();
+            _cancelDisposable?.Dispose();
+            _cancelDisposable = null;
             _plainText = string.Empty;
             _issues.Clear();
             _list.RefreshItems();
