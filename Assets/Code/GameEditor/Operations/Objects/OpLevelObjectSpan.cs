@@ -67,6 +67,7 @@ namespace BH.GameEditor.Operations.Objects
             Capture(level);
             base.Redo(level, meta, ref levelState);
         }
+
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
             Capture(level);
@@ -80,11 +81,13 @@ namespace BH.GameEditor.Operations.Objects
         }
 
         public override bool ActiveLevel => true;
+
         protected override FrameSpan GetValue(RectObject obj)
         {
             _previous = obj.Span;
             return _previous;
         }
+
         protected override void SetValue(RectObject obj, FrameSpan value)
         {
             // Compared against the length the object HAS rather than one cached on the way in, so
@@ -93,16 +96,23 @@ namespace BH.GameEditor.Operations.Objects
 
             obj.Span = value;
         }
+
         protected override int ModificationField
             => _recordDuration ? ModificationFields.PlacementDuration : ModificationFields.Span;
+
         protected override object ModificationValue
             => _recordDuration ? Value.FrameDuration : (object)Value;
 
         public override bool ActiveState => true;
         protected override FrameSpan GetValue(ref LevelState levelState) => _previous;
+
         protected override void SetValue(ref LevelState levelState, FrameSpan value)
         {
-            SpanStateResync.SyncAuthored(ref levelState, ObjectId, value, _framerate);
+            // The OBJECT, not its id: a placement's instance origin is not its span start, and the
+            // span passed here is the one being written rather than the one the model holds - see
+            // SpanStateResync.SyncAuthored.
+            if (_scope.Objects.TryGetValue(ObjectId, out var obj))
+                SpanStateResync.SyncAuthored(ref levelState, obj, value, _framerate);
             SpanStateResync.Resync(_scope, ObjectId, ref levelState);
         }
     }

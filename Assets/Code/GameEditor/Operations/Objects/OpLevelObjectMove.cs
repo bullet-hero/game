@@ -33,13 +33,18 @@ namespace BH.GameEditor.Operations.Objects
     /// happens in the caller before Init, same convention as the single-field ops; the shifted span
     /// is stored as authored, and what its descendants play as is re-resolved into LevelState.
     /// </summary>
-    public class OpLevelObjectMove : LevelEditorOperation, IObjectTargetedOperation
+    public class OpLevelObjectMove : LevelEditorOperation, IObjectTargetedOperation, ICarryingOperation
     {
         public ObjectId ObjectId;
         public int DeltaFrame;
         public int DeltaLayer;
 
         ObjectId IObjectTargetedOperation.TargetObjectId => ObjectId;
+
+        // A CARRIED PLACEMENT IS A MOVED PLACEMENT, and the only thing that told LevelEditor so was
+        // the target above - which names the object the author dragged and never the group's
+        // contents. See ICarryingOperation.
+        IReadOnlyList<ObjectId> ICarryingOperation.CarriedObjectIds => _carried;
 
         private FrameSpan _prevSpan;
         private int _prevLayer;
@@ -59,6 +64,14 @@ namespace BH.GameEditor.Operations.Objects
         private readonly List<FrameSpan> _carriedSpans = new();
 
         public override string OperationNameKey => "op_level_object_move";
+
+        // The DELTAS plus where it ended up: a drag is a relative edit, so the two numbers the
+        // author actually caused are the deltas, and the resulting span is what they can check.
+        public override string Describe(Level level) => OperationDetails.Join(
+            OperationDetails.Object(TargetScope ?? level?.Game, ObjectId),
+            DeltaFrame == 0 ? null : (DeltaFrame > 0 ? "+" : "") + DeltaFrame + "f",
+            DeltaLayer == 0 ? null : "layer " + (DeltaLayer > 0 ? "+" : "") + DeltaLayer,
+            _carried.Count == 0 ? null : "+" + _carried.Count + " carried");
 
         public void Init(ObjectId objectId, int deltaFrame, int deltaLayer)
         {
@@ -114,7 +127,7 @@ namespace BH.GameEditor.Operations.Objects
                 // to, so the cached RectInstance range has to travel with it or the animation slides
                 // against its own object.
                 if (syncsState)
-                    SpanStateResync.SyncAuthored(ref levelState, _carried[i], child.Span, level.Settings.Fps);
+                    SpanStateResync.SyncAuthored(ref levelState, child, child.Span, level.Settings.Fps);
             }
 
             if (syncsState) Apply(scope, ref levelState, obj.Span, obj.Layer, level.Settings.Fps);
@@ -138,7 +151,7 @@ namespace BH.GameEditor.Operations.Objects
 
                 child.Span = _carriedSpans[i];
                 if (syncsState)
-                    SpanStateResync.SyncAuthored(ref levelState, _carried[i], child.Span, level.Settings.Fps);
+                    SpanStateResync.SyncAuthored(ref levelState, child, child.Span, level.Settings.Fps);
             }
 
             if (syncsState) Apply(scope, ref levelState, _prevSpan, _prevLayer, level.Settings.Fps);
@@ -152,7 +165,7 @@ namespace BH.GameEditor.Operations.Objects
             int framerate)
         {
             levelState.Instances.Layers[ObjectId] = layer;
-            SpanStateResync.SyncAuthored(ref levelState, ObjectId, span, framerate);
+            SpanStateResync.SyncAuthored(ref levelState, scope.Objects[ObjectId], span, framerate);
             SpanStateResync.Resync(scope, ObjectId, ref levelState);
         }
 

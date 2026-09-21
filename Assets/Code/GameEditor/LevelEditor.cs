@@ -67,6 +67,14 @@ namespace BH.GameEditor
             _operationBuffer.Add(operation);
             operation.Redo(level, meta, ref levelState);
             ResyncIfPrefabScoped(operation, level, ref levelState);
+
+            // AFTER Redo and ONLY HERE - see LevelEditorOperation.Describe. The node is the one the
+            // Add above just stepped onto, and an Undo/Redo of it later reuses what was written now
+            // rather than asking again: the numbers an operation describes are the ones it applied,
+            // and asking a second time after an Undo would read the state it just reverted.
+            var node = _operationBuffer.Graph.Current;
+            if (node != null) node.Details = SafeDescribe(operation, level);
+
             BHLogger.Log<LevelEditor>($"Execute {operation.OperationNameKey}");
             _redoApplied.OnNext(operation);
             _anyApplied.OnNext(operation);
@@ -123,6 +131,25 @@ namespace BH.GameEditor
             return true;
         }
 
+        // A LABEL MAY NOT TAKE DOWN THE EDIT IT LABELS. Describe walks whatever the operation
+        // holds - a cached object, a scope, a value of the author's own - and one of those being
+        // null is a cosmetic defect in a history row, not a reason for the edit that already
+        // applied to throw on its way out. So it is caught here rather than guarded at 216 call
+        // sites, and the exception is reported where every other editor problem is.
+        private static string SafeDescribe(LevelEditorOperation operation, Level level)
+        {
+            try
+            {
+                return operation.Describe(level);
+            }
+            catch (Exception exception)
+            {
+                BHLogger.LogWarning<LevelEditor>(
+                    $"Describe failed for {operation.OperationNameKey}: {exception.Message}");
+                return null;
+            }
+        }
+
         // Two distinct, non-exclusive cases - BEFORE UndoApplied/RedoApplied/AnyApplied fire, not
         // via a separate reactive subscriber to those same events (UniRx Subject subscriber order
         // across independent services - LevelTimelineView, PrefabTimelineView, LocalTimelineView,
@@ -168,6 +195,11 @@ namespace BH.GameEditor
         //    materialization anchor (PrefabMaterializer.ApplyPlacementFrameOffset reads
         //    placement.Span.StartFrame) just moved, so its materialized children need refreshing
         //    even though nothing inside the referenced template itself changed.
+        //
+        // 2b. THE SAME CASE ONE STEP DOWN THE HIERARCHY, and reading the target alone missed all of
+        //    it: a move CARRIES its descendants (OpLevelObjectMove.CollectCarried), so dragging an
+        //    ordinary group moves every placement under it without any operation naming one. See
+        //    ICarryingOperation for what that cost.
         private void ResyncTargetedPlacements(LevelEditorOperation operation, Level level, ref LevelState levelState)
         {
             if (operation is ICompositeOperation composite)
@@ -178,10 +210,22 @@ namespace BH.GameEditor
                 return;
             }
 
+            var scope = operation.TargetScope ?? level.Game;
+
             if (operation is IObjectTargetedOperation targeted
-                && (operation.TargetScope ?? level.Game).Objects.TryGetValue(targeted.TargetObjectId, out var obj)
+                && scope.Objects.TryGetValue(targeted.TargetObjectId, out var obj)
                 && obj is PrefabObject placement)
                 ResyncOnce(operation.PrefabMaterializer, placement.PrefabId, level, ref levelState);
+
+            if (operation is not ICarryingOperation carrying) return;
+
+            var carried = carrying.CarriedObjectIds;
+            for (var i = 0; i < carried.Count; i++)
+            {
+                if (scope.Objects.TryGetValue(carried[i], out var carriedObj)
+                    && carriedObj is PrefabObject carriedPlacement)
+                    ResyncOnce(operation.PrefabMaterializer, carriedPlacement.PrefabId, level, ref levelState);
+            }
         }
 
         private void ResyncOnce(PrefabMaterializer materializer, PrefabId prefabId, Level level,

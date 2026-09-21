@@ -93,6 +93,24 @@ namespace BH.Core.Tests
             Assert.AreEqual(obj.Span, PlacementTrimMath.InstanceSpan(Placement(100, 60, 0)));
         }
 
+        // The overload exists for the caller that is WRITING a span rather than reading one off the
+        // object - an operation mirroring a span edit into LevelState, which may run before or after
+        // the model half depending on the operation. That caller used to skip this arithmetic
+        // altogether and re-derive a trimmed placement's origin as a plain S.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void InstanceSpan_OfASpanBeingWritten_IgnoresTheOneTheObjectStillHolds()
+        {
+            var placement = Placement(100, 60, 10);
+
+            var span = PlacementTrimMath.InstanceSpan(placement, Span(200, 60));
+
+            Assert.AreEqual(190, span.StartFrame);
+            Assert.AreEqual(60, span.FrameDuration);
+        }
+
         // ==================== The gestures ====================
 
         [Test]

@@ -173,18 +173,22 @@ namespace BH.Services.Shared.Keybindings
             // focus scope of its own (see ShortcutId's note on the arrow family).
             Hold(ShortcutId.EditorPreview, Category.View, "Preview (hold)", "backquote"),
 
-            // V / N / C, the set every non-linear editor already uses for pointer, trim and razor -
-            // and three letters nothing else here wants (Ctrl+C and Ctrl+V are taken, the bare keys
-            // are not; T is Tap Tempo, which is why Edges is not on it). They act on the timeline in
-            // the tab that is up and do NOTHING where that timeline has no such tool, rather than
-            // falling back onto Selection - see TimelineToolShortcuts.
-            Press(ShortcutId.EditorToolSelection, Category.Timeline, "Tool: Selection", "v"),
+            // Z X C V B N, ONE BLOCK ON THE KEYBOARD MATCHING ONE BLOCK ON THE TOOLBAR, left to
+            // right: fold, magnet, Selection, Marquee, Scissors, Edges - and that mapping is the
+            // whole rule, which is why it outranks the V/N/C set non-linear editors use for
+            // pointer/trim/razor. The order is by how often a tool is pressed, so the two an author
+            // lives in (Selection, Marquee) sit under the strongest fingers.
+            //
+            // A TIMELINE WITH FEWER TOOLS DROPS THEM FROM THE RIGHT - Local has Z X C V and no
+            // B or N - so the block never gains a hole and no letter means a different tool
+            // depending on which tab is up. A press the active tab cannot honour does NOTHING
+            // rather than falling back onto Selection; see TimelineToolShortcuts.
+            Press(ShortcutId.EditorExpansionCycle, Category.Timeline, "Tool: Cycle Folding", "z"),
+            Press(ShortcutId.EditorToolSnap, Category.Timeline, "Tool: Snapping", "x"),
+            Press(ShortcutId.EditorToolSelection, Category.Timeline, "Tool: Selection", "c"),
+            Press(ShortcutId.EditorToolMarquee, Category.Timeline, "Tool: Marquee", "v"),
+            Press(ShortcutId.EditorToolScissors, Category.Timeline, "Tool: Scissors", "b"),
             Press(ShortcutId.EditorToolEdges, Category.Timeline, "Tool: Edges", "n"),
-            Press(ShortcutId.EditorToolScissors, Category.Timeline, "Tool: Scissors", "c"),
-            // B for box select, which is where the fourth tool's letter had to come from: V/N/C are
-            // one borrowed set and a marquee is not part of it, while every editing application that
-            // HAS a box has it on B. M was the alternative and is free if this ever clashes.
-            Press(ShortcutId.EditorToolMarquee, Category.Timeline, "Tool: Marquee", "b"),
             // Ctrl+E rather than a bare letter: folding acts on the SELECTION, which means it is
             // pressed while the author is somewhere in the inspector or the hierarchy as often as
             // on the timeline itself, and every bare key in this category is already a tool or the

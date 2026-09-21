@@ -87,13 +87,22 @@ PROVIDER (`SelectionSummaryService`'s "Select (3)") names itself and is never tr
 
 ## A shortcut may decline instead of acting
 
-The three timeline tools (`v` / `n` / `c` — Selection, Edges, Scissors) are the case that makes the rule
-worth stating: the tool is ONE session-long choice shared by every timeline, and which tools exist is
-per timeline (the Local tab draws keyframe points, which have no span to trim or cut). A press the
-active tab cannot honour therefore does **nothing** — `TimelineToolShortcuts.CanApply` — rather than
-falling back onto Selection, which would let one press on that tab throw away the tool chosen for
-another. The drawing-time fallback (`TimelineToolModeService.Resolve`) is a different question and
-writes nothing back.
+The timeline toolbar block (`z` `x` `c` `v` `b` `n`) is the case that makes the rule worth stating.
+The six letters are ONE block on the keyboard matching ONE block on every timeline's toolbar, left to
+right: **fold cycle, magnet, Selection, Marquee, Scissors, Edges** — ordered by how often a tool is
+pressed rather than by the `v`/`n`/`c` set non-linear editors use for pointer/trim/razor, so the two
+an author lives in sit under the strongest fingers. **A timeline with fewer tools drops them from the
+RIGHT** (the Local tab has `z` `x` `c` `v` and no `b` or `n`, since it draws keyframe points, which
+have no span to trim or cut), so the block never gains a hole and no letter means a different tool
+depending on which tab is up.
+
+A press the active tab cannot honour does **nothing** — `TimelineToolShortcuts.CanApply`, plus
+`CanSnap`/`CanCycleFolding` for the two toggles — rather than falling back onto Selection, which would
+let one press on that tab throw away the tool chosen for another. The drawing-time fallback
+(`TimelineToolModeService.Resolve`) is a different question and writes nothing back. The two toggles
+are not tools and answer separately: the magnet is one GLOBAL piece of state, so the only question is
+whether a timeline is on screen at all, while folding reaches only the two tabs drawing an object
+tree (Level and Prefab).
 
 They are polled without focus like every other shortcut here, and they are bare letters, so
 `TimelineToolShortcutService` refuses them while a text field has focus

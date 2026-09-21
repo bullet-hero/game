@@ -34,6 +34,12 @@ namespace BH.GameEditor.Services
         /// <summary> <see cref="LevelEditorOperation.OperationNameKey"/>, copied - see the header. </summary>
         public string NameKey { get; internal set; }
 
+        /// <summary> <see cref="LevelEditorOperation.Describe"/>'s answer, taken once right after
+        /// the first Redo and copied here for the same reason <see cref="NameKey"/> is: the
+        /// operation behind it is pooled and Reset on eviction. Null when there was nothing to
+        /// add beyond the name. </summary>
+        public string Details { get; internal set; }
+
         /// <summary> Wall clock at the moment it was applied. </summary>
         public DateTime Time { get; internal set; }
 
@@ -55,6 +61,7 @@ namespace BH.GameEditor.Services
             PreferredChild = null;
             Operation = null;
             NameKey = null;
+            Details = null;
             Time = default;
             Lane = 0;
             Depth = 0;

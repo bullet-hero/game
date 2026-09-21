@@ -1859,6 +1859,18 @@
     color: var(--color-foreground2);
 }
 
+/* THE SAME CARET, RESTATED ON THE ELEMENTS THAT DRAW IT. `--unity-cursor-color` is set on :root
+   above and custom properties inherit - but an INHERITED value always loses to one declared
+   directly on the element, and the default theme declares this one on its own input components.
+   So :root alone left the theme's black caret on every field, which is invisible on a dark one.
+   These three selectors are the elements the theme names; they carry the same rung so the two
+   declarations can never drift apart. */
+.unity-base-text-field__input,
+.unity-text-element--inner-input-field-component,
+.unity-text-element--inner-input-field-component--scroll-view {
+    --unity-cursor-color: var(--color-foreground3);
+}
+
 .field1 .unity-base-text-field__input {
     min-width: 0;
     transition-duration: var(--transition-duration);

@@ -89,6 +89,39 @@ the template's value: `OpLevelObjectRemoveModifications` (a subset of keys — t
 per-entry `x` button, or one `OverrideToggle` bound to several paths at once, e.g. Text Alignment's
 Horizontal+Vertical reverting as one undo step) and `OpLevelObjectClearModifications` (all of them).
 
+## What an operation SAYS it did (`Describe` / `Base/OperationDetails.cs`)
+
+`OperationNameKey` names the KIND of edit and is translated, one key per operation type. `Describe`
+names WHICH one and is deliberately **not** translated: it is an object id, a track, a frame and a
+value, which read the same in every language and cannot be written as 216 more sentences without
+inventing a grammar per operation. The history row reads `Move keyframe` in the author's language and
+`#12 "spike" · Positions · f150 -> f160` beside it in nobody's, and the undo/redo console line is the
+same two halves joined.
+
+Three rules, all of them load-bearing:
+
+- **It is called ONCE, right after the FIRST `Redo`** (`LevelEditor.Execute`), and the answer is
+  copied onto `OperationNode.Details` — exactly as `NameKey` already is, and for the same reason: an
+  operation is pooled and `Reset` the moment it is evicted, so a row reading it on demand would be
+  labelled by an instance rented out to something else. After `Redo` rather than before, because half
+  of what is worth saying does not exist yet — a creation has no object and no id until it has run.
+  A later Undo or Redo of that node reuses what was written then; asking again would read the state
+  the step just reverted.
+- **It may not throw.** `LevelEditor.SafeDescribe` catches, warns and answers null: a cosmetic defect
+  in a history row is not a reason for an edit that already applied to fail on its way out, and
+  guarding at every call site instead would be 216 guards.
+- **Null means "the name says it all"**, which is the default. Implement it on a BASE rather than on
+  a leaf wherever the detail is the same shape for the whole family — `EditObjectOperation`,
+  `CreateObjectOperation`, `KeyframeOperation`, `KeyframeValueOperation`, `UpdateValueOperation`, the
+  `Audio*`/`LevelKeyframe*` pairs and `OpGroup` all carry one, so a new leaf inherits a useful line
+  with no code. `OpGroup` reports its FIRST child plus `+N`: forty details on one row is neither
+  readable nor bounded.
+
+`OperationDetails` is the formatter — `Object` (`#12 "name"`, degrading to the bare id once the
+object is gone, which is the ordinary case for a delete), `Field`, `Frame`, `FrameMove`, `Span`,
+`Value` and `Join`. A track is named by REFLECTION over `ModificationFields` rather than by a written
+table, so a field added there is named here by itself; every helper tolerates missing data.
+
 ## `Base/` — operation base classes (read before adding a new `OpXxx`)
 
 Pick the narrowest base that fits; only fall back to a bare `LevelEditorOperation` subclass when

@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+## gv 0.13.1 - 2026-09-21
+
+sv 0.13.1 · mg 1
+
+- Dragging a group that holds prefab placements moves what those placements place. The copies used
+  to stay on the frames the placement had left, and one frame to the LEFT was enough to draw an
+  anchored copy before its own start - `Frame must be at least 1` out of the frame builder, once per
+  frame for the rest of the session. Dragging the placement itself was always covered
+
+- A placement keeps reading its own keyframes from `Span.StartFrame - PlacementOffset` after its span
+  is edited. Mirroring that edit into the runtime re-derived the origin as a plain start frame, which
+  slid a trimmed placement's own animation against the content it places
+
 - A level card names who wrote the music, on its own line under the level's own authors. Which
   resource gets named is a tick box on the resource's own record, `Show on the level card` - a level
   holding exactly one audio resource gets the line without ticking anything. The Licenses modal is

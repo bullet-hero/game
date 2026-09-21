@@ -37,6 +37,15 @@ namespace BH.Services.Shared.Keybindings
         public const string EditorToolEdges = "editor.tool_edges";
         public const string EditorToolScissors = "editor.tool_scissors";
         public const string EditorToolMarquee = "editor.tool_marquee";
+
+        // THE TWO TOGGLES BESIDE THEM, on the same rung and for the same reason. Z X C V B N is one
+        // block on the keyboard and one block on every timeline's toolbar, left to right: fold,
+        // magnet, Selection, Marquee, Scissors, Edges. A timeline that carries fewer tools drops
+        // them from the RIGHT (Local has Z X C V and nothing else), so the block never gains a hole
+        // and the four letters an author presses most never move between tabs.
+        public const string EditorToolSnap = "editor.tool_snap";
+        public const string EditorExpansionCycle = "editor.expansion_cycle";
+
         public const string EditorFold = "editor.fold";
 
         // THE FIVE TIMELINE TABS, LEFT TO RIGHT ON THE HOME ROW, and the order is the whole

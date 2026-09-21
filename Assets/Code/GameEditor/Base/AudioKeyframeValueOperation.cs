@@ -55,6 +55,9 @@ namespace BH.GameEditor.Base
 
         public override string OperationNameKey => "op_keyframe_edit";
 
+        public override string Describe(Level level) => OperationDetails.Join(
+            "audio #" + AudioId.value, OperationDetails.Frame(Frame));
+
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState) => Apply(NewKeyframe, level, ref levelState);
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState) => Apply(_previousKeyframe, level, ref levelState);
 

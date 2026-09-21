@@ -41,11 +41,27 @@
 }
 
 .history-row__name {
-    flex-grow: 1;
-    flex-shrink: 1;
+    flex-grow: 0;
+    flex-shrink: 0;
     font-size: 22px;
     -unity-text-align: middle-left;
     padding-left: 8px;
+}
+
+/* THE NUMBERS BEHIND THE NAME - ids, tracks, frames, values (OperationDetails). It takes the
+   row's slack rather than the name doing it, so a long detail is what gets clipped and the
+   operation's own name stays readable in full. Dimmer than the name on purpose: the name is what
+   an author looks for, the detail is what they check once they have found it. */
+.history-row__details {
+    flex-grow: 1;
+    flex-shrink: 1;
+    font-size: 19px;
+    color: var(--color-foreground1);
+    -unity-text-align: middle-left;
+    padding-left: 12px;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
 }
 
 .history-row__time {

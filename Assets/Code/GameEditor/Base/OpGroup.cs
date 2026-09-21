@@ -36,6 +36,21 @@ namespace BH.GameEditor.Base
         /// </summary>
         public override string OperationNameKey => _nameKey ?? "op_level_group";
 
+        // THE FIRST CHILD PLUS A COUNT, not every child's line: a forty-clip drag is one row and
+        // one console line, and forty details in it would be neither readable nor bounded. The
+        // first child is the representative for the same reason the group takes its name key -
+        // every child of one gesture is the same kind of edit.
+        public override string Describe(Level level)
+        {
+            if (_children.Count == 0) return null;
+
+            var first = _children[0].Describe(level);
+            if (_children.Count == 1) return first;
+
+            var rest = "+" + (_children.Count - 1);
+            return first == null ? rest : first + OperationDetails.Separator + rest;
+        }
+
         public void Init(string nameKey)
         {
             _nameKey = nameKey;

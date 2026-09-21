@@ -738,17 +738,29 @@ namespace BH.Services.GameEditor.Views
         // own name fills the hole. Formatting "Undo " + a key here would leave half the line in
         // English on every other language, and formatting it as one key per operation would need 216
         // sentences to say two things.
+        // THE DETAIL IS READ OFF THE NODE, AND BEFORE THE STEP RATHER THAN AFTER. Graph.Current is
+        // the node about to be reverted on an undo and the one about to be re-applied is its
+        // preferred child on a redo, so the two read from opposite ends of the same step - and
+        // neither may ask the operation again, since Describe's numbers are the ones it applied
+        // and the state behind them is exactly what the step is changing (see LevelEditor).
         private void OnUndoClicked(ClickEvent evt)
         {
+            var details = _operationBuffer.Graph.Current?.Details;
             var operation = _editor.UndoWithSelection(_gameData, _selection, _keySelection);
-            _logger.Info(_loc.Get("editor_history_undo", OperationName(operation)));
+            _logger.Info(_loc.Get("editor_history_undo", OperationName(operation)) + Detail(details));
         }
 
         private void OnRedoClicked(ClickEvent evt)
         {
+            var details = _operationBuffer.Graph.Current?.PreferredChild?.Details;
             var operation = _editor.RedoWithSelection(_gameData, _selection, _keySelection);
-            _logger.Info(_loc.Get("editor_history_redo", OperationName(operation)));
+            _logger.Info(_loc.Get("editor_history_redo", OperationName(operation)) + Detail(details));
         }
+
+        /// <summary> The numbers behind the step, appended to the sentence naming it - empty when
+        /// the operation had nothing to add beyond its name. </summary>
+        private static string Detail(string details)
+            => string.IsNullOrEmpty(details) ? string.Empty : OperationDetails.Separator + details;
 
         /// <summary> An operation's own name, or its key when the table has no entry - which is a
         /// legible thing to see in a console and tells whoever reads it exactly what to add. </summary>

@@ -89,6 +89,13 @@ namespace BH.GameEditor.Base
             _ => "op_keyframe_add",
         };
 
+        // An audio track is addressed by AudioId, which is its own namespace - see AudioId.
+        public override string Describe(Level level) => OperationDetails.Join(
+            "audio #" + AudioId.value,
+            Action == KeyframeAction.Move
+                ? OperationDetails.FrameMove(SourceFrame, Frame)
+                : OperationDetails.Frame(Frame));
+
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
         {
             var track = level.Audio.Tracks[AudioId];

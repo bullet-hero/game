@@ -65,6 +65,13 @@ namespace BH.GameEditor.Base
             _cachedModification = null;
         }
 
+        // The FIELD rather than the value alone: one operation type per field means the name
+        // already says which, but the name is a sentence and this line is what an author scans.
+        public override string Describe(Level level) => OperationDetails.Join(
+            OperationDetails.Object(TargetScope ?? level?.Game, ObjectId),
+            OperationDetails.Field(ModificationField),
+            OperationDetails.Value(Value));
+
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
         {
             if (ActiveLevel) Redo(level);

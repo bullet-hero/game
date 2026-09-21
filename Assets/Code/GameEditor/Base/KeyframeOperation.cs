@@ -127,6 +127,13 @@ namespace BH.GameEditor.Base
             _ => "op_keyframe_add",
         };
 
+        public override string Describe(Level level) => OperationDetails.Join(
+            OperationDetails.Object(TargetScope ?? level?.Game, ObjectId),
+            OperationDetails.Field(ModificationField),
+            Action == KeyframeAction.Move
+                ? OperationDetails.FrameMove(SourceFrame, Frame)
+                : OperationDetails.Frame(Frame));
+
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
         {
             var scope = TargetScope ?? level.Game;

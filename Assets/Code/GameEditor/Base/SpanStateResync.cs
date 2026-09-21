@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using BH.Core;
 using BH.Core.Utils;
 using BH.SDK.Models.Interfaces;
+using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 
 namespace BH.GameEditor.Base
@@ -52,14 +53,24 @@ namespace BH.GameEditor.Base
         // Only the edited object needs this, never its descendants: their authored spans did not
         // change, and this cache is authored on purpose - it is the base every keyframe of the object
         // is stored local to, so clipping it would slide the animation rather than hide its tail.
+        //
+        // THE OBJECT AND NOT ITS ID, because one object type answers this question with a different
+        // number: a placement's keyframes are read from where it plays its TEMPLATE from, which its
+        // in-point pulls back (PlacementTrimMath.InstanceSpan, the same call RectInstance's own
+        // constructor makes). Writing the raw span here re-derived that origin as a plain S and
+        // slid a trimmed placement's own seven tracks against the children it places - silently,
+        // since a placement with no in-point is the common case and reads identically either way.
 
         /// <summary> The authored half of a span change: the RectInstance frame range the simulation
         /// resolves this object's keyframes against. </summary>
-        public static void SyncAuthored(ref LevelState levelState, ObjectId objectId,
+        public static void SyncAuthored(ref LevelState levelState, RectObject obj,
             in FrameSpan authoredSpan, int framerate)
         {
+            if (obj == null) return;
             if (!levelState.Initialized) return;
-            levelState.Instances.SetFrameRange(objectId, authoredSpan, framerate);
+
+            levelState.Instances.SetFrameRange(obj.ObjectId,
+                PlacementTrimMath.InstanceSpan(obj, authoredSpan), framerate);
         }
     }
 }

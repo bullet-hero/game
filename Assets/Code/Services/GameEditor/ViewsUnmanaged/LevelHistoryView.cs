@@ -217,6 +217,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             name.AddToClassList("history-row__name");
             row.Add(name);
 
+            var details = new Label { name = "history-details" };
+            details.AddToClassList("text1");
+            details.AddToClassList("history-row__details");
+            row.Add(details);
+
             var time = new Label { name = "history-time" };
             time.AddToClassList("text1");
             time.AddToClassList("history-row__time");
@@ -231,6 +236,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             element.Q<HistoryGraphCell>("history-graph").Bind(row, _laneCount, _list.fixedItemHeight);
             element.Q<Label>("history-name").text = ResolveName(row);
+            element.Q<Label>("history-details").text = row.Node.Details ?? string.Empty;
             element.Q<Label>("history-time").text = FormatAge(DateTime.Now - row.Node.Time);
 
             element.EnableInClassList("history-row--current", row.IsCurrent);

@@ -12375,6 +12375,14 @@ MonoBehaviour:
     m_Key: settings_level-settings_resource-meta-featured
     m_Metadata:
       m_Items: []
+  - m_Id: 34761690692321280
+    m_Key: settings_keybindings_editor_tool_snap
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34761690725875712
+    m_Key: settings_keybindings_editor_expansion_cycle
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

@@ -114,6 +114,20 @@ namespace BH.GameEditor.Base
 
         protected abstract string NewObjectNamePrefix { get; }
 
+        // Read AFTER the first Redo, which is the only moment there is anything to read: the id,
+        // the name, the span and the layer are all decided in there. A refused creation
+        // (ObjectIdBudget) has no object and says so by describing nothing.
+        public override string Describe(Level level)
+        {
+            if (_refused || !_objectCache.Initialized) return null;
+
+            var obj = _objectCache.Get();
+            return OperationDetails.Join(
+                OperationDetails.Object(TargetScope ?? level?.Game, obj.ObjectId),
+                OperationDetails.Span(obj.Span),
+                "layer " + obj.Layer);
+        }
+
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
         {
             var framerate = level.Settings.Fps;

@@ -35,6 +35,20 @@ namespace BH.GameEditor.Operations
         private PrefabObject _owningPlacement;
         private ObjectId _owningInnerId;
 
+        // Described AFTER the object has left the scope, so OperationDetails.Object answers the
+        // bare id - the cached instance is what still knows the name, which is the half worth
+        // reading on a row that says "deleted".
+        public override string Describe(Level level) => OperationDetails.Join(
+            _cachedObject == null
+                ? OperationDetails.Object(TargetScope ?? level?.Game, ObjectId)
+                : "#" + ObjectId.value + (string.IsNullOrEmpty(_cachedObject.Name)
+                    ? null
+                    : " \"" + _cachedObject.Name + "\""),
+            _cachedObject == null ? null : OperationDetails.Span(_cachedObject.Span),
+            _cachedChildren == null || _cachedChildren.Count == 0
+                ? null
+                : "+" + _cachedChildren.Count + " children");
+
         public void Init(ObjectId objectId) => ObjectId = objectId;
         public override void Reset()
         {

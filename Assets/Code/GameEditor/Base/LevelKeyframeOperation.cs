@@ -113,6 +113,11 @@ namespace BH.GameEditor.Base
             _ => AddNameKey,
         };
 
+        // A level-global track has no object to name, so the frames are the whole detail.
+        public override string Describe(Level level) => Action == KeyframeAction.Move
+            ? OperationDetails.FrameMove(SourceFrame, Frame)
+            : OperationDetails.Frame(Frame);
+
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
         {
             var framerate = level.Settings.Fps;

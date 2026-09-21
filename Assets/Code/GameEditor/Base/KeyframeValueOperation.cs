@@ -79,6 +79,11 @@ namespace BH.GameEditor.Base
 
         public override string OperationNameKey => "op_keyframe_edit";
 
+        public override string Describe(Level level) => OperationDetails.Join(
+            OperationDetails.Object(TargetScope ?? level?.Game, ObjectId),
+            OperationDetails.Field(ModificationField),
+            OperationDetails.Frame(Frame));
+
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
         {
             var obj = Apply(NewKeyframe, level, ref levelState);

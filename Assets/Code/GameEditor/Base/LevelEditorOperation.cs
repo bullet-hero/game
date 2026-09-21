@@ -61,6 +61,24 @@ namespace BH.GameEditor.Base
         
         public abstract string OperationNameKey { get; }
 
+        // THE NAME SAYS WHAT KIND OF EDIT IT WAS, THIS SAYS WHICH ONE. Called ONCE, right after the
+        // first Redo (LevelEditor.Execute), and the result is copied onto the OperationNode - an
+        // operation is pooled and Reset the moment it is evicted, so a row reading it on demand
+        // would be labelled by an instance rented out to something else entirely, exactly as
+        // OperationNameKey already is.
+        //
+        // AFTER Redo rather than before, because half of what is worth saying does not exist yet:
+        // a creation has no object and no id until it has run. A delete is the mirror case and
+        // degrades on purpose - OperationDetails.Object answers the bare id once the object is
+        // gone, which is still the one number that identifies it.
+        //
+        // Null means "nothing worth adding", which is the default and is what every operation
+        // whose name already says everything keeps.
+
+        /// <summary> Ids, tracks, frames and values behind this edit, in numbers rather than in a
+        /// sentence - see <see cref="OperationDetails"/>. Null when the name says it all. </summary>
+        public virtual string Describe(Level level) => null;
+
         public virtual void Reset()
         {
             

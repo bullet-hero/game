@@ -447,6 +447,7 @@ Read the row that matches the question you arrived with.
 | How does a level become a portable archive? Which container, and what is encrypted? | `Docs/Issues/ARCHIVE_HISTORY.md` |
 | Why does the timeline count from one, and what may I NOT shift? | `Docs/Issues/FRAME_ORIGIN_HISTORY.md` |
 | What is still worth changing in the level format before v1, and what does release close? | `Docs/Issues/LEVEL_MODEL_ANALYSIS.md` |
+| Could this ship in a browser, and what would it cost? | `Docs/Issues/WEBGL_ANALYSIS.md` |
 | Where does the beat grid come from, and what reads it? | `Assets/Code/Services/GameEditor/Timelines/CLAUDE.md` |
 | Where does a lost run come back to? | `Assets/Code/Services/Game/CLAUDE.md` |
 | What does the menu draw behind its buttons? | `Assets/Code/Services/Menu/CLAUDE.md` |

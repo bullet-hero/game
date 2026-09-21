@@ -41,12 +41,25 @@ namespace BH.Core.Utils
         // .ApplyPlacementFrameOffset, the other half of this one statement.
 
         /// <summary> The frame range an object's keyframes are resolved against. </summary>
-        public static FrameSpan InstanceSpan(RectObject obj)
-        {
-            if (obj is not PrefabObject placement || placement.PlacementOffset == 0) return obj.Span;
+        public static FrameSpan InstanceSpan(RectObject obj) => InstanceSpan(obj, obj.Span);
 
-            var start = placement.Span.StartFrame - placement.PlacementOffset;
-            return placement.Span.WithStart(start < FrameRules.MinFrame ? FrameRules.MinFrame : start);
+        // THE SPAN IS A PARAMETER because the two callers ask at different moments. RectInstance's
+        // constructor asks about an object already holding its new span; an operation mirroring a
+        // span edit into LevelState asks about the span it is WRITING, which the model may or may
+        // not be carrying yet depending on the order that operation applies its two halves in.
+        // Reading obj.Span there made the answer depend on that order, and every path through it
+        // that skipped this method outright dropped the in-point: a placement whose instance origin
+        // is re-derived as a plain S plays its own seven tracks PlacementOffset frames away from the
+        // children it places, which is the one thing the offset exists to keep together.
+
+        /// <summary> <see cref="InstanceSpan(RectObject)"/> for a span that is being written rather
+        /// than read off the object. </summary>
+        public static FrameSpan InstanceSpan(RectObject obj, in FrameSpan authoredSpan)
+        {
+            if (obj is not PrefabObject placement || placement.PlacementOffset == 0) return authoredSpan;
+
+            var start = authoredSpan.StartFrame - placement.PlacementOffset;
+            return authoredSpan.WithStart(start < FrameRules.MinFrame ? FrameRules.MinFrame : start);
         }
 
         /// <summary> The in-point that keeps the content still while the start edge moves. </summary>

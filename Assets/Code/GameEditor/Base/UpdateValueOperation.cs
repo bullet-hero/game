@@ -25,6 +25,10 @@ namespace BH.GameEditor.Base
             _cachedValueLevelState.Reset();
         }
 
+        // No object and no track here - this family edits the level or its metadata, so the
+        // written value is the whole of what the name does not already say.
+        public override string Describe(Level level) => OperationDetails.Value(Value);
+
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
         {
             if (ActiveLevel)      Redo(level);

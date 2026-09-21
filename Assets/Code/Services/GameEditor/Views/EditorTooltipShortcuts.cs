@@ -52,11 +52,14 @@ namespace BH.Services.GameEditor.Views
             { "right-panel-handle", ShortcutId.EditorToggleRightPanel },
             { "bottom-panel-handle", ShortcutId.EditorToggleBottomPanel },
 
-            // The timeline's three tools, on every tab that has them.
+            // The Z X C V B N block, on every tab that carries it - the magnet and the fold cycle
+            // are bound like the four tools, so their tooltips say so like the four tools'.
             { "timeline-tool-selection", ShortcutId.EditorToolSelection },
             { "timeline-tool-edges", ShortcutId.EditorToolEdges },
             { "timeline-tool-scissors", ShortcutId.EditorToolScissors },
             { "timeline-tool-marquee", ShortcutId.EditorToolMarquee },
+            { "timeline-snap", ShortcutId.EditorToolSnap },
+            { "timeline-expansion-cycle", ShortcutId.EditorExpansionCycle },
 
             // The beat window's tap button, which used to carry "(hotkey: T)" inside its own
             // localized text - in two languages, and wrong the moment the author rebound it.

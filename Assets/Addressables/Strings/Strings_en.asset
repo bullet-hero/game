@@ -14662,7 +14662,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 34318343367286785
-    m_Localized: How this colour is decided every time it plays. Value - the colour as written. Theme - slot N of the theme active at that frame, so the colour changes when the theme does. Rnd Min-Max - every channel rolls on its own between the two colours, which lands anywhere in the box between them. Rnd A to B - ONE roll read by every channel, so the result is always a colour on the line from A to B, which is what makes a random tint read as a tint. The four corners of a texture colour always roll separately
+    m_Localized: Where the colour comes from on every play. Value - as written. Theme - the theme's slot on that frame, so it moves when the theme does. Rnd Min-Max - every channel rolls on its own, so the colour lands anywhere between the two. Rnd A to B - one roll for all channels, so the colour always sits on the line from A to B
     m_Metadata:
       m_Items: []
   - m_Id: 34318343367286786
@@ -14697,6 +14697,14 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 34453506610036737
     m_Localized: Show on the level card
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34761690692321280
+    m_Localized: 'Tool: Snapping'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34761690725875712
+    m_Localized: 'Tool: Cycle Folding'
     m_Metadata:
       m_Items: []
   references:

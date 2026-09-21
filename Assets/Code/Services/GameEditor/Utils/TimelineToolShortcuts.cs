@@ -54,6 +54,20 @@ namespace BH.Services.GameEditor.Utils
         public static bool CanApply(BottomPanelTab tab, bool bottomPanelOpen, TimelineToolMode mode)
             => bottomPanelOpen && (SupportedBy(tab) & MaskOf(mode)) != 0;
 
+        // THE TWO TOGGLES ARE NOT TOOLS, so they get their own answers rather than a fifth and
+        // sixth flag in the mask. The magnet is GLOBAL state (TimelineToolModeService keeps one
+        // copy for the whole editor) and every tab carries its button, so the only question left
+        // is whether a timeline is on screen at all. Folding is the opposite: only the two tabs
+        // drawing an object TREE have anything to fold, and the Beat window's own strip is out of
+        // reach here for the same reason the tools are.
+
+        /// <summary> Whether the magnet key should act right now. </summary>
+        public static bool CanSnap(bool bottomPanelOpen) => bottomPanelOpen;
+
+        /// <summary> Whether the fold key should act on this tab. </summary>
+        public static bool CanCycleFolding(BottomPanelTab tab, bool bottomPanelOpen)
+            => bottomPanelOpen && tab is BottomPanelTab.Level or BottomPanelTab.Prefab;
+
         /// <summary> One mode as the flag the masks are written in. </summary>
         public static TimelineToolModeMask MaskOf(TimelineToolMode mode) => mode switch
         {
