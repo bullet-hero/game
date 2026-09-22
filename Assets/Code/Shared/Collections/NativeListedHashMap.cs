@@ -14,7 +14,7 @@ namespace BH.Shared.Collections
     [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.NullChecks, false)]
     [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.ArrayBoundsChecks, false)]
 #endif
-    public unsafe struct NativeListedHashMap<TKey, TValue> : IEnumerable<TValue>, IDisposable 
+    public unsafe struct NativeListedHashMap<TKey, TValue> : IEnumerable<TValue>, IDisposable
         where TKey : unmanaged, IEquatable<TKey> where TValue : unmanaged
     {
         internal NativeHashMap<TKey, int> Map;
@@ -25,18 +25,20 @@ namespace BH.Shared.Collections
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             get => Map.Count;
         }
+
         public int TotalElements
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             get => Values.TotalElements;
         }
-        
+
         /// <summary> Defragmentation for lists (call Defragment at 30%+, ratio > 0.3f) </summary>
         public float DefragmentRatio
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             get => Values.DefragmentRatio;
         }
+
         /// <summary> Defragmentation for elements </summary>
         public float DefragmentElementsRatio
         {
@@ -47,37 +49,72 @@ namespace BH.Shared.Collections
         /// <summary> Share of dead sub-lists at which <see cref="Remove"/> compacts on its own. </summary>
         public const float AutoDefragmentRatio = 0.3f;
 
-        public NativeListedHashMap(AllocatorManager.AllocatorHandle allocator) : this(NativeCollectionsValues.DefaultListsCapacity, 
-            NativeCollectionsValues.DefaultElementCapacity, allocator) { }
-        
-        public NativeListedHashMap(int listsCapacity, AllocatorManager.AllocatorHandle allocator) : this(listsCapacity, 
-            NativeCollectionsValues.DefaultElementCapacity, allocator) { }
-        
+        public NativeListedHashMap(AllocatorManager.AllocatorHandle allocator) : this(
+            NativeCollectionsValues.DefaultListsCapacity,
+            NativeCollectionsValues.DefaultElementCapacity, allocator)
+        {
+        }
+
+        public NativeListedHashMap(int listsCapacity, AllocatorManager.AllocatorHandle allocator) : this(listsCapacity,
+            NativeCollectionsValues.DefaultElementCapacity, allocator)
+        {
+        }
+
         public NativeListedHashMap(int listsCapacity, int elementCapacity, AllocatorManager.AllocatorHandle allocator)
         {
             Map = new NativeHashMap<TKey, int>(listsCapacity, allocator);
             Values = new NativeFlattenedList<TValue>(listsCapacity, elementCapacity, allocator);
         }
+
         public void Dispose()
         {
             Map.Dispose();
             Values.Dispose();
         }
-        
+
+        // FOR A LIFETIME BOUNDARY, NEVER FOR A REMOVAL. Remove already defragments on its own past
+        // AutoDefragmentRatio, and that one deliberately does NOT shrink: the structure is still in
+        // use, so a capacity handed back is one the next Add pays to take again. This is the other
+        // case - the level it was filled for is gone, and what it reserved is a floor under the whole
+        // session. The Map is trimmed as well as the values, since a hashmap grown for fifty
+        // thousand keys keeps its buckets when it empties.
+
+        /// <summary> Hands back everything reserved beyond what is held. Invalidates every live
+        /// enumerator, and is not worth calling unless something has actually been removed. </summary>
+        /// <summary> Reserves room for <paramref name="lists"/> keys and <paramref name="elements"/>
+        /// elements of flat storage - see <see cref="NativeFlattenedList{T}.EnsureCapacity"/>. </summary>
+        public void EnsureCapacity(int lists, int elements)
+        {
+            if (lists > Map.Capacity) Map.Capacity = lists;
+            Values.EnsureCapacity(lists, elements);
+        }
+
+        public void TrimExcess()
+        {
+            // Values.TrimExcess() would renumber the sub-lists behind the Map's back - only this
+            // class's own Defragment rewrites key -> listIndex alongside the move.
+            Defragment(shrinkValidCapacities: true);
+
+            Values.Data.TrimExcess();
+            Values.SubLists.TrimExcess();
+            Map.TrimExcess();
+        }
+
         public bool ContainsKey(TKey key) => Map.ContainsKey(key);
-        
+
         public NativeSlice<TValue> GetSlice(TKey key)
         {
             var index = Map[key];
             var slice = Values.GetSlice(index);
             return slice;
         }
+
         public void SetSlice(TKey key, NativeSlice<TValue> slice)
         {
             var index = Map[key];
             Values.SetRange(index, slice);
         }
-        
+
         public bool TryGetSlice(TKey key, out NativeSlice<TValue> slice)
         {
             if (!Map.TryGetValue(key, out var index))
@@ -88,6 +125,7 @@ namespace BH.Shared.Collections
 
             return Values.TryGetSlice(index, out slice);
         }
+
         public bool TrySetSlice(TKey key, NativeSlice<TValue> slice)
         {
             if (!Map.TryGetValue(key, out var index))
@@ -98,7 +136,7 @@ namespace BH.Shared.Collections
             Values.SetRange(index, slice);
             return true;
         }
-        
+
         /// <summary> Bumped by every structural change - see <see cref="AsDataArray"/>. </summary>
         public int DataVersion
         {
@@ -127,9 +165,11 @@ namespace BH.Shared.Collections
                 subList = Values.GetSubList(index);
                 return true;
             }
+
             subList = default;
             return false;
         }
+
         public bool TryGetLength(TKey key, out int length)
         {
             if (Map.TryGetValue(key, out var index))
@@ -137,9 +177,11 @@ namespace BH.Shared.Collections
                 length = Values.GetLength(index);
                 return true;
             }
+
             length = 0;
             return false;
         }
+
         public bool TryGetCapacity(TKey key, out int capacity)
         {
             if (Map.TryGetValue(key, out var index))
@@ -147,9 +189,11 @@ namespace BH.Shared.Collections
                 capacity = Values.GetCapacity(index);
                 return true;
             }
+
             capacity = 0;
             return false;
         }
+
         public bool TryGetOffset(TKey key, out int offset)
         {
             if (Map.TryGetValue(key, out var index))
@@ -157,29 +201,32 @@ namespace BH.Shared.Collections
                 offset = Values.GetOffset(index);
                 return true;
             }
+
             offset = 0;
             return false;
         }
-        
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public TValue GetElement(TKey key, int elementIndex) => Values.GetElement(Map[key], elementIndex);
-        
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void SetElement(TKey key, int elementIndex, TValue value) => Values.SetElement(Map[key], elementIndex, value);
-        
+        public void SetElement(TKey key, int elementIndex, TValue value) =>
+            Values.SetElement(Map[key], elementIndex, value);
+
         public bool TryGetElement(TKey key, int elementIndex, out TValue value)
         {
             if (Map.TryGetValue(key, out var index))
                 return Values.TryGetElement(index, elementIndex, out value);
-            
+
             value = default;
             return false;
         }
+
         public bool TrySetElement(TKey key, int elementIndex, TValue value)
         {
             if (Map.TryGetValue(key, out var index))
                 return Values.TrySetElement(index, elementIndex, value);
-            
+
             return false;
         }
 
@@ -188,7 +235,7 @@ namespace BH.Shared.Collections
             Map.Clear();
             Values.Clear();
         }
-        
+
         public TValue this[TKey key, int elementIndex]
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -196,6 +243,7 @@ namespace BH.Shared.Collections
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             set => SetElement(key, elementIndex, value);
         }
+
         public NativeSlice<TValue> this[TKey key]
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -203,7 +251,7 @@ namespace BH.Shared.Collections
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             set => SetSlice(key, value);
         }
-        
+
         public void Add(TKey key, TValue value)
         {
             if (!Map.TryGetValue(key, out var index))
@@ -212,9 +260,10 @@ namespace BH.Shared.Collections
                 Map.Add(key, index);
                 Values.AddSubList(0, Values.ElementCapacity, NativeArrayOptions.UninitializedMemory);
             }
-            
+
             Values.Add(index, value);
         }
+
         public void AddRange(TKey key)
         {
             if (!Map.TryGetValue(key, out var index))
@@ -224,6 +273,7 @@ namespace BH.Shared.Collections
                 Values.AddSubList();
             }
         }
+
         public void AddRange(TKey key, NativeSlice<TValue> slice)
         {
             if (!Map.TryGetValue(key, out var index))
@@ -237,6 +287,7 @@ namespace BH.Shared.Collections
                 Values.AddRange(index, slice);
             }
         }
+
         public void AddRange(TKey key, ReadOnlySpan<TValue> span)
         {
             if (!Map.TryGetValue(key, out var index))
@@ -250,6 +301,7 @@ namespace BH.Shared.Collections
                 Values.AddRange(index, span);
             }
         }
+
         public void AddRange(TKey key, IEnumerable<TValue> enumerable, int count)
         {
             if (!Map.TryGetValue(key, out var index))
@@ -263,13 +315,13 @@ namespace BH.Shared.Collections
                 Values.AddRange(index, enumerable, count);
             }
         }
-        
+
         public void AddNoResize(TKey key, TValue value)
         {
             AssertKey(key);
             Values.AddNoResize(Map[key], value);
         }
-        
+
         // Removing one key must not renumber every other key. The previous implementation erased the
         // sub-list physically (RemoveListAt: memmove of every later element, plus an offset fixup per
         // later sub-list) and then walked the WHOLE key set to decrement each index above it - so a
@@ -303,26 +355,31 @@ namespace BH.Shared.Collections
             var index = Map[key];
             Values.RemoveLast(index);
         }
+
         public void RemoveAt(TKey key, int elementIndex)
         {
             AssertKey(key);
             Values.RemoveAt(Map[key], elementIndex);
         }
+
         public void RemoveAtSwapBack(TKey key, int elementIndex)
         {
             AssertKey(key);
             Values.RemoveAtSwapBack(Map[key], elementIndex);
         }
+
         public void RemoveRange(TKey key, int elementIndex, int count)
         {
             AssertKey(key);
             Values.RemoveRange(Map[key], elementIndex, count);
         }
+
         public void RemoveRangeSwapBack(TKey key, int elementIndex, int count)
         {
             AssertKey(key);
             Values.RemoveRangeSwapBack(Map[key], elementIndex, count);
         }
+
         public void Defragment(bool shrinkValidCapacities = false)
         {
             if (Values.SubListsCount == 0) return;
@@ -338,6 +395,7 @@ namespace BH.Shared.Collections
                 indexToKey[idx] = key;
                 hasKey[idx] = true;
             }
+
             keys.Dispose();
 
             var writeIndex = 0;
@@ -383,14 +441,14 @@ namespace BH.Shared.Collections
             Values.ValidListsCount = writeIndex;
             Values.InvalidListsCount = 0;
         }
-        
+
         public NativeFlattenedList<TValue>.Enumerator GetEnumerator() => new(Values);
 
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
         IEnumerator<TValue> IEnumerable<TValue>.GetEnumerator() => GetEnumerator();
-        
+
         // Assert
-        
+
         [Conditional("ENABLE_UNITY_COLLECTIONS_CHECKS")]
         private void AssertKey(TKey key)
         {

@@ -11,6 +11,7 @@ using BH.SDK.Rules;
 using BH.Shared.Collections;
 using Unity.Collections;
 using Unity.Mathematics;
+using BH.Core.Utils;
 
 namespace BH.Core.Models.Groups
 {
@@ -112,6 +113,29 @@ namespace BH.Core.Models.Groups
             FillmentStates = new NativeListedHashMap<ObjectId, TextEffectKeyState>(instancesCapacity, keyframesCapacity, Allocator.Persistent);
             AppearingStates = new NativeListedHashMap<ObjectId, TextEffectKeyState>(instancesCapacity, keyframesCapacity, Allocator.Persistent);
         }
+        /// <summary> Reserves what one level's TEXT objects will occupy. </summary>
+        public void EnsureCapacity(in LevelCapacityEstimate estimate)
+        {
+            var texts = TextInstances.Count + estimate.Texts;
+
+            RectInstancesGroup.EnsureMapCapacity(ref TextInstances, texts);
+
+            ClrStates.EnsureCapacity(texts, ClrStates.TotalElements + estimate.TextColors);
+            FontSizeStates.EnsureCapacity(texts, FontSizeStates.TotalElements + estimate.TextFontSizes);
+            FillmentStates.EnsureCapacity(texts, FillmentStates.TotalElements + estimate.TextFillments);
+            AppearingStates.EnsureCapacity(texts, AppearingStates.TotalElements + estimate.TextAppearings);
+        }
+
+        public void Shrink()
+        {
+            TextInstances.TrimExcess();
+
+            ClrStates.TrimExcess();
+            FontSizeStates.TrimExcess();
+            FillmentStates.TrimExcess();
+            AppearingStates.TrimExcess();
+        }
+
         public void Dispose()
         {
             TextInstances.Dispose();

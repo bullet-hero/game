@@ -396,6 +396,11 @@ namespace BH.Services.GameEditor.Timelines
             _marqueeHasRect = false;
             if (_marqueeActive)
             {
+                // The autoscroll below starts ticking IMMEDIATELY, i.e. possibly before the first
+                // move, so the pointer state it recomputes the box from is seeded here rather than
+                // in OnMove - an unseeded _marqueeArea is None and None is not a content space.
+                _marqueeArea = area;
+                _marqueeLocal = _startPosition;
                 _marqueeStartContent = ContentPositionOf(area, _startPosition);
 
                 // NO DELAY FOR A BOX, unlike a clip drag: a box is a preview of a selection

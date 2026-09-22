@@ -12,5 +12,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3ff338fdd61b06a4aa25c9ba1b459751, type: 3}
   m_Name: LaunchArgsScriptable
   m_EditorClassIdentifier: Services.Editor::BH.Services.Editor.Launch.LaunchArgsScriptable
-  _enabled: 0
-  _arguments: --menu
+  _enabled: 1
+  _arguments: --level 86e2a98f-18ec-4f19-b524-2da661c01286 --editor

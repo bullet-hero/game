@@ -191,6 +191,7 @@ namespace BH.Services.Shared.Utils
         public readonly DropdownField GameEditor_ResourcesSerializeMode;
 
         public readonly IntegerField GameEditor_Savings_HistoryLength;
+        public readonly IntegerField GameEditor_Savings_HistoryObjects;
         public readonly Toggle GameEditor_Camera_Invert;
         public readonly FloatField GameEditor_Camera_SensitivityX;
         public readonly FloatField GameEditor_Camera_SensitivityY;
@@ -406,6 +407,7 @@ namespace BH.Services.Shared.Utils
             GameEditor_ResourcesSerializeMode = root.Q<DropdownField>("game-editor-resources-serialize-mode");
 
             GameEditor_Savings_HistoryLength = root.Q<IntegerField>("game-editor-history-length");
+            GameEditor_Savings_HistoryObjects = root.Q<IntegerField>("game-editor-history-objects");
             GameEditor_Camera_Invert = root.Q<Toggle>("game-editor-camera-invert");
             GameEditor_Camera_SensitivityX = root.Q<FloatField>("game-editor-camera-sensitivity-x");
             GameEditor_Camera_SensitivityY = root.Q<FloatField>("game-editor-camera-sensitivity-y");
@@ -620,6 +622,8 @@ namespace BH.Services.Shared.Utils
                 .AddTo(_disposables);
 
             GameEditor_Savings_HistoryLength.SubscribeCallbackValue(GameEditor_Savings_HistoryLength_Changed)
+                .AddTo(_disposables);
+            GameEditor_Savings_HistoryObjects.SubscribeCallbackValue(GameEditor_Savings_HistoryObjects_Changed)
                 .AddTo(_disposables);
             GameEditor_Camera_Invert.SubscribeCallbackValue(GameEditor_Camera_Invert_Changed).AddTo(_disposables);
             GameEditor_Camera_SensitivityX.SubscribeCallbackValue(GameEditor_Camera_SensitivityX_Changed)
@@ -1456,6 +1460,16 @@ namespace BH.Services.Shared.Utils
             _onAnyChanged.OnNext(Unit.Default);
         }
 
+        // Written through unchanged, negative included: this is the one field here whose sign is a
+        // MEANING rather than a range error, and clamping it to zero the way an ordinary capacity
+        // would be clamped is exactly how "let the device decide" turns into "no limit anywhere".
+        // Core's HistoryBudgetPlanner is what reads it, once, when an editor session opens.
+        private void GameEditor_Savings_HistoryObjects_Changed(ChangeEvent<int> e)
+        {
+            _gameData.Settings.GameEditor.Savings.HistoryObjects = e.newValue;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
         private void GameEditor_Camera_Invert_Changed(ChangeEvent<bool> e)
         {
             _gameData.Settings.GameEditor.Camera.Invert = e.newValue;
@@ -1784,6 +1798,7 @@ namespace BH.Services.Shared.Utils
                 SerializationModeUtils.ToIndex(_gameData.Settings.GameEditor.Serialization.ResourcesMode);
 
             GameEditor_Savings_HistoryLength.value = _gameData.Settings.GameEditor.Savings.HistoryLength;
+            GameEditor_Savings_HistoryObjects.value = _gameData.Settings.GameEditor.Savings.HistoryObjects;
             GameEditor_Camera_Invert.value = _gameData.Settings.GameEditor.Camera.Invert;
             GameEditor_Camera_SensitivityX.value = _gameData.Settings.GameEditor.Camera.MoveSensitivityX;
             GameEditor_Camera_SensitivityY.value = _gameData.Settings.GameEditor.Camera.MoveSensitivityY;
@@ -1932,6 +1947,7 @@ namespace BH.Services.Shared.Utils
                 SerializationModeUtils.FromIndex(GameEditor_ResourcesSerializeMode.index);
 
             _gameData.Settings.GameEditor.Savings.HistoryLength = GameEditor_Savings_HistoryLength.value;
+            _gameData.Settings.GameEditor.Savings.HistoryObjects = GameEditor_Savings_HistoryObjects.value;
             _gameData.Settings.GameEditor.Camera.Invert = GameEditor_Camera_Invert.value;
             _gameData.Settings.GameEditor.Camera.MoveSensitivityX = GameEditor_Camera_SensitivityX.value;
             _gameData.Settings.GameEditor.Camera.MoveSensitivityY = GameEditor_Camera_SensitivityY.value;

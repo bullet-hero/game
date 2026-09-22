@@ -10,6 +10,7 @@ using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Resources;
 using Unity.Collections;
+using BH.Core.Utils;
 
 namespace BH.Core.Models.Groups
 {
@@ -174,6 +175,20 @@ namespace BH.Core.Models.Groups
             States = new NativeHashMap<EffectId, EffectState>(instancesCapacity, Allocator.Persistent);
             StateVersions = new NativeHashMap<EffectId, uint>(instancesCapacity, Allocator.Persistent);
         }
+        /// <summary> Reserves what one level's EFFECT objects will occupy; the EffectId-keyed maps
+        /// are bounded by LevelRules and left alone, exactly as Shrink leaves them. </summary>
+        public void EnsureCapacity(in LevelCapacityEstimate estimate)
+        {
+            RectInstancesGroup.EnsureMapCapacity(ref Instances, Instances.Count + estimate.Effects);
+        }
+
+        // States and StateVersions are keyed by EffectId - a level's declared effects, bounded by
+        // LevelRules - so only the per-OBJECT map grows with the level and only it is trimmed.
+        public void Shrink()
+        {
+            Instances.TrimExcess();
+        }
+
         public void Dispose()
         {
             Instances.Dispose();

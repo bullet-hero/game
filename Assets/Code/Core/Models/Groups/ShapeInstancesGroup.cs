@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using BH.Core.Models.KeyStates;
 using BH.Core.Services.Registries;
@@ -23,7 +23,16 @@ namespace BH.Core.Models.Groups
 
         public NativeHashMap<ObjectId, ShapeId> Shapes;
         public NativeHashMap<ObjectId, ShapeId> Colliders;
+
         public NativeHashMap<ObjectId, TextureResourceId> Textures;
+
+        // Splittable into two maps - Color4KeyState (64 B) for tracks whose ColorType is Value or
+        // ThemeRef, Color4X4KeyState (160 B) only for per-corner and random ones, picked per object
+        // at build time. Measured on the 55k-object level: 93 626 colour keyframes, ALL of them the
+        // uniform variant, 14.3 MB against 5.7 MB. The win is disputed and it is not taken: the level's
+        // whole native footprint measured 17.6 MB, so this saves ~5 MB for a branch in BuildInstancesJob
+        // and a second path through every colour writer. Split by ColorType, never by "the four values
+        // look equal" - CornerStride gives one random colour four independent rolls.
         public NativeListedHashMap<ObjectId, Color4X4KeyState> ColorStates;
         public NativeListedHashMap<ObjectId, Float4KeyState> UVStates;
 
@@ -310,6 +319,36 @@ namespace BH.Core.Models.Groups
             ResourceId2DefaultUV = new NativeHashMap<TextureResourceId, float4>(textureCapacity, Allocator.Persistent);
             ResourceId2TextureOpaque =
                 new NativeHashMap<TextureResourceId, bool>(textureCapacity, Allocator.Persistent);
+        }
+
+        /// <summary> Reserves what one level's SHAPE objects will occupy - the resource-keyed maps
+        /// are bounded by what a level declares and are left alone, exactly as Shrink leaves them.
+        /// </summary>
+        public void EnsureCapacity(in LevelCapacityEstimate estimate)
+        {
+            var shapes = Shapes.Count + estimate.Shapes;
+
+            RectInstancesGroup.EnsureMapCapacity(ref Shapes, shapes);
+            RectInstancesGroup.EnsureMapCapacity(ref Colliders, shapes);
+            RectInstancesGroup.EnsureMapCapacity(ref Textures, shapes);
+            RectInstancesGroup.EnsureMapCapacity(ref Shaders, shapes);
+
+            ColorStates.EnsureCapacity(shapes, ColorStates.TotalElements + estimate.ShapeColors);
+            UVStates.EnsureCapacity(shapes, UVStates.TotalElements + estimate.ShapeUVs);
+        }
+
+        // The four resource maps are NOT trimmed: they are keyed by resource rather than by object,
+        // bounded by what a level declares, and AddGameDefined refills them from the presets on every
+        // level - trimming them buys kilobytes and costs the next level a rehash of the whole table.
+        public void Shrink()
+        {
+            Shapes.TrimExcess();
+            Colliders.TrimExcess();
+            Textures.TrimExcess();
+            Shaders.TrimExcess();
+
+            ColorStates.TrimExcess();
+            UVStates.TrimExcess();
         }
 
         public void Dispose()

@@ -9,6 +9,7 @@ using BH.Shared.Collections;
 using BH.SDK.Transforms;
 using BH.Shared.Utils;
 using Unity.Collections;
+using BH.Core.Utils;
 
 namespace BH.Core.Models.Groups
 {
@@ -123,6 +124,54 @@ namespace BH.Core.Models.Groups
             AnchorsMax = new NativeListedHashMap<ObjectId, Float2KeyState>(instancesCapacity, keyframesCapacity, Allocator.Persistent);
             Pivots = new NativeListedHashMap<ObjectId, Float2KeyState>(instancesCapacity, keyframesCapacity, Allocator.Persistent);
         }
+        // The mirror of Shrink, and the reason the estimate is measured rather than guessed: these
+        // eleven collections are keyed by the same ObjectIds and grow together, so one pass over
+        // the model sizes all of them at once - see Core's LevelCapacityEstimate.
+
+        /// <summary> Reserves what one level's objects will occupy, on top of what is held now. </summary>
+        public void EnsureCapacity(in LevelCapacityEstimate estimate)
+        {
+            var objects = Instances.Count + estimate.Objects;
+
+            EnsureMapCapacity(ref Instances, objects);
+            EnsureMapCapacity(ref ObjectTypes, objects);
+            EnsureMapCapacity(ref Actives, objects);
+            EnsureMapCapacity(ref Layers, objects);
+
+            Positions.EnsureCapacity(objects, Positions.TotalElements + estimate.Positions);
+            Rotations.EnsureCapacity(objects, Rotations.TotalElements + estimate.Rotations);
+            Scales.EnsureCapacity(objects, Scales.TotalElements + estimate.Scales);
+            Sizes.EnsureCapacity(objects, Sizes.TotalElements + estimate.Sizes);
+            AnchorsMin.EnsureCapacity(objects, AnchorsMin.TotalElements + estimate.AnchorsMin);
+            AnchorsMax.EnsureCapacity(objects, AnchorsMax.TotalElements + estimate.AnchorsMax);
+            Pivots.EnsureCapacity(objects, Pivots.TotalElements + estimate.Pivots);
+        }
+
+        internal static void EnsureMapCapacity<TKey, TValue>(ref NativeHashMap<TKey, TValue> map, int capacity)
+            where TKey : unmanaged, System.IEquatable<TKey> where TValue : unmanaged
+        {
+            if (capacity > map.Capacity) map.Capacity = capacity;
+        }
+
+        // THE ONE GROUP WHERE THIS IS WORTH ANYTHING, and the measurement says so: 54 754 objects
+        // cost ~17.6 MB of Persistent allocations across these eleven collections, and none of it
+        // came back when the level closed. Called at a lifetime boundary only - see LevelState.Shrink.
+        public void Shrink()
+        {
+            Instances.TrimExcess();
+            ObjectTypes.TrimExcess();
+            Actives.TrimExcess();
+            Layers.TrimExcess();
+
+            Positions.TrimExcess();
+            Rotations.TrimExcess();
+            Scales.TrimExcess();
+            Sizes.TrimExcess();
+            AnchorsMin.TrimExcess();
+            AnchorsMax.TrimExcess();
+            Pivots.TrimExcess();
+        }
+
         public void Dispose()
         {
             Instances.Dispose();

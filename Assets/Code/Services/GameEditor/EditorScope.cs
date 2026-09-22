@@ -18,6 +18,7 @@ using BH.Services.GameEditor.ViewsUnmanaged;
 using BH.Services.GameEditor.ViewsUnmanaged.Raw;
 using BH.Services.GameEditor.ViewsUnmanaged.Resources;
 using BH.Core.Models;
+using BH.Core.Models.Controls;
 using BH.Services.Root.Utils;
 using BH.Services.Shared.Audio;
 using BH.Services.Root.Views;
@@ -61,7 +62,12 @@ namespace BH.Services.GameEditor
 
             builder.Register<GameCycleService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<OperationPool>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
-            builder.Register<OperationBuffer>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            // The platform is answered here rather than inside the buffer, so `GameEditor` stays
+            // constructible with no player - it is the same inline question GameData already asks for
+            // AudioLoadMode, and the decision it feeds is Core's HistoryBudgetPlanner.
+            builder.Register<OperationBuffer>(Lifetime.Singleton)
+                .WithParameter(InputPlatformRules.Resolve(Application.isMobilePlatform))
+                .AsImplementedInterfaces().AsSelf();
             builder.Register<LevelEditor>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
 
             ConfigureUI(builder, layer);

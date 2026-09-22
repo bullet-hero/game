@@ -2,6 +2,7 @@
 using BH.SDK.Models.Primitives;
 using BH.Shared.Collections;
 using Unity.Collections;
+using BH.Core.Utils;
 
 namespace BH.Core.Models.Groups
 {
@@ -162,6 +163,23 @@ namespace BH.Core.Models.Groups
             Id2ParentId = new NativeHashMap<ObjectId, ObjectId>(allCapacity, Allocator.Persistent);
             InframeIds = new NativeHashSet<ObjectId>(inframeCapacity, Allocator.Persistent);
             Audio2Id = new NativeIntervalIndex<AudioId>(audioCapacity, Allocator.Persistent);
+        }
+
+        /// <summary> Reserves the parent map for one level's objects. The interval indices are
+        /// absent for the same reason Shrink leaves them: the vendored type exposes no capacity.
+        /// </summary>
+        public void EnsureCapacity(in LevelCapacityEstimate estimate)
+        {
+            RectInstancesGroup.EnsureMapCapacity(ref Id2ParentId, Id2ParentId.Count + estimate.Objects);
+        }
+
+        // The two interval trees are deliberately absent: NativeQuickIntervalTree is vendored
+        // (vertoker.UnityIntervalTree) and exposes no trim, so shrinking them would mean rebuilding
+        // them - which is the next level's own AddLevel doing it a second time.
+        public void Shrink()
+        {
+            Id2ParentId.TrimExcess();
+            InframeIds.TrimExcess();
         }
 
         public void Dispose()

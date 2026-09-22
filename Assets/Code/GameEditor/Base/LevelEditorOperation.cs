@@ -58,7 +58,7 @@ namespace BH.GameEditor.Base
             PrefabMaterializer = prefabMaterializer;
             Settings = settings;
         }
-        
+
         public abstract string OperationNameKey { get; }
 
         // THE NAME SAYS WHAT KIND OF EDIT IT WAS, THIS SAYS WHICH ONE. Called ONCE, right after the
@@ -79,15 +79,35 @@ namespace BH.GameEditor.Base
         /// sentence - see <see cref="OperationDetails"/>. Null when the name says it all. </summary>
         public virtual string Describe(Level level) => null;
 
+        // A NODE BUDGET IS NOT A MEMORY BUDGET, and this is the number that closes the gap.
+        // OperationGraph.Capacity counts NODES, so one "select everything and delete" on a level of
+        // fifty thousand objects is a single node holding fifty thousand cloned RectObjects - the
+        // history then costs gigabytes while reporting one five-hundredth of its budget. Reported in
+        // OBJECTS rather than bytes because an object's real size is not knowable here (it depends
+        // on its keyframe lists, and walking them per Add would cost more than the budget saves) and
+        // because objects are what an operation actually caches.
+        //
+        // EXCLUSIVE OWNERSHIP ONLY. Count what this instance would keep alive if the graph dropped
+        // it, never something the level or a clipboard owns as well - an over-count evicts a branch
+        // the author could still have reached and buys no memory back, which is worse than the leak
+        // it would be guarding against. That is why the paste reports what it MINTED and not the
+        // clipboard set it was handed.
+        //
+        // Read on every Add, so it must stay O(1) - a stored Count, never a walk.
+
+        /// <summary> How many level objects this operation holds outside the level, for its own
+        /// undo. Zero for everything that caches only ids and values. </summary>
+        public virtual int RetainedObjects => 0;
+
         public virtual void Reset()
         {
-            
         }
+
         public virtual void Dispose()
         {
             Reset();
         }
-        
+
         public abstract void Redo(Level level, LevelMeta meta, ref LevelState levelState);
         public abstract void Undo(Level level, LevelMeta meta, ref LevelState levelState);
     }

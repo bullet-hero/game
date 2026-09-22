@@ -835,6 +835,14 @@
                             </ui:IntegerField>
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-history-length" class="hint-btn--field"/>
                         </ui:VisualElement>
+                        <ui:VisualElement style="flex-direction: row;">
+                            <ui:IntegerField style="flex-grow: 1;" label="History Objects" name="game-editor-history-objects" value="-1" class="field1">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(35027966751662080)"/>
+                                </Bindings>
+                            </ui:IntegerField>
+                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-history-objects" class="hint-btn--field"/>
+                        </ui:VisualElement>
                     </ui:Foldout>
                     <ui:Foldout text="Camera" value="true" class="foldout1 settings-section">
                         <Bindings>

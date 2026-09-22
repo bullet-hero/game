@@ -13,6 +13,12 @@ namespace BH.GameEditor
         [SerializeField] private int _operationPoolCapacity = 4;
         public int OperationPoolCapacity => _operationPoolCapacity;
 
+        // How many OBJECTS that history may hold is the author's too, and it lives beside the node
+        // count for the same reason - UserSettings.GameEditor.Savings.HistoryObjects, resolved per
+        // device by Core's HistoryBudgetPlanner. It was briefly a serialized field here, on the
+        // grounds that it is a reserve rather than a preference; it is not, because its whole point
+        // is that a phone and a desktop want different answers and only the file can carry that.
+
         // How long the history tree is used to be here too, as ONE NUMBER FOR THE WHOLE TREE. It is
         // still one number, but it is the AUTHOR's now - UserSettings.GameEditor.Savings
         // .HistoryLength, beside the autosave count, since the two answer the same question from two

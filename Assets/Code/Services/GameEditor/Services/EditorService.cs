@@ -86,8 +86,9 @@ namespace BH.Services.GameEditor.Services
             OperationBuffer operationBuffer, PlayerService playerService, UserLogger logger,
             EditorAvatarService editorAvatar, LevelPlayer levelPlayer,
             BusyGateService busy, LoadingScreenService loading, LevelBackupService backups,
-            LevelProtectionService protection)
+            LevelProtectionService protection, LowMemoryService lowMemory)
         {
+            _lowMemory = lowMemory;
             _protection = protection;
             _gameData = gameData;
             _levelLoader = levelLoader;
@@ -106,6 +107,12 @@ namespace BH.Services.GameEditor.Services
         }
 
         private readonly LevelProtectionService _protection;
+
+        // WHAT THE EDITOR GIVES BACK WHEN THE OS ASKS. Root owns the warning and the engine-level
+        // sweep; what only this layer knows is which of the things it holds can go without the author
+        // losing anything - see OperationGraph.DropAbandonedBranches. The level model, the open
+        // LevelState and the live undo line are all work in progress and stay.
+        private readonly LowMemoryService _lowMemory;
 
         /// <summary> Why the last level load ended the way it did. A view asks this to tell a
         /// declined passphrase apart from a damaged file. </summary>
@@ -208,6 +215,18 @@ namespace BH.Services.GameEditor.Services
 
             _editor.UndoApplied.Subscribe(EditorUpdated).AddTo(_disposables);
             _editor.RedoApplied.Subscribe(EditorUpdated).AddTo(_disposables);
+
+            _lowMemory.Triggered.Subscribe(_ => OnLowMemory()).AddTo(_disposables);
+        }
+
+        // Logged rather than announced, deliberately: a toast is an interruption, and the author has
+        // lost nothing they could reach - the History tab already reports DroppedBranches, which this
+        // feeds like any other eviction. Telling someone about it while the OS is about to kill the
+        // process is noise at the worst possible moment.
+        private void OnLowMemory()
+        {
+            var dropped = _operationBuffer.Graph.DropAbandonedBranches();
+            BHLogger.Log<EditorService>($"Low memory: dropped {dropped} abandoned history branches");
         }
 
         public void Dispose()
@@ -466,10 +485,21 @@ namespace BH.Services.GameEditor.Services
             await SaveInternal(token);
         }
 
+        // THE MANAGED HALF WAS MISSING, AND IT IS THE BIGGER ONE. PlayerService.DisposeLevel tears
+        // down LevelState - the native side - while `GameData.Level` went on holding the whole SDK
+        // model: every RectObject with its seven keyframe lists, which on a heavy level is the
+        // largest single managed allocation in the process. Nothing read it afterwards (ValidLevel
+        // is the guard every consumer already takes), so it was residue rather than state, and it
+        // survived until the NEXT open happened to overwrite the reference.
+        //
+        // The Editor to Game round trip does NOT come through here - it calls
+        // PlayerService.DisposeLevel directly and keeps the model on purpose, which is the whole
+        // point of the fast path. See GameData.IsEditorRoundTrip.
         private void DisposeLevel()
         {
             _operationBuffer.Clear();
             _playerService.DisposeLevel();
+            _gameData.ClearLevel();
         }
 
         /// <summary> The line an author sees when a save wrote a level validation is unhappy with. </summary>

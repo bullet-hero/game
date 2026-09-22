@@ -134,7 +134,7 @@ namespace BH.Core.Utils
             // the plain dictionary probe read "parent not found" and fell into the unbounded branch
             // below: a top-level template object was fitted against nothing and an ANCHORED one
             // followed nothing, which drew a child longer than the template it lives in.
-            var parentId = obj.ParentObjectId;
+            var parentId = ResolveParentId(scope, objectId, obj.ParentObjectId);
             if (parentId.IsNotNull() && scope.TryGetObject(parentId, out _))
             {
                 if (!TryResolveImpl(scope, parentId, cache, depth + 1, out var parentSpan))
@@ -156,6 +156,29 @@ namespace BH.Core.Utils
 
             cache?.Add(objectId, resolved);
             return true;
+        }
+
+        // AN UNSET PARENT IS NOT THE SAME ANSWER IN A TEMPLATE AS IT IS IN A LEVEL, and reading it
+        // as one is what let a template's top-level object escape its own template. Inside a Prefab
+        // everything hangs off Prefab.Root whether it says so or leaves the reference unset (the
+        // materializer treats Null and ObjectId.PrefabRoot identically, see PrefabMaterializer's
+        // RemapParents) - so the unbounded-root branch below, which is correct for a level, handed
+        // such an object its raw authored span: an edit that moved that span (a paste lands wherever
+        // the author dropped it) was then neither clipped to the template's timeline nor pulled back
+        // by its own anchors, while the materialized copies - whose parent IS the placement - played
+        // it fitted. The two disagreed until the author retyped the span by hand.
+        //
+        // THE ROOT ITSELF IS EXEMPT and the guard is not cosmetic: mapping its own unset parent onto
+        // PrefabRoot makes it its own parent, and the recursion then walks to MaxObjectDepth and
+        // answers false for the root - i.e. for every object in the template.
+
+        /// <summary> The parent an object is really fitted against: its own reference, or a
+        /// template's root for an object inside one that names no parent. </summary>
+        private static ObjectId ResolveParentId(IObjectScope scope, ObjectId objectId, ObjectId parentId)
+        {
+            if (parentId.IsNotNull() || objectId == ObjectId.PrefabRoot) return parentId;
+
+            return scope is Prefab ? ObjectId.PrefabRoot : parentId;
         }
 
         /// <summary>
@@ -203,8 +226,10 @@ namespace BH.Core.Utils
                     result.Add(pair.Key);
                     next.Add(pair.Key);
                 }
+
                 frontier = next;
             }
+
             return result;
         }
 

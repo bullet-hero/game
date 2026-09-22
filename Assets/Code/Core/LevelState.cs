@@ -1,7 +1,8 @@
-using System;
+﻿using System;
 using BH.Core.Models.Groups;
 using BH.Core.Services;
 using BH.Core.Services.Registries;
+using BH.Core.Utils;
 
 namespace BH.Core
 {
@@ -68,6 +69,50 @@ namespace BH.Core
             CompositeShapes = new CompositeShapeGroup(settings.CompositeShapeCapacity, settings.ShapeKeysCapacity);
             Initialized = true;
         }
+        // THE ONE PLACE A CLOSED LEVEL'S MEMORY GOES BACK, and it is a lifetime boundary rather than
+        // a cleanup: RemoveLevel empties the collections, and a native collection that empties keeps
+        // every byte it reserved, so without this the session's floor is the heaviest level it ever
+        // opened. It is the same call LevelPlayer.ResetCapacity already makes for the per-frame
+        // buffers, one layer down - see Utils/LevelStateShrinkPolicy for when it is worth making, and
+        // Bots/CLAUDE.md for the "allocate once, never give back" rule this does NOT contradict: that
+        // one is about GamePlayer's per-tick buffers, which have no boundary to do this at.
+        //
+        // CALL IT ONLY WITH THE LEVEL ALREADY REMOVED. Every TrimExcess below compacts and renumbers,
+        // which invalidates live enumerators and is meaningless while anything is still being read.
+        //
+        // The groups NOT listed are the level-global ones - Camera, Player, Themes, PostProcessing,
+        // Audio, CompositeShapes, Settings - whose collections are keyed by track or by resource and
+        // bounded by LevelRules/ValueRules rather than by object count. They do not grow with a level
+        // and trimming them would cost the next one a rehash for kilobytes.
+        // CALLED BEFORE THE BUILD, not after it, and that ordering is the whole point: the sweep
+        // appends one object at a time, so anything reserved afterwards is reserved too late. The
+        // groups left out are the ones Shrink leaves out too - level-global, keyed by track or by
+        // resource, and no bigger for a heavy level than for a light one.
+
+        /// <summary> Reserves room for one level's objects, so the build sweep does not grow these
+        /// collections by doubling. Never shrinks anything - see Utils/LevelCapacityEstimate. </summary>
+        public void EnsureCapacity(in LevelCapacityEstimate estimate)
+        {
+            if (!Initialized) return;
+
+            Ids.EnsureCapacity(estimate);
+            Instances.EnsureCapacity(estimate);
+            ShapeInstances.EnsureCapacity(estimate);
+            EffectInstances.EnsureCapacity(estimate);
+            TextInstances.EnsureCapacity(estimate);
+        }
+
+        public void Shrink()
+        {
+            if (!Initialized) return;
+
+            Ids.Shrink();
+            Instances.Shrink();
+            ShapeInstances.Shrink();
+            EffectInstances.Shrink();
+            TextInstances.Shrink();
+        }
+
         public void Dispose()
         {
             Initialized = false;

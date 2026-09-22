@@ -51,10 +51,26 @@ namespace BH.GameEditor.Base
             return first == null ? rest : first + OperationDetails.Separator + rest;
         }
 
+        // Summed rather than stored, because a child's own answer moves as it runs: a delete caches
+        // its subtree on the first Redo and holds it from then on. The list is a gesture's worth of
+        // children - the forty-clip drag its Describe talks about - so this stays the O(1)-in-practice
+        // the base's header asks for, and it nests because a group may hold a group.
+        public override int RetainedObjects
+        {
+            get
+            {
+                var total = 0;
+                for (var i = 0; i < _children.Count; i++)
+                    total += _children[i].RetainedObjects;
+                return total;
+            }
+        }
+
         public void Init(string nameKey)
         {
             _nameKey = nameKey;
         }
+
         public void Add(LevelEditorOperation child)
         {
             _children.Add(child);
@@ -75,6 +91,7 @@ namespace BH.GameEditor.Base
             for (var i = 0; i < _children.Count; i++)
                 _children[i].Redo(level, meta, ref levelState);
         }
+
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
             for (var i = _children.Count - 1; i >= 0; i--)

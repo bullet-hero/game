@@ -464,6 +464,107 @@ namespace BH.Shared.Tests
             hashMap.Dispose();
         }
 
+        // WHAT Defragment DOES NOT DO. It compacts the sub-lists and leaves every byte the backing
+        // NativeLists reserved in place, which is right while the structure is in use and is a floor
+        // under the whole session at a lifetime boundary - the defect this covers is a LevelState
+        // that had held fifty thousand objects going on reserving for them after the level closed.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void TrimExcess_AfterEverythingIsRemoved_HandsTheCapacityBack()
+        {
+            var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
+
+            for (var key = 0; key < 512; key++)
+            for (var element = 0; element < 8; element++)
+                hashMap.Add(key, key * 100 + element);
+
+            var grownData = hashMap.Values.Data.Capacity;
+            var grownMap = hashMap.Map.Capacity;
+            Assert.Greater(grownData, 0);
+
+            for (var key = 0; key < 512; key++)
+                hashMap.Remove(key);
+
+            Assert.AreEqual(0, hashMap.Count, "the level is gone");
+            Assert.AreEqual(grownData, hashMap.Values.Data.Capacity,
+                "and every byte it reserved is still held - that is the whole point of TrimExcess");
+
+            hashMap.TrimExcess();
+
+            Assert.Less(hashMap.Values.Data.Capacity, grownData);
+            Assert.LessOrEqual(hashMap.Map.Capacity, grownMap);
+            Assert.AreEqual(0, hashMap.Count, "trimming is not a clear");
+
+            hashMap.Dispose();
+        }
+
+        // The structure stays USABLE afterwards, which is the half a capacity assertion cannot see:
+        // TrimExcess renumbers every sub-list, so an entry surviving the trim has to be readable
+        // through the same key it went in under.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void TrimExcess_KeepsWhatIsStillHeld_ReadableByKey()
+        {
+            var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
+
+            for (var key = 0; key < 64; key++)
+            for (var element = 0; element < 4; element++)
+                hashMap.Add(key, key * 100 + element);
+
+            for (var key = 0; key < 64; key++)
+                if (key != 7 && key != 42)
+                    hashMap.Remove(key);
+
+            hashMap.TrimExcess();
+
+            Assert.AreEqual(2, hashMap.Count);
+            Assert.AreEqual(700, hashMap.GetElement(7, 0));
+            Assert.AreEqual(703, hashMap.GetElement(7, 3));
+            Assert.AreEqual(4200, hashMap.GetElement(42, 0));
+            Assert.AreEqual(4203, hashMap.GetElement(42, 3));
+
+            hashMap.Add(7, 704);
+            Assert.AreEqual(704, hashMap.GetElement(7, 4), "and it still grows after being trimmed");
+
+            hashMap.Dispose();
+        }
+
+        // THE CASE Remove's own auto-defragment HIDES. Past AutoDefragmentRatio a removal compacts
+        // through this class's Defragment, which rewrites the Map - so a trim after a mass removal
+        // finds nothing left to renumber. Below that ratio the dead sub-lists survive until the
+        // trim, and renumbering them without the Map is what threw IndexOutOfRange out of an
+        // editor overlay that outlived the level it was resolved against.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void TrimExcess_BelowAutoDefragmentRatio_RenumbersTheMapToo()
+        {
+            var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
+
+            for (var key = 0; key < 64; key++)
+            for (var element = 0; element < 4; element++)
+                hashMap.Add(key, key * 100 + element);
+
+            hashMap.Remove(0); // one of sixty-four, far below AutoDefragmentRatio
+
+            hashMap.TrimExcess();
+
+            Assert.AreEqual(63, hashMap.Count);
+            for (var key = 1; key < 64; key++)
+            {
+                Assert.IsTrue(hashMap.TryGetOffset(key, out var offset), $"key {key} lost its sub-list");
+                Assert.AreEqual(key * 100, hashMap.AsDataArray()[offset]);
+                Assert.AreEqual(key * 100 + 3, hashMap.GetElement(key, 3));
+            }
+
+            hashMap.Dispose();
+        }
+
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -1311,5 +1412,39 @@ namespace BH.Shared.Tests
         }
 
         #endregion
+
+        // The reserve a level build takes before adding anything: one reservation instead of a
+        // doubling per growth. It is a floor and never a ceiling - the structure still grows past
+        // it, and a reserve smaller than what is held changes nothing.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void EnsureCapacity_ReservesUpFront_AndNeverShrinks()
+        {
+            var hashMap = new NativeListedHashMap<int, int>(4, 4, Allocator.Temp);
+
+            hashMap.EnsureCapacity(512, 4096);
+
+            Assert.GreaterOrEqual(hashMap.Map.Capacity, 512);
+            Assert.GreaterOrEqual(hashMap.Values.Data.Capacity, 4096);
+
+            var reservedData = hashMap.Values.Data.Capacity;
+            var reservedMap = hashMap.Map.Capacity;
+
+            hashMap.EnsureCapacity(1, 1);
+
+            Assert.AreEqual(reservedData, hashMap.Values.Data.Capacity, "a smaller reserve is not a trim");
+            Assert.AreEqual(reservedMap, hashMap.Map.Capacity);
+
+            for (var key = 0; key < 512; key++)
+                hashMap.Add(key, key);
+
+            Assert.AreEqual(reservedData, hashMap.Values.Data.Capacity,
+                "and filling it up to the reserve never reallocated");
+            Assert.AreEqual(511, hashMap.GetElement(511, 0));
+
+            hashMap.Dispose();
+        }
     }
 }

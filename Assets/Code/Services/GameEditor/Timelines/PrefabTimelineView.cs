@@ -91,6 +91,7 @@ namespace BH.Services.GameEditor.Timelines
 
         private readonly FrameLinesDrawer _frameLinesDrawer;
         private readonly TimelineTimeFormatBinding _timeFormat;
+
         /// <summary> The first lane drawn IN FRONT of the avatar - see LevelTimelineView. </summary>
         private const int AvatarLane = 1;
 
@@ -258,7 +259,11 @@ namespace BH.Services.GameEditor.Timelines
 
             _prefabModeService.ModeChanged.Subscribe(active =>
             {
-                if (active) Rebuild();
+                if (active)
+                {
+                    Rebuild();
+                    ResetView();
+                }
                 else ClearAll();
             }).AddTo(Disposables);
             _prefabModeService.SelectionClearRequested.Subscribe(_ => ClearSelection()).AddTo(Disposables);
@@ -283,8 +288,13 @@ namespace BH.Services.GameEditor.Timelines
                 if (_prefabModeService.IsActive) Rebuild();
             }).AddTo(Disposables);
 
-            if (_prefabModeService.IsActive) Rebuild();
+            if (_prefabModeService.IsActive)
+            {
+                Rebuild();
+                ResetView();
+            }
             else UpdateActiveVisibility();
+
             return;
 
             void Close(ClickEvent _) => _prefabModeService.ExitPrefabMode();
@@ -443,7 +453,14 @@ namespace BH.Services.GameEditor.Timelines
             {
                 _dataVersion++;
             }
+        }
 
+        // NOT PART OF Rebuild, exactly as on the level timeline: a rebuild runs on every applied
+        // operation, so resetting the scroll inside it yanked the view back onto the root row -
+        // both axes - after every single edit made in Prefab Mode. Entering a session (or finding
+        // one already open) is the only moment the view has no place of its own to keep.
+        private void ResetView()
+        {
             Focus(0);
             FocusLaneTop(0);
         }

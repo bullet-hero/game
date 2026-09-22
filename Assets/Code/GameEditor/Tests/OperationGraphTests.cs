@@ -19,6 +19,12 @@ namespace BH.GameEditor.Tests
     // the line the author was standing on.
     public class OperationGraphTests
     {
+        // Every case here is about the NODE budget, so the object one is switched off outright -
+        // zero is the "no ceiling" value a desktop resolves to, not a number that would have to be
+        // kept above whatever each case happens to build. The object budget has its own fixture,
+        // OperationGraphObjectBudgetTests.
+        private const int NoObjectBudget = 0;
+
         // Parameterless by necessity - OperationPool's static constructor Activator.CreateInstances
         // every non-abstract LevelEditorOperation in the AppDomain, this one included. Same reason
         // OpGroupTests.TestOp and OperationPoolCompositeTests.PoolTestOp are shaped this way.
@@ -57,7 +63,7 @@ namespace BH.GameEditor.Tests
         public void Undo_And_Redo_WalkTheSameLine()
         {
             using var pool = MakePool();
-            var graph = new OperationGraph(pool, 64);
+            var graph = new OperationGraph(pool, 64, NoObjectBudget);
 
             var added = AddMany(graph, pool, 3);
 
@@ -81,7 +87,7 @@ namespace BH.GameEditor.Tests
         public void Undo_AtTheRoot_Refuses()
         {
             using var pool = MakePool();
-            var graph = new OperationGraph(pool, 64);
+            var graph = new OperationGraph(pool, 64, NoObjectBudget);
 
             Assert.IsFalse(graph.CanUndo);
             Assert.IsFalse(graph.TryUndo(out var operation));
@@ -96,7 +102,7 @@ namespace BH.GameEditor.Tests
         public void AddAfterUndo_KeepsTheAbandonedBranch()
         {
             using var pool = MakePool();
-            var graph = new OperationGraph(pool, 64);
+            var graph = new OperationGraph(pool, 64, NoObjectBudget);
 
             var added = AddMany(graph, pool, 2);
             graph.TryUndo(out _);
@@ -119,7 +125,7 @@ namespace BH.GameEditor.Tests
         public void Redo_TakesTheBranchMostRecentlyLeft()
         {
             using var pool = MakePool();
-            var graph = new OperationGraph(pool, 64);
+            var graph = new OperationGraph(pool, 64, NoObjectBudget);
 
             var first = AddMany(graph, pool, 1)[0];
             graph.TryUndo(out _);
@@ -147,7 +153,7 @@ namespace BH.GameEditor.Tests
         public void Lanes_AreAssignedOnceAndNeverReused()
         {
             using var pool = MakePool();
-            var graph = new OperationGraph(pool, 64);
+            var graph = new OperationGraph(pool, 64, NoObjectBudget);
 
             var main = AddMany(graph, pool, 3);
             Assert.AreEqual(0, main[0].Lane, "the first chain is the main line");
@@ -173,7 +179,7 @@ namespace BH.GameEditor.Tests
         public void StepToward_WalksUpToTheForkAndBackDown()
         {
             using var pool = MakePool();
-            var graph = new OperationGraph(pool, 64);
+            var graph = new OperationGraph(pool, 64, NoObjectBudget);
 
             var main = AddMany(graph, pool, 3);
             graph.TryUndo(out _);
@@ -205,7 +211,7 @@ namespace BH.GameEditor.Tests
         public void StepToward_TheCurrentNode_DoesNothing()
         {
             using var pool = MakePool();
-            var graph = new OperationGraph(pool, 64);
+            var graph = new OperationGraph(pool, 64, NoObjectBudget);
 
             var added = AddMany(graph, pool, 2);
 
@@ -222,7 +228,7 @@ namespace BH.GameEditor.Tests
         {
             using var pool = MakePool();
             // Root + three nodes is the whole budget, so the fourth Add must evict exactly one.
-            var graph = new OperationGraph(pool, 4);
+            var graph = new OperationGraph(pool, 4, NoObjectBudget);
 
             var main = AddMany(graph, pool, 2);
             graph.TryUndo(out _);
@@ -252,7 +258,7 @@ namespace BH.GameEditor.Tests
         public void Trim_SlidesTheRootWhenNothingIsLoose()
         {
             using var pool = MakePool();
-            var graph = new OperationGraph(pool, 3);
+            var graph = new OperationGraph(pool, 3, NoObjectBudget);
 
             var added = AddMany(graph, pool, 4);
 
@@ -272,7 +278,7 @@ namespace BH.GameEditor.Tests
         public void Trim_NeverBreaksTheLineTheAuthorStandsOn()
         {
             using var pool = MakePool();
-            var graph = new OperationGraph(pool, 6);
+            var graph = new OperationGraph(pool, 6, NoObjectBudget);
 
             // Churn: a line, a fork off it, another line, another fork - well past the budget, so
             // every eviction path runs several times over.
@@ -306,7 +312,7 @@ namespace BH.GameEditor.Tests
         public void IsDirty_FollowsThePositionRatherThanTheDepth()
         {
             using var pool = MakePool();
-            var graph = new OperationGraph(pool, 64);
+            var graph = new OperationGraph(pool, 64, NoObjectBudget);
 
             Assert.IsFalse(graph.IsDirty, "a fresh graph is at its save point");
 
@@ -337,7 +343,7 @@ namespace BH.GameEditor.Tests
         public void IsDirty_StaysTrueOnceTheSavePointIsEvicted()
         {
             using var pool = MakePool();
-            var graph = new OperationGraph(pool, 3);
+            var graph = new OperationGraph(pool, 3, NoObjectBudget);
 
             AddMany(graph, pool, 1);
             graph.ResetDirty();
@@ -359,7 +365,7 @@ namespace BH.GameEditor.Tests
         public void Trim_TakesAnAbandonedBranchWhole_NeverFromItsTip()
         {
             using var pool = MakePool();
-            var graph = new OperationGraph(pool, 5);
+            var graph = new OperationGraph(pool, 5, NoObjectBudget);
 
             var main = AddMany(graph, pool, 2);
             graph.TryUndo(out _);
@@ -389,7 +395,7 @@ namespace BH.GameEditor.Tests
         public void Trim_StillRecognisesTheLastAbandonedBranchOffAFork()
         {
             using var pool = MakePool();
-            var graph = new OperationGraph(pool, 5);
+            var graph = new OperationGraph(pool, 5, NoObjectBudget);
 
             var main = AddMany(graph, pool, 2);
 
@@ -424,7 +430,7 @@ namespace BH.GameEditor.Tests
         public void Trim_NeverLeavesANodeThatCannotBeReplayed()
         {
             using var pool = MakePool();
-            var graph = new OperationGraph(pool, 7);
+            var graph = new OperationGraph(pool, 7, NoObjectBudget);
 
             for (var round = 0; round < 12; round++)
             {
@@ -454,7 +460,7 @@ namespace BH.GameEditor.Tests
         public void Clear_ReleasesEveryBranchIntoThePool()
         {
             using var pool = MakePool();
-            var graph = new OperationGraph(pool, 64);
+            var graph = new OperationGraph(pool, 64, NoObjectBudget);
 
             var main = AddMany(graph, pool, 1)[0];
             graph.TryUndo(out _);

@@ -35,6 +35,13 @@ namespace BH.GameEditor.Operations
         private PrefabObject _owningPlacement;
         private ObjectId _owningInnerId;
 
+        // The heaviest operation in the editor and the reason the budget exists: deleting one
+        // placement caches the placement plus every materialized child it owned, and deleting a
+        // selection of them is one OpGroup over as many of these. _owningPlacement is NOT counted -
+        // that one is still in the level.
+        public override int RetainedObjects =>
+            (_cachedObject == null ? 0 : 1) + (_cachedChildren?.Count ?? 0);
+
         // Described AFTER the object has left the scope, so OperationDetails.Object answers the
         // bare id - the cached instance is what still knows the name, which is the half worth
         // reading on a row that says "deleted".
@@ -50,6 +57,7 @@ namespace BH.GameEditor.Operations
                 : "+" + _cachedChildren.Count + " children");
 
         public void Init(ObjectId objectId) => ObjectId = objectId;
+
         public override void Reset()
         {
             ObjectId = ObjectId.Null;
@@ -108,6 +116,7 @@ namespace BH.GameEditor.Operations
 
             if (syncLevelState) StateBuilder.RemoveObject(ObjectId, ref levelState);
         }
+
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
             var scope = TargetScope ?? level.Game;
@@ -123,6 +132,7 @@ namespace BH.GameEditor.Operations
                     scope.Objects.Add(child.ObjectId, child);
                     if (syncLevelState) StateBuilder.AddObject(child, scope, ref levelState, framerate);
                 }
+
                 foreach (var pair in _cachedObjectIds)
                     placement.ObjectIds[pair.Key] = pair.Value;
             }

@@ -18,6 +18,7 @@ using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Rules;
 using BH.SDK.Utils;
 using BH.Shared.Collections;
+using BH.Shared.Logging;
 using BH.Shared.Primitives;
 using BH.SDK.Transforms;
 using Unity.Collections;
@@ -121,6 +122,12 @@ namespace BH.Core
             var framerate = srcLevel.Settings.Fps;
             var textureRegistry = _registryManager.Textures;
 
+            // FIRST, because everything below writes into the collections it sizes. The estimate is
+            // one pass over the model against a sweep that touches every object a dozen times, so
+            // it is noise against the build it is saving the doublings of.
+            levelState.EnsureCapacity(
+                LevelCapacityEstimate.Measure(srcLevel, _resourceSettings.InstanceKeysCapacity));
+
             levelState.Settings.Set(srcLevel.Settings, seedOverride);
             levelState.Camera.Add(srcLevel.Game.CameraEvents, srcLevel.Game.Events, framerate);
             levelState.Player.Add(srcLevel.Game.PlayerEvents, srcLevel.Game.Events.Checkpoints, framerate);
@@ -192,6 +199,27 @@ namespace BH.Core
             levelState.Player.Clear();
             levelState.Camera.Clear();
             levelState.Settings.SetDefault();
+        }
+
+        // THE DECISION LIVES HERE BECAUSE THE RECOMMENDED NUMBER DOES. LevelState.Shrink is the
+        // mechanism and says nothing about when; ResourceSettings.InstancesCapacity is what a level
+        // is normally built for, and this is the only class holding both. The object map is the
+        // proxy for all eleven collections beside it - they grow together, being keyed by the same
+        // ObjectIds.
+
+        /// <summary> Hands a closed level's native buffers back, when what they reserved has stopped
+        /// bearing any relation to what the next level will want. </summary>
+        public void ShrinkLevelState(ref LevelState levelState, int nextLevelObjects = 0)
+        {
+            if (!levelState.Initialized) return;
+
+            var current = levelState.Instances.Instances.Capacity;
+            if (!LevelStateShrinkPolicy.ShouldShrink(current, _resourceSettings.InstancesCapacity,
+                    nextLevelObjects)) return;
+
+            levelState.Shrink();
+            BHLogger.Log<LevelStateBuilder>(
+                $"Shrunk LevelState: object capacity {current} -> {levelState.Instances.Instances.Capacity}");
         }
 
         public void AddInframe(ObjectId objectId, ObjectId parentObjectId, bool visible,

@@ -65,6 +65,13 @@ namespace BH.GameEditor.Operations
             _createdCache.Reset();
         }
 
+        // WHAT IT MINTED, NOT WHAT IT WAS HANDED. _source belongs to the clipboard, which holds it
+        // whether this node lives or dies and hands the SAME dictionary to every paste of it -
+        // counting it would charge ten pastes ten times for one copy and evict branches for memory
+        // that was never going to come back. See the base's header.
+        public override int RetainedObjects =>
+            _createdCache.Initialized ? _createdCache.Get().Count : 0;
+
         /// <summary> What the paste inserted - valid right after Execute, for re-selecting it. </summary>
         public IReadOnlyList<RectObject> Created =>
             _createdCache.Initialized ? _createdCache.Get() : null;

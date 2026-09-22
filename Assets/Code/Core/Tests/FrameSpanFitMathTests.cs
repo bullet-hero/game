@@ -351,5 +351,47 @@ namespace BH.Core.Tests
             Assert.AreEqual(30, shown.StartFrame);
             Assert.AreEqual(50, shown.EndFrame);
         }
+
+        // Inside a template an unset parent means the ROOT, not "no parent at all" - a top-level
+        // object pasted past the template's own end used to keep its raw span here while its
+        // materialized copies played it fitted.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void TryResolve_TemplateObjectWithNoParent_IsBoundedByTheRoot()
+        {
+            var template = new Prefab { PrefabId = PrefabId.NewId() };
+            template.Root.Span = FrameSpan.FromBounds(FrameRules.MinFrame, 101);
+
+            var inside = new RectObject
+            {
+                ObjectId = new ObjectId(ObjectId.MinLevelValue),
+                ParentObjectId = ObjectId.Null,
+                Span = FrameSpan.FromBounds(50, 300),
+            };
+            template.Objects.Add(inside.ObjectId, inside);
+
+            var anchored = new RectObject
+            {
+                ObjectId = new ObjectId(ObjectId.MinLevelValue + 1),
+                ParentObjectId = ObjectId.Null,
+                Span = FrameSpan.FromBounds(200, 260, FrameAnchor.Start | FrameAnchor.End),
+            };
+            template.Objects.Add(anchored.ObjectId, anchored);
+
+            Assert.IsTrue(FrameSpanFitMath.TryResolve(template, inside.ObjectId, out var clipped));
+            Assert.AreEqual(50, clipped.StartFrame);
+            Assert.AreEqual(101, clipped.EndFrame, "clipped by the template's own timeline");
+
+            Assert.IsTrue(FrameSpanFitMath.TryResolve(template, anchored.ObjectId, out var followed));
+            Assert.AreEqual(FrameRules.MinFrame, followed.StartFrame,
+                "both edges follow the root even from outside it");
+            Assert.AreEqual(101, followed.EndFrame);
+
+            Assert.IsTrue(FrameSpanFitMath.TryResolve(template, ObjectId.PrefabRoot, out var root),
+                "the root is not its own parent");
+            Assert.AreEqual(template.Root.Span, root);
+        }
     }
 }

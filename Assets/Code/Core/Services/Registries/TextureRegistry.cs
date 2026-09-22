@@ -24,9 +24,24 @@ namespace BH.Core.Services.Registries
 
     public class TextureRegistry
     {
-        private readonly Dictionary<TextureResourceId, (BatchMaterialID Opaque, BatchMaterialID Transparent, Texture Texture, float4 UV)> _indexes;
+        private readonly Dictionary<TextureResourceId, (BatchMaterialID Opaque, BatchMaterialID Transparent, Texture
+            Texture, float4 UV)> _indexes;
+
         private readonly Dictionary<BatchMaterialID, TextureResourceId> _batchId2Id;
-        private readonly Dictionary<Texture, (BatchMaterialID Opaque, BatchMaterialID Transparent, int RefCount)> _materialsByTexture;
+
+        private readonly Dictionary<Texture, (BatchMaterialID Opaque, BatchMaterialID Transparent, int RefCount)>
+            _materialsByTexture;
+
+        // UNREGISTERING A MATERIAL IS NOT DESTROYING IT. EntitiesGraphicsSystem takes a Material and
+        // hands back an id; unregistering only drops its own reference, and the UnityEngine.Object
+        // this class created with `new Material(...)` stays alive for the rest of the session with
+        // nothing pointing at it. Two per texture per level opened, forever, and the leak is
+        // invisible because every id involved is correctly recycled.
+        //
+        // Keyed by id rather than by texture on purpose: Acquire builds a pair for a NULL texture
+        // too and stores nothing in _materialsByTexture, so a map keyed the other way would keep
+        // leaking exactly the pairs nothing else can reach.
+        private readonly Dictionary<BatchMaterialID, Material> _materials = new();
 
         private readonly Material _templateOpaque;
         private readonly Material _templateTransparent;
@@ -36,7 +51,8 @@ namespace BH.Core.Services.Registries
 
         /// <summary> Transparent material for this texture - the default path, and what every
         /// existing caller means when it asks for "the" material. </summary>
-        public BatchMaterialID GetBatchMaterialID(TextureResourceId textureResourceId) => _indexes[textureResourceId].Transparent;
+        public BatchMaterialID GetBatchMaterialID(TextureResourceId textureResourceId) =>
+            _indexes[textureResourceId].Transparent;
 
         public BatchMaterialID GetBatchMaterialID(TextureResourceId textureResourceId, bool opaque)
         {
@@ -60,9 +76,11 @@ namespace BH.Core.Services.Registries
                 texture = null;
                 return false;
             }
+
             texture = content.Texture;
             return true;
         }
+
         public bool TryGetTextureUV(TextureResourceId textureResourceId, out float4 uv)
         {
             if (!_indexes.TryGetValue(textureResourceId, out var content))
@@ -70,16 +88,20 @@ namespace BH.Core.Services.Registries
                 uv = new float4(1f, 1f, 0f, 0f);
                 return false;
             }
+
             uv = content.UV;
             return true;
         }
 
-        public IReadOnlyDictionary<TextureResourceId, (BatchMaterialID Opaque, BatchMaterialID Transparent, Texture Texture, float4 UV)> Indexes => _indexes;
+        public IReadOnlyDictionary<TextureResourceId, (BatchMaterialID Opaque, BatchMaterialID Transparent, Texture
+            Texture, float4 UV)> Indexes => _indexes;
+
         public IReadOnlyDictionary<BatchMaterialID, TextureResourceId> BatchId2Indexes => _batchId2Id;
 
         public TextureRegistry(Material templateOpaque, Material templateTransparent, int initialCapacity = 16)
         {
-            _indexes = new Dictionary<TextureResourceId, (BatchMaterialID, BatchMaterialID, Texture, float4)>(initialCapacity);
+            _indexes =
+                new Dictionary<TextureResourceId, (BatchMaterialID, BatchMaterialID, Texture, float4)>(initialCapacity);
             _batchId2Id = new Dictionary<BatchMaterialID, TextureResourceId>(initialCapacity * 2);
             _materialsByTexture = new Dictionary<Texture, (BatchMaterialID, BatchMaterialID, int)>(initialCapacity);
 
@@ -146,8 +168,14 @@ namespace BH.Core.Services.Registries
                 return (cached.Opaque, cached.Transparent);
             }
 
-            var opaque = _entitiesGraphicsSystem.RegisterMaterial(new Material(_templateOpaque) { mainTexture = texture });
-            var transparent = _entitiesGraphicsSystem.RegisterMaterial(new Material(_templateTransparent) { mainTexture = texture });
+            var opaqueMaterial = new Material(_templateOpaque) { mainTexture = texture };
+            var transparentMaterial = new Material(_templateTransparent) { mainTexture = texture };
+
+            var opaque = _entitiesGraphicsSystem.RegisterMaterial(opaqueMaterial);
+            var transparent = _entitiesGraphicsSystem.RegisterMaterial(transparentMaterial);
+
+            _materials[opaque] = opaqueMaterial;
+            _materials[transparent] = transparentMaterial;
 
             if (texture != null) _materialsByTexture[texture] = (opaque, transparent, 1);
             return (opaque, transparent);
@@ -162,12 +190,25 @@ namespace BH.Core.Services.Registries
                     _materialsByTexture[texture] = (cached.Opaque, cached.Transparent, cached.RefCount - 1);
                     return;
                 }
+
                 _materialsByTexture.Remove(texture);
             }
+
+            // Destroyed even when the world is already gone, and that is the whole reason this is not
+            // folded into the early return below: a material outlives the system that was handed its
+            // id, so a torn-down world is exactly the case where nothing else would ever free it.
+            DestroyMaterial(opaque);
+            DestroyMaterial(transparent);
 
             if (_entitiesGraphicsSystem.World == null) return;
             _entitiesGraphicsSystem.UnregisterMaterial(opaque);
             _entitiesGraphicsSystem.UnregisterMaterial(transparent);
+        }
+
+        private void DestroyMaterial(BatchMaterialID batchMaterialId)
+        {
+            if (!_materials.Remove(batchMaterialId, out var material)) return;
+            Object.Destroy(material);
         }
 
         public void Unregister(TextureResourceId textureResourceId)
@@ -178,11 +219,13 @@ namespace BH.Core.Services.Registries
             _batchId2Id.Remove(content.Transparent);
             Release(content.Texture, content.Opaque, content.Transparent);
         }
+
         public void Unregister(BatchMaterialID batchMaterialId)
         {
             if (!_batchId2Id.TryGetValue(batchMaterialId, out var textureResourceId)) return;
             Unregister(textureResourceId);
         }
+
         public void Clear()
         {
             if (_entitiesGraphicsSystem.World != null)
@@ -194,6 +237,14 @@ namespace BH.Core.Services.Registries
                 }
             }
 
+            // Walked over _materials rather than over _materialsByTexture, which is what the
+            // unregister loop above can afford to do and this cannot: a pair built for a NULL
+            // texture never entered that map, so clearing off it would destroy everything except
+            // the pairs nothing else in the process can still reach.
+            foreach (var material in _materials.Values)
+                Object.Destroy(material);
+
+            _materials.Clear();
             _materialsByTexture.Clear();
             _indexes.Clear();
             _batchId2Id.Clear();

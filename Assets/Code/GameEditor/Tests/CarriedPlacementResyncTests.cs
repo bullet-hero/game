@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using BH.Core;
+using BH.Core.Models.Controls;
 using BH.Core.Services;
 using BH.GameEditor.Base;
 using BH.GameEditor.Operations.Objects;
@@ -124,7 +125,7 @@ namespace BH.GameEditor.Tests
         {
             var level = BuildLevel(out var outer, out var groupId, out var placementId, out var copyId);
             using var pool = MakePool();
-            using var editor = new LevelEditor(new OperationBuffer(pool, new GameEditorSettings()), pool);
+            using var editor = new LevelEditor(new OperationBuffer(pool, new GameEditorSettings(), PlatformKind.Desktop), pool);
 
             Assert.AreEqual(PlacementStart, outer.Objects[copyId].Span.StartFrame,
                 "the copy starts where the placement does before anything moves");
@@ -146,7 +147,7 @@ namespace BH.GameEditor.Tests
         {
             var level = BuildLevel(out var outer, out var groupId, out var placementId, out var copyId);
             using var pool = MakePool();
-            using var editor = new LevelEditor(new OperationBuffer(pool, new GameEditorSettings()), pool);
+            using var editor = new LevelEditor(new OperationBuffer(pool, new GameEditorSettings(), PlatformKind.Desktop), pool);
 
             Move(editor, pool, level, outer, groupId, Delta);
 

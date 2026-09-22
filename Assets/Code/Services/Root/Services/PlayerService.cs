@@ -33,6 +33,7 @@ namespace BH.Services.Root.Services
         private readonly ResourceSettings _resourceSettings;
         private readonly ILoadingProgress _loading;
         private readonly IDisposable _capacityLimitSubscription;
+        private readonly IDisposable _lowMemorySubscription;
 
         /// <summary> True while <see cref="InitLevel"/> is assembling the level across frames. </summary>
         private bool _building;
@@ -67,8 +68,20 @@ namespace BH.Services.Root.Services
 
         public PlayerService(GameData gameData, PlayData data, LevelPlayer player, RegistryManager registryManager,
             LevelStateBuilder levelStateBuilder, ResourceSettings resourceSettings, UserLogger userLogger,
-            ILoadingProgress loading)
+            ILoadingProgress loading, LowMemoryService lowMemory)
         {
+            // THE SECOND TRIGGER, AND IT CANNOT BE THE FIRST. A warning arrives whenever the OS says
+            // so, which is usually mid-level - and a trim compacts and renumbers native collections
+            // the jobs are reading, so the only safe moment is the one DisposeLevel already is. What
+            // this catches is the session sitting in a menu with the heaviest level of the evening
+            // still reserved underneath it, which the close-time path deliberately skipped because
+            // the next level looked likely to want it.
+            _lowMemorySubscription = lowMemory.Triggered.Subscribe(_ =>
+            {
+                if (_data.levelInitialized) return;
+                _levelStateBuilder.ShrinkLevelState(ref _gameData.LevelState);
+            });
+
             _gameData = gameData;
             _data = data;
             _player = player;
@@ -97,6 +110,7 @@ namespace BH.Services.Root.Services
             _data.initialized = false;
 
             _capacityLimitSubscription.Dispose();
+            _lowMemorySubscription.Dispose();
 
             _levelInitialized.Dispose();
             _levelDisposed.Dispose();
@@ -145,6 +159,13 @@ namespace BH.Services.Root.Services
             }
 
             _loading.Report(LoadingStage.Building);
+
+            // THE ONE PLACE THAT KNOWS BOTH NUMBERS - what is reserved and what the level about to be
+            // built wants. Between two heavy levels it declines and nothing is copied; between a heavy
+            // one and a light one it trims ONCE, here, instead of trimming at the close and growing
+            // back through this very build. It runs before the build for that reason: a trim compacts
+            // and renumbers, which is only safe while nothing has been added.
+            _levelStateBuilder.ShrinkLevelState(ref _gameData.LevelState, _gameData.Level.Game.Objects.Count);
 
             // Highest tier of seed resolution - the launch screen's own field, if the player filled
             // one in. PlayerInfo may be uninitialized here (a level opened straight into the editor
@@ -228,6 +249,13 @@ namespace BH.Services.Root.Services
             // RemoveLevel drops each text object's entry as it goes; this catches anything an
             // inframe object left behind, so a text id can never carry into the next level.
             _gameData.LevelState.Texts.Clear();
+
+            // NOT TRIMMED HERE, and that is the point of the split. A level change is close-then-open,
+            // so a trim at the close is undone by the open: the same collections grow straight back,
+            // by doubling, one reallocation per doubling. The decision moved to InitLevel, which is
+            // the only place that knows what is about to be built - see the call there and Core's
+            // LevelStateShrinkPolicy. A close with nothing following holds its buffers until the next
+            // load or a low-memory warning, which is what that subscription in the constructor is for.
         }
 
         public void Tick()

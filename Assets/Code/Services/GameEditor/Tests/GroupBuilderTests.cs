@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using BH.Core;
+using BH.Core.Models.Controls;
 using BH.Core.Services;
 using BH.GameEditor;
 using BH.GameEditor.Base;
@@ -48,7 +49,7 @@ namespace BH.Services.GameEditor.Tests
                 var materializer = new PrefabMaterializer(builder, null);
 
                 Pool = new OperationPool(settings, builder, materializer, new GameEditorSettings());
-                Editor = new LevelEditor(new OperationBuffer(Pool, new GameEditorSettings()), Pool);
+                Editor = new LevelEditor(new OperationBuffer(Pool, new GameEditorSettings(), PlatformKind.Desktop), Pool);
 
                 GameData = new GameData();
                 GameData.SetLevel(new Level());

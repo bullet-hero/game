@@ -12383,6 +12383,14 @@ MonoBehaviour:
     m_Key: settings_keybindings_editor_expansion_cycle
     m_Metadata:
       m_Items: []
+  - m_Id: 35027966751662080
+    m_Key: settings_game-editor_history-objects
+    m_Metadata:
+      m_Items: []
+  - m_Id: 35027966957182976
+    m_Key: hint_settings_game-editor-history-objects
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

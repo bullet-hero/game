@@ -20,11 +20,16 @@ namespace BH.GameEditor.Operations
         private RectObject _cachedOldObject;
         private RectObject _cachedNewObject;
 
+        // Exactly one of the two is in the level at any moment and the other is the one this holds,
+        // so the answer is one whichever way round the operation currently stands.
+        public override int RetainedObjects => _cachedOldObject == null ? 0 : 1;
+
         public void Init(ObjectId objectId, ObjectType targetType)
         {
             ObjectId = objectId;
             _targetType = targetType;
         }
+
         public override void Reset()
         {
             ObjectId = ObjectId.Null;
@@ -57,6 +62,7 @@ namespace BH.GameEditor.Operations
             scope.Objects.Add(_cachedNewObject.ObjectId, _cachedNewObject);
             if (syncLevelState) StateBuilder.AddObject(_cachedNewObject, scope, ref levelState, level.Settings.Fps);
         }
+
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
             var scope = TargetScope ?? level.Game;

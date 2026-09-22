@@ -50,7 +50,7 @@ namespace BH.Services.GameEditor.Tests
                 var materializer = new PrefabMaterializer(builder, null);
 
                 Pool = new OperationPool(settings, builder, materializer, new GameEditorSettings());
-                Graph = new OperationGraph(Pool, capacity);
+                Graph = new OperationGraph(Pool, capacity, 0);
             }
 
             public OperationNode Add() => Graph.Add(Pool.Get<LayoutTestOp>());

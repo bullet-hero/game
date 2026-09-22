@@ -44,6 +44,22 @@ namespace BH.GameEditor.Services
         /// <summary> How many nodes the graph holds before it starts evicting. </summary>
         public int Capacity { get; }
 
+        // THE SECOND BUDGET, AND THE ONE THAT ACTUALLY BOUNDS MEMORY. Capacity counts nodes, and a
+        // node costs whatever its operation cached - one "select all and delete" on a fifty-thousand
+        // object level is ONE node holding fifty thousand RectObjects, so a history reporting 3/512
+        // can be holding gigabytes. See LevelEditorOperation.RetainedObjects for why the unit is
+        // objects rather than bytes.
+        //
+        // IT IS A CEILING ON ACCUMULATION, NOT ON ONE EDIT. The live path is protected, so a single
+        // operation heavier than the whole budget is kept - Trim finds nothing it may drop and stops,
+        // which is the same "nothing left to give" case a fully protected graph already had. What it
+        // prevents is the TENTH such edit still being held alongside the first nine.
+
+        /// <summary> How many cached level objects every operation in the graph may hold between
+        /// them before the oldest branch is dropped. Zero is no ceiling at all, which is what a
+        /// desktop resolves to - see Core's HistoryBudgetPlanner. </summary>
+        public int ObjectCapacity { get; }
+
         /// <summary> The state every branch grows from. Carries no operation. </summary>
         public OperationNode Root { get; private set; }
 
@@ -55,6 +71,25 @@ namespace BH.GameEditor.Services
 
         /// <summary> Node count, root included. </summary>
         public int Count => _all.Count;
+
+        // RECOMPUTED, NEVER ACCUMULATED, and that is forced rather than chosen: LevelEditor.Execute
+        // calls Add BEFORE Redo, so at the moment a node enters the graph its operation has cached
+        // nothing at all and a total sampled there would read zero for exactly the deletes this
+        // budget exists to catch. The consequence is that the budget is enforced on the NEXT edit
+        // rather than on the one being applied, which costs nothing - the node just added is Current
+        // and therefore protected from eviction either way.
+
+        /// <summary> Cached level objects held by every operation in the graph, right now. </summary>
+        public int RetainedObjects
+        {
+            get
+            {
+                var total = 0;
+                for (var i = 0; i < _all.Count; i++)
+                    total += _all[i].Operation?.RetainedObjects ?? 0;
+                return total;
+            }
+        }
 
         public bool CanUndo => Current != Root;
         public bool CanRedo => Current.PreferredChild != null;
@@ -101,10 +136,11 @@ namespace BH.GameEditor.Services
         /// <summary> True when the level has moved away from the last save point. </summary>
         public bool IsDirty => _savedNodeEvicted || Current != _savedNode;
 
-        public OperationGraph(OperationPool operationPool, int capacity)
+        public OperationGraph(OperationPool operationPool, int capacity, int objectCapacity)
         {
             _operationPool = operationPool;
             Capacity = Math.Max(1, capacity);
+            ObjectCapacity = Math.Max(0, objectCapacity);
 
             Root = new OperationNode { Id = _idCounter++, Time = DateTime.Now };
             Current = Root;
@@ -255,6 +291,23 @@ namespace BH.GameEditor.Services
             return false;
         }
 
+        // WHAT CAN GO WITHOUT THE AUTHOR LOSING ANYTHING THEY CAN STILL REACH. Under memory pressure
+        // the history is the largest thing the editor holds that is not the level itself, and Clear()
+        // is the wrong answer to that: it takes Ctrl+Z with it, which is work the author still owns.
+        // An abandoned branch is the one part of the tree that no undo and no redo can walk to - only
+        // a jump from the History tab can - so dropping those is the whole of the "drop what you can
+        // afford" budget, and it is already what Trim reaches for first.
+
+        /// <summary> Drops every branch the live path cannot reach. Undo and redo are untouched.
+        /// Returns how many went. </summary>
+        public int DropAbandonedBranches()
+        {
+            var dropped = 0;
+            for (var guard = 0; guard <= Count && TryEvictOldestAbandonedBranch(); guard++)
+                dropped++;
+            return dropped;
+        }
+
         /// <summary> Drops every branch and every operation, leaving a fresh root. Lanes start over -
         /// this is a different session's history, not the same one trimmed. </summary>
         public void Clear()
@@ -314,10 +367,21 @@ namespace BH.GameEditor.Services
         {
             // Bounded rather than `while (Count > Capacity)`: a graph where everything is protected
             // has nothing left to give, and a loop that cannot make progress must not spin.
-            for (var guard = 0; Count > Capacity && guard <= Capacity; guard++)
+            for (var guard = 0; IsOverBudget && guard <= Capacity; guard++)
                 if (!TryEvictOldestAbandonedBranch() && !TrySlideRoot())
                     return;
         }
+
+        // Two budgets, one eviction order. Which one is over does not change WHAT goes - the oldest
+        // abandoned branch is still the cheapest thing to lose whether the graph ran out of nodes or
+        // out of objects - so this is a condition rather than two paths, and DroppedBranches stays
+        // one number the History tab can keep reporting unchanged.
+        //
+        // A ZERO ObjectCapacity SHORT-CIRCUITS, and not only to honour "no limit": it is what a
+        // desktop resolves to, so the RetainedObjects walk - one virtual call per node on every Add -
+        // is not paid at all by the platform that opted out of the ceiling.
+        private bool IsOverBudget =>
+            Count > Capacity || (ObjectCapacity > 0 && RetainedObjects > ObjectCapacity);
 
         // A BRANCH GOES WHOLE OR NOT AT ALL, and that is a correctness rule rather than tidiness.
         // Dropping the oldest loose LEAF - which this replaced - eats a kept branch from its tip

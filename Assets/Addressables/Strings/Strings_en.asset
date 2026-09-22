@@ -14707,6 +14707,14 @@ MonoBehaviour:
     m_Localized: 'Tool: Cycle Folding'
     m_Metadata:
       m_Items: []
+  - m_Id: 35027966751662080
+    m_Localized: History Objects
+    m_Metadata:
+      m_Items: []
+  - m_Id: 35027966957182976
+    m_Localized: Objects the history keeps on top of that step count. One mass delete is a single step holding 50 000 of them, and that is what this catches. 0 removes the limit, below 0 lets the device decide
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

@@ -32,11 +32,11 @@ namespace BH.Shared.Collections
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool IsValid() => Length > InvalidLength;
-        
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool IsValid(int length) => length > InvalidLength;
     }
-    
+
     // Jagged list but for Jobs
     // [NativeContainer]
     // [NativeContainerSupportsMinMaxWriteRestriction]
@@ -48,12 +48,11 @@ namespace BH.Shared.Collections
     public unsafe struct NativeFlattenedList<T> : IEnumerable<T>, IDisposable where T : unmanaged
     {
         #region Data
-        
-        [NativeDisableUnsafePtrRestriction]
-        internal NativeList<T> Data;
+
+        [NativeDisableUnsafePtrRestriction] internal NativeList<T> Data;
         internal NativeList<SubList> SubLists;
         internal NativeReference<int> VersionRef;
-        
+
         internal readonly int ElementCapacity;
         public int Version => VersionRef.Value;
         public int TotalElements { get; internal set; }
@@ -64,12 +63,13 @@ namespace BH.Shared.Collections
         #endregion
 
         #region Fields
-        
+
         public int DataCount
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             get => Data.Length;
         }
+
         public int SubListsCount
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -82,22 +82,28 @@ namespace BH.Shared.Collections
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             get => SubListsCount == 0 ? 0f : InvalidListsCount / (float)SubListsCount;
         }
-        
+
         /// <summary> Defragmentation for elements </summary>
         public float DefragmentElementsRatio
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             get => Data.Length == 0 ? 0f : TotalElements / (float)Data.Length;
         }
-        
+
         #endregion
 
         #region Constructors / Dispose / Clear
-        
-        public NativeFlattenedList(AllocatorManager.AllocatorHandle allocator) : this(NativeCollectionsValues.DefaultListsCapacity, 
-            NativeCollectionsValues.DefaultElementCapacity, allocator) { }
-        public NativeFlattenedList(int listsCapacity, AllocatorManager.AllocatorHandle allocator) : this(listsCapacity, 
-            NativeCollectionsValues.DefaultElementCapacity, allocator) { }
+
+        public NativeFlattenedList(AllocatorManager.AllocatorHandle allocator) : this(
+            NativeCollectionsValues.DefaultListsCapacity,
+            NativeCollectionsValues.DefaultElementCapacity, allocator)
+        {
+        }
+
+        public NativeFlattenedList(int listsCapacity, AllocatorManager.AllocatorHandle allocator) : this(listsCapacity,
+            NativeCollectionsValues.DefaultElementCapacity, allocator)
+        {
+        }
 
         public NativeFlattenedList(int listsCapacity, int elementCapacity, AllocatorManager.AllocatorHandle allocator)
         {
@@ -105,57 +111,62 @@ namespace BH.Shared.Collections
             Data = new NativeList<T>(listsCapacity * elementCapacity, allocator);
             SubLists = new NativeList<SubList>(listsCapacity, allocator);
             VersionRef = new NativeReference<int>(0, allocator);
-            
+
             TotalElements = 0;
             InvalidListsCount = 0;
             ValidListsCount = 0;
         }
+
         public void Dispose()
         {
             Data.Dispose();
             SubLists.Dispose();
             VersionRef.Dispose();
         }
+
         public void Clear()
         {
             VersionRef.Value++;
             Data.Clear();
             SubLists.Clear();
-            
+
             TotalElements = 0;
             InvalidListsCount = 0;
             ValidListsCount = 0;
         }
-        
+
         #endregion
 
         #region Readonly
-        
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public SubList GetSubList(int listIndex)
         {
             AssertListIndex(listIndex);
             return SubLists[listIndex];
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public int GetLength(int listIndex)
         {
             AssertListIndex(listIndex);
             return SubLists[listIndex].Length;
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public int GetCapacity(int listIndex)
         {
             AssertListIndex(listIndex);
             return SubLists[listIndex].Capacity;
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public int GetOffset(int listIndex)
         {
             AssertListIndex(listIndex);
             return SubLists[listIndex].Offset;
         }
-        
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ref T ElementAt(int directIndex)
         {
@@ -184,22 +195,24 @@ namespace BH.Shared.Collections
             AssertCreated();
             return SubLists.Length == 0;
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool IsElementEmpty(int listIndex)
         {
             AssertSubListValid(listIndex);
             return SubLists[listIndex].Length == 0;
         }
-        
+
         #endregion
 
         #region SetImpl
-        
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private void SetSubListValue(int listIndex, int offset, int length, int capacity)
         {
             SubLists[listIndex] = new SubList(offset, length, capacity);
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private void SetLengthValue(int listIndex, int length)
         {
@@ -207,6 +220,7 @@ namespace BH.Shared.Collections
             subList.Length = length;
             SubLists[listIndex] = subList;
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private void SetCapacityValue(int listIndex, int capacity)
         {
@@ -214,6 +228,7 @@ namespace BH.Shared.Collections
             subList.Capacity = capacity;
             SubLists[listIndex] = subList;
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private void SetOffsetValue(int listIndex, int offset)
         {
@@ -221,20 +236,21 @@ namespace BH.Shared.Collections
             subList.Offset = offset;
             SubLists[listIndex] = subList;
         }
-        
+
         #endregion
 
         #region Valid/Invalid
-        
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool IsValidVersion(int version) => Version == version;
-        
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool IsValid(int listIndex)
         {
             AssertListIndex(listIndex);
             return SubLists[listIndex].IsValid();
         }
+
         public void SetValid(int listIndex, bool value)
         {
             AssertListIndex(listIndex);
@@ -245,17 +261,19 @@ namespace BH.Shared.Collections
             if (value) SetValidInternal(listIndex);
             else SetInvalidInternal(listIndex);
         }
+
         public void SetValid(int listIndex)
         {
             AssertListIndex(listIndex);
-            
+
             if (SubLists[listIndex].IsValid()) return;
             SetValidInternal(listIndex);
         }
+
         public void SetInvalid(int listIndex)
         {
             AssertListIndex(listIndex);
-            
+
             if (!SubLists[listIndex].IsValid()) return;
             SetInvalidInternal(listIndex);
         }
@@ -272,6 +290,7 @@ namespace BH.Shared.Collections
             InvalidListsCount--;
             ValidListsCount++;
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private void SetInvalidInternal(int listIndex)
         {
@@ -282,11 +301,11 @@ namespace BH.Shared.Collections
             ValidListsCount--;
             InvalidListsCount++;
         }
-        
+
         #endregion
 
         #region Indexers
-        
+
         public T this[int listIndex, int elementIndex]
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -294,6 +313,7 @@ namespace BH.Shared.Collections
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             set => SetElement(listIndex, elementIndex, value);
         }
+
         public NativeSlice<T> this[int listIndex]
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -301,23 +321,25 @@ namespace BH.Shared.Collections
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             set => SetRange(listIndex, value);
         }
-        
+
         #endregion
-        
+
         #region Single Elements
-        
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool HasElements(int listIndex)
         {
             AssertListIndex(listIndex);
             return GetLength(listIndex) > 0;
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public T GetElement(int listIndex, int elementIndex)
         {
             AssertIndexes(listIndex, elementIndex);
             return Data[GetOffset(listIndex) + elementIndex];
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool TryGetElement(int listIndex, int elementIndex, out T value)
         {
@@ -326,7 +348,7 @@ namespace BH.Shared.Collections
                 value = default;
                 return false;
             }
-            
+
             var subList = SubLists[listIndex];
             if (!subList.IsValid() || elementIndex < 0 || elementIndex >= subList.Length)
             {
@@ -337,24 +359,27 @@ namespace BH.Shared.Collections
             value = Data[subList.Offset + elementIndex];
             return true;
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void SetElement(int listIndex, int elementIndex, T value)
         {
             AssertIndexes(listIndex, elementIndex);
             Data[GetOffset(listIndex) + elementIndex] = value;
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void SetElement(int directIndex, T value)
         {
             AssertDirectIndex(directIndex);
             Data[directIndex] = value;
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool TrySetElement(int listIndex, int elementIndex, T value)
         {
             if (listIndex < 0 || listIndex >= SubListsCount)
                 return false;
-            
+
             var subList = SubLists[listIndex];
             if (!subList.IsValid() || elementIndex < 0 || elementIndex >= subList.Length)
                 return false;
@@ -362,19 +387,20 @@ namespace BH.Shared.Collections
             Data[subList.Offset + elementIndex] = value;
             return true;
         }
-        
+
         #endregion
 
         #region Readonly Slices
-        
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public NativeSlice<T> GetSlice(int listIndex)
         {
             AssertSubListValid(listIndex);
-            
+
             var subList = SubLists[listIndex];
             return new NativeSlice<T>(Data.AsArray(), subList.Offset, subList.Length);
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool TryGetSlice(int listIndex, out NativeSlice<T> slice)
         {
@@ -383,27 +409,29 @@ namespace BH.Shared.Collections
                 slice = default;
                 return false;
             }
-            
+
             var subList = SubLists[listIndex];
             if (!SubList.IsValid(subList.Length))
             {
                 slice = default;
                 return false;
             }
-            
+
             slice = new NativeSlice<T>(Data.AsArray(), subList.Offset, subList.Length);
             return true;
         }
 
         #endregion
-        
+
         #region AddSubList
-        
+
         public void AddSubList(NativeArrayOptions options = NativeArrayOptions.ClearMemory)
         {
             AddSubList(0, ElementCapacity, options);
         }
-        public void AddSubList(int length, int capacity, NativeArrayOptions options = NativeArrayOptions.ClearMemory) // as last
+
+        public void AddSubList(int length, int capacity,
+            NativeArrayOptions options = NativeArrayOptions.ClearMemory) // as last
         {
             VersionRef.Value++;
 
@@ -411,7 +439,7 @@ namespace BH.Shared.Collections
             capacity = capacity >= 0 ? capacity : ElementCapacity;
             var list = new SubList(oldLength, length, capacity);
             SubLists.Add(list);
-            
+
             Data.Resize(oldLength + capacity, options);
             if (options == NativeArrayOptions.UninitializedMemory && list.IsValid()) // anyway must clear valid elements
                 UnsafeUtility.MemClear(Data.GetUnsafePtr() + list.Offset, list.Length * sizeof(T));
@@ -423,7 +451,9 @@ namespace BH.Shared.Collections
             }
             else InvalidListsCount++;
         }
-        public void AddSubList(ReadOnlySpan<T> span, NativeArrayOptions options = NativeArrayOptions.UninitializedMemory) // as last
+
+        public void AddSubList(ReadOnlySpan<T> span,
+            NativeArrayOptions options = NativeArrayOptions.UninitializedMemory) // as last
         {
             VersionRef.Value++;
 
@@ -431,16 +461,18 @@ namespace BH.Shared.Collections
             var capacity = math.max(span.Length, ElementCapacity);
             var list = new SubList(oldLength, span.Length, capacity);
             SubLists.Add(list);
-            
+
             Data.Resize(oldLength + capacity, options);
-            
+
             for (var i = 0; i < span.Length; i++)
                 Data[i + oldLength] = span[i];
 
             TotalElements += span.Length;
             ValidListsCount++;
         }
-        public void AddSubList(IEnumerable<T> enumerable, int count, NativeArrayOptions options = NativeArrayOptions.UninitializedMemory) // as last
+
+        public void AddSubList(IEnumerable<T> enumerable, int count,
+            NativeArrayOptions options = NativeArrayOptions.UninitializedMemory) // as last
         {
             VersionRef.Value++;
 
@@ -448,7 +480,7 @@ namespace BH.Shared.Collections
             var capacity = math.max(count, ElementCapacity);
             var list = new SubList(oldLength, count, capacity);
             SubLists.Add(list);
-            
+
             Data.Resize(oldLength + capacity, options);
 
             var counter = 0;
@@ -462,7 +494,9 @@ namespace BH.Shared.Collections
             TotalElements += count;
             ValidListsCount++;
         }
-        public void AddSubList(NativeSlice<T> slice, NativeArrayOptions options = NativeArrayOptions.UninitializedMemory) // as last
+
+        public void AddSubList(NativeSlice<T> slice,
+            NativeArrayOptions options = NativeArrayOptions.UninitializedMemory) // as last
         {
             VersionRef.Value++;
 
@@ -470,9 +504,9 @@ namespace BH.Shared.Collections
             var capacity = math.max(slice.Length, ElementCapacity);
             var list = new SubList(oldLength, slice.Length, capacity);
             SubLists.Add(list);
-            
+
             Data.Resize(oldLength + capacity, options);
-            
+
             var dstPtr = Data.GetUnsafePtr() + oldLength;
             var srcPtr = slice.GetUnsafeReadOnlyPtr();
             UnsafeUtility.MemCpy(dstPtr, srcPtr, slice.Length * sizeof(T));
@@ -484,17 +518,17 @@ namespace BH.Shared.Collections
         #endregion
 
         #region Add
-        
+
         public void Add(int listIndex, in T value)
         {
             AssertSubListValid(listIndex);
             VersionRef.Value++;
-            
+
             ref var subList = ref SubLists.ElementAt(listIndex);
             if (subList.Length < subList.Capacity)
             {
                 Data[subList.Offset + subList.Length] = value;
-                
+
                 subList.Length++;
                 TotalElements++;
                 return;
@@ -505,15 +539,15 @@ namespace BH.Shared.Collections
             Resize(listIndex, subList.Length + 1);
             Data[subList.Offset + oldLength] = value;
         }
-        
+
         public void AddReplicate(int listIndex, in T value, int count)
         {
             AssertListIndex(listIndex);
             VersionRef.Value++;
-            
+
             ref var subList = ref SubLists.ElementAt(listIndex);
             var oldLength = subList.Length;
-            
+
             if (oldLength > subList.Capacity - count)
             {
                 AssertResize(oldLength, count);
@@ -531,28 +565,28 @@ namespace BH.Shared.Collections
                 UnsafeUtility.MemCpyReplicate(dst, ptr, UnsafeUtility.SizeOf<T>(), count);
             }
         }
-        
+
         public void AddNoResize(int listIndex, in T value)
         {
             AssertListIndex(listIndex);
             ref var subList = ref SubLists.ElementAt(listIndex);
             AssertAddNoResize(subList.Length, subList.Capacity, 1);
             VersionRef.Value++;
-            
+
             UnsafeUtility.WriteArrayElement(Data.GetUnsafePtr(), subList.Offset + subList.Length, value);
-            
+
             subList.Length += 1;
             TotalElements += 1;
         }
 
         #endregion
-        
+
         #region AddRange
-        
+
         public void AddRange(int listIndex, ReadOnlySpan<T> span)
         {
             AssertListIndex(listIndex);
-            
+
             ref var subList = ref SubLists.ElementAt(listIndex);
             var oldLength = subList.Length;
 
@@ -563,10 +597,11 @@ namespace BH.Shared.Collections
             for (var i = 0; i < span.Length; i++)
                 Data[dataOffset + i] = span[i];
         }
+
         public void AddRange(int listIndex, IEnumerable<T> enumerable, int count)
         {
             AssertListIndex(listIndex);
-            
+
             ref var subList = ref SubLists.ElementAt(listIndex);
             var oldLength = subList.Length;
 
@@ -575,21 +610,23 @@ namespace BH.Shared.Collections
 
             int counter = 0, dataOffset = subList.Offset + oldLength;
             using var enumerator = enumerable.GetEnumerator();
-            while (enumerator.MoveNext())// && counter < count)
+            while (enumerator.MoveNext()) // && counter < count)
             {
                 Data[dataOffset + counter] = enumerator.Current;
                 counter++;
             }
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void AddRange(int listIndex, NativeSlice<T> slice)
         {
             AddRange(listIndex, slice.GetUnsafePtr(), slice.Length);
         }
+
         public void AddRange(int listIndex, void* ptr, int count)
         {
             AssertListIndex(listIndex);
-            
+
             ref var subList = ref SubLists.ElementAt(listIndex);
             var oldLength = subList.Length;
 
@@ -599,50 +636,52 @@ namespace BH.Shared.Collections
             void* dst = Data.GetUnsafePtr() + subList.Offset + oldLength;
             UnsafeUtility.MemCpy(dst, ptr, count * sizeof(T));
         }
-        
+
         #endregion
 
         #region AddRangeNoResize
-        
+
         public void AddRangeNoResize(int listIndex, ReadOnlySpan<T> slice)
         {
             AssertListIndex(listIndex);
             ref var subList = ref SubLists.ElementAt(listIndex);
             AssertAddNoResize(subList.Length, subList.Capacity, slice.Length);
             VersionRef.Value++;
-            
+
             for (var i = 0; i < slice.Length; i++)
                 Data[subList.Offset + subList.Length + i] = slice[i];
-            
+
             subList.Length += slice.Length;
             TotalElements += slice.Length;
         }
+
         public void AddRangeNoResize(int listIndex, NativeSlice<T> slice)
         {
             AddRangeNoResize(listIndex, slice.GetUnsafePtr(), slice.Length);
         }
+
         public void AddRangeNoResize(int listIndex, void* ptr, int count)
         {
             AssertListIndex(listIndex);
             ref var subList = ref SubLists.ElementAt(listIndex);
             AssertAddNoResize(subList.Length, subList.Capacity, count);
             VersionRef.Value++;
-            
+
             void* dst = Data.GetUnsafePtr() + subList.Offset + subList.Length;
             UnsafeUtility.MemCpy(dst, ptr, count * sizeof(T));
-            
+
             subList.Length += count;
             TotalElements += count;
         }
-        
+
         #endregion
-        
+
         #region SetRange
-        
+
         public void SetRange(int listIndex, ReadOnlySpan<T> span)
         {
             AssertListIndex(listIndex);
-            
+
             ref var subList = ref SubLists.ElementAt(listIndex);
             var oldLength = subList.Length;
 
@@ -653,10 +692,11 @@ namespace BH.Shared.Collections
             for (var i = 0; i < span.Length; i++)
                 Data[dataOffset + i] = span[i];
         }
+
         public void SetRange(int listIndex, int startElementIndex, ReadOnlySpan<T> span)
         {
             AssertListIndex(listIndex);
-            
+
             ref var subList = ref SubLists.ElementAt(listIndex);
             var oldLength = subList.Length;
 
@@ -667,10 +707,11 @@ namespace BH.Shared.Collections
             for (var i = 0; i < span.Length; i++)
                 Data[dataOffset + i] = span[i];
         }
+
         public void SetRange(int listIndex, IEnumerable<T> enumerable, int count)
         {
             AssertListIndex(listIndex);
-            
+
             ref var subList = ref SubLists.ElementAt(listIndex);
             var oldLength = subList.Length;
 
@@ -679,16 +720,17 @@ namespace BH.Shared.Collections
 
             int counter = 0, dataOffset = subList.Offset;
             using var enumerator = enumerable.GetEnumerator();
-            while (enumerator.MoveNext())// && counter < count)
+            while (enumerator.MoveNext()) // && counter < count)
             {
                 Data[dataOffset + counter] = enumerator.Current;
                 counter++;
             }
         }
+
         public void SetRange(int listIndex, int startElementIndex, IEnumerable<T> enumerable, int count)
         {
             AssertListIndex(listIndex);
-            
+
             ref var subList = ref SubLists.ElementAt(listIndex);
             var oldLength = subList.Length;
 
@@ -697,26 +739,29 @@ namespace BH.Shared.Collections
 
             int counter = 0, dataOffset = subList.Offset + startElementIndex;
             using var enumerator = enumerable.GetEnumerator();
-            while (enumerator.MoveNext())// && counter < count)
+            while (enumerator.MoveNext()) // && counter < count)
             {
                 Data[dataOffset + counter] = enumerator.Current;
                 counter++;
             }
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void SetRange(int listIndex, NativeSlice<T> slice)
         {
             SetRange(listIndex, slice.GetUnsafePtr(), slice.Length);
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void SetRange(int listIndex, int startElementIndex, NativeSlice<T> slice)
         {
             SetRange(listIndex, startElementIndex, slice.GetUnsafePtr(), slice.Length);
         }
+
         public void SetRange(int listIndex, void* ptr, int count)
         {
             AssertListIndex(listIndex);
-            
+
             ref var subList = ref SubLists.ElementAt(listIndex);
             var oldLength = subList.Length;
 
@@ -726,10 +771,11 @@ namespace BH.Shared.Collections
             void* dst = Data.GetUnsafePtr() + subList.Offset;
             UnsafeUtility.MemCpy(dst, ptr, count * sizeof(T));
         }
+
         public void SetRange(int listIndex, int startElementIndex, void* ptr, int count)
         {
             AssertListIndex(listIndex);
-            
+
             ref var subList = ref SubLists.ElementAt(listIndex);
             var oldLength = subList.Length;
 
@@ -739,24 +785,24 @@ namespace BH.Shared.Collections
             void* dst = Data.GetUnsafePtr() + subList.Offset + startElementIndex;
             UnsafeUtility.MemCpy(dst, ptr, count * sizeof(T));
         }
-        
+
         #endregion
-        
+
         #region InsertRange
-        
-        public void InsertRange(int listIndex, int elementIndex, int count, 
+
+        public void InsertRange(int listIndex, int elementIndex, int count,
             NativeArrayOptions options = NativeArrayOptions.ClearMemory)
         {
             InsertRangeWithBeginEnd(listIndex, elementIndex, elementIndex + count, options);
         }
 
-        public void InsertRangeWithBeginEnd(int listIndex, int begin, int end, 
+        public void InsertRangeWithBeginEnd(int listIndex, int begin, int end,
             NativeArrayOptions options = NativeArrayOptions.ClearMemory)
         {
             AssertListIndex(listIndex);
             AssertBeginEndNoLength(begin, end);
             VersionRef.Value++;
-            
+
             var items = end - begin;
             if (items < 1) return;
 
@@ -789,12 +835,12 @@ namespace BH.Shared.Collections
         #endregion
 
         #region Resize/SetCapacity
-        
+
         public void Resize(int listIndex, int length)
         {
             AssertListIndex(listIndex);
             VersionRef.Value++;
-            
+
             ref var subList = ref SubLists.ElementAt(listIndex);
 
             if (length > subList.Capacity)
@@ -802,7 +848,7 @@ namespace BH.Shared.Collections
 
             var oldLength = subList.Length;
             subList.Length = length;
-            
+
             TotalElements += length - oldLength;
         }
 
@@ -810,7 +856,7 @@ namespace BH.Shared.Collections
         {
             AssertListIndex(listIndex);
             VersionRef.Value++;
-            
+
             var newCapacity = math.max(capacity, CollectionHelper.CacheLineSize / sizeof(T));
             var ceilPow2 = math.ceilpow2((long)newCapacity);
             newCapacity = (int)math.min(NativeCollectionsValues.MaxCapacity, ceilPow2);
@@ -828,13 +874,13 @@ namespace BH.Shared.Collections
             var allocatedSize = newCapacity - subList.Capacity;
             var newLength = Data.Length + allocatedSize;
             Data.Resize(newLength, NativeArrayOptions.UninitializedMemory);
-            
+
             var dst = Data.GetUnsafePtr() + Data.Length - 1;
             var src = dst - allocatedSize;
             var size = Data.Length - (subList.Offset + newCapacity);
             for (var i = 0; i < size; i++)
                 *dst-- = *src--;
-            
+
             subList.Capacity = newCapacity;
             for (var i = listIndex + 1; i < SubListsCount; i++)
             {
@@ -842,11 +888,11 @@ namespace BH.Shared.Collections
                 subList.Offset += allocatedSize; // shift to new allocated size
             }
         }
-        
+
         #endregion
 
         #region RemoveList
-        
+
         public void RemoveListLast()
         {
             AssertAnyLists();
@@ -855,7 +901,7 @@ namespace BH.Shared.Collections
             var subList = SubLists[^1];
             SubLists.Length--; // delete last
             Data.Length -= subList.Capacity;
-            
+
             if (subList.IsValid())
             {
                 TotalElements -= subList.Length;
@@ -866,6 +912,7 @@ namespace BH.Shared.Collections
                 InvalidListsCount--;
             }
         }
+
         public void RemoveLast(int listIndex)
         {
             AssertSubListValid(listIndex);
@@ -874,26 +921,26 @@ namespace BH.Shared.Collections
 
             ref var subList = ref SubLists.ElementAt(listIndex);
             subList.Length--;
-            
+
             TotalElements -= 1;
         }
-        
+
         public void RemoveListAt(int listIndex)
         {
             AssertListIndex(listIndex);
             VersionRef.Value++;
 
             var subList = SubLists[listIndex];
-            
+
             SubLists.RemoveAt(listIndex); // delete by index
             for (var i = listIndex; i < SubListsCount; i++)
             {
                 ref var subListNext = ref SubLists.ElementAt(i);
                 subListNext.Offset -= subList.Capacity;
             }
-            
+
             Data.RemoveRange(subList.Offset, subList.Capacity);
-            
+
             if (subList.IsValid())
             {
                 TotalElements -= subList.Length;
@@ -904,70 +951,70 @@ namespace BH.Shared.Collections
                 InvalidListsCount--;
             }
         }
-        
+
         #endregion
 
         #region Remove
-        
+
         public void RemoveAt(int listIndex, int elementIndex)
         {
             AssertIndexes(listIndex, elementIndex);
             VersionRef.Value++;
-            
+
             ref var subList = ref SubLists.ElementAt(listIndex);
             var newLength = --subList.Length;
-            
+
             var dst = Data.GetUnsafePtr() + subList.Offset + elementIndex;
             var src = dst + 1;
 
             for (var i = elementIndex; i < newLength; i++)
                 *dst++ = *src++;
-            
+
             TotalElements -= 1;
         }
-        
+
         public void RemoveAtSwapBack(int listIndex, int elementIndex)
         {
             AssertIndexes(listIndex, elementIndex);
             VersionRef.Value++;
-            
+
             ref var subList = ref SubLists.ElementAt(listIndex);
             var newLength = --subList.Length;
-            
+
             var dst = Data.GetUnsafePtr() + subList.Offset + elementIndex;
             var src = Data.GetUnsafePtr() + subList.Offset + newLength;
 
             var temp = *dst;
             *dst = *src;
             *src = temp;
-            
+
             TotalElements -= 1;
         }
-        
+
         #endregion
 
         #region RemoveRange
-        
+
         public void RemoveRange(int listIndex, int elementIndex, int count)
         {
             AssertIndexes(listIndex, elementIndex);
             if (count <= 0) return;
             VersionRef.Value++;
-            
+
             ref var subList = ref SubLists.ElementAt(listIndex);
             var copyFrom = math.min(elementIndex + count, subList.Length);
-            
+
             var dst = Data.GetUnsafePtr() + subList.Offset + elementIndex;
             var src = Data.GetUnsafePtr() + subList.Offset + copyFrom;
             var size = subList.Length - copyFrom;
             for (var i = 0; i < size; i++)
                 *dst++ = *src++;
-            
+
             var actualCount = math.min(count, subList.Length - elementIndex);
             subList.Length -= actualCount;
             TotalElements -= actualCount;
         }
-        
+
         public void RemoveRangeSwapBack(int listIndex, int elementIndex, int count)
         {
             AssertIndexes(listIndex, elementIndex);
@@ -976,32 +1023,70 @@ namespace BH.Shared.Collections
 
             ref var subList = ref SubLists.ElementAt(listIndex);
             var copyFrom = math.max(subList.Length - count, elementIndex + count);
-            
+
             var dst = Data.GetUnsafePtr() + subList.Offset + elementIndex;
             var src = Data.GetUnsafePtr() + subList.Offset + copyFrom;
             var size = subList.Length - copyFrom;
             for (var i = 0; i < size; i++)
                 *dst++ = *src++;
-            
+
             var actualCount = math.min(count, subList.Length - elementIndex);
             subList.Length -= actualCount;
             TotalElements -= actualCount;
         }
-        
+
         #endregion
-        
+
+        // THE ONLY WAY MEMORY LEAVES THIS STRUCTURE SHORT OF Dispose. Defragment compacts what the
+        // sub-lists occupy but never touches what the backing lists RESERVE, and NativeList keeps its
+        // capacity when its Length falls - so a structure that once held a hundred thousand elements
+        // goes on holding the allocation for them after every one has been removed. That is correct
+        // while the structure is in use (it is what keeps a re-fill free) and wrong at a lifetime
+        // boundary, which is the only place this is called from.
+        //
+        // `shrinkValidCapacities: true` is the point rather than a detail: without it every surviving
+        // sub-list keeps the capacity it peaked at, and Data.Length - which is what TrimExcess trims
+        // to - stays the sum of those peaks.
+
+        /// <summary> Compacts, then hands back everything the backing lists reserved beyond what is
+        /// actually held. Invalidates every live enumerator, exactly as <see cref="Defragment"/>
+        /// does. </summary>
+        // THE OTHER HALF OF TrimExcess, and the reason both exist: this structure grows by
+        // doubling, so filling it from empty pays a reallocation and a copy per doubling. A caller
+        // that knows what is coming - a level build, which counted it off the model - pays one.
+        // Growth only: a reserve below what is already held is not a request to drop anything.
+
+        /// <summary> Reserves room for <paramref name="subLists"/> sub-lists and
+        /// <paramref name="elements"/> elements of flat storage, if that is more than is reserved
+        /// now. </summary>
+        public void EnsureCapacity(int subLists, int elements)
+        {
+            AssertCreated();
+
+            if (subLists > SubLists.Capacity) SubLists.Capacity = subLists;
+            if (elements > Data.Capacity) Data.Capacity = elements;
+        }
+
+        public void TrimExcess()
+        {
+            Defragment(shrinkValidCapacities: true);
+
+            Data.TrimExcess();
+            SubLists.TrimExcess();
+        }
+
         public void Defragment(bool shrinkValidCapacities = false)
         {
             var writeListIndex = 0;
             var dataWriteOffset = 0;
-    
+
             for (var readListIndex = 0; readListIndex < SubListsCount; readListIndex++)
             {
                 var subList = SubLists[readListIndex];
                 if (!subList.IsValid()) continue;
-        
+
                 var newCapacity = shrinkValidCapacities ? subList.Length : subList.Capacity;
-                
+
                 // Move data in-place
                 if (dataWriteOffset != subList.Offset)
                 {
@@ -1009,23 +1094,23 @@ namespace BH.Shared.Collections
                     var srcPtr = (byte*)Data.GetUnsafePtr() + subList.Offset * elementSize;
                     var dstPtr = (byte*)Data.GetUnsafePtr() + dataWriteOffset * elementSize;
                     var bytesToCopy = subList.Length * elementSize;
-                    
+
                     UnsafeUtility.MemMove(dstPtr, srcPtr, bytesToCopy);
                 }
-                
+
                 SubLists[writeListIndex] = new SubList(dataWriteOffset, subList.Length, newCapacity);
-                
+
                 dataWriteOffset += newCapacity;
                 writeListIndex++;
             }
-    
+
             SubLists.Length = writeListIndex;
             Data.Length = dataWriteOffset;
             InvalidListsCount = 0;
         }
 
         #region Enumerator
-        
+
         public Enumerator GetEnumerator() => new(this);
 
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
@@ -1037,7 +1122,7 @@ namespace BH.Shared.Collections
             private int _currentSubList;
             private int _currentElement;
             private int _savedVersion;
-            
+
             public Enumerator(NativeFlattenedList<T> list)
             {
                 _list = list;
@@ -1045,7 +1130,7 @@ namespace BH.Shared.Collections
                 _currentElement = -1;
                 _savedVersion = list.Version;
             }
-            
+
             public bool MoveNext()
             {
                 if (!_list.IsValidVersion(_savedVersion))
@@ -1066,7 +1151,7 @@ namespace BH.Shared.Collections
                 {
                     if (_list.HasElements(_currentSubList)) // must point to any element
                         return true; // -1 - invalid, 0 - no elements
-                    
+
                     // otherwise go to next list
                     _currentSubList++;
                 }
@@ -1084,11 +1169,13 @@ namespace BH.Shared.Collections
             object IEnumerator.Current => Current;
             public T Current => _list.GetElement(_currentSubList, _currentElement);
 
-            public void Dispose() { }
+            public void Dispose()
+            {
+            }
         }
 
         #endregion
-        
+
         #region Asserts
 
         [Conditional("ENABLE_UNITY_COLLECTIONS_CHECKS"), Conditional("UNITY_DOTS_DEBUG")]
@@ -1097,39 +1184,39 @@ namespace BH.Shared.Collections
             if (!SubLists.IsCreated)
                 throw new InvalidOperationException("This list is already disposed");
         }
-        
+
         [Conditional("ENABLE_UNITY_COLLECTIONS_CHECKS"), Conditional("UNITY_DOTS_DEBUG")]
         private void AssertListIndex(int listIndex)
         {
             if (listIndex < 0 || listIndex >= SubListsCount)
                 throw new IndexOutOfRangeException($"ListIndex {listIndex} is out of range [0, {SubListsCount})");
         }
-        
+
         [Conditional("ENABLE_UNITY_COLLECTIONS_CHECKS"), Conditional("UNITY_DOTS_DEBUG")]
         private void AssertDirectIndex(int directIndex)
         {
             if (directIndex < 0 || directIndex >= DataCount)
                 throw new IndexOutOfRangeException($"DirectIndex {directIndex} is out of range [0, {DataCount})");
         }
-        
+
         [Conditional("ENABLE_UNITY_COLLECTIONS_CHECKS"), Conditional("UNITY_DOTS_DEBUG")]
         private void AssertIndexes(int listIndex, int elementIndex)
         {
             AssertListIndex(listIndex);
             AssertSubListValid(listIndex);
-            
+
             var length = SubLists[listIndex].Length;
             if (elementIndex < 0 || elementIndex >= length)
                 throw new IndexOutOfRangeException($"ElementIndex {elementIndex} is out of range [0, {length})");
         }
-        
+
         [Conditional("ENABLE_UNITY_COLLECTIONS_CHECKS"), Conditional("UNITY_DOTS_DEBUG")]
         private void AssertAnyLists()
         {
             if (SubListsCount <= 0)
                 throw new InvalidOperationException("Doesn't have any lists");
         }
-        
+
         [Conditional("ENABLE_UNITY_COLLECTIONS_CHECKS"), Conditional("UNITY_DOTS_DEBUG")]
         private void AssertSubListValid(int listIndex)
         {
@@ -1138,7 +1225,7 @@ namespace BH.Shared.Collections
             if (!SubList.IsValid(SubLists[listIndex].Length))
                 throw new ArgumentOutOfRangeException($"SubList at index {listIndex} is invalid (in free list)");
         }
-        
+
         [Conditional("ENABLE_UNITY_COLLECTIONS_CHECKS"), Conditional("UNITY_DOTS_DEBUG")]
         private void AssertResize(int currentLength, int numElements)
         {
@@ -1148,7 +1235,7 @@ namespace BH.Shared.Collections
                 throw new IndexOutOfRangeException($"Capacity is insufficient, and resize would fail (Capacity " +
                                                    $"{NativeCollectionsValues.MaxCapacity}, Length {currentLength}), requested length {newLength}!");
         }
-        
+
         [Conditional("ENABLE_UNITY_COLLECTIONS_CHECKS"), Conditional("UNITY_DOTS_DEBUG")]
         private void AssertAddNoResize(int length, int capacity, int toAdd)
         {
@@ -1156,7 +1243,7 @@ namespace BH.Shared.Collections
                 throw new ArgumentOutOfRangeException($"AddNoResize assumes that list capacity is sufficient" +
                                                       $"(Capacity {capacity}, Length {length}), requested length {length + toAdd}!");
         }
-        
+
         [Conditional("ENABLE_UNITY_COLLECTIONS_CHECKS"), Conditional("UNITY_DOTS_DEBUG")]
         private void AssertBeginEndNoLength(int begin, int end)
         {
@@ -1165,7 +1252,7 @@ namespace BH.Shared.Collections
             if (begin < 0)
                 throw new ArgumentOutOfRangeException($"Value for begin {begin} must be positive.");
         }
-        
+
         [Conditional("ENABLE_UNITY_COLLECTIONS_CHECKS"), Conditional("UNITY_DOTS_DEBUG")]
         private void AssertHasElements(int listIndex)
         {
@@ -1173,7 +1260,7 @@ namespace BH.Shared.Collections
                 throw new InvalidOperationException(
                     $"Cannot RemoveLast: sublist at index {listIndex} is empty.");
         }
-        
+
         #endregion
     }
 }

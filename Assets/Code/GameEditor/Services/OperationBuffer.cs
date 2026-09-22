@@ -1,6 +1,8 @@
 ﻿using BH.SDK.Models.SettingGroups;
 using System;
 using System.Collections.Generic;
+using BH.Core.Models.Controls;
+using BH.Core.Utils;
 using BH.GameEditor.Base;
 using UniRx;
 
@@ -65,14 +67,21 @@ namespace BH.GameEditor.Services
 
         public bool IsDirty => _graph.IsDirty;
 
-        // The capacity is the AUTHOR's (UserSettings.GameEditor.Savings.HistoryLength), read here
-        // and not again: a SESSION's history is one tree, and resizing it mid-session would have to
-        // decide which branch to drop, which is a content decision nothing here is entitled to make.
-        // A change therefore reaches the next time the editor opens, which is also when the tree it
-        // would resize is empty.
-        public OperationBuffer(OperationPool operationPool, GameEditorSettings editorSettings)
+        // BOTH capacities are the AUTHOR's (UserSettings.GameEditor.Savings, HistoryLength beside
+        // HistoryObjects), read here and not again: a SESSION's history is one tree, and resizing it
+        // mid-session would have to decide which branch to drop, which is a content decision nothing
+        // here is entitled to make. A change therefore reaches the next time the editor opens, which
+        // is also when the tree it would resize is empty.
+        //
+        // The object one is resolved against the DEVICE on the way in - a negative HistoryObjects
+        // means "let the device decide" - and the platform is a parameter rather than a read off the
+        // engine, so this class stays constructible in a test with no player. Core's
+        // HistoryBudgetPlanner is where that decision actually lives.
+        public OperationBuffer(OperationPool operationPool, GameEditorSettings editorSettings,
+            PlatformKind platform)
         {
-            _graph = new OperationGraph(operationPool, editorSettings.Savings.HistoryLength);
+            _graph = new OperationGraph(operationPool, editorSettings.Savings.HistoryLength,
+                HistoryBudgetPlanner.Resolve(editorSettings.Savings.HistoryObjects, platform));
         }
 
         public void ResetDirty() => _graph.ResetDirty();

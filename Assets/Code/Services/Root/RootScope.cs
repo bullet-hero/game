@@ -179,6 +179,11 @@ namespace BH.Services.Root
             // before anything else in this container gets a chance to initialize/start and throw.
             builder.Register<ErrorReportService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
 
+            // Beside the error hooks and for the same reason: both answer something the OS says
+            // rather than something the game does, so neither may depend on a screen existing. Its
+            // event reaches upward to whoever is open at the time - see the service's own header.
+            builder.Register<LowMemoryService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+
             builder.RegisterInstance(_playData);
             builder.RegisterInstance(_serializationSettings);
             builder.RegisterInstance(_viewManagerConfig);
