@@ -1998,7 +1998,7 @@ VisualEffectResource:
     m_RendererSettings:
       motionVectorGenerationMode: 0
       shadowCastingMode: 0
-    m_CullingFlags: 3
+    m_CullingFlags: 0
     m_UpdateMode: 0
     m_PreWarmDeltaTime: 0.05
     m_PreWarmStepCount: 0
@@ -6764,7 +6764,7 @@ MonoBehaviour:
       m_Type:
         m_SerializableType: UnityEditor.VFX.TArcTorus, Unity.VisualEffectGraph.Editor, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
       m_SerializableObject: '{"torus":{"transform":{"position":{"x":0.0,"y":0.0,"z":0.0},"angles":{"x":0.0,"y":0.0,"z":0.0},"scale":{"x":1.0,"y":1.0,"z":0.001}},"majorRadius":1.0,"minorRadius":0.27000001072883608},"arc":6.28000020980835}'
-    m_Space: 1
+    m_Space: -1
   m_Property:
     name: arcTorus
     m_serializedType:
@@ -14497,7 +14497,7 @@ MonoBehaviour:
       m_Type:
         m_SerializableType: UnityEditor.VFX.Vector, Unity.VisualEffectGraph.Editor, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
       m_SerializableObject: '{"vector":{"x":0.0,"y":0.0,"z":0.0}}'
-    m_Space: 1
+    m_Space: -1
   m_Property:
     name: _Velocity
     m_serializedType:
@@ -20403,7 +20403,7 @@ MonoBehaviour:
       m_SerializableType: UnityEngine.Vector2, UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
   m_Direction: 0
   m_LinkedSlots:
-  - {fileID: 8926484042661617861}
+  - {fileID: 8926484042661617792}
 --- !u!114 &8926484042661617777
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -20829,7 +20829,7 @@ MonoBehaviour:
       m_SerializableType: UnityEngine.Vector2, UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
   m_Direction: 1
   m_LinkedSlots:
-  - {fileID: 8926484042661617864}
+  - {fileID: 8926484042661617776}
 --- !u!114 &8926484042661617793
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -21180,7 +21180,7 @@ MonoBehaviour:
       m_SerializableType: UnityEngine.Vector2, UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
   m_Direction: 0
   m_LinkedSlots:
-  - {fileID: 8926484042661617849}
+  - {fileID: 8926484042661617861}
 --- !u!114 &8926484042661617836
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -21531,7 +21531,7 @@ MonoBehaviour:
       m_SerializableType: UnityEngine.Vector2, UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
   m_Direction: 1
   m_LinkedSlots:
-  - {fileID: 8926484042661617835}
+  - {fileID: 8926484042661617864}
 --- !u!114 &8926484042661617850
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -21814,7 +21814,7 @@ MonoBehaviour:
       m_SerializableType: UnityEngine.Vector2, UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
   m_Direction: 1
   m_LinkedSlots:
-  - {fileID: 8926484042661617776}
+  - {fileID: 8926484042661617835}
 --- !u!114 &8926484042661617862
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -21913,7 +21913,7 @@ MonoBehaviour:
       m_SerializableType: UnityEngine.Vector2, UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
   m_Direction: 0
   m_LinkedSlots:
-  - {fileID: 8926484042661617792}
+  - {fileID: 8926484042661617849}
 --- !u!114 &8926484042661617865
 MonoBehaviour:
   m_ObjectHideFlags: 0

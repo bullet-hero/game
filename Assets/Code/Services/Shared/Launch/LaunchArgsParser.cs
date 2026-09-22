@@ -92,6 +92,7 @@ namespace BH.Services.Shared.Launch
             int? lives = null;
             float? speed = null;
             int? seed = null;
+            bool? autosave = null;
 
             for (var i = 0; i < (tokens?.Count ?? 0); i++)
             {
@@ -160,6 +161,17 @@ namespace BH.Services.Shared.Launch
                             bot = ReadBot(token, botText);
                         break;
 
+                    // A VALUE RATHER THAN THE FLAG PAIR `--checkpoints` / `--no-checkpoints` USES,
+                    // and the difference is what the argument overrides. A run option overrides a
+                    // control on the screen in front of the player, so naming it at all means
+                    // turning it on; autosave overrides a SAVED setting the player cannot see from
+                    // the command line, and forcing it back on for one launch is as ordinary a
+                    // request as forcing it off.
+                    case "autosave":
+                        if (TakeValue(token, inline, ref i, out var autosaveText))
+                            autosave = ReadAutosave(token, autosaveText);
+                        break;
+
                     default:
                         diagnostics.Add($"unknown argument '{token}' was ignored");
                         break;
@@ -200,7 +212,8 @@ namespace BH.Services.Shared.Launch
             // twice.
             if (screen != LaunchScreen.Settings) tab = null;
 
-            return new LaunchArgs(screen, level, tab, checkpoints, bot, lives, speed, seed, diagnostics);
+            return new LaunchArgs(screen, level, tab, checkpoints, bot, lives, speed, seed, autosave,
+                diagnostics);
 
             void SetScreen(LaunchScreen value)
             {
@@ -308,6 +321,18 @@ namespace BH.Services.Shared.Launch
                     return value;
 
                 diagnostics.Add($"'{flag} {text}' is not a seed and was ignored");
+                return null;
+            }
+
+            bool? ReadAutosave(string flag, string text)
+            {
+                switch (text.ToLowerInvariant())
+                {
+                    case "on": return true;
+                    case "off": return false;
+                }
+
+                diagnostics.Add($"'{flag} {text}' is not 'on' or 'off' and was ignored");
                 return null;
             }
 

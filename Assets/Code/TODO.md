@@ -5,10 +5,17 @@ replays its whole window from ONE transform - the pool writes a slot's transform
 under it, so a backward scrub, an edit's resimulate or a long jump emits from where the effect is NOW
 the particles that should trail behind where it was. That is not a level's problem and cannot become
 one: `EffectObjectCore` has no world/local field, `EffectCoreState.isLocal` never leaves its default,
-and `UniversalVFX_World.vfx` is the GAME's - debug work and the game's own in-world effects. Local
-particles ride their object's transform and are unaffected. Anything that starts writing
-`isLocal = false` inherits the problem, and the fix it would need is a historical transform per
-step, which the frame state does not carry.
+and `UniversalVFX_World.vfx` is the GAME's - debug work and the game's own in-world effects. Anything
+that starts writing `isLocal = false` inherits the problem, and the fix it would need is a historical
+transform per step, which the frame state does not carry.
+  **"Local particles are unaffected" was WRONG and cost a day on 2026-09-22.** Local storage only
+protects the POSITION. `UniversalVFX_Local.vfx` had two input slots marked World in a Local system
+(`_Velocity` on the Update's `SetAttribute velocity`, `arcTorus` on the Initialize's `PositionShape`),
+and a mismatched slot is multiplied by the component's live `worldToLocal` - sampled once per effect
+update, not once per `Simulate` step. So a level effect whose object rotated emitted a world-fixed
+jet, drew a curved trail while playing and a straight one after a scrub. Fixed in the graph (both
+slots space-less), pinned by `EffectGraphSpaceTests`, measured in `Docs/Issues/EFFECTS_HISTORY.md`
+section `EFFECT_SPACE_FIXES`.
   The other two items under this heading were checked on 2026-09-06 and are done. The seed is
 written on an identity change alone (`EffectsProvider.UpdateProperties`, `resetSeedOnPlay` off) and
 the replay's head step is quantized, so a backward scrub neither reseeds nor reshuffles - see

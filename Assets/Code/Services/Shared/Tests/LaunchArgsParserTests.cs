@@ -392,6 +392,66 @@ namespace BH.Services.Shared.Tests
             Assert.IsNotEmpty(args.Diagnostics);
         }
 
+        [TestCase("on", true)]
+        [TestCase("off", false)]
+        [TestCase("OFF", false)]
+        [TestCase("--autosave=on", true)]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Parse_WithAutosave_ReadsIt(string text, bool expected)
+        {
+            var tokens = text.StartsWith("--")
+                ? new[] { "--editor", text }
+                : new[] { "--editor", "--autosave", text };
+
+            var args = LaunchArgsParser.Parse(tokens);
+
+            Assert.AreEqual(expected, args.Autosave);
+            Assert.IsEmpty(args.Diagnostics);
+        }
+
+        [TestCase("maybe")]
+        [TestCase("1")]
+        [TestCase("true")]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Parse_WithAnUnusableAutosave_LeavesItUnsetAndReports(string text)
+        {
+            var args = LaunchArgsParser.Parse(new[] { "--editor", "--autosave", text });
+
+            Assert.IsNull(args.Autosave);
+            Assert.IsNotEmpty(args.Diagnostics);
+        }
+
+        // The one argument that is NOT a run option, so the rule blanking those on any screen but
+        // `--game` must not reach it - autosave belongs to the editor, which is the screen it is
+        // most often typed beside.
+        [TestCase("--editor")]
+        [TestCase("--menu")]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Parse_WithAutosaveOutsideGame_KeepsItAndSaysNothing(string screen)
+        {
+            var args = LaunchArgsParser.Parse(new[] { screen, "--autosave", "off" });
+
+            Assert.IsFalse(args.Autosave);
+            Assert.IsEmpty(args.Diagnostics);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Parse_WithNoAutosave_LeavesItForTheSettingToAnswer()
+        {
+            var args = LaunchArgsParser.Parse(new[] { "--editor" });
+
+            Assert.IsNull(args.Autosave);
+        }
+
         // The Editor override arrives as ONE line an author typed, where the OS has not already
         // split anything - so the quotes have to survive, or no path with a space in it can be
         // tested without building the game.

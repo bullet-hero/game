@@ -6,8 +6,10 @@ using BH.SDK.Models.Primitives;
 using BH.SDK.Utils;
 using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Utils;
+using BH.Services.Root.Services;
 using BH.Services.Shared;
 using UniRx;
+using VContainer.Unity;
 
 namespace BH.Services.GameEditor.Services
 {
@@ -30,15 +32,17 @@ namespace BH.Services.GameEditor.Services
     /// selection (ReportSelection, PrefabModeFrame.Selection) - per-template, so the author does not
     /// have to find their objects again in a scope they just came from.
     /// </summary>
-    public class PrefabModeService
+    public class PrefabModeService : IInitializable, IDisposable
     {
         private readonly GameData _gameData;
         private readonly SelectionService _selection;
         private readonly KeySelectionService _keySelection;
         private readonly EditorPanelsService _panels;
         private readonly ExpansionService _expansions;
+        private readonly PlayerService _playerService;
 
         private readonly Subject<bool> _modeChanged = new();
+        private readonly CompositeDisposable _disposables = new(1);
 
         /// <summary> Fires with true right after Enter, false right after Exit. </summary>
         public IObservable<bool> ModeChanged => _modeChanged;
@@ -108,13 +112,39 @@ namespace BH.Services.GameEditor.Services
         public Prefab ActivePrefab => _stack.Top?.Prefab;
 
         public PrefabModeService(GameData gameData, SelectionService selection,
-            KeySelectionService keySelection, EditorPanelsService panels, ExpansionService expansions)
+            KeySelectionService keySelection, EditorPanelsService panels, ExpansionService expansions,
+            PlayerService playerService)
         {
             _gameData = gameData;
             _selection = selection;
             _keySelection = keySelection;
             _panels = panels;
             _expansions = expansions;
+            _playerService = playerService;
+        }
+
+        // A SESSION MAY NOT OUTLIVE THE LEVEL IT WAS OPENED IN. Nothing used to tell this service a
+        // level had gone: the stack and GameData.ActivePrefabId survived a switch, so opening
+        // another level from inside the editor left the toolbar status and the breadcrumb naming a
+        // template from the previous one, and the Prefab tab rebuilding against it - an object graph
+        // still alive in memory and attached to nothing.
+        //
+        // PlayerService.LevelDisposed rather than EditorService.LevelOpened, for two reasons. It
+        // fires while the old level is going away instead of after the new one has arrived, so no
+        // surface ever rebuilds against a dead template in between; and the dependency runs toward
+        // a Root service, where EditorService would close a cycle - it reaches this service's own
+        // EditorPanelsService through EditorSettingsView and EditorLevelsView.
+        public void Initialize()
+        {
+            _playerService.LevelDisposed.Subscribe(_ => ExitAllPrefabModes()).AddTo(_disposables);
+        }
+
+        public void Dispose()
+        {
+            _disposables.Dispose();
+            _modeChanged.Dispose();
+            _selectionClearRequested.Dispose();
+            _selectionRequested.Dispose();
         }
 
         // ENTERING AND LEAVING MOVE THE FOLD ANSWER, so both ends say so. ExpansionService hands

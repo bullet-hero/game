@@ -113,6 +113,7 @@
 .picker-btn {
     -unity-text-generator: advanced;
     -unity-text-auto-size: best-fit 16px 26px;
+    min-width: 0;
 }
 
 .unity-tab-view__content-container {

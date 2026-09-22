@@ -40,6 +40,15 @@ namespace BH.Services.Shared.Launch
         /// <summary> Seed this launch pins, or null for the default. </summary>
         public readonly int? Seed;
 
+        // NOT A RUN OPTION, and it is the first thing here that is not. The others answer the launch
+        // `--game` performs and are blanked on any other screen; this one answers the editor, whose
+        // autosave is a user setting rather than anything a launch screen shows. So it is exempt
+        // from that blanking rule and it never reaches ToPlayerInfo - LevelPlayerInfo has no field
+        // it could fill.
+
+        /// <summary> Force the editor's autosave on or off, or null to obey the user's setting. </summary>
+        public readonly bool? Autosave;
+
         private readonly IReadOnlyList<string> _diagnostics;
 
         // WHAT WAS IGNORED IS PART OF THE ANSWER, not a side effect logged inside the parser. A
@@ -60,7 +69,8 @@ namespace BH.Services.Shared.Launch
         public static LaunchArgs None => default;
 
         public LaunchArgs(LaunchScreen screen, string levelTarget, SettingsTab? tab, bool? useCheckpoints,
-            BotKind? bot, int? lifeCount, float? speed, int? seed, IReadOnlyList<string> diagnostics)
+            BotKind? bot, int? lifeCount, float? speed, int? seed, bool? autosave,
+            IReadOnlyList<string> diagnostics)
         {
             Screen = screen;
             LevelTarget = levelTarget;
@@ -70,6 +80,7 @@ namespace BH.Services.Shared.Launch
             LifeCount = lifeCount;
             Speed = speed;
             Seed = seed;
+            Autosave = autosave;
             _diagnostics = diagnostics;
         }
 

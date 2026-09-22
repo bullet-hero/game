@@ -110,6 +110,25 @@ They are polled without focus like every other shortcut here, and they are bare 
 
 **`Ctrl+E` is in that category and is NOT one of them** (`ShortcutId.EditorFold`, `Fold Selection in Timeline`). It folds the selected objects' subtrees out of the object timelines and it is a MODIFIED key rather than a bare letter, because what it acts on is the SELECTION - so it is pressed from the inspector and the hierarchy as often as from the timeline itself, and every bare key in that category is already a tool or the tap. It runs through the command (`EditorCommandIds.FoldSelection`) rather than reaching `TimelineFoldService` directly, so the shortcut, the palette and the hierarchy row menu cannot disagree about when a fold is available; `TimelineFoldService.CanFold` is the one answer, and it declines when nothing pointed at has children.
 
+## Two shortcuts that only duplicate a button, and why they exist anyway
+
+`Ctrl+Shift+A` (`ShortcutId.EditorDeselect`) drops every selection at once — objects, keyframes,
+audio and beat — and `Ctrl+Shift+E` (`ShortcutId.EditorPrefabExit`) leaves every open Prefab Mode
+session. Both already had a control: the viewport's `multi-select-status` and `prefab-mode-status`
+buttons run the same two calls. What they did not have is a key, and the overlay holding them is
+hideable (`Ctrl+Up`) and a long way from the timeline — which is exactly where a keyframe selection
+is built and where dropping it is wanted most.
+
+Neither is an `Escape`. Escape is an `InputAction` on the Cancel usage rather than a catalog entry
+(see above), and the editor has already spent it twice: `EditorEscapeService` opens the settings
+screen with it, and a timeline marquee cancels with it. Adding a third meaning would make which one
+a press gets depend on state the author cannot see.
+
+Both run through a command — deselect through `EditorCommandIds.SelectionSummary`, which is the
+control's own action rather than a second one beside it, and the exit through
+`EditorCommandIds.ExitPrefab` — so the key, the palette and the button cannot disagree about when
+either is available.
+
 ## Player-facing surface
 
 The Settings screen's Keybindings tab (`Services.Root`'s `KeybindingsView`), whose rows are built

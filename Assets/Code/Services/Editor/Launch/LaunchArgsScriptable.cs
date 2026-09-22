@@ -25,7 +25,7 @@ namespace BH.Services.Editor.Launch
         private bool _enabled;
 
         [Tooltip("Exactly what would follow the executable's name. Quote a path that has spaces in it.\n" +
-                 "--menu | --editor | --game | --settings [tab], --level <LevelId or folder>, --speed, --lives, --seed, --bot, --checkpoints")]
+                 "--menu | --editor | --game | --settings [tab], --level <LevelId or folder>, --speed, --lives, --seed, --bot, --checkpoints, --autosave on|off")]
         [SerializeField]
         [TextArea(2, 4)]
         private string _arguments = "--menu";

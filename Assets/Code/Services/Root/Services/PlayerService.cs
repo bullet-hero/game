@@ -177,9 +177,22 @@ namespace BH.Services.Root.Services
             EnsureLevelCapacity();
 
             Apply(_gameData.PlayerInfo);
+
+            // THE FLAG IS RAISED BEFORE THE EVENT THAT ANNOUNCES IT, and it used to be raised two
+            // lines after. Every surface guarding on `PlayData.levelInitialized` -
+            // FrameHierarchyView.UpdateFrame among them - therefore returned early from inside the
+            // very notification meant to rebuild it. The failure only showed when a level was opened
+            // from INSIDE the editor: entering the editor builds its screens after the load, so they
+            // read the model directly and never needed the event, while switching levels left the
+            // object list drawing the previous one. LevelTimelineView survived by accident, guarding
+            // on LevelState.Initialized instead, which the build sets.
+            //
+            // Restart still comes AFTER, keeping LevelInitialized ahead of the LevelStarted its
+            // Stop/Resume pair raises - a subscriber that rebuilds itself per run has always been
+            // able to assume the level it is rebuilding for was announced first.
+            _data.levelInitialized = true;
             ObserveInitialize();
             Restart();
-            _data.levelInitialized = true;
 
             ResetLoopRange();
         }

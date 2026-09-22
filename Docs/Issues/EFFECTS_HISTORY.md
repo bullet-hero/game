@@ -245,6 +245,10 @@ budget, not aggregated: the device died ~25 frames in, and a 60-frame window pri
   applies to every replay path, not only a backward scrub, and the fix would be a historical
   transform per step - which the frame state does not carry. Not owed by anybody while the path
   stays the game's own.
+  **The scoping did NOT close it for levels, which is section 9's subject**: the LOCAL graph had two
+  World-marked input slots, and a mismatched slot is converted against the same once-per-frame
+  transform, so the replay defect reached authored content through the local asset. Fixed 2026-09-22
+  in the graph.
 - **`EffectUpdateMasks` still means "overridden", not "changed".** After the fix it re-pushes a
   handful of plain floats per frame for nothing (`StartVelocityMin`/`Max`, GPU resources excluded by
   `GpuResourceMask`). Cheap, but it is the wrong semantics and it is what made item 3 above fatal.
@@ -515,3 +519,199 @@ what the author wired rather than what the importer produced — and asserts:
   lifetime" true, and the invariant a future graph edit could break with no code changing);
 - neither spawner's activation slot is linked to anything (the ENOMEM guard);
 - no exposed parameter is orphaned, and none is exposed that the game does not push.
+
+---
+
+# EFFECT_SPACE_FIXES
+
+> **Status:** diagnosed and fixed 2026-09-22. Measured in the Editor (Windows, Unity 6000.6.0f1),
+> not on a device - nothing here is performance.
+
+The defect section 7 above said could not reach a level. It could, through the LOCAL graph, and the
+symptom was the one the author reported: an effect whose object animates its rotation drew a curved
+trail while playing and a straight jet after a step backwards, on the same frame.
+
+## 1. What was wrong
+
+`UniversalVFX_Local.vfx` carried **two input slots marked World** (`m_Space: 1`) while its particle
+system is Local (`VFXDataParticle.m_Space: 0`):
+
+| Slot | Block | Context |
+|---|---|---|
+| `_Velocity` | `SetAttribute velocity`, composition Overwrite | `VFXBasicUpdate` |
+| `arcTorus` | `PositionShape` | `VFXBasicInitialize` |
+
+VFX Graph converts a spaceable input whose space differs from the system's
+(`VFXModel.ConvertSpace`, package 17.6.0), and for a Local system that conversion is a
+multiplication by the component's **live `worldToLocal`**. Both operands are CPU-evaluable, so the
+product is folded into one uniform in `graphValues` - it never appears in the Init kernel at all -
+and it is resampled **once per `VisualEffect` update, not once per `Simulate` step**
+(`Documentation~/ComponentAPI.md` states every queued command is processed in the next update, which
+happens after `LateUpdate`).
+
+That is the whole bug. The pool writes a slot's transform once per frame
+(`RenderEffectTransformsJob`) and then issues every step of a replay window under it
+(`EffectCommandBuffer.Playback`), so the same span of history came out differently depending only on
+how its steps were spread across frames.
+
+## 2. The measurement that isolated it
+
+Two probes, one particle each (`ParticleCount` 2/s at a 0.5 s step), velocity pinned to `(4, 0)`,
+one `Simulate` step, differing only in the rotation the step ran under:
+
+| Probe | Local position | World position |
+|---|---|---|
+| emitted at rot 0 | (2.000, 0.000) | (2.000, 0.000) |
+| emitted at rot 90 | (0.000, -2.000) | **(2.000, 0.000)** |
+
+The jet ignored the object's rotation entirely: both particles flew the same WORLD direction, and
+the local coordinate counter-rotated to match. What looked like "the rotation animates the effect"
+was only already-emitted particles being dragged by their own object's transform - which is why
+rotating the object by hand, with no simulation running, looked correct and "fixed" the picture (a
+manual edit also triggers `ForceResimulate`, so what the author saw after it was the replay path).
+
+**Two things about the instrument, both of which produced a wrong answer first.** A probe that
+rewrites the transform between `Simulate` calls inside ONE managed call measures nothing - the matrix
+uploads once per frame, so every step runs under the last transform and the two paths agree by
+construction; each step needs its own `execute_code` call, i.e. its own frame. And
+`VFXParticleSystemInfo.bounds` is in the system's own space, not the world's: it does not move when
+the transform is rewritten without simulating, which is what proves local STORAGE (the particles ride
+the object) and what makes the numbers below comparable across rotations at all.
+
+The contract test, same graph, four cohorts, 0.5 s steps, rotations 0/90/180/270:
+
+| | Local bounds center | Local bounds size |
+|---|---|---|
+| one step per Unity frame | (-1.000, 1.000) | (2.173, 2.173) |
+| all four steps in one frame | (0.000, 5.000) | (0.173, 6.173) |
+
+Two shapes from identical inputs. With both slots space-less the same pair reads (5.000, 0.000) /
+(6.173, 0.173) **on both paths, to the digit**.
+
+## 3. The fix
+
+Both slots' space set to `None` (`m_Space: -1`). A `None` slot is used as-is in the system's own
+space (`VFXModel.ConvertSpace` returns the input untouched), so no transform enters the simulation
+and the graph's only remaining use of the matrix is bounds reduction in the Update kernel.
+
+What changed in behaviour, and both halves are the point:
+
+- **Emission now follows the object.** A rotated effect emits in its own rotated direction; before,
+  the direction was world-fixed. Content that rotates a non-Point emitter shape (Circle, Line, Cone,
+  Torus) will therefore look different - and correct.
+- **Replay equals playback.** Verified in the real pipeline on a one-effect level (frame 309,
+  rotation 234 degrees): continuous playback gave local bounds (4.67, 4.01) / (9.39, 8.10) at
+  `LocalTime` 4.323, a backward scrub to the same frame gave (4.63, 4.14) / (9.31, 8.38) at 4.317.
+  The residual is the replay's coarse cohorts, not the transform.
+
+`EffectGraphSpaceTests` pins it: the local graph may carry **no** World-marked slot. The world graph
+is deliberately not checked - it has Local-marked slots of its own, that mirror conversion is
+allowed there, and nothing replays it.
+
+## 4. What this leaves standing
+
+- **The local graph still has 10 Local-marked slots.** In a Local system they convert to nothing
+  (`srcSpace == dstSpace`), so they are inert - but flipping that system to World would turn every
+  one of them into a live conversion. The system's space and its slots' spaces are one decision.
+- **`ParticleCount` is a rate and capacity clamps silently.** The level that surfaced this asks for
+  `1000/s x 3 s = 3000` live particles from a graph holding `capacity: 1024`, so its cloud is not
+  what was authored. Predictable rather than wrong (author's call, 2026-09-22), and unrelated to the
+  space defect: it affects both paths identically.
+- **No Unity issue covers the timing half.** That a World-marked slot resolves against the live
+  transform is documented (`Documentation~/Systems.md`, `Properties.md`); that the matrix is sampled
+  once per update rather than once per `Simulate` step is documented nowhere, and
+  `VisualEffect.Simulate`'s own page does not mention the transform at all.
+
+## 5. The linear force was applied per STEP, not per second
+
+Same asset, same week, same class of defect - found 2026-09-22 right after the one above, on a test
+level whose effect animates nothing and only sets `lfrc`.
+
+The Update context accumulates the particle's velocity in `StartVelocity`, and the expression it
+overwrote it with was:
+
+```
+StartVelocity = LinearForce + (StartVelocity + deltaTime * (GravityConstant * StartGravityModifier))
+```
+
+Gravity is integrated; **`LinearForce` is not**. It was added once per `Simulate` step with no
+`deltaTime`, so the authored vector was an acceleration per STEP rather than per second, and three
+things followed from that one missing multiply:
+
+- **The number meant 50x what it says.** At the shipped effect rate (`eff.fps_fixed` 50) a force of
+  `(0.19, 0.29)` accelerated like `(9.5, 14.5)` per second.
+- **It moved with a graphics setting.** Changing the effect rate 50 -> 60 Hz changed the force by
+  20%, in a value the level format calls constant.
+- **It broke replay the same way the space defect did.** A replay's head step is coarse (0.08 s
+  against the real 0.02 s), so the same span of history took a quarter of the steps and got a
+  quarter of the force.
+
+Measured with one particle, zero start velocity, `LinearForce = (1, 0)`, the same 1.0 s of simulated
+time at four step sizes. `F * dt * n(n+1)/2` is what "added once per step" predicts; `0.5 * a * t^2`
+is what an acceleration would give:
+
+| steps | before | per-step model | after | Euler expectation `0.5*a*t^2*(1+1/n)` |
+|---|---|---|---|---|
+| 4 x 0.25 | 2.500 | 2.500 | 0.6250 | 0.6250 |
+| 8 x 0.125 | 4.500 | 4.500 | 0.5625 | 0.5625 |
+| 10 x 0.10 | 5.500 | 5.500 | 0.5500 | 0.5500 |
+| 50 x 0.02 | (bounds unreadable) | 25.500 | 0.5100 | 0.5100 |
+
+**The fix moved the force inside the existing deltaTime multiply** - three links, no new nodes:
+
+```
+StartVelocity = StartVelocity + deltaTime * (LinearForce + GravityConstant * StartGravityModifier)
+```
+
+Step-size independent for a constant force, because the sum of `deltaTime` over a window is the
+window, whatever the steps were. Verified in the real pipeline on the one-effect test level, frame
+236: continuous playback `LocalTime` 3.117, alive 48, bounds center (10.698, 0.809), size (20.628,
+1.863); a backward jump from frame 260 and one from frame 520 both give `LocalTime` 3.100, alive 45,
+center (10.624, 0.818), size (20.497, 1.823). The residual is the `LocalTime` difference itself
+(position goes as `t^2`) and the cohort granularity, and it no longer depends on how far the jump was.
+
+**Authored content changes meaning**: a `lfrc` written before this is ~50x too strong now, so the
+levels that used one have to be re-tuned. No migration (rule 11), and the field's own documentation
+already called it an acceleration - the graph was the thing that disagreed.
+
+**Nothing pins this yet.** The check that would catch it is a runtime one - simulate the same span at
+two step sizes and compare - and that needs a PlayMode test assembly, which is the author's to create
+(rule 5). `EffectGraphSpaceTests` only covers the space half.
+
+**What was checked and is correct:** `StartGravityModifier` (integrated with `deltaTime`),
+`LinearVelocity` and `VelocitySpeed` (velocities, added rather than integrated), `OrbitalVelocity`
+(analytic in `age`). `LinearForce` was the only field integrating without time.
+
+## 6. An effect the camera could not see never simulated
+
+Reported as "the effect works in the editor but is missing in the game, while the avatar's own
+effects are fine" - a shape of report that points at the level and is not about the level at all.
+
+`UniversalVFX_Local.vfx` shipped with `m_CullingFlags: 3` (`VFXCullingFlags.CullDefault` =
+`CullSimulation | CullBoundsUpdate`), so Unity skips both the simulation and the bounds update of an
+instance no camera sees. The pool drives every instance by hand, so those `Simulate` calls are simply
+dropped, and the effect does not merely stop drawing - it never has a particle at all. The bounds
+make it self-sustaining: they are computed FROM the particles, so an emitter that has spawned nothing
+stays a point, and a point off screen stays culled.
+
+Measured in the game on the reporting level, frame 10750: camera at y 39.95 with orthographic size 10
+(visible band y 30 to 50), emitter at (-0.80, 23.55), viewport y **-0.320**,
+`GeometryUtility.TestPlanesAABB` false, `VisualEffect.culled` true. 50 `Simulate` steps issued in that
+state left `aliveParticleCount` at 0; moving the same instance to the camera's own position flipped
+`culled` to false and the particles appeared. The editor never showed it because the editor's viewport
+camera was looking straight at the emitter.
+
+**The content was not wrong.** That effect emits upward-right at 2.7-3.2 units per second with a 3 s
+lifetime, so its particles cross into the visible band on their own - which is what it looks like in
+the editor. With `m_CullingFlags: 0` (`CullNone`) the same frame now reports `culled` false and 16
+particles alive, and by frame 10820 the cloud spans y 25.66 to 47.07 with `isVisible` true.
+
+**The trade is GPU work for determinism**, and it is taken knowingly: an in-frame effect now
+simulates while off screen. The pool already hides every slot the FRAME does not carry
+(`SetEffectsActive`), so what is paid for is effects alive on the timeline and outside the camera -
+and what is bought is that a level plays the same wherever it is watched from, which is the same
+promise sections 4 and 5 are about. A device that cannot afford it lowers `FrameStepBudget`, which is
+a setting; this is not. **Only the LOCAL graph changed** - `UniversalVFX_World.vfx` keeps
+`CullDefault`, since nothing replays it and it is the game's own.
+
+`EffectGraphSpaceTests.LocalGraph_NeverCullsItsSimulation` pins the flag.

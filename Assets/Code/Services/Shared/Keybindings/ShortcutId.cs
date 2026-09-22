@@ -88,6 +88,17 @@ namespace BH.Services.Shared.Keybindings
         /// <summary>Held, not pressed - the "and this one too" modifier.</summary>
         public const string EditorMultiSelect = "editor.multi_select";
 
+        // THE KEYBOARD HALF OF TWO CONTROLS THAT ALREADY EXISTED. Both are one press of a button in
+        // the viewport's tool overlay (multi-select-status, prefab-mode-status), and that overlay is
+        // hideable and a long way from the timeline - which is exactly where a keyframe selection is
+        // built and where dropping it is wanted most.
+
+        /// <summary>Drops every selection at once - objects, keyframes, audio and beat.</summary>
+        public const string EditorDeselect = "editor.deselect";
+
+        /// <summary>Leaves every open Prefab Mode session, back out to the level.</summary>
+        public const string EditorPrefabExit = "editor.prefab_exit";
+
         /// <summary>Held, not pressed - everything the editor draws OVER the level gets out of the
         /// way for as long as it is down.</summary>
         public const string EditorPreview = "editor.preview";

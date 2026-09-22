@@ -5945,3 +5945,7 @@ The templates themselves are kept in the level either way, and a flatten is one 
 "settings_keybindings_editor_expansion_cycle",34761690725875712,"","Tool: Cycle Folding","","Инструмент: сворачивание",""
 "settings_game-editor_history-objects",35027966751662080,"","History Objects","","Объектов в истории",""
 "hint_settings_game-editor-history-objects",35027966957182976,"","Objects the history keeps on top of that step count. One mass delete is a single step holding 50 000 of them, and that is what this catches. 0 removes the limit, below 0 lets the device decide","","Сколько объектов история хранит сверх этого счётчика шагов. Одно массовое удаление - это один шаг с 50 000 объектов внутри, его этот лимит и ловит. 0 убирает ограничение, меньше нуля - решает устройство",""
+"editor_search-option_no-effect",35110890528301056,"","the object emits nothing","","объект ничего не испускает",""
+"cmd_editor_exit-prefab",35110890566049792,"","Exit Prefab Mode","","Выйти из режима префаба",""
+"settings_keybindings_editor_deselect",35110890566049793,"","Deselect All","","Снять выделение",""
+"settings_keybindings_editor_prefab_exit",35110890566049794,"","Exit Prefab Mode","","Выйти из режима префаба",""

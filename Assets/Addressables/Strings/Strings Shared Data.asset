@@ -12391,6 +12391,22 @@ MonoBehaviour:
     m_Key: hint_settings_game-editor-history-objects
     m_Metadata:
       m_Items: []
+  - m_Id: 35110890528301056
+    m_Key: editor_search-option_no-effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 35110890566049792
+    m_Key: cmd_editor_exit-prefab
+    m_Metadata:
+      m_Items: []
+  - m_Id: 35110890566049793
+    m_Key: settings_keybindings_editor_deselect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 35110890566049794
+    m_Key: settings_keybindings_editor_prefab_exit
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

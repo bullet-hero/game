@@ -2,6 +2,56 @@
 
 ## [Unreleased]
 
+- A double click on a timeline clip near the viewport's edge no longer drags the object a lane up and
+  swallows the click. The edge scroll waits 0.3 s and a double click is allowed 0.35, and the scroll
+  was armed on the press - so the view travelled under a pointer that never moved, and the growing
+  delta committed a layer change by itself. It is armed when the drag is recognised now
+
+- Opening another level from inside the editor rebuilds the object list, and a Prefab Mode session
+  does not outlive the level it was opened in. `LevelInitialized` used to fire one line before the
+  flag it announces, so every surface guarding on that flag returned early from inside the very
+  notification meant to rebuild it
+
+- `Ctrl+Shift+A` drops every selection at once - objects, keyframes, audio and beat - and
+  `Ctrl+Shift+E` leaves every open Prefab Mode session. Both already had a button in the viewport
+  overlay, which is hideable and nowhere near the timeline; both rebind like any other shortcut
+
+- The effect picker offers **None**, so an object's effect can be taken back off. Once a value was
+  set, nothing in the picker could clear it
+
+- `--autosave on|off` forces the editor's autosave for one process without writing the setting back.
+  Unset, the tick box still decides - `Docs/LAUNCH-ARGUMENTS.md`
+
+- The Delete button fits its row in the effect, theme, shape and prefab library modals. It stood 66px
+  tall in a row leaving 48 and drew through the entry below it
+
+- A `?` beside a control can no longer push a settings or inspector list into scrolling sideways.
+  `.dropdown1` and the inspector's reference button were the two classes still refusing to shrink
+  past their own contents
+
+- An effect emits in the direction its own object points, and a scrub redraws what playback drew. The
+  local VFX graph had two inputs marked World inside a Local system, so the jet was pinned to world
+  space and every replayed step took one angle instead of its own - a curved trail while playing and
+  a straight one after a step backwards, on the same frame. Probed per step: 0 degrees and 90 degrees
+  both landed the particle at world `(2, 0)`; the same pair now reads local `(5.000, 0.000)` on both
+  paths
+
+- An emitter shape that is not a Point - Circle, Line, Cone, Torus - rotates with its object. It used
+  to stay world-aligned, so a rotated effect spawned along axes that had nothing to do with it
+
+- A level effect keeps simulating while it is off screen, so particles authored to fly into the frame
+  exist before they get there. The graph culled the simulation of any instance no camera saw, and
+  since its bounds come from its own particles, an emitter outside the view never spawned one - which
+  is why an effect could look right in the editor, where the viewport camera sees it, and be missing
+  in the game. Off-screen in-frame effects now cost GPU time; slots the frame does not carry are
+  still hidden
+
+- An effect's linear force is an acceleration per second, the way the format always described it. The
+  graph added it once per simulation step with no time in the multiply, so the authored number acted
+  50x stronger at the shipped 50 Hz effect rate, moved by 20% if that rate went to 60, and lost three
+  quarters of itself on a backward scrub. `lfrc` written before this is ~50x too strong and wants
+  re-tuning - one particle at force `(1, 0)` over 1 s now travels 0.51 against 25.5
+
 ## gv 0.13.1 - 2026-09-21
 
 sv 0.13.1 · mg 1

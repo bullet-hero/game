@@ -149,6 +149,14 @@ namespace BH.Services.Shared.Keybindings
             Press(ShortcutId.EditorDelete, Category.Selection, "Delete Selection", "delete"),
             // Held, so it may share Ctrl with the timeline's pan modifier - see ShortcutKind.
             Hold(ShortcutId.EditorMultiSelect, Category.Selection, "Multi-Select Modifier", "ctrl"),
+            // Ctrl+Shift+A is where every drawing tool puts "deselect all", so it costs nothing to
+            // learn. Escape was the other candidate and is not available: it is an InputAction on
+            // the Cancel usage rather than a catalog entry (see KEYBINDINGS.md), the editor already
+            // spends it on the settings screen, and a timeline marquee spends it again.
+            Press(ShortcutId.EditorDeselect, Category.Selection, "Deselect All", "ctrl+shift+a"),
+            // Beside Ctrl+E, which folds a selection - the same finger, and both are "get me out of
+            // this level of detail". Ctrl+E itself is taken, hence the Shift.
+            Press(ShortcutId.EditorPrefabExit, Category.Selection, "Exit Prefab Mode", "ctrl+shift+e"),
 
             Press(ShortcutId.EditorSearchContent, Category.View, "Search Content", "ctrl+f"),
             // Ctrl+Shift+P rather than Ctrl+P: the browser owns Ctrl+P on WebGL and will not give

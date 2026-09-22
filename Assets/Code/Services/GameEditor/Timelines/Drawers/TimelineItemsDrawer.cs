@@ -909,12 +909,6 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
             GestureStarted?.Invoke();
 
-            // A DELAY, unlike the selection box: a clip dragged to within a finger's width of the
-            // edge and dropped there is an ordinary edit, and without the wait every one of those
-            // would send the view travelling first. The refresh is this drawer's own preview -
-            // only it knows what the dragged item should look like once the content has moved.
-            _view.BeginEdgeScroll(e.position, _edgeScrollDelaySeconds, RefreshDragPreview);
-
             element.Container.CapturePointer(e.pointerId);
             e.StopPropagation();
         }
@@ -942,6 +936,23 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             {
                 if (math.length(deltaPx) < DragThresholdPx) return;
                 _dragging = true;
+
+                // ARMED HERE RATHER THAN AT POINTER-DOWN, and the two windows are why: the edge
+                // scroll waits EdgeScrollDelaySeconds (0.3) and a double click is allowed to take
+                // DoubleClickSeconds (0.35), so a second press held inside the band near an edge
+                // used to start the view travelling before the click could land. Nothing then
+                // stopped it - UpdateDrag recomputes its delta through _layer.WorldToLocal, so a
+                // moving layer grows the delta under a pointer that never moved, crosses the
+                // threshold on its own and commits a lane change, while the click it was supposed
+                // to be never fired. Waiting for the threshold makes those states exclusive: a
+                // gesture is either still a click or already a drag, and only a drag can scroll.
+                //
+                // THE DELAY STILL EARNS ITS KEEP after the move: a clip dragged to within a
+                // finger's width of the edge and dropped there is an ordinary edit, and without
+                // the wait every one of those would send the view travelling first. The refresh is
+                // this drawer's own preview - only it knows what the dragged item should look like
+                // once the content has moved.
+                _view.BeginEdgeScroll(_dragPointerWorld, _edgeScrollDelaySeconds, RefreshDragPreview);
             }
 
             var frameWidth = _config.pixelsPerFrame * _view.Scale;

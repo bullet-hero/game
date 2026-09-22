@@ -906,9 +906,15 @@ namespace BH.Services.GameEditor.Views
 
             // The one dynamic label in the set, and the reason EditorCommand takes a Func: this
             // control must read the same on every surface (SelectionSummaryService owns that text).
+            //
+            // It carries the deselect shortcut because it already IS the deselect action - the
+            // viewport's multi-select-status button runs this very Execute. A second command would
+            // have been a second name for one behaviour, which is the duplication this whole type
+            // exists to stop.
             _commands.Register(new EditorCommand(EditorCommandIds.SelectionSummary, null,
                 _selectionSummary.Activate, EditorCommandIds.Category.Selection,
-                labelProvider: () => _selectionSummary.Label));
+                ShortcutId.EditorDeselect, () => _selectionSummary.HasSelection,
+                () => _selectionSummary.Label));
 
             _commands.Register(EditorCommandIds.AddRect, "Add Rect", () => OnAddRect(null),
                 EditorCommandIds.Category.Create);
@@ -942,6 +948,13 @@ namespace BH.Services.GameEditor.Views
                 OpenSelectedPrefab, EditorCommandIds.Category.Edit,
                 canExecute: () => _prefabModeService.TryResolveSelectedOpenTarget(out _, out var target)
                                   && _prefabModeService.CanEnter(target));
+            // Leaves EVERY open session rather than popping one, which is what the viewport's
+            // prefab-mode-status button has always done and what a keyboard shortcut wants: the
+            // other exit, one level at a time, is the Prefab tab's own "Save & Close" and belongs
+            // where the breadcrumb showing which level it pops to is.
+            _commands.Register(EditorCommandIds.ExitPrefab, "Exit Prefab Mode",
+                () => _prefabModeService.ExitAllPrefabModes(), EditorCommandIds.Category.Edit,
+                ShortcutId.EditorPrefabExit, () => _prefabModeService.IsActive);
             _commands.Register(EditorCommandIds.AddAudio, "Add Audio Track", () => OnAddAudio(null),
                 EditorCommandIds.Category.Create);
 

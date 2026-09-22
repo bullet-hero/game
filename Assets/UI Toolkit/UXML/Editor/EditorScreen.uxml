@@ -671,7 +671,7 @@
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263526072322)"/>
                     </Bindings>
-                    <ui:ScrollView name="inspector-scrollview" class="scrollview1" style="flex-grow: 1; height: 100%;">
+                    <ui:ScrollView horizontal-scroller-visibility="Hidden" name="inspector-scrollview" class="scrollview1" style="flex-grow: 1; height: 100%;">
                         <ui:VisualElement class="inspector-fields" style="flex-direction: row; flex-shrink: 0;">
                             <ui:Label text="id=12 · Rect" name="brief-info" class="text1 runtime-text" style="flex-grow: 1; -unity-text-align: middle-left;"/>
                             <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_inspector-object" class="hint-btn--field"/>
@@ -1011,7 +1011,7 @@
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263609958400)"/>
                     </Bindings>
-                    <ui:ScrollView class="scrollview1" style="flex-grow: 1; height: 100%;">
+                    <ui:ScrollView horizontal-scroller-visibility="Hidden" class="scrollview1" style="flex-grow: 1; height: 100%;">
                         <ui:VisualElement name="keyframe-core" style="flex-grow: 1;">
                             <ui:VisualElement class="inspector-fields" style="flex-direction: row; flex-shrink: 0;">
                                 <ui:Label text="id=12 · Position" name="brief-info" class="text1 runtime-text" style="flex-grow: 1; -unity-text-align: middle-left;"/>
@@ -1472,7 +1472,7 @@
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263807090688)"/>
                     </Bindings>
-                    <ui:ScrollView class="scrollview1" style="flex-grow: 1; height: 100%;">
+                    <ui:ScrollView horizontal-scroller-visibility="Hidden" class="scrollview1" style="flex-grow: 1; height: 100%;">
                         <ui:VisualElement name="effect-core" style="flex-grow: 1;">
                             <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                                 <ui:Label text="id=12 · &quot;Sparks&quot;" name="brief-info" class="text1 runtime-text" style="flex-grow: 1; -unity-text-align: middle-left;"/>
@@ -1730,7 +1730,7 @@
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263882588162)"/>
                     </Bindings>
-                    <ui:ScrollView class="scrollview1" style="flex-grow: 1; height: 100%;">
+                    <ui:ScrollView horizontal-scroller-visibility="Hidden" class="scrollview1" style="flex-grow: 1; height: 100%;">
                         <ui:VisualElement name="audio-core" style="flex-grow: 1;">
                             <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                                 <ui:Label text="id=3 · &quot;track.ogg&quot;" name="brief-info" class="text1 inspector-fields runtime-text" style="flex-grow: 1;"/>
@@ -1963,7 +1963,7 @@
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263949697024)"/>
                     </Bindings>
-                    <ui:ScrollView class="scrollview1" style="flex-grow: 1; height: 100%;">
+                    <ui:ScrollView horizontal-scroller-visibility="Hidden" class="scrollview1" style="flex-grow: 1; height: 100%;">
                         <ui:VisualElement name="prefab-mode-core" style="flex-grow: 1;">
                             <ui:Label text="&quot;Spikes&quot; · 12 objects" name="brief-info" class="text1 inspector-fields runtime-text" style="-unity-text-align: middle-left;"/>
                             <ui:VisualElement class="inspector-fields editor-tool-row--min" style="flex-direction: row; flex-shrink: 0;">
@@ -2008,7 +2008,7 @@
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263966474242)"/>
                     </Bindings>
-                    <ui:ScrollView class="scrollview1" style="flex-grow: 1; height: 100%;">
+                    <ui:ScrollView horizontal-scroller-visibility="Hidden" class="scrollview1" style="flex-grow: 1; height: 100%;">
                         <ui:VisualElement name="inspector-beat-core" style="flex-grow: 1;">
                             <ui:Label text="start=120 - 128 BPM - 4/bar" name="brief-info" class="text1 inspector-fields runtime-text" style="-unity-text-align: middle-left;"/>
                             <ui:Label text="status" name="brief-status" class="text2 inspector-fields runtime-text brief-status" style="display: none;"/>
@@ -2047,13 +2047,13 @@
                 </ui:Label>
             </ui:VisualElement>
             <ui:VisualElement name="content" style="flex-grow: 1; flex-shrink: 1; min-height: 0; overflow: hidden; flex-direction: row; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
-                <ui:ScrollView name="generators-list" class="scrollview1" style="width: 22%; flex-shrink: 0; min-height: 0;"/>
+                <ui:ScrollView horizontal-scroller-visibility="Hidden" name="generators-list" class="scrollview1" style="width: 22%; flex-shrink: 0; min-height: 0;"/>
                 <ui:VisualElement style="flex-grow: 1; flex-shrink: 1; min-width: 0; min-height: 0; padding-left: 12px;">
                     <ui:VisualElement class="editor-tool-row" style="flex-direction: row; flex-shrink: 0;">
                         <ui:Label text="No generator selected" name="generators-title" class="text1 runtime-text" style="flex-grow: 1; font-size: 28px;"/>
                         <BH.Services.Shared.Elements.HintWindowButton name="generators-title-hint" class="hint-btn--field runtime-key"/>
                     </ui:VisualElement>
-                    <ui:ScrollView name="generators-parameters" class="scrollview1" style="flex-grow: 1; flex-shrink: 1; min-height: 0;"/>
+                    <ui:ScrollView horizontal-scroller-visibility="Hidden" name="generators-parameters" class="scrollview1" style="flex-grow: 1; flex-shrink: 1; min-height: 0;"/>
                     <ui:Foldout text="Base Parameters" name="generators-context-foldout" value="true" class="foldout1" style="flex-shrink: 0;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(28668876219736065)"/>
@@ -2231,7 +2231,7 @@
             </ui:VisualElement>
             <ui:VisualElement name="content" style="flex-grow: 1; flex-shrink: 1; min-height: 0; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
                 <ui:VisualElement name="beat-list-column" style="flex-shrink: 0; min-height: 0;">
-                    <ui:ScrollView name="beat-list-scroll" class="scrollview1" style="flex-grow: 1; min-height: 0;">
+                    <ui:ScrollView horizontal-scroller-visibility="Hidden" name="beat-list-scroll" class="scrollview1" style="flex-grow: 1; min-height: 0;">
                         <ui:VisualElement name="beat-list" style="flex-direction: column;"/>
                     </ui:ScrollView>
                     <ui:Label text="No beat segments yet" name="beat-list-placeholder" class="text1" style="-unity-text-align: middle-center; font-size: 22px;">
@@ -2254,7 +2254,7 @@
                         </ui:Button>
                     </ui:VisualElement>
                 </ui:VisualElement>
-                <ui:ScrollView name="beat-editor-scroll" class="scrollview1" style="flex-grow: 1; flex-shrink: 1; min-width: 0; min-height: 0;">
+                <ui:ScrollView horizontal-scroller-visibility="Hidden" name="beat-editor-scroll" class="scrollview1" style="flex-grow: 1; flex-shrink: 1; min-width: 0; min-height: 0;">
                     <ui:Button text="TAP  (T)" name="beat-tap" tooltip="Tap along with the track (hotkey: T) - every tap is recorded at the playhead" class="btn1" style="min-height: 80px; font-size: 34px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 20px 34px;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263458963461)"/>
@@ -2422,7 +2422,7 @@
                 </ui:Label>
             </ui:VisualElement>
             <ui:VisualElement name="content" style="flex-grow: 1; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
-                <ui:ScrollView class="scrollview1" style="flex-grow: 1;">
+                <ui:ScrollView horizontal-scroller-visibility="Hidden" class="scrollview1" style="flex-grow: 1;">
                     <ui:Label text="Level: empty" name="clipboard-status-level" class="text1 runtime-text"/>
                     <ui:Label text="Local: empty" name="clipboard-status-local" class="text1 runtime-text"/>
                     <ui:Label text="Audio: empty" name="clipboard-status-audio" class="text1 runtime-text"/>

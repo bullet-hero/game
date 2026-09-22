@@ -17,6 +17,7 @@ How a client is told what to open. The reasoning behind the rules is in root `CL
 | `--seed` | `0` or a positive int | Pins randomness. `0` = unpinned. |
 | `--bot` | `none`, `reflex`, `warm` | Which bot plays. |
 | `--checkpoints` / `--no-checkpoints` | — | Whether a death rewinds to a checkpoint. |
+| `--autosave` | `on`, `off` | Forces the editor's autosave for this process. Absent = the user's setting. |
 
 `--settings` names one of `general`, `audio`, `controls`, `keybindings`, `graphics`,
 `interface`, `game-editor`, `profile`, `other` — or nothing, which keeps the page the screen was
@@ -26,6 +27,11 @@ last left on. A name nothing matches is dropped with a warning and the screen st
 locale-independently (`--speed 1.5`, never `1,5`). Quote a value containing spaces.
 
 Exactly one screen argument. The five run options apply to `--game` only.
+
+`--autosave` is **not** a run option and is exempt from that rule: the others override a control the
+player is standing in front of on the level screen, while this one overrides a saved setting no
+screen on the way to the editor shows. It overrides for the process and never writes the setting
+back, so a session launched with `--autosave off` leaves the author's own tick box untouched.
 
 ## Combinations
 
@@ -41,6 +47,8 @@ Exactly one screen argument. The five run options apply to `--game` only.
 | `--game` without `--level` | The menu + a warning. |
 | `--menu --editor` | The menu + a warning. |
 | `--speed 2` without `--game` | Ignored + a warning. |
+| `--editor --autosave off` | The editor, autosave disarmed for this process only. |
+| `--autosave maybe` | Ignored + a warning; the setting still decides. |
 
 ```
 BulletHero.exe --editor

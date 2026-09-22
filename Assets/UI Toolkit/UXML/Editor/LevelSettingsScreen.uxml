@@ -15,7 +15,7 @@
                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264327184384)"/>
                 </Bindings>
             </ui:Label>
-            <ui:ScrollView vertical-scroller-visibility="Auto" class="scrollview1" style="flex-grow: 1; flex-shrink: 1; min-height: 0;">
+            <ui:ScrollView horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Auto" class="scrollview1" style="flex-grow: 1; flex-shrink: 1; min-height: 0;">
                 <ui:Button text="Play" name="play" icon-image="project://database/Assets/Art/Sprites/Vector/Play.svg?fileID=7388822144124034973&amp;guid=1b04226c8b5a43642bf368ef3fc63925&amp;type=3#Play" class="btn-check1">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264327184385)"/>
@@ -145,7 +145,7 @@
                     </ui:Label>
                     <BH.Services.Shared.Elements.HintWindowButton key="hint_level_play" class="hint-btn--fill"/>
                 </ui:VisualElement>
-                <ui:ScrollView vertical-scroller-visibility="Auto" class="scrollview1" style="flex-grow: 1;">
+                <ui:ScrollView horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Auto" class="scrollview1" style="flex-grow: 1;">
                     <ui:Button text="Play" name="play" class="btn1" style="margin-top: 8px;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264331378700)"/>
@@ -255,7 +255,7 @@
                     </ui:Label>
                     <BH.Services.Shared.Elements.HintWindowButton key="hint_level_core" class="hint-btn--fill"/>
                 </ui:VisualElement>
-                <ui:ScrollView vertical-scroller-visibility="Auto" class="scrollview1" style="flex-grow: 1;">
+                <ui:ScrollView horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Auto" class="scrollview1" style="flex-grow: 1;">
                     <ui:Label text="Frame Length" class="text1">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264339767301)"/>
@@ -391,7 +391,7 @@
                     </ui:Label>
                     <BH.Services.Shared.Elements.HintWindowButton key="hint_level_metadata" class="hint-btn--fill"/>
                 </ui:VisualElement>
-                <ui:ScrollView vertical-scroller-visibility="Auto" class="scrollview1" style="flex-grow: 1;">
+                <ui:ScrollView horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Auto" class="scrollview1" style="flex-grow: 1;">
                     <ui:Label text="Level Name" class="text1">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264343961615)"/>
@@ -1180,7 +1180,7 @@
                 </ui:Label>
             </ui:VisualElement>
             <ui:VisualElement name="content" style="flex-grow: 1; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
-                <ui:ScrollView class="scrollview1" style="flex-grow: 1; height: 100%;">
+                <ui:ScrollView horizontal-scroller-visibility="Hidden" class="scrollview1" style="flex-grow: 1; height: 100%;">
                     <ui:Label text="Effect Id: (new)" name="effect-editor-effect-id" class="text1 runtime-text" style="margin-bottom: 8px;">
                     </ui:Label>
                     <ui:Button text="Regenerate Id" name="effect-editor-regenerate-id" class="btn1" style="margin-bottom: 8px; display: none;">
@@ -1555,7 +1555,7 @@
                 <ui:Label text="Resource Metadata" name="resource-meta-header" class="text1 runtime-text" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;">
                 </ui:Label>
             </ui:VisualElement>
-            <ui:ScrollView vertical-scroller-visibility="Auto" class="scrollview1" style="flex-grow: 1; margin-top: 4px; margin-right: 12px; margin-bottom: 4px; margin-left: 12px;">
+            <ui:ScrollView horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Auto" class="scrollview1" style="flex-grow: 1; margin-top: 4px; margin-right: 12px; margin-bottom: 4px; margin-left: 12px;">
                 <ui:Label text="Title" class="text1">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264511733760)"/>
@@ -1737,7 +1737,7 @@
                     </ui:Button>
                 </ui:VisualElement>
                 <ui:Label text="" name="raw-add-warning" class="text1" style="font-size: 28px; white-space: normal; color: rgb(255, 150, 150);"/>
-                <ui:ScrollView name="raw-add-fields" vertical-scroller-visibility="Auto" class="scrollview1" style="flex-grow: 1;"/>
+                <ui:ScrollView horizontal-scroller-visibility="Hidden" name="raw-add-fields" vertical-scroller-visibility="Auto" class="scrollview1" style="flex-grow: 1;"/>
             </ui:VisualElement>
             <ui:VisualElement name="buttons" style="height: 15%; flex-direction: row; justify-content: center; align-items: center;">
                 <ui:VisualElement style="flex-grow: 1;"/>

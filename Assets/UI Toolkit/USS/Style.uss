@@ -439,6 +439,20 @@
     border-color: var(--color-btn-background-focused);
 }
 
+/* A .btn1 THAT HAS TO FIT A FIXED-HEIGHT LIST ROW, and the numbers are a consequence rather than a
+   taste. A ListView row is `fixed-item-height` minus the row's own border and padding, and a button
+   is sized by its tallest content: `--size-btn-icon-inline` (34px) for one carrying an icon-image,
+   since `-unity-text-auto-size` shrinks the text and never the picture. Plain .btn1 then adds 20 of
+   padding, 8 of border and 4 of margin - 66px against the 48 a 60px row leaves - and the button
+   draws straight through the row below it. The three rungs here are the smallest that still read as
+   a button: 34 + 4 + 4 + 4 = 46. Raising the row height instead would work and is the wrong trade,
+   because the row exists to list many entries at once. */
+.btn1--item {
+    border-width: 2px;
+    margin: 2px;
+    padding: 2px;
+}
+
 .btn-dangerous1 {
     transition-duration: var(--transition-duration);
     color: var(--color-foreground1);
@@ -972,6 +986,7 @@
     align-self: center;
     min-height: var(--size-dropdown-min-height);
     font-size: var(--size-text-min);
+    min-width: 0;
 }
 
 .dropdown1 .unity-popup-field__input {

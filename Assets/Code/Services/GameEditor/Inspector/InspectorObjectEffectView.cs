@@ -57,6 +57,7 @@ namespace BH.Services.GameEditor.Inspector
         private readonly TextField _nameField;
 
         private readonly Button _hasStopTime;
+
         private static readonly ValueRange StopFrameRange =
             ValueRange.Of(EffectRules.StopLocalFrame_Min, EffectRules.StopLocalFrame_Max);
 
@@ -111,10 +112,13 @@ namespace BH.Services.GameEditor.Inspector
 
             _parameters = root.Q<Button>("inspector-effect-to-effect");
 
-            _effectIdOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-effect-effect-id-override"), ModificationFields.EffectId);
+            _effectIdOverride = new OverrideToggle(editor, operationPool, gameData,
+                root.Q<Toggle>("inspector-effect-effect-id-override"), ModificationFields.EffectId);
 
-            _stopTimeRunner = new AsyncRunner<ChangeEvent<int>>(OnStopTimeChanged, gameData.Settings.GameEditor.Interface.DirtyFieldDelay);
-            _particleCountRunner = new AsyncRunner<ChangeEvent<int>>(OnParticleCountChanged, gameData.Settings.GameEditor.Interface.DirtyFieldDelay);
+            _stopTimeRunner = new AsyncRunner<ChangeEvent<int>>(OnStopTimeChanged,
+                gameData.Settings.GameEditor.Interface.DirtyFieldDelay);
+            _particleCountRunner = new AsyncRunner<ChangeEvent<int>>(OnParticleCountChanged,
+                gameData.Settings.GameEditor.Interface.DirtyFieldDelay);
 
             Hide();
         }
@@ -132,6 +136,7 @@ namespace BH.Services.GameEditor.Inspector
             _parameters.SubscribeCallback<ClickEvent>(OnParametersClicked).AddTo(BindDisposables);
             Editor.AnyApplied.Subscribe(OnOperationApplied).AddTo(BindDisposables);
         }
+
         protected override void UnbindImpl()
         {
         }
@@ -164,15 +169,19 @@ namespace BH.Services.GameEditor.Inspector
                 var id = objects[i].EffectId;
                 if (!_distinctEffectIds.Contains(id)) _distinctEffectIds.Add(id);
             }
+
             return _distinctEffectIds;
         }
+
         private List<EffectData> DistinctEffectDatas()
         {
             _distinctEffectDatas.Clear();
             foreach (var id in DistinctEffectIds())
-                if (TryGetEffectData(id, out var data)) _distinctEffectDatas.Add(data);
+                if (TryGetEffectData(id, out var data))
+                    _distinctEffectDatas.Add(data);
             return _distinctEffectDatas;
         }
+
         private bool ExecuteForEachEffect<TOperation>(Func<TOperation, EffectId, bool> init)
             where TOperation : LevelEditorOperation
             => Editor.ExecuteForEach(OperationPool, GameData, DistinctEffectIds(), init);
@@ -197,6 +206,7 @@ namespace BH.Services.GameEditor.Inspector
                 _textureId.SetEnabled(false);
                 return;
             }
+
             _nameField.SetEnabled(true);
             _hasStopTime.SetEnabled(true);
             _stopTime.SetEnabled(true);
@@ -210,7 +220,8 @@ namespace BH.Services.GameEditor.Inspector
             _hasStopTime.SetCheckedPseudoState(effectData.HasStopLocalFrame);
             MixedValueUI.Set(_hasStopTime, !stopAgrees);
 
-            MixedValueUI.Write(_stopTime, !MixedValue.AllEqual(datas, d => d.StopLocalFrame), effectData.StopLocalFrame);
+            MixedValueUI.Write(_stopTime, !MixedValue.AllEqual(datas, d => d.StopLocalFrame),
+                effectData.StopLocalFrame);
             // Editable while the presets disagree about the flag: with several bound, "some have a
             // stop time" still leaves a value worth typing for the ones that do.
             _stopTime.SetEnabled(effectData.HasStopLocalFrame || !stopAgrees);
@@ -219,13 +230,15 @@ namespace BH.Services.GameEditor.Inspector
                 (int)effectData.Core.ParticleCount);
 
             var shapeAgrees = MixedValue.AllEqual(datas, d => d.Core.ParticleShapeId);
-            MixedValueUI.Write(_shapeId, !shapeAgrees, _names.Format(Loc.Get("field_common_shape"), effectData.Core.ParticleShapeId));
+            MixedValueUI.Write(_shapeId, !shapeAgrees,
+                _names.Format(Loc.Get("field_common_shape"), effectData.Core.ParticleShapeId));
             _shapePreview.SetTriangles(shapeAgrees
                 ? ShapePreviewUtils.GetTriangles(_gameResources, GameData, effectData.Core.ParticleShapeId)
                 : null);
 
             var textureAgrees = MixedValue.AllEqual(datas, d => d.Core.TextureResourceId);
-            MixedValueUI.Write(_textureId, !textureAgrees, _names.Format(Loc.Get("field_common_texture"), effectData.Core.TextureResourceId));
+            MixedValueUI.Write(_textureId, !textureAgrees,
+                _names.Format(Loc.Get("field_common_texture"), effectData.Core.TextureResourceId));
             if (!textureAgrees)
             {
                 _texturePreview.image = null;
@@ -248,11 +261,24 @@ namespace BH.Services.GameEditor.Inspector
         // ran through Level Settings > Effects and back. Creating from here lands the new preset on
         // the object in the same gesture - the create commits its own operation and the pick commits
         // OpLevelObjectEffectId on top of it, which is two undo steps because they are two edits.
+        // NONE IS AN ANSWER HERE, not the absence of one. An EffectObject holding EffectId.Null is
+        // legal authored data - a group node that emits nothing, which is what BuildInstancesJob
+        // means by "any id not registered is valid, not missing data" - and without this option the
+        // field was one-way: once an effect had been picked, nothing in the picker could take it
+        // back off. The option is the CALLER's rather than the provider's, the same way the Shape
+        // and Texture rows below decide it, because a generator parameter asking for an effect is
+        // not obliged to accept one.
         private void OnEffectIdClicked(ClickEvent evt) => _picker.Open(SearchPickerRequest.For(
             SearchDomain.Effect, SearchPayload.Of(Object.EffectId),
             payload => OnEffectPicked(payload.AsEffectId()),
+            extraOptions: new[]
+            {
+                new SearchFixedOption("editor_search-option_none", SearchPayload.Of(EffectId.Null),
+                    !Object.EffectId.IsEnabled(), "editor_search-option_no-effect"),
+            },
             onCreate: () => SearchPayload.Of(_effects.AddEffect(LevelEffectsService.DefaultName)),
             createLabelKey: "editor_search-picker_create-effect"));
+
         private void OnEffectPicked(EffectId effectId)
         {
             ExecuteForAll<OpLevelObjectEffectId>((operation, obj) =>
@@ -312,7 +338,8 @@ namespace BH.Services.GameEditor.Inspector
         {
             if (!TryGetEffectData(out var effectData)) return UniTask.CompletedTask;
 
-            var value = (uint)Mathf.Clamp(_particleCount.value, (int)EffectRules.Core.ParticleCount_Min, (int)EffectRules.Core.ParticleCount_Max);
+            var value = (uint)Mathf.Clamp(_particleCount.value, (int)EffectRules.Core.ParticleCount_Min,
+                (int)EffectRules.Core.ParticleCount_Max);
             _particleCount.SetValueWithoutNotify((int)value);
 
             ExecuteForEachEffect<OpLevelObjectEffectParticleCount>((operation, effectId) =>
@@ -339,6 +366,7 @@ namespace BH.Services.GameEditor.Inspector
                         !effectData.Core.ParticleShapeId.IsEnabled(), "editor_search-option_no-silhouette"),
                 }));
         }
+
         private void OnShapePicked(ShapeId shapeId)
         {
             ExecuteForEachEffect<OpLevelObjectEffectParticleShapeId>((operation, effectId) =>
@@ -361,6 +389,7 @@ namespace BH.Services.GameEditor.Inspector
                         !effectData.Core.TextureResourceId.IsValid(), "editor_search-option_unpainted-particles"),
                 }));
         }
+
         private void OnTexturePicked(TextureResourceId textureResourceId)
         {
             // Full cell when the texture never loaded - a zero rect would sample nothing at all.

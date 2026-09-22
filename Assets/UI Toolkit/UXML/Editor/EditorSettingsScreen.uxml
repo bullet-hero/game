@@ -15,7 +15,7 @@
                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264226521088)"/>
                 </Bindings>
             </ui:Label>
-            <ui:ScrollView vertical-scroller-visibility="Auto" class="scrollview1" style="flex-grow: 1; flex-shrink: 1; min-height: 0;">
+            <ui:ScrollView horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Auto" class="scrollview1" style="flex-grow: 1; flex-shrink: 1; min-height: 0;">
                 <!-- HIDDEN, not deleted. The Home view was authored as a landing page and never
                      filled - a title over an empty ScrollView - so it cost the first tab position
                      and a click on the way to what an author actually opens the screen for. Open
@@ -76,7 +76,7 @@
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264226521097)"/>
                     </Bindings>
                 </ui:Label>
-                <ui:ScrollView class="scrollview1" style="flex-grow: 1;">
+                <ui:ScrollView horizontal-scroller-visibility="Hidden" class="scrollview1" style="flex-grow: 1;">
                 </ui:ScrollView>
             </ui:VisualElement>
             <ui:VisualElement name="open-level-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
@@ -123,7 +123,7 @@
                     </ui:Label>
                     <ui:VisualElement name="create-level-presets" style="flex-grow: 1;"/>
                 </ui:VisualElement>
-                <ui:ScrollView name="parameters" class="scrollview1" style="flex-grow: 1;">
+                <ui:ScrollView horizontal-scroller-visibility="Hidden" name="parameters" class="scrollview1" style="flex-grow: 1;">
                     <ui:VisualElement style="flex-direction: row; height: 75px; flex-shrink: 0;">
                         <ui:Label text="Parameters" class="text1" style="flex-grow: 1;">
                             <Bindings>
@@ -167,7 +167,7 @@
                 </ui:VisualElement>
                 <!-- Cards are built in code (CommunityView) from the build's distribution channel,
                      so this stays empty: which links exist is data, not layout. -->
-                <ui:ScrollView name="community-list" class="scrollview1" style="flex-grow: 1;"/>
+                <ui:ScrollView horizontal-scroller-visibility="Hidden" name="community-list" class="scrollview1" style="flex-grow: 1;"/>
                 <ui:Label text="No community links in this build." name="community-placeholder" class="text1" style="-unity-text-align: middle-center; display: none;">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24303827435384832)"/>
@@ -186,7 +186,7 @@
                 <!-- Rows are built in code (GuidelinesView) from GuideCatalog, so this stays
                      empty: which articles exist and in which order is an editorial decision, not
                      layout. -->
-                <ui:ScrollView name="guidelines-list" class="scrollview1" style="flex-grow: 1;"/>
+                <ui:ScrollView horizontal-scroller-visibility="Hidden" name="guidelines-list" class="scrollview1" style="flex-grow: 1;"/>
                 <ui:Label text="The string table did not load, so the guide is empty" name="guidelines-placeholder" class="text1" style="-unity-text-align: middle-center; display: none;">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264234909706)"/>

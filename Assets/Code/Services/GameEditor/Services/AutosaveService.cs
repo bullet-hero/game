@@ -59,6 +59,7 @@ namespace BH.Services.GameEditor.Services
         private readonly EditorService _editorService;
         private readonly LevelBackupService _backup;
         private readonly BusyGateService _busy;
+        private readonly LaunchArgsService _launchArgs;
         private readonly UserLogger _logger;
 
         private readonly Subject<Unit> _autosaved = new();
@@ -78,7 +79,7 @@ namespace BH.Services.GameEditor.Services
 
         public AutosaveService(GameData gameData, PlayData playData, OperationBuffer operationBuffer,
             EditorService editorService, LevelBackupService backup,
-            BusyGateService busy, UserLogger logger)
+            BusyGateService busy, LaunchArgsService launchArgs, UserLogger logger)
         {
             _gameData = gameData;
             _playData = playData;
@@ -86,6 +87,7 @@ namespace BH.Services.GameEditor.Services
             _editorService = editorService;
             _backup = backup;
             _busy = busy;
+            _launchArgs = launchArgs;
             _logger = logger;
         }
 
@@ -124,7 +126,13 @@ namespace BH.Services.GameEditor.Services
         {
             var settings = _gameData.Settings.GameEditor.Savings;
 
-            if (!settings.Autosave || !_changed || !_playData.levelInitialized)
+            // `--autosave on|off` OVERRIDES THE SETTING AND NEVER WRITES IT. A launch argument is
+            // true for this process and nothing else: a session started with it off must leave the
+            // author's own tick box exactly where they left it, or one debugging run would silently
+            // disarm autosave for every session after it. Absent, it is null and the setting answers
+            // - the same `??` shape LaunchArgs.ToPlayerInfo uses for every run option.
+            if (!(_launchArgs.Args.Autosave ?? settings.Autosave) ||
+                !_changed || !_playData.levelInitialized)
             {
                 _elapsed = 0f;
                 return;
