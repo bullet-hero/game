@@ -19,7 +19,8 @@ static math/helper classes: `EffectGameStatic`/`AudioGameStatic` (shader-propert
   x player's `TexturesGraphicsSettings` x device -> one `TextureLoadPlan`), `TextureDecoder`
   (executes it: decode, repack, resize, mips, compress, wrap, drop the CPU copy) and
   `TextureLoadReport` (what one image actually became, DERIVED from the file's header plus the live
-  texture, never stored — see the root CLAUDE.md's "Loading a level's images").
+  texture, never stored — see the root CLAUDE.md's "Loading a level's images"), plus
+  `LevelLogoFile` (which of the two names a cover takes — see below).
   - **`TextureDecoder` is the only place in this project that writes a wrap mode**, which is why the
     editor's `SetTextureWrap` reimports rather than poking `Texture2D.wrapModeU` on the registry's
     live texture: a second writer could disagree with the first, and a reload would silently revert
@@ -32,6 +33,18 @@ static math/helper classes: `EffectGameStatic`/`AudioGameStatic` (shader-propert
     filtered while being RESIZED answers to `Kind == PixelArt` and to nothing else. `Repack` reads
     `Resample`; reading `Filter` there would let a player who chose Point globally — or an author who
     asked for hard pixels — turn every downscale into a nearest-neighbour one.
+  - **`LevelLogoFile`** answers which of the two names the format reserves a cover takes
+    (`logo.png` / `logo.jpg`), **from the file's own bytes** rather than from what the source was
+    called — a picked location, a `content://` document above all, is not obliged to carry a
+    truthful extension, and the editor used to write every cover through as `logo.png`. A
+    mislabelled file still PLAYS (the decoder sniffs bytes) but lies to every tool that opens the
+    level folder afterwards, and the Afterbeat export reads `logo.jpg` as a fact about the file.
+    Nothing probes for the second name — `LevelLoaderService` loads exactly the uri
+    `LevelMeta.LevelLogo` holds — so `Place` answers with the name the caller must then write into
+    the metadata, and deletes the other one: a level has exactly one cover, which the old single
+    fixed name gave for free. The question it asks is `ImageHeaderReader.ReadFormat`, the SIGNATURE
+    alone, deliberately weaker than `Read`: a JPEG whose frame header never arrives is still a JPEG
+    as far as its NAME is concerned.
   - **`ResourceCreditUtils`** answers which resource a level's CARD names, from `metadata.json`
     alone. That constraint is its whole shape: which track is "the music" is a fact of `level.json`,
     and presenting a level may never open that file. So the record says it about itself

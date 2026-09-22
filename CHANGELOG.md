@@ -2,6 +2,23 @@
 
 ## [Unreleased]
 
+- The display stays awake while a level plays, and takes the system timeout back the moment playback
+  pauses. `Screen.sleepTimeout` was never written at all, so a run steering with a held stick - and
+  every bot run, which touches nothing - was counted as idle and the phone locked mid-level
+
+- A low-memory warning is held until the level stops instead of being answered inside it. Android's
+  `onTrimMemory` was running `GC.Collect` plus `Resources.UnloadUnusedAssets` on the main thread
+  where a device capture measured them at 163 ms and 715 ms - two frames of 735 ms and 523 ms in
+  thirty-three seconds of play, each one losing the run. Under real pressure the process can now be
+  killed during a level, which is the trade being made
+
+- The game camera writes its viewport rect only when the rect it lands on moves by a whole pixel.
+  It was written every frame from a continuous float, so URP's render graph reallocated every
+  intermediate target sixty times a second even while the level's aspect stood still
+
+- The Licenses modal folds. Both heading levels are foldouts now and both are larger than the entries
+  under them - the level's own resources open, everything shipped with the game starts shut
+
 - A double click on a timeline clip near the viewport's edge no longer drags the object a lane up and
   swallows the click. The edge scroll waits 0.3 s and a double click is allowed 0.35, and the scroll
   was armed on the press - so the view travelled under a pointer that never moved, and the growing
@@ -22,12 +39,10 @@
 - `--autosave on|off` forces the editor's autosave for one process without writing the setting back.
   Unset, the tick box still decides - `Docs/LAUNCH-ARGUMENTS.md`
 
-- The Delete button fits its row in the effect, theme, shape and prefab library modals. It stood 66px
-  tall in a row leaving 48 and drew through the entry below it
-
-- A `?` beside a control can no longer push a settings or inspector list into scrolling sideways.
-  `.dropdown1` and the inspector's reference button were the two classes still refusing to shrink
-  past their own contents
+- Deleting a resource deletes its licensing record. The record used to outlive the resource, so the
+  Licenses modal went on crediting somebody for something the level no longer had - and it cannot
+  tell, being opened from the level card where `metadata.json` is the only file in hand. Undo puts
+  the record back at the index it held; the publish check for records a level arrives holding stays
 
 - An effect emits in the direction its own object points, and a scrub redraws what playback drew. The
   local VFX graph had two inputs marked World inside a Local system, so the jet was pinned to world

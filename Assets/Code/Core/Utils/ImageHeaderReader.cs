@@ -85,6 +85,21 @@ namespace BH.Core.Utils
             return default;
         }
 
+        // ANSWERS FROM THE SIGNATURE ALONE, which is a weaker question than Read's and deliberately
+        // so: a JPEG whose frame header sits past the bytes on hand - or is missing outright -
+        // reads back as an invalid ImageHeader, and a caller naming a FILE after its container must
+        // not call that file "not a JPEG". 33 bytes are enough to answer it.
+
+        /// <summary> Which container these bytes are in, without the size walk <see cref="Read"/>
+        /// performs. </summary>
+        public static ImageFileFormat ReadFormat(byte[] bytes)
+        {
+            if (bytes == null) return ImageFileFormat.Unknown;
+            if (IsPng(bytes)) return ImageFileFormat.Png;
+            if (IsJpeg(bytes)) return ImageFileFormat.Jpeg;
+            return ImageFileFormat.Unknown;
+        }
+
         private static bool IsPng(byte[] bytes)
         {
             if (bytes.Length < PngFirstChunkOffset) return false;
@@ -93,6 +108,7 @@ namespace BH.Core.Utils
                     return false;
             return bytes[12] == 'I' && bytes[13] == 'H' && bytes[14] == 'D' && bytes[15] == 'R';
         }
+
         private static bool IsJpeg(byte[] bytes)
             => bytes.Length >= 4 && bytes[0] == 0xFF && bytes[1] == 0xD8;
 
@@ -103,7 +119,7 @@ namespace BH.Core.Utils
             var colorType = bytes[PngColorTypeOffset];
 
             var hasAlpha = colorType == PngColorGreyAlpha || colorType == PngColorTrueAlpha
-                           || HasTransparencyChunk(bytes);
+                                                          || HasTransparencyChunk(bytes);
 
             return new ImageHeader(ImageFileFormat.Png, width, height, hasAlpha);
         }
@@ -131,6 +147,7 @@ namespace BH.Core.Utils
                 if (next > bytes.Length) return false;
                 position = (int)next;
             }
+
             return false;
         }
 
@@ -157,18 +174,20 @@ namespace BH.Core.Utils
                     position++;
                     continue;
                 }
+
                 if (marker == 0xD8 || marker == 0x01 || (marker >= 0xD0 && marker <= 0xD7))
                 {
                     position += 2;
                     continue;
                 }
+
                 if (marker == 0xD9 || marker == 0xDA) return default; // end of file, or entropy data
 
                 var length = ReadBigEndian16(bytes, position + 2);
                 if (length < 2) return default;
 
                 var isFrameHeader = marker >= 0xC0 && marker <= 0xCF
-                                    && marker != 0xC4 && marker != 0xC8 && marker != 0xCC;
+                                                   && marker != 0xC4 && marker != 0xC8 && marker != 0xCC;
                 if (isFrameHeader)
                 {
                     if (position + 9 > bytes.Length) return default;
@@ -180,6 +199,7 @@ namespace BH.Core.Utils
 
                 position += 2 + length;
             }
+
             return default;
         }
 

@@ -341,8 +341,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         // THE QUESTION IS ASKED ONLY WHEN THE ANSWER IS NOT ZERO. A resource nothing points
         // at is deleted straight through - a confirmation that always appears is one an
         // author learns to dismiss without reading, and then the one that mattered goes with
-        // it. Undo puts the resource back either way; what it does NOT put back is the file
-        // it was imported from, which is why this asks at all.
+        // it. Undo puts the resource back either way - and its licensing record with it, at the
+        // index it held, which is the only thing that makes deleting the record alongside the
+        // resource safe at all (ResourceMetaSync). What undo does NOT put back is the file it was
+        // imported from, which is why this asks at all.
         private void AskRemove(TId resourceId)
         {
             var references = CountReferences(resourceId);
@@ -360,6 +362,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             Remove(resourceId);
             Refresh();
         }
+
         protected abstract UniTask Reimport(TId resourceId);
 
         /// <summary> Not every resource type has a preview (e.g. fonts don't — see LevelFontsView) — default

@@ -363,6 +363,11 @@ namespace BH.Services.Root
             // and it writes the SETTING, never Screen, so the two never fight over the window.
             builder.Register<WindowSizeRecorder>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
 
+            // Beside it because it is the other ticker that writes a global on `Screen` rather than
+            // a setting - and like OrientationService's rotation lock, the thing it writes outlives
+            // the process's own idea of itself, so it has to be handed back on the way out.
+            builder.Register<ScreenWakeService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+
             // Third of the same shape. It owns the two volumes that reach an engine API at all -
             // AudioListener.volume and the level tracks' multiplier - which is what UserSettings
             // .Audio never had: the sliders wrote the file and nothing read it back.

@@ -22,6 +22,29 @@ namespace BH.Services.Menu.Views
             return label;
         }
 
+        // THE SIZE IS SET ON THE TOGGLE'S OWN LABEL, not on the Foldout, and that is not a detail:
+        // `.foldout1 > .unity-foldout__toggle` in the shared sheet sets `font-size` directly, and a
+        // direct rule beats a value inherited from the parent however large the parent's is. Setting
+        // it inline on the label wins over both.
+
+        /// <summary> A collapsible credits heading. <paramref name="expanded"/> is its state when the
+        /// modal opens - it is rebuilt on every Show, so nothing here is remembered. </summary>
+        public static Foldout CreateFoldoutHeader(string text, int fontSize, bool expanded)
+        {
+            var foldout = new Foldout { text = text, value = expanded };
+            foldout.AddToClassList("foldout1");
+            foldout.style.marginTop = 8;
+
+            var label = foldout.Q<Label>(className: Foldout.textUssClassName);
+            if (label != null)
+            {
+                label.style.fontSize = fontSize;
+                label.style.unityFontStyleAndWeight = FontStyle.Bold;
+            }
+
+            return foldout;
+        }
+
         /// <summary> One credited entry: a title, an optional details line, and an optional url that
         /// opens when clicked. </summary>
         public static VisualElement CreateRow(string title, IReadOnlyList<string> details, string url)
@@ -75,6 +98,7 @@ namespace BH.Services.Menu.Views
                 if (string.IsNullOrWhiteSpace(part)) continue;
                 kept.Add(part);
             }
+
             return string.Join(" - ", kept);
         }
     }

@@ -3,11 +3,11 @@ using System.IO;
 using System.Threading;
 using BH.Core.Models.Primitives;
 using BH.Core.Services;
+using BH.Core.Utils;
 using BH.GameEditor;
 using BH.GameEditor.Base;
 using BH.GameEditor.Operations;
 using BH.GameEditor.Services;
-using BH.SDK.Models;
 using BH.SDK.Models.Enums.Resources;
 using BH.SDK.Models.Resources;
 using BH.Services.GameEditor.Utils;
@@ -28,8 +28,9 @@ namespace BH.Services.GameEditor.Services
     // loads through ResourceManager directly - the same path LevelLoaderService.LoadMetaInfo uses,
     // which is what lets a level browser show a cover without opening the level at all.
     //
-    // Two halves that must not be confused. The FILE is copied into the level folder under the one
-    // fixed name the format reserves (FileNames.LogoFileNamePng) and that copy is NOT undoable.
+    // Two halves that must not be confused. The FILE is copied into the level folder under whichever
+    // of the two names the format reserves its own bytes call for (Core's LevelLogoFile, which also
+    // removes the other one - a level has exactly one cover) and that copy is NOT undoable.
     // The REFERENCE (LevelMeta.LevelLogo) is an ordinary operation, so undo/redo works on it - and
     // because the reference can therefore move without this service being asked, the AnyApplied
     // subscription below is what keeps the loaded texture honest.
@@ -51,6 +52,7 @@ namespace BH.Services.GameEditor.Services
         private readonly FileSystemService _fileSystem;
 
         private readonly Subject<Unit> _changed = new();
+
         /// <summary> Fires whenever the loaded logo texture changed - bind previews off this. </summary>
         public IObservable<Unit> Changed => _changed;
 
@@ -80,6 +82,7 @@ namespace BH.Services.GameEditor.Services
         {
             _levelEditor.AnyApplied.Subscribe(OnAnyApplied).AddTo(_disposables);
         }
+
         public void Dispose()
         {
             _disposables.Dispose();
@@ -91,27 +94,30 @@ namespace BH.Services.GameEditor.Services
         public UniTask<string> PickFileAsync()
             => _fileSystem.OpenFileAsync(_text.Get(BrowseTitleKey), BrowseExtensions);
 
-        /// <summary> Copies <paramref name="sourcePath"/> into the level folder as logo.png, points
-        /// the level's metadata at it, and reloads the preview texture. </summary>
+        /// <summary> Copies <paramref name="sourcePath"/> into the level folder under the name its
+        /// own bytes call for, points the level's metadata at it, and reloads the preview
+        /// texture. </summary>
         public async UniTask<bool> SetFromFile(string sourcePath, CancellationToken token = default)
         {
             if (!_gameData.ValidLevel || _gameData.MetaInfo.IsNotValid()) return false;
             if (string.IsNullOrWhiteSpace(sourcePath)) return false;
 
+            // THE COPY LANDS ON A STAGING NAME AND IS NAMED AFTERWARDS, because which of the two
+            // names the format reserves this file takes is a fact about its CONTENT, and a picked
+            // location - a `content://` document above all - is not obliged to carry a truthful
+            // extension. LevelLogoFile owns the rest: the move, the other name's removal, and the
+            // refusal of anything that is not a PNG or a JPEG.
             var levelDirectory = _gameData.MetaInfo.LevelDirectory;
-            var destination = Path.Combine(levelDirectory.FullName, FileNames.LogoFileNamePng);
+            var staged = Path.Combine(levelDirectory.FullName, LevelLogoFile.StagingFileName);
             try
             {
                 Directory.CreateDirectory(levelDirectory.FullName);
 
-                // Overwrite rather than pick a free name like LevelResourcesService does: a level has
-                // exactly one logo, so a logo_1.png would be a file nothing ever reads.
-                //
                 // THROUGH `PickedLocationStores`, NOT `File.Copy`, and that one substitution is the
                 // whole of this method's Android support: the SOURCE is whatever a picker handed
                 // back (a path on desktop, a `content://` document on Android) while the DESTINATION
                 // is the level's own folder under `persistentDataPath`, an ordinary path everywhere.
-                if (!PickedLocationStores.CopyToFile(sourcePath, destination))
+                if (!PickedLocationStores.CopyToFile(sourcePath, staged))
                 {
                     BHLogger.LogError<LevelLogoService>($"Can't read a logo from {sourcePath}.");
                     return false;
@@ -123,7 +129,14 @@ namespace BH.Services.GameEditor.Services
                 return false;
             }
 
-            Apply(new ResourceKey(ResourceUriType.LevelPath, FileNames.LogoFileNamePng));
+            var fileName = LevelLogoFile.Place(levelDirectory, staged);
+            if (fileName == null)
+            {
+                BHLogger.LogError<LevelLogoService>($"A logo has to be a PNG or a JPEG: {sourcePath}.");
+                return false;
+            }
+
+            Apply(new ResourceKey(ResourceUriType.LevelPath, fileName));
             await Reload(token);
             return true;
         }
@@ -201,6 +214,7 @@ namespace BH.Services.GameEditor.Services
                 _loadedKey = key?.Copy();
                 return;
             }
+
             if (_loadedKey.Equals(key)) return;
 
             Reload().Forget();

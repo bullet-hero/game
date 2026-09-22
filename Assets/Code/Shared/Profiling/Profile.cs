@@ -101,6 +101,17 @@ namespace BH.Shared.Profiling
 
         // ---- UI ----
 
+        // ---- Camera: the letterbox rect, which is a SIZE that moves ----
+
+        // THESE TWO OPEN AND CLOSE IN THE SAME BREATH, and the duration they report is meaningless
+        // on purpose. What is being recorded is WHICH FRAME the letterbox moved in and WHICH WAY -
+        // a question no duration answers, and one the profiler has no other way to ask, since
+        // `camera.rect` is engine state that leaves no sample of its own. A zero-length sample still
+        // lands in the frame, so `framesPresent` over a capture counts exactly the frames that
+        // changed, and the two markers separate the directions without a second pass.
+        private static readonly ProfilerMarker CameraRectGrowMarker = new(Category, "BH.Camera.RectGrow");
+        private static readonly ProfilerMarker CameraRectShrinkMarker = new(Category, "BH.Camera.RectShrink");
+
         private static readonly ProfilerMarker CensusMarker = new(Category, "BH.UI.PanelCensus");
         private static readonly ProfilerMarker TimelineRedrawMarker = new(Category, "BH.UI.TimelineRedraw");
         private static readonly ProfilerMarker HierarchyRebuildMarker = new(Category, "BH.UI.HierarchyRebuild");
@@ -183,6 +194,53 @@ namespace BH.Shared.Profiling
             PanelElements.Value = elements;
             PanelHiddenElements.Value = hiddenElements;
             PanelDetachedViews.Value = detachedViews;
+        }
+
+        private static readonly ProfilerCounterValue<int> CameraRectWidth =
+            new(Category, "BH.Camera.RectWidth", ProfilerMarkerDataUnit.Count);
+
+        private static readonly ProfilerCounterValue<int> CameraRectHeight =
+            new(Category, "BH.Camera.RectHeight", ProfilerMarkerDataUnit.Count);
+
+        private static readonly ProfilerCounterValue<int> CameraRectAreaDelta =
+            new(Category, "BH.Camera.RectAreaDelta", ProfilerMarkerDataUnit.Count);
+
+        // WRITTEN EVERY FRAME, INCLUDING THE FRAMES NOTHING MOVED, and that is the difference
+        // between a chart and a staircase: a counter holds its last value until it is reassigned, so
+        // one written only on a change would read as though the letterbox were still moving for
+        // every frame after it stopped. The DELTA is what resets to zero, which is what makes "the
+        // frame the rect moved" a value rather than an inference.
+        //
+        // AREA RATHER THAN A DIMENSION, because the letterbox moves on whichever axis the aspect
+        // asks for - top/bottom bars on one side of the comparison, left/right on the other - and a
+        // single signed number covers both without the reader having to know which case they are in.
+
+        /// <summary> Records the camera's letterbox rect in whole pixels. Pass the rect being
+        /// applied and the one applied last frame; a first application passes zeroes. </summary>
+        [Conditional("BH_PROFILING"), Conditional("UNITY_EDITOR")]
+        public static void ReportCameraRect(int width, int height, int previousWidth, int previousHeight)
+        {
+            CameraRectWidth.Value = width;
+            CameraRectHeight.Value = height;
+
+            var area = width * height;
+            var previousArea = previousWidth * previousHeight;
+            var delta = area - previousArea;
+
+            CameraRectAreaDelta.Value = delta;
+            if (delta == 0) return;
+
+            // Begin and End with nothing between them - see the note on the markers themselves.
+            if (delta > 0)
+            {
+                CameraRectGrowMarker.Begin();
+                CameraRectGrowMarker.End();
+            }
+            else
+            {
+                CameraRectShrinkMarker.Begin();
+                CameraRectShrinkMarker.End();
+            }
         }
 
         // THE READOUT SIDE, and it reads the SAME markers the Profiler window does - which is the
@@ -305,6 +363,11 @@ namespace BH.Shared.Profiling
 
         [Conditional("BH_PROFILING"), Conditional("UNITY_EDITOR")]
         public static void ReportPanelCensus(int elements, int hiddenElements, int detachedViews)
+        {
+        }
+
+        [Conditional("BH_PROFILING"), Conditional("UNITY_EDITOR")]
+        public static void ReportCameraRect(int width, int height, int previousWidth, int previousHeight)
         {
         }
 

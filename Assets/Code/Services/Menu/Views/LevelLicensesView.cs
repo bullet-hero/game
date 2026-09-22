@@ -31,6 +31,13 @@ namespace BH.Services.Menu.Views
 
     public class LevelLicensesView : View
     {
+        // Both sit ABOVE the 30px a credited entry's own title is drawn at, which is what makes the
+        // two heading levels read as headings rather than as slightly heavier rows - the flat list
+        // they replaced ran 28 and 20 against that same 30 and the family line came out smaller than
+        // the entries under it.
+        private const int SectionFontSize = 44;
+        private const int FamilyFontSize = 34;
+
         private static readonly ResourceType[] FamilyOrder =
         {
             ResourceType.Texture, ResourceType.Audio, ResourceType.Font,
@@ -67,6 +74,7 @@ namespace BH.Services.Menu.Views
             _close.RegisterCallback<ClickEvent>(Close);
             _backdrop = Root.SubscribeBackdropClose(Hide);
         }
+
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
@@ -75,12 +83,14 @@ namespace BH.Services.Menu.Views
         }
 
         private IDisposable _cancelDisposable;
+
         protected override void ShowImpl()
         {
             base.ShowImpl();
             _cancelDisposable = _keybindings.SubscribeCancelWindow(Close);
             Rebuild();
         }
+
         protected override void HideImpl()
         {
             base.HideImpl();
@@ -109,7 +119,7 @@ namespace BH.Services.Menu.Views
                 Bucket(byFamily, record.ResourceType, CreateRecordRow(record));
             }
 
-            AppendSection(_text.Get("level_licenses_level-resources"), byFamily);
+            AppendSection(_text.Get("level_licenses_level-resources"), byFamily, true);
         }
 
         private void AppendGameResources()
@@ -124,7 +134,7 @@ namespace BH.Services.Menu.Views
                 }
             }
 
-            AppendSection(_text.Get("level_licenses_game-resources"), byFamily);
+            AppendSection(_text.Get("level_licenses_game-resources"), byFamily, false);
         }
 
         private static void Bucket(Dictionary<ResourceType, List<VisualElement>> byFamily,
@@ -135,35 +145,52 @@ namespace BH.Services.Menu.Views
                 rows = new List<VisualElement>();
                 byFamily.Add(resourceType, rows);
             }
+
             rows.Add(row);
         }
 
         // A section with nothing in it is not rendered at all - an empty heading reads as something
         // that failed to load rather than something a level legitimately has none of.
-        private void AppendSection(string title, Dictionary<ResourceType, List<VisualElement>> byFamily)
+        //
+        // BOTH HEADING LEVELS FOLD, AND THE SECTION DECIDES THE STATE OF EVERYTHING UNDER IT. The
+        // level's own resources open, because they are the reason a player opened this modal at all
+        // and there are rarely more than a handful; everything shipped with the game starts shut,
+        // because it is the wall of text this modal was made a modal to keep out of the way - and
+        // unfolding it to find three more folded families would be the same wall one click later.
+        //
+        // Nothing here is remembered between openings: Rebuild runs on every Show, so the state is
+        // authored rather than persisted. A player who wants the game half open reopens it, which is
+        // cheaper than a setting nobody would ever find.
+        private void AppendSection(string title, Dictionary<ResourceType, List<VisualElement>> byFamily,
+            bool expanded)
         {
             if (byFamily.Count == 0) return;
 
-            _list.Add(CreditRowFactory.CreateHeader(title, 28));
+            var section = CreditRowFactory.CreateFoldoutHeader(title, SectionFontSize, expanded);
+            _list.Add(section);
 
             foreach (var resourceType in FamilyOrder)
-                AppendFamily(resourceType, byFamily);
+                AppendFamily(section, resourceType, byFamily, expanded);
 
             // Whatever the fixed order doesn't name (Bytes, Text) still belongs to somebody.
             foreach (var resourceType in byFamily.Keys)
             {
                 if (Array.IndexOf(FamilyOrder, resourceType) >= 0) continue;
-                AppendFamily(resourceType, byFamily);
+                AppendFamily(section, resourceType, byFamily, expanded);
             }
         }
 
-        private void AppendFamily(ResourceType resourceType, Dictionary<ResourceType, List<VisualElement>> byFamily)
+        private void AppendFamily(Foldout section, ResourceType resourceType,
+            Dictionary<ResourceType, List<VisualElement>> byFamily, bool expanded)
         {
             if (!byFamily.TryGetValue(resourceType, out var rows) || rows.Count == 0) return;
 
-            _list.Add(CreditRowFactory.CreateHeader(GetFamilyTitle(resourceType), 20));
+            var family = CreditRowFactory.CreateFoldoutHeader(
+                GetFamilyTitle(resourceType), FamilyFontSize, expanded);
+            section.Add(family);
+
             foreach (var row in rows)
-                _list.Add(row);
+                family.Add(row);
         }
 
         // The family heading is the resource TYPE in the plural, and the fallback keeps the old
@@ -224,6 +251,7 @@ namespace BH.Services.Menu.Views
                 if (string.IsNullOrWhiteSpace(name)) continue;
                 names.Add(name);
             }
+
             return string.Join(", ", names);
         }
 

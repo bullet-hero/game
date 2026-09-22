@@ -46,8 +46,9 @@ namespace BH.Services.GameEditor.Services
         public const string LegacyCoverFileName = "level.jpg";
 
         // Probed in the source game's own order, plus the .png spellings a hand-made folder can
-        // carry. Which of them a folder uses stops mattering the moment it is copied: the level
-        // always ends up with FileNames.LogoName, which is the only name anything here looks for.
+        // carry. Which of them a folder uses stops mattering the moment it is copied: the level ends
+        // up with whichever of the two reserved names its bytes call for, and with its metadata
+        // pointing there (see CopyLogo).
         private static readonly string[] LogoFileNames =
         {
             CoverFileName, LegacyCoverFileName,
@@ -126,10 +127,12 @@ namespace BH.Services.GameEditor.Services
             CopyLogo(sourceFolder, target.FullName, meta);
         }
 
-        // Whatever the source folder called its cover, the level gets it under the one name
-        // everything on this side reads - FileNames.LogoName. The EXTENSION is the source file's
-        // own: the texture loader sniffs the bytes rather than the name, but a .jpg written as a
-        // .png is a lie the next tool to open the folder has no reason to expect.
+        // Whatever the source folder called its cover, the level gets it under one of the two names
+        // the format reserves - and which of them is decided by the file's OWN BYTES rather than by
+        // the extension it arrived under (Core's LevelLogoFile, shared with the editor's own logo
+        // picker). A source folder is a stranger's: the texture loader sniffs the bytes and plays
+        // either way, but a .jpg written as a .png is a lie the next tool to open the folder has no
+        // reason to expect.
         //
         // The REFERENCE is rewritten too, and that is the half that was missing: LevelMeta defaults
         // to logo.png while an Afterbeat cover is a .jpg, so the art landed on disk and then nothing
@@ -140,8 +143,12 @@ namespace BH.Services.GameEditor.Services
             var source = FindLogo(sourceFolder);
             if (string.IsNullOrEmpty(source)) return;
 
-            var fileName = FileNames.LogoName + Path.GetExtension(source).ToLowerInvariant();
-            CopyIfPresent(source, Path.Combine(targetFolder, fileName));
+            var staged = Path.Combine(targetFolder, LevelLogoFile.StagingFileName);
+            CopyIfPresent(source, staged);
+
+            var fileName = LevelLogoFile.Place(new DirectoryInfo(targetFolder), staged);
+            if (fileName == null) return;
+
             meta.LevelLogo = new ResourceKey(ResourceUriType.LevelPath, fileName);
         }
 
@@ -265,6 +272,7 @@ namespace BH.Services.GameEditor.Services
                 var path = Path.Combine(folder, name);
                 if (File.Exists(path)) return path;
             }
+
             return null;
         }
 
@@ -275,6 +283,7 @@ namespace BH.Services.GameEditor.Services
                 var found = FindByExtension(folder, extension);
                 if (!string.IsNullOrEmpty(found)) return found;
             }
+
             return null;
         }
 
