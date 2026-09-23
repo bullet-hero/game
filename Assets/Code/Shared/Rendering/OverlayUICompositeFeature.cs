@@ -48,12 +48,14 @@ namespace BH.Shared.Rendering
     // THE PASS OWNS ITS VIEWPORT, and that is a requirement rather than tidiness. This pass runs at
     // `AfterRendering`, which URP records AFTER `FinalBlitPass` - so the attachment really is the
     // backbuffer, imported at the full `Screen` size, but the VIEWPORT is still the one the final blit
-    // set, `cameraData.pixelRect`. On any screen where the game camera is letterboxed
-    // (`GameCameraService` writes `camera.rect` every frame) render graph merges the two into one
-    // native pass and the UI is squeezed into the letterbox, while the panel's layout and hit-testing
-    // stay full-screen - the visual/functional split that was reported. Setting the viewport back to
-    // the whole attachment is the whole fix, and it is what URP itself does for the one case it
-    // handles (`FinalBlitPass`' `useFullScreenViewport`, reachable only with an HDR display attached).
+    // set, `cameraData.pixelRect`. When the game camera was the thing letterboxing, render graph
+    // merged the two into one native pass and the UI was squeezed into the letterbox while the panel's
+    // layout and hit-testing stayed full-screen - the visual/functional split that was reported.
+    // Setting the viewport back to the whole attachment is the whole fix, and it is what URP itself
+    // does for the one case it handles (`FinalBlitPass`' `useFullScreenViewport`, reachable only with
+    // an HDR display attached). The camera is full-screen now and this pass paints the letterbox
+    // itself, so the merge can no longer squeeze anything - but the viewport is still set explicitly,
+    // because inheriting one that happens to be right is not the same as owning it.
     //
     // Painting the bars belongs here rather than in its own feature because it answers the same three
     // constraints: after the final blit, in full-screen viewport space, and strictly before the UI -
@@ -85,6 +87,14 @@ namespace BH.Shared.Rendering
         /// <summary> Skip the UI half of the composite this frame - the panel keeps rendering into
         /// its texture, nothing draws it. </summary>
         public static bool Suppressed { get; set; }
+
+        // THE LEVEL'S OWN TARGET, set by Services.Game's GameCameraService and null on every screen
+        // that has no level behind it. It answers two questions at once inside the pass: which camera
+        // must be skipped (the one rendering INTO it) and which one presents it - see the note beside
+        // that test, and GameCameraService for why the level renders into a texture at all. A static
+        // for the same reason `Current` is one: a renderer feature is instantiated by the pipeline
+        // asset and takes part in no container.
+        public static RenderTexture LevelFrame { get; set; }
 
         public enum FlipMode
         {
@@ -120,7 +130,8 @@ namespace BH.Shared.Rendering
         {
             if (_material == null) return;
 
-            _pass.Setup(_material, Suppressed ? null : Current, _premultipliedAlpha ? 0 : 1, ResolveFlip());
+            _pass.Setup(_material, Suppressed ? null : Current, _premultipliedAlpha ? 0 : 1, ResolveFlip(),
+                LevelFrame);
             renderer.EnqueuePass(_pass);
         }
 
@@ -143,6 +154,9 @@ namespace BH.Shared.Rendering
             /// <summary> Index of the shader's third pass - see OverlayUIComposite.shader. </summary>
             private const int LetterboxShaderPass = 2;
 
+            /// <summary> Index of the shader's fourth pass - see OverlayUIComposite.shader. </summary>
+            private const int LevelFrameShaderPass = 3;
+
             private static readonly Vector4 IdentityScaleBias = new(1f, 1f, 0f, 0f);
 
             private class PassData
@@ -154,6 +168,9 @@ namespace BH.Shared.Rendering
                 internal Rect Viewport;
                 internal int BarCount;
 
+                internal RenderTexture LevelFrame;
+                internal Rect LevelFrameViewport;
+
                 // Allocated with the PassData rather than per frame: render graph pools these, so it is
                 // a handful of allocations for the whole session.
                 internal readonly Rect[] Bars = new Rect[LetterboxRects.MaxCount];
@@ -164,7 +181,8 @@ namespace BH.Shared.Rendering
             private Material _material;
             private RenderTexture _source;
             private int _shaderPass;
-            private Vector4 _scaleBias;
+            private bool _flip;
+            private RenderTexture _levelFrame;
 
             public CompositePass()
             {
@@ -175,12 +193,14 @@ namespace BH.Shared.Rendering
             // The flip rides in the blit's scale-bias rather than in the shader: `Blitter` already
             // multiplies the sampled coordinate by it, so a negative Y scale with a matching bias of 1
             // is the whole of it, and the shader stays free of orientation logic.
-            public void Setup(Material material, RenderTexture source, int shaderPass, bool flip)
+            public void Setup(Material material, RenderTexture source, int shaderPass, bool flip,
+                RenderTexture levelFrame)
             {
                 _material = material;
                 _source = source;
                 _shaderPass = shaderPass;
-                _scaleBias = flip ? new Vector4(1f, -1f, 0f, 1f) : new Vector4(1f, 1f, 0f, 0f);
+                _flip = flip;
+                _levelFrame = levelFrame;
             }
 
             public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
@@ -190,12 +210,42 @@ namespace BH.Shared.Rendering
                 var cameraData = frameData.Get<UniversalCameraData>();
                 if (!cameraData.resolveFinalTarget) return;
 
+                // WHO PRESENTS THE LEVEL IS DECIDED HERE, and the question exists because the level
+                // camera renders OFFSCREEN - see GameCameraService for why. That camera puts its frame
+                // in a texture and presents nothing, so this pass must not run on it at all: the bars
+                // and the UI would land inside the level's own texture. A second camera with no target
+                // of its own renders straight after it, and that is the one that composites.
+                //
+                // THE SCREEN IS REACHED THROUGH URP, NEVER IMPORTED BY HAND. Importing
+                // `BuiltinRenderTextureType.CameraTarget` on the offscreen camera was the previous
+                // attempt and it only looked correct on a device: in the editor that identity resolves
+                // to the Game view's WINDOW rather than to the surface the game renders at, so the
+                // attachment was the window's pixels (762x481, then 1920x941 once maximized) while
+                // every size API - `Screen`, `Display.main`, `UnityStats.screenRes` - reported the
+                // Game view's configured 1920x1080. No amount of asking harder answers it, which is
+                // why the presenting camera exists instead. See
+                // `Docs/Issues/CAMERA_LETTERBOX_HISTORY.md`.
+                var levelFrame = _levelFrame;
+                if (levelFrame != null && cameraData.targetTexture == levelFrame) return;
+
+                // Only a camera rendering to the screen presents the level. The Scene view, material
+                // previews and reflection probes all have a target texture of their own and keep the
+                // path they always had - bars and UI, no level frame.
+                var presentsLevel = levelFrame != null && cameraData.targetTexture == null;
+
                 var resourceData = frameData.Get<UniversalResourceData>();
                 var target = resourceData.activeColorTexture;
                 if (!target.IsValid()) return;
 
                 var info = renderGraph.GetRenderTargetInfo(target);
+
                 var viewport = new Rect(0f, 0f, info.width, info.height);
+
+                // ONE ORIENTATION FOR BOTH LAYERS, and it is the UI's, unchanged. Both are a
+                // RenderTexture drawn onto the camera's colour target - the same relationship, so they
+                // can only disagree by mistake, and the level frame drawn with an identity bias while
+                // the UI used this one is exactly the mistake that shipped upside down.
+                var scaleBias = _flip ? new Vector4(1f, -1f, 0f, 1f) : new Vector4(1f, 1f, 0f, 0f);
 
                 // BOTH RECTS ARE MEASURED AGAINST THE SAME TARGET, and that is a correctness
                 // requirement rather than tidiness. `camera.pixelRect` is NOT a snapshot: its getter
@@ -213,13 +263,14 @@ namespace BH.Shared.Rendering
                 //
                 // Resolved BEFORE the builder exists, so that "nothing to draw" costs no pass at all: a
                 // builder disposed without a render function is still a pass render graph reasons about.
-                var cameraRect = cameraData.camera.rect;
+                var letterbox = LetterboxState.Viewport;
                 var frame = new Rect(
-                    cameraRect.x * info.width, cameraRect.y * info.height,
-                    cameraRect.width * info.width, cameraRect.height * info.height);
+                    letterbox.x * info.width, letterbox.y * info.height,
+                    letterbox.width * info.width, letterbox.height * info.height);
 
                 var barCount = LetterboxRects.Calculate(viewport, frame, _bars);
-                if (_source == null && barCount == 0) return;
+
+                if (_source == null && barCount == 0 && !presentsLevel) return;
 
                 using var builder = renderGraph.AddRasterRenderPass<PassData>(
                     "Composite Overlay UI", out var passData, profilingSampler);
@@ -227,10 +278,16 @@ namespace BH.Shared.Rendering
                 passData.Material = _material;
                 passData.Source = _source;
                 passData.ShaderPass = _shaderPass;
-                passData.ScaleBias = _scaleBias;
+                passData.ScaleBias = scaleBias;
                 passData.Viewport = viewport;
                 passData.BarCount = barCount;
                 for (var i = 0; i < barCount; i++) passData.Bars[i] = _bars[i];
+
+                // An ordinary RenderTexture rather than a graph resource, so it needs no `UseTexture`
+                // - the graph has no say over a texture it never allocated, exactly as with the UI
+                // texture above it.
+                passData.LevelFrame = presentsLevel ? levelFrame : null;
+                passData.LevelFrameViewport = frame;
 
                 // ReadWrite, never Write: the finished frame is already in there and the UI blends over it.
                 builder.SetRenderAttachment(target, 0, AccessFlags.ReadWrite);
@@ -243,6 +300,19 @@ namespace BH.Shared.Rendering
             // draw touches only the pixels it fills.
             private static void Execute(PassData data, RasterGraphContext context)
             {
+                // FIRST, AND OPAQUE. This is the level, drawn from the texture its camera rendered
+                // into, scaled into the rect it is meant to occupy - the camera renders it stretched
+                // across that whole texture, so this scaling is what makes the aspect right again.
+                // Nothing else has put the picture on the screen on such a frame: the bars then cover
+                // everything outside it and the UI blends over both, so the order here is the order
+                // the three layers stack and none of it is optional.
+                if (data.LevelFrame != null)
+                {
+                    context.cmd.SetViewport(data.LevelFrameViewport);
+                    Blitter.BlitTexture(context.cmd, data.LevelFrame, data.ScaleBias,
+                        data.Material, LevelFrameShaderPass);
+                }
+
                 for (var i = 0; i < data.BarCount; i++)
                 {
                     context.cmd.SetViewport(data.Bars[i]);

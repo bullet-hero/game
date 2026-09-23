@@ -22,14 +22,39 @@ The one URP-facing folder in this assembly (and the reason `Shared.asmdef` refer
   are, and which of them is flipped depends on the graphics API, so a constant would mirror the UI on
   half the platforms).
 - **The pass sets its own viewport, and paints the letterbox bars before the UI.** Running after the
-  final blit means inheriting that blit's viewport — `camera.pixelRect` — so on any letterboxed screen
-  (`Services.Game`'s `GameCameraService` writes `camera.rect` every frame) render graph merged the two
-  passes and squeezed the UI into the frame while the panel's layout and hit-testing stayed
+  final blit means inheriting that blit's viewport — `camera.pixelRect` — so render graph merged the
+  two passes and squeezed the UI into the frame while the panel's layout and hit-testing stayed
   full-screen. The pass now sets the viewport back to the whole attachment. The bars are painted in the
   same pass because nothing else clears them: URP imports the backbuffer with `clearOnFirstUse` off and
   a camera's own clear honours its viewport, so on a tile-based mobile GPU the region outside the frame
   is never resolved and flickers with old frames — reported from a phone, invisible on PC. See
   **`LetterboxRects`** for the decomposition and its tests.
+- **THE LETTERBOX IS APPLIED HERE, NOT BY THE CAMERA, and that is a performance decision rather than a
+  rendering one.** `GameCameraService` used to write `camera.rect` from the level's animating aspect;
+  URP sizes every intermediate target from `cameraData.scaledWidth`, which follows that rect, so an
+  aspect animation reallocated the colour, depth and MSAA attachments every frame and cost 30–45 ms a
+  frame on Android against 20 for the same letterbox standing still. `Docs/Issues/CAMERA_LETTERBOX_HISTORY.md`
+  is the measurement, including the three hypotheses it refuted.
+
+  So the camera is permanently full-screen at a constant pixel size and renders the level **stretched**
+  across a render texture of its own (`OverlayUICompositeFeature.LevelFrame`, owned by
+  `GameCameraService`), and this pass draws that texture back into `LetterboxState.Viewport` — which
+  undoes the stretch exactly — then paints the bars around it and the UI over both. Three layers, one
+  pass, every pixel of the target rewritten.
+- **THE FRAME IS PRESENTED BY A SECOND CAMERA, and that is not an optimization to remove.** A camera
+  holding a target texture never touches the screen, so on ITS frame nothing in the render graph can:
+  `activeColorTexture` and `backBufferColor` both resolve to the texture. `GameCameraService` therefore
+  runs a second camera — no layers, no clear, no post-processing — straight after the level's, and this
+  pass composites on that one, where the colour target is the screen like on any other screen in the
+  game. Importing `BuiltinRenderTextureType.CameraTarget` by hand instead is the route that looked
+  right on a device and is wrong: in the editor that identity is the Game view's WINDOW, not the
+  surface the game renders at. The pass reads `LevelFrame` to tell the two cameras apart — the one
+  rendering INTO it is skipped entirely, the one with no target texture presents it.
+- **`LetterboxState`** — the normalized rect the level occupies, full-screen by default. Written once
+  per frame by `GameCameraService` and read by two places that share no other assembly: this feature
+  and `Services.Shared`'s `ControlInputMath`, which maps a pointer into the level and would otherwise
+  be off by the bar size. `CameraMath.CalculateCameraTargetRect` stays the single derivation; this only
+  carries the result.
 - **`OverlayUICompositeFeature.Current`** — the static holding that render texture, and the only state
   shared between the feature and `Services.Root`'s `OverlayUIPanelService` (which owns the texture's
   lifetime). Read in `AddRenderPasses`, and deliberately allowed to be null there: the pass is enqueued

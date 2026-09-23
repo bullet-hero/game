@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- A level animating its aspect costs 19 ms a frame on Android, down from 30-45. The camera is now
+  permanently full-screen and the letterbox is applied when the frame is composited, so URP stops
+  reallocating its render targets on every frame the bars move
+
 - The display stays awake while a level plays, and takes the system timeout back the moment playback
   pauses. `Screen.sleepTimeout` was never written at all, so a run steering with a held stick - and
   every bot run, which touches nothing - was counted as idle and the phone locked mid-level

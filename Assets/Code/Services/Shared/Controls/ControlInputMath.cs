@@ -1,4 +1,5 @@
 using BH.Core.Utils;
+using BH.Shared.Rendering;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -6,9 +7,15 @@ namespace BH.Services.Shared.Controls
 {
     // The one place screen pixels become normalized camera coordinates, and the reason drivers deal in
     // pixels for exactly one line each. Two conventions meet here and neither is negotiable: the Input
-    // System reports a pointer in SCREEN pixels with y up from the bottom, while the camera occupies
-    // only camera.rect of that screen (GameCameraService letterboxes it to the level's authored aspect
-    // every frame). A driver that skips either step is off by the bars, or upside down, or both.
+    // System reports a pointer in SCREEN pixels with y up from the bottom, while the level occupies
+    // only part of that screen when its authored aspect differs from the device's. A driver that skips
+    // either step is off by the bars, or upside down, or both.
+    //
+    // THE VIEWPORT IS NOT `camera.rect` ANY MORE, and reading it there would be wrong rather than
+    // merely stale: the camera is deliberately full-screen at a constant pixel size, because a
+    // viewport that moved every frame made URP reallocate its render targets and cost 30 to 45 ms a
+    // frame on Android (`Docs/Issues/CAMERA_LETTERBOX_HISTORY.md`). The letterbox is applied when the
+    // frame is composited, and `LetterboxState` is where both that composite and this read it.
 
     /// <summary>
     /// Screen-pixel to normalized-camera conversions shared by every pointer-shaped driver.
@@ -17,12 +24,11 @@ namespace BH.Services.Shared.Controls
     {
         /// <summary> A pointer position in screen pixels to a normalized position inside the camera's
         /// viewport: (0, 0) at its centre, (±1, ±1) at its corners, y up. </summary>
-        public static float2 ScreenToNormalized(float2 screenPixels, Camera camera)
+        public static float2 ScreenToNormalized(float2 screenPixels)
         {
             var screen = CameraMath.GetScreenRealSize();
-            var viewport = camera != null ? camera.rect : new Rect(0f, 0f, 1f, 1f);
 
-            return ScreenToNormalized(screenPixels, screen, viewport);
+            return ScreenToNormalized(screenPixels, screen, LetterboxState.Viewport);
         }
 
         /// <summary> The pure form: no Camera, so the viewport math itself is testable. </summary>
@@ -45,12 +51,11 @@ namespace BH.Services.Shared.Controls
 
         /// <summary> A pointer movement in screen pixels to a movement in normalized camera units - the
         /// same span a position uses, so sensitivity means the same thing in both modes. </summary>
-        public static float2 PixelDeltaToNormalized(float2 deltaPixels, Camera camera)
+        public static float2 PixelDeltaToNormalized(float2 deltaPixels)
         {
             var screen = CameraMath.GetScreenRealSize();
-            var viewport = camera != null ? camera.rect : new Rect(0f, 0f, 1f, 1f);
 
-            return PixelDeltaToNormalized(deltaPixels, screen, viewport);
+            return PixelDeltaToNormalized(deltaPixels, screen, LetterboxState.Viewport);
         }
 
         public static float2 PixelDeltaToNormalized(float2 deltaPixels, float2 screenSize, Rect viewport)

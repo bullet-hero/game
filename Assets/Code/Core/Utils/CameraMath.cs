@@ -65,15 +65,23 @@ namespace BH.Core.Utils
         }
 
         // ScreenToLocal2D above spans the WHOLE screen, and that is wrong for anything reading a
-        // gameplay pointer: GameCameraService.Tick sets camera.rect to CalculateCameraTargetRect(...)
-        // every frame, so the camera draws into a letterboxed sub-rect and everything outside it is
-        // bar, not world. Mapping the full screen onto the camera's extents therefore skews by exactly
-        // the bar size - invisible until now only because the editor camera is full-screen.
+        // gameplay pointer: a level whose authored aspect differs from the device's occupies only a
+        // letterboxed sub-rect and everything outside it is bar, not world, so mapping the full screen
+        // onto the camera's extents skews by exactly the bar size - invisible until it was reported,
+        // because the editor camera is full-screen.
+        //
+        // THAT SUB-RECT IS NO LONGER `camera.rect`. The camera is deliberately full-screen at a
+        // constant pixel size - a viewport that moved every frame made URP reallocate its render
+        // targets and cost 30 to 45 ms a frame on Android, see
+        // `Docs/Issues/CAMERA_LETTERBOX_HISTORY.md` - and the letterbox is applied when the frame is
+        // composited. `BH.Shared.Rendering.LetterboxState` carries it, written by GameCameraService
+        // from `CalculateCameraTargetRect` below, and that is what a caller must pass here.
         //
         // The pair below takes the viewport into account. The overload taking an explicit Rect is the
-        // testable one (no Camera state involved beyond its extents); the one without reads camera.rect,
-        // which is what a driver calls. The original full-screen overloads stay, unchanged, for the
-        // editor's own full-screen camera.
+        // testable one (no Camera state involved beyond its extents); the one without reads
+        // `camera.rect`, which is now always the whole screen - keep it for a genuinely full-screen
+        // camera and pass the rect explicitly for anything reading a level. The original full-screen
+        // overloads stay, unchanged, for the editor's own camera.
 
         /// <summary> Screen point (UI resolution space) to camera-local world offset, honouring the
         /// camera's viewport rect. </summary>

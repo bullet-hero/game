@@ -8,6 +8,11 @@
 // per bar with the viewport set to that bar, so the geometry IS the mask and no rect has to be
 // reasoned about in UV space (where the platform's UV origin would have to be resolved a second
 // time). See LetterboxRects for why the bars need painting rather than clearing.
+//
+// The fourth pass draws the level frame itself, scaled down into the letterbox rect from a
+// full-screen copy of the finished backbuffer. `Blend Off` rather than a composite blend: it
+// REPLACES what URP left under it, which is the same frame stretched across the whole screen, and
+// blending the two would show both. See GameCameraService for why the frame arrives stretched.
 Shader "Hidden/BH/OverlayUIComposite"
 {
     SubShader
@@ -74,6 +79,26 @@ Shader "Hidden/BH/OverlayUIComposite"
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
                 return half4(0.0h, 0.0h, 0.0h, 1.0h);
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "LevelFrame"
+            Blend Off
+
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
+
+            half4 Frag(Varyings input) : SV_Target
+            {
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+                return SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, input.texcoord);
             }
             ENDHLSL
         }

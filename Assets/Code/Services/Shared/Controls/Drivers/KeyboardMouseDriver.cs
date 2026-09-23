@@ -107,7 +107,7 @@ namespace BH.Services.Shared.Controls.Drivers
             if (!IsSteering(settings, mouse, context, position))
                 return ControlSample.Idle(ControlMode.Absolute, dash);
 
-            var normalized = ControlInputMath.ScreenToNormalized(position, context.Camera);
+            var normalized = ControlInputMath.ScreenToNormalized(position);
             normalized = CursorResolver.ApplyInvert(normalized, settings.InvertX, settings.InvertY);
 
             return ControlSample.FromAbsolute(math.clamp(normalized, -1f, 1f), dash);
@@ -136,7 +136,7 @@ namespace BH.Services.Shared.Controls.Drivers
             _lastPosition = position;
             _hasLastPosition = true;
 
-            var delta = ControlInputMath.PixelDeltaToNormalized(deltaPixels, context.Camera);
+            var delta = ControlInputMath.PixelDeltaToNormalized(deltaPixels);
             delta = CursorResolver.ApplyInvert(delta, settings.InvertX, settings.InvertY);
 
             return ControlSample.FromDelta(delta, dash);

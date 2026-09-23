@@ -112,6 +112,8 @@ namespace BH.Shared.Profiling
         private static readonly ProfilerMarker CameraRectGrowMarker = new(Category, "BH.Camera.RectGrow");
         private static readonly ProfilerMarker CameraRectShrinkMarker = new(Category, "BH.Camera.RectShrink");
 
+        private static readonly ProfilerMarker CameraAspectMoveMarker = new(Category, "BH.Camera.AspectMove");
+
         private static readonly ProfilerMarker CensusMarker = new(Category, "BH.UI.PanelCensus");
         private static readonly ProfilerMarker TimelineRedrawMarker = new(Category, "BH.UI.TimelineRedraw");
         private static readonly ProfilerMarker HierarchyRebuildMarker = new(Category, "BH.UI.HierarchyRebuild");
@@ -243,6 +245,35 @@ namespace BH.Shared.Profiling
             }
         }
 
+        private static readonly ProfilerCounterValue<int> CameraAspect =
+            new(Category, "BH.Camera.Aspect", ProfilerMarkerDataUnit.Count);
+
+        // KEYED ON THE AUTHORED ASPECT, WHICH IS WHY IT IS NOT `ReportCameraRect`. The rect markers
+        // answer "did the viewport's pixel size move", and that question stops being askable the
+        // moment the letterbox stops being a viewport - which is exactly the change they were added
+        // to justify. This one answers "is the level animating its aspect right now", which is true
+        // of the content regardless of how the letterbox is implemented, so the before and the after
+        // can be grouped by the same marker and compared.
+        //
+        // The counter is the aspect times 10000 because `ProfilerCounterValue` is an integer channel
+        // here; four digits is far finer than any aspect an author can author, and a float channel
+        // would buy nothing but a second unit to remember.
+
+        /// <summary> Records the aspect the camera is being driven at, and marks the frame when it
+        /// differs from the previous one. Pass the same value every frame, moving or not. </summary>
+        [Conditional("BH_PROFILING"), Conditional("UNITY_EDITOR")]
+        public static void ReportCameraAspect(float aspect)
+        {
+            var scaled = (int)(aspect * 10000f);
+            if (scaled == CameraAspect.Value) return;
+
+            CameraAspect.Value = scaled;
+
+            // Begin and End with nothing between them - see the note on the markers themselves.
+            CameraAspectMoveMarker.Begin();
+            CameraAspectMoveMarker.End();
+        }
+
         // THE READOUT SIDE, and it reads the SAME markers the Profiler window does - which is the
         // point: an overlay fed by its own private timers would be a second answer, free to disagree
         // with the window and with a `.raw` capture. It reads one engine marker too,
@@ -368,6 +399,11 @@ namespace BH.Shared.Profiling
 
         [Conditional("BH_PROFILING"), Conditional("UNITY_EDITOR")]
         public static void ReportCameraRect(int width, int height, int previousWidth, int previousHeight)
+        {
+        }
+
+        [Conditional("BH_PROFILING"), Conditional("UNITY_EDITOR")]
+        public static void ReportCameraAspect(float aspect)
         {
         }
 

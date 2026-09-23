@@ -99,7 +99,7 @@ namespace BH.Services.Shared.Controls.Drivers
             if (context.IsOverUi((float2)touch.screenPosition))
                 return ControlSample.Idle(ControlMode.Absolute, dash);
 
-            var normalized = ControlInputMath.ScreenToNormalized((float2)touch.screenPosition, context.Camera);
+            var normalized = ControlInputMath.ScreenToNormalized((float2)touch.screenPosition);
             normalized += new float2(settings.FingerOffsetX, settings.FingerOffsetY);
             normalized = CursorResolver.ApplyInvert(normalized, settings.InvertX, settings.InvertY);
 
@@ -114,7 +114,7 @@ namespace BH.Services.Shared.Controls.Drivers
             if (context.IsOverUi((float2)touch.screenPosition))
                 return ControlSample.Idle(ControlMode.Relative, dash);
 
-            var delta = ControlInputMath.PixelDeltaToNormalized((float2)touch.delta, context.Camera);
+            var delta = ControlInputMath.PixelDeltaToNormalized((float2)touch.delta);
             delta = CursorResolver.ApplyInvert(delta, settings.InvertX, settings.InvertY);
 
             return ControlSample.FromDelta(delta, dash);
