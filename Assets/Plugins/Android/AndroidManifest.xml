@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!--
+        Vulkan is the ONLY graphics API this player is built with (Player Settings, Auto Graphics
+        API off, Vulkan alone), so the requirement is declared here rather than left implicit.
+        Without it Google Play reports "OpenGL ES 0.0+" and offers the build to devices with no
+        Vulkan driver, which reach a black screen instead of a store filter. 0x00400000 is Vulkan
+        1.0.0, the floor Unity itself targets on API 26.
+    -->
+    <uses-feature
+        android:name="android.hardware.vulkan.version"
+        android:version="0x00400000"
+        android:required="true" />
+
+    <application>
+        <!-- Application Entry is GameActivity; the UnityPlayerActivity block of Unity's stock template is deliberately absent. -->
+        <activity android:name="com.unity3d.player.UnityPlayerGameActivity"
+                  android:theme="@style/BaseUnityGameActivityTheme">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="unityplayer.UnityActivity" android:value="true" />
+            <meta-data android:name="android.app.lib_name" android:value="game" />
+        </activity>
+    </application>
+</manifest>

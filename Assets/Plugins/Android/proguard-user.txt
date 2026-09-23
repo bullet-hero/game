@@ -1,0 +1,40 @@
+# R8 rules for the project's own Android code, appended to Unity's UnityProGuardTemplate.txt
+# (which already keeps com.unity3d.player.**, bitter.jnibridge.**, the GameActivity members and the
+# androidx insets classes, so none of that is repeated here).
+#
+# WHY ANY OF THIS IS NEEDED AT ALL: everything under com.vertoker.bullethero is reached ONLY from
+# IL2CPP through JNI, by string. `SafNative` resolves the class as the literal
+# "com.vertoker.bullethero.BHStorage" and calls into it with `CallStatic(method, arguments)` where
+# the method name is likewise a string; `SafPickCallback` is an AndroidJavaProxy over the
+# BHStorageReceiver interface. R8 builds its reachability graph from Java call sites and manifest
+# entries, and there is not one of either pointing here - so without these rules it proves the whole
+# package dead, or renames it to a/b/c, and the release build dies with ClassNotFoundException or
+# NoSuchMethodError. A debug build never shows it, because Minify is off there.
+#
+# Member-level keeps are NOT optional: keeping the class alone still lets R8 rename the methods that
+# `CallStatic` looks up by name.
+
+-keep class com.vertoker.bullethero.** { *; }
+-keep interface com.vertoker.bullethero.** { *; }
+
+# The picker fragment is instantiated by the framework by name on restore, which is another edge R8
+# cannot see. Covered by the keep above, stated separately so a future move out of that package does
+# not silently drop it.
+-keep class com.vertoker.bullethero.BHStoragePickerFragment { *; }
+
+# Any native method must keep its own name and its declaring class's, or the JNI lookup misses.
+-keepclasseswithmembernames class * {
+    native <methods>;
+}
+
+# Readable stack traces in Play Console crash reports. The mapping file R8 emits to
+# Temp/gradleOut/launcher/build/outputs/mapping/release/ is what turns them back into real names,
+# and Unity puts it in the bundle.
+#
+# `-renamesourcefileattribute` does NOT belong here, however useful it looks next to this: Unity
+# feeds this file to Gradle as a consumerProguardFile of the unityLibrary module, and R8 rejects
+# every GLOBAL option in a consumer configuration - a consumed library may only add keeps, never
+# redefine how the whole app is shrunk. It fails the build outright, not with a warning. Losing it
+# costs nothing anyway: without it the real source file name survives into the trace, which is
+# strictly better for debugging than the "SourceFile" placeholder it would have written.
+-keepattributes SourceFile,LineNumberTable
