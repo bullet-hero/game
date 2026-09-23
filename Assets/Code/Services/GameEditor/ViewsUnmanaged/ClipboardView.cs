@@ -1,11 +1,13 @@
 ﻿using System;
 using BH.SDK.Models.Clipboard;
 using BH.SDK.Serialization;
+using BH.SDK.Versions;
 using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
+using BH.Services.Shared.ViewsUnmanaged;
 using BH.Shared.Extensions;
 using BH.Shared.Localization;
 using SimpleUITK;
@@ -56,10 +58,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         private readonly ILocalizedText _text;
 
+        private readonly UpdateRequiredView _updateRequired;
+
         public ClipboardView(ClipboardService clipboard, SerializationService serialization,
             KeybindingsService keybindings, UserLogger logger, GameData gameData,
-            ILocalizedText text, VisualElement root) : base(root)
+            ILocalizedText text, UpdateRequiredView updateRequired, VisualElement root) : base(root)
         {
+            _updateRequired = updateRequired;
             _text = text;
             _clipboard = clipboard;
             _serialization = serialization;
@@ -214,6 +219,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             try
             {
                 imported = _serialization.DeserializeData<ClipboardData>(json);
+            }
+            catch (NewerGenerationException)
+            {
+                // Ours, and from a newer build: not "not ours", which would send the author looking
+                // for a different mistake.
+                _updateRequired.Open(UpdateRequiredReason.Clipboard);
+                return;
             }
             catch (Exception exception)
             {

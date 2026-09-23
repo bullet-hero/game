@@ -17,12 +17,12 @@ namespace BH.Services.GameEditor.Services
     // object already in view - and a surface they ARE looking at never jumps out from under them
     // because it was the one that made the selection.
     //
-    // WHY NOT SelectionService.OnAdd DIRECTLY: that channel is the VISUAL one and deliberately
-    // re-fires for the whole selection on every ReaffirmSelection, i.e. after every operation. A
-    // reveal driven off it would drag every surface back onto the selection each time the author
-    // edited anything - including the one they had just scrolled somewhere else on purpose. This
-    // service is what turns those repeats back into "a selection that is genuinely NEW", by
-    // remembering what it has already announced and forgetting it on deselect.
+    // WHY NOT SelectionService.OnAdd DIRECTLY: an id can be added again while it is still selected,
+    // and a reveal on every such repeat would drag every surface back onto the selection -
+    // including the one the author had just scrolled somewhere else on purpose. (The after-every-edit
+    // replay is OnReaffirm, which this service does not hear at all.) It turns repeats back into "a
+    // selection that is genuinely NEW", by remembering what it has already announced and forgetting
+    // it on deselect.
 
     /// <summary>
     /// Fires once per object that genuinely ENTERS the selection, for the surfaces that bring it
@@ -82,7 +82,7 @@ namespace BH.Services.GameEditor.Services
             // level object happened to share the number. Nothing is announced and nothing is
             // remembered, so leaving the mode starts from a clean sheet.
             if (_gameData.ActivePrefabId != null) return;
-            if (!_announced.Add(objectId)) return; // a reaffirm of something already selected
+            if (!_announced.Add(objectId)) return; // a repeat of something already selected
             _revealed.OnNext(objectId);
         }
 

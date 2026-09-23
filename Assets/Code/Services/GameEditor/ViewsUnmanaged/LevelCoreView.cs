@@ -3,7 +3,6 @@ using System.Threading;
 using BH.Core.Models.Groups;
 using BH.Core.Utils;
 using BH.GameEditor;
-using BH.GameEditor.Base;
 using BH.GameEditor.Operations;
 using BH.GameEditor.Services;
 using BH.SDK.Models.Enums.Settings;
@@ -167,10 +166,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             // on Show alone would show the previous level's number until something else moved.
             _playerService.LevelInitialized.Subscribe(_ => RefreshRuntimeSeed()).AddTo(_disposables);
 
-            _levelEditor.AnyApplied.Subscribe(AnyApplied).AddTo(_disposables);
-
-            return;
-            void AnyApplied(LevelEditorOperation _) => RefreshFields();
+            var refreshGate = new HiddenRefreshGate(Root, RefreshFields).AddTo(_disposables);
+            _levelEditor.AnyApplied.Subscribe(_ => refreshGate.Request()).AddTo(_disposables);
         }
         protected override void DisposeImpl()
         {

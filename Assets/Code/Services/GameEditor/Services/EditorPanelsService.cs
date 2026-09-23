@@ -115,12 +115,9 @@ namespace BH.Services.GameEditor.Services
 
         private readonly CompositeDisposable _disposables = new(8);
 
-        // SelectionService.OnAdd fires both for a genuine new selection AND for
-        // SelectionService.ReaffirmSelection() re-emitting OnAdd for whatever is ALREADY
-        // selected after every LevelEditor operation (including a plain keyframe value edit,
-        // which touches no selection at all) - the two are indistinguishable from the event
-        // alone, so this tracks what was already known selected to tell them apart and only
-        // switch tabs on the genuine case.
+        // What was already known selected, so only a genuinely new selection switches tabs. The
+        // after-every-edit replay no longer arrives on OnAdd (SelectionService.OnReaffirm carries
+        // it), so this now only filters an id added again while still selected.
         private readonly HashSet<ObjectId> _knownSelectedObjects = new();
 
         // The panel whose active tab is to be focused once it is actually on screen, and the TabView
@@ -261,7 +258,7 @@ namespace BH.Services.GameEditor.Services
         private void OnObjectSelectionAdd(ObjectId objectId)
         {
             if (!_knownSelectedObjects.Add(objectId))
-                return; // already known - a ReaffirmSelection ping, not a new selection
+                return; // already known - not a new selection
             SelectRightPanelTab(RightPanelTab.Object);
         }
 

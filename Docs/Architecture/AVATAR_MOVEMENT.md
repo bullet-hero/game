@@ -24,9 +24,11 @@ the design record.
   point nearer than its reach is not a full dash braking early — it is a proportionally SHORTER dash,
   and shorter in all three respects at once: travel, i-frames and cooldown. `ResolveDashFraction`
   (SDK, so the game and the warm bot's verifier ask it identically) turns a distance into that
-  number: beyond the reach it saturates at 1, inside it it is `distance / reach`, and below
-  `AvatarRules.MinDashFraction` (a third, so the cooldown never falls under 0.1 s and the dash can
-  never become a per-frame effect emitter) it is **zero, meaning no dash at all**. Two half dashes
+  number: beyond the reach it saturates at 1, inside it it is `distance / reach` **with no floor**,
+  and only at `AvatarRules.ArrivedDistance` or nearer - the avatar already on its target - is it
+  **zero, meaning no dash at all**. What stops a cursor resting a hair away from turning the dash into
+  a per-frame effect emitter is `ExposedSinceDash`, not a length: every dash waits for one observed
+  touchable frame, so the ceiling is every other frame. Two half dashes
   cost exactly what one full dash costs and cover the same ground, which is what keeps a cursor
   player and a direction player on the same terms — the short dash buys precision, and pays one extra
   touchable frame per dash for it.

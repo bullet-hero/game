@@ -44,7 +44,7 @@ and the plan links to it.
 **Two things that face forwards and are still not plans:**
 
 - **`Docs/TODO-TRIAGE.md` is the queue, not a plan.** It sorts every `// TODO` in the tree by how a
-  session should approach it (auto / plan mode / post-alpha). An entry there becomes a plan here only
+  session should approach it (auto / plan mode / after 1.0.0). An entry there becomes a plan here only
   when someone takes it and it needs steps; the queue keeps its own bucket either way.
 - **A history may carry live work without being split.** `SHADER_HISTORY.md` ends in a ranked list of
   optimisations nobody has started, and `GUIDE_HISTORY.md` in the guide waves that were never
@@ -79,5 +79,6 @@ Mark the status in the filename when execution ends, whichever way it ended. A p
 the work is done is one the next session will try to execute again.
 
 **Rule 2 still holds inside a plan.** A step never says "commit"; the author commits. **Rule 11 holds
-too** — a plan that changes the on-disk format changes it in place, and a step proposing a migrator
-is a step to delete.
+too** — since 1.0.0 a plan that changes the on-disk format bumps the generation and writes the
+snapshot and migrator (`Docs/VERSION-BUMP.md`, "After release"), and a step that changes it in place
+is a step the plan got wrong.

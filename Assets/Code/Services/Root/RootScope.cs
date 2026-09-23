@@ -268,6 +268,11 @@ namespace BH.Services.Root
             builder.Register<StatisticsStore>(Lifetime.Singleton).AsSelf();
             builder.Register<StatisticsService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
 
+            // SuppressGameSaves: the state (Services.Shared, so every screen can read it) and the
+            // flow that leaves it (here, beside the statistics it discards).
+            builder.Register<GameSavesService>(Lifetime.Singleton).AsSelf();
+            builder.Register<GameSavesFlow>(Lifetime.Singleton).AsSelf();
+
             builder.Register<LevelsCache>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelProtectionService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             // WHERE LEVELS ARE READ FROM, as a list rather than as a hard-coded folder. Every
@@ -549,6 +554,9 @@ namespace BH.Services.Root
             // different question - and a different set of consequences - than every other level.
             builder.RegisterViewUnmanaged<LevelDeleteView>(root, "level-delete-view");
             builder.RegisterViewUnmanaged<StorageConsentView>(root, "storage-consent-view");
+
+            // One update window for the whole game - see UpdateRequiredView's header.
+            builder.RegisterViewUnmanaged<UpdateRequiredView>(root, "update-required-view");
             builder.RegisterViewUnmanaged<HintWindowView>(root, "hint-window-view");
             builder.RegisterViewUnmanaged<HintTooltipView>(root, "hint-tooltip-view");
             builder.Register<HintRouter>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();

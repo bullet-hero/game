@@ -288,24 +288,23 @@ namespace BH.Services.Editor.Build
             return true;
         }
 
-        // RELEASE SHIPS NO NATIVE SYMBOLS, DEBUG SHIPS `Full`. What a Release gives up is
-        // every crash report a shipped build could produce: Play Console symbolicates an
-        // IL2CPP crash only from the symbols that release carried, and for a build already
-        // out there nothing can be uploaded after the fact - so a stack from a player is a
-        // list of addresses and stays one. What it buys back is `il2cpp.usym`, which Unity
-        // packs as `lib/<abi>/libil2cpp.usym.so` whenever the level is not `None`, measured
-        // at 25.7 MB of a 124.9 MB release APK and read by Unity Cloud Diagnostics alone,
-        // which is off here. `None` is the only switch that drops it.
+        // RELEASE SHIPS THE SYMBOL TABLE, DEBUG SHIPS `Full`. Release used to ship `None`, to
+        // drop the 25.7 MB `il2cpp.usym` Unity packs whenever the level is not `None` - and
+        // paid with every crash report a shipped build could produce: Play Console symbolicates
+        // an IL2CPP crash only from the symbols that release carried, and nothing can be
+        // uploaded after the fact for a build already out there. Before 1.0.0 that trade
+        // reversed: a stack from a player is worth more than those megabytes, and `SymbolTable`
+        // carries the function names a stack needs without Debug's line-level `.dbg.so` info.
         //
         // DEBUG KEEPS `Full`: nobody downloads that build, it is the one being stepped
-        // through, and the line-level `.dbg.so` info is what a native frame in a local
-        // session needs.
+        // through, and the line-level info is what a native frame in a local session needs.
         //
-        // THE FORMAT STAYS 7 IN BOTH (`Zip | IncludeInBundle | LegacyExtensions`) and is
-        // INERT at `None` - there is no archive for Unity to zip, place in the bundle or
-        // name. It is left alone rather than zeroed because zero is a member of neither
-        // enum, and because the format is what Debug's archive still needs; the level is the
-        // whole of the decision.
+        // THE FORMAT FOLLOWS THE CONTAINER, not the variant, and is read off the profile's own
+        // `m_BuildAppBundle` rather than off the channel: an app bundle carries the symbols
+        // INSIDE it (`IncludeInBundle`), which is what a store console reads them from, while
+        // an APK has nowhere to put them and gets a zip beside it (`Zip`). `LegacyExtensions`
+        // in both. Which container a channel builds is the author's own setting on the profile;
+        // this only follows it.
         //
         // ANDROID ALONE, and required rather than skipped when absent - the same reasoning
         // `m_ProfileableShell` carries above.
@@ -326,8 +325,15 @@ namespace BH.Services.Editor.Build
                 return false;
             }
 
+            var appBundle = serialized.FindProperty("m_PlatformBuildProfile.m_BuildAppBundle");
+            if (appBundle == null)
+            {
+                report.AppendLine($"FAILED {name} - no m_BuildAppBundle on the Android platform settings.");
+                return false;
+            }
+
             level.intValue = WantedDebugSymbolLevel(variant);
-            format.intValue = WantedDebugSymbolFormat;
+            format.intValue = WantedDebugSymbolFormat(appBundle.boolValue);
             return true;
         }
 
@@ -341,17 +347,19 @@ namespace BH.Services.Editor.Build
         // Neither enum carries `[Flags]`, so the shape is read off the enum itself rather than
         // assumed - and writing 0 to mean "off" writes a value neither can name.
 
-        /// <summary> Android's `DebugSymbolLevel` as an int: `Full` for Debug, `None` for
+        /// <summary> Android's `DebugSymbolLevel` as an int: `Full` for Debug, `SymbolTable` for
         /// Release. </summary>
         public static int WantedDebugSymbolLevel(BuildProfileVariant variant)
-            => variant == BuildProfileVariant.Debug ? DebugSymbolLevelFull : DebugSymbolLevelNone;
+            => variant == BuildProfileVariant.Debug ? DebugSymbolLevelFull : DebugSymbolLevelSymbolTable;
 
-        /// <summary> Android's `DebugSymbolFormat` as an int, the same for both variants -
-        /// `Zip | IncludeInBundle | LegacyExtensions`. </summary>
-        public const int WantedDebugSymbolFormat =
-            DebugSymbolFormatZip | DebugSymbolFormatIncludeInBundle | DebugSymbolFormatLegacyExtensions;
+        /// <summary> Android's `DebugSymbolFormat` as an int, by container rather than by variant -
+        /// `IncludeInBundle | LegacyExtensions` for an app bundle, `Zip | LegacyExtensions` for an
+        /// APK. </summary>
+        public static int WantedDebugSymbolFormat(bool appBundle)
+            => (appBundle ? DebugSymbolFormatIncludeInBundle : DebugSymbolFormatZip)
+               | DebugSymbolFormatLegacyExtensions;
 
-        private const int DebugSymbolLevelNone = 1;
+        private const int DebugSymbolLevelSymbolTable = 2;
         private const int DebugSymbolLevelFull = 4;
 
         private const int DebugSymbolFormatZip = 1;
@@ -538,13 +546,18 @@ namespace BH.Services.Editor.Build
                 var wantsSymbols = WantedDebugSymbolLevel(variant);
                 if (symbols != null && symbols.intValue != wantsSymbols)
                     symbolsDrift = $" DEBUG SYMBOL LEVEL is {symbols.intValue}, expected {wantsSymbols} " +
-                                   "(Release ships none, Debug ships Full).";
+                                   "(Release ships the symbol table, Debug ships Full).";
 
                 var format = so.FindProperty("m_PlatformBuildProfile.m_DebugSymbolFormat");
-                if (format != null && format.intValue != WantedDebugSymbolFormat)
-                    symbolsDrift += $" DEBUG SYMBOL FORMAT is {format.intValue}, expected " +
-                                    $"{WantedDebugSymbolFormat} - inert at level None, and what a " +
-                                    "Debug build's symbol archive is zipped and named by.";
+                var appBundle = so.FindProperty("m_PlatformBuildProfile.m_BuildAppBundle");
+                if (format != null && appBundle != null)
+                {
+                    var wantsFormat = WantedDebugSymbolFormat(appBundle.boolValue);
+                    if (format.intValue != wantsFormat)
+                        symbolsDrift += $" DEBUG SYMBOL FORMAT is {format.intValue}, expected " +
+                                        $"{wantsFormat} - an app bundle carries its symbols inside, " +
+                                        "an APK gets a zip beside it.";
+                }
             }
 
             var pdbDrift = string.Empty;

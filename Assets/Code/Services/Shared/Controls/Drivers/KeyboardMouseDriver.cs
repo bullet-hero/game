@@ -46,6 +46,11 @@ namespace BH.Services.Shared.Controls.Drivers
         private bool _hasLastPosition;
         private bool _cursorVisible = true;
 
+        // Where the current hold began, read off the hardware and deliberately NOT cleared by Reset: it
+        // describes a physical press still in progress, which a level start or a device switch does
+        // not end (see IsSteering).
+        private bool _pressOverUi;
+
         public ControlDevice Device => ControlDevice.KeyboardMouse;
 
         // A keyboard alone is enough: Direction mode needs no mouse, and a desktop without a keyboard is
@@ -200,16 +205,30 @@ namespace BH.Services.Shared.Controls.Drivers
         // Two conditions, both about whether the player is asking to steer at all. The hold is whichever
         // button steers on this screen (see HoldButton); the UI check is the one nothing else can make -
         // a press that lands on a button belongs to that button, and without this the click that opens
-        // the pause menu also drags the avatar onto the pause button. It is asked every frame rather than
-        // latched on the press, so dragging a held cursor over the HUD pauses steering and leaving it
-        // resumes.
-        private static bool IsSteering(KeyboardMouseControlsSettings settings, Mouse mouse,
+        // the pause menu also drags the avatar onto the pause button.
+        //
+        // With a hold, the UI is asked ONCE, on the press, and the answer holds until release. Asking it
+        // every frame made a held drag that crossed the pause button drop steering and show the arrow
+        // for as long as the pointer sat on it - mid-level, with the avatar parked. A press that began
+        // on the game stays a steer wherever it goes; one that began on the UI stays the UI's, even
+        // once it is dragged off onto the game. Without a hold there is no press to ask at, so it
+        // stays per frame.
+        private bool IsSteering(KeyboardMouseControlsSettings settings, Mouse mouse,
             in ControlContextData context, float2 position)
         {
-            if (settings.RequireHold && !ControlBindings.IsHeld(HoldButton(settings, context), mouse))
-                return false;
+            if (!settings.RequireHold) return !context.IsOverUi(position);
 
-            return !context.IsOverUi(position);
+            var button = HoldButton(settings, context);
+            if (!ControlBindings.IsHeld(button, mouse))
+            {
+                _pressOverUi = false;
+                return false;
+            }
+
+            if (ControlBindings.WasPressed(button, mouse))
+                _pressOverUi = context.IsOverUi(position);
+
+            return !_pressOverUi;
         }
 
         // Visibility only, never lockState: a hidden arrow is still where the player left it and comes

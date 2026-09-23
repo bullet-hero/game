@@ -21,6 +21,35 @@ namespace BH.Shared.Tests
         private static readonly Regex TimeMessage = new("Time can't be negative");
         private static readonly Regex FramerateMessage = new("Framerate must be greater than 0");
 
+        // WHETHER AN ASSERTION LOGS OR THROWS IS GLOBAL EDITOR STATE, and this fixture measures the
+        // logging half, since that is what the game and the editor run with: a failed assertion is a
+        // reported line and execution carries on with the clamped value. Pinning the flag rather than
+        // trusting its default keeps the fixture independent of whatever else in the domain has set
+        // it, and the previous value goes back so nothing else inherits this one.
+        //
+        // THE FLAG IS OBSOLETE (CS0618) AND STILL LOAD-BEARING. Removing it to silence the warning
+        // failed the six *_ReportsAndClamps cases below: the runner's default throws, so the
+        // clamped value is never returned and the expected log never arrives. The day Unity drops
+        // the field, those cases stop being expressible as written and have to become
+        // Assert.Throws<AssertionException> - which pins that it reports, and no longer that it
+        // clamps.
+#pragma warning disable CS0618
+        private bool _raiseExceptions;
+
+        [SetUp]
+        public void LogAssertionsInsteadOfThrowing()
+        {
+            _raiseExceptions = UnityEngine.Assertions.Assert.raiseExceptions;
+            UnityEngine.Assertions.Assert.raiseExceptions = false;
+        }
+
+        [TearDown]
+        public void RestoreAssertionBehaviour()
+        {
+            UnityEngine.Assertions.Assert.raiseExceptions = _raiseExceptions;
+        }
+#pragma warning restore CS0618
+
         // ==================== ToTime / ToFrame ====================
 
         [Test]

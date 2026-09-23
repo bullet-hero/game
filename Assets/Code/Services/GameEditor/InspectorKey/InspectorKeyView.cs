@@ -327,7 +327,8 @@ namespace BH.Services.GameEditor.InspectorKey
             // five-key selection would rebind five times, and KeySelectionService's bulk deselects
             // would rebind once per key on the way out too.
             _keySelection.OnChanged.Subscribe(_ => MarkDirty()).AddTo(_disposables);
-            _editor.AnyApplied.Subscribe(OnOperationApplied).AddTo(_disposables);
+            var refreshGate = new HiddenRefreshGate(Root, OnOperationApplied).AddTo(_disposables);
+            _editor.AnyApplied.Subscribe(_ => refreshGate.Request()).AddTo(_disposables);
 
             _delete.SubscribeCallback<ClickEvent>(OnDeleteClicked).AddTo(_disposables);
             _ease.SubscribeCallback<ClickEvent>(OnEaseClicked).AddTo(_disposables);
@@ -437,8 +438,8 @@ namespace BH.Services.GameEditor.InspectorKey
         // bound track leaves must be re-Bind()'ed here or their displayed values go stale whenever
         // the operation that changed them wasn't their own edit (e.g. an Undo reverting a value this
         // view never itself pushed). Every leaf's Bind is safe/cheap to call again while already
-        // bound (same reasoning InspectorRectView's OnOperationApplied documents).
-        private void OnOperationApplied(LevelEditorOperation operation)
+        // bound (same reasoning as every object inspector's refresh). Deferred while hidden.
+        private void OnOperationApplied()
         {
             if (_selectedKeys.Count == 0) return;
             BindTracks();

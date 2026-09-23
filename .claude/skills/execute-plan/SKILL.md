@@ -64,8 +64,10 @@ format.
 
 - **Rule 2 — never commit.** A step that says "commit" is a step to ignore; the author commits. Offer
   a message if asked.
-- **Rule 11 — no migrations before release.** A step proposing a migrator, a snapshot or a
-  compatibility shim for the on-disk format is a step to delete, whatever the plan says.
+- **Rule 11 — since 1.0.0 every model change is a bump with a migrator.** A step that changes the
+  on-disk format IN PLACE - no generation bump, no snapshot, no migrator, or a compatibility shim
+  standing in for one - is a step the plan got wrong: stop and say so. `Docs/VERSION-BUMP.md`, "After
+  release", is the procedure a correct step follows.
 
 ## Finish the way every task here finishes
 

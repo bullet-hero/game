@@ -91,8 +91,9 @@ sv 0.11.2 · mg 1
 - `Added` / `Changed` / `Removed` / `Fixed`, only the ones with something in them
 - A JSON key is written out in full (`expansion_mask`), because that is the part that reaches a file
   on someone's disk
-- **`mg` never appears here.** Before release the model changes in place and an older file reads back
-  defaults - `.claude/rules/sdk-format.md`
+- **`mg` never appears here.** Since 1.0.0 a model change is a bump with a migrator, so an older file
+  still opens and the generation number is nothing a player acts on - `.claude/rules/sdk-format.md`.
+  What IS written is what the player notices: "files from this version do not open in older ones"
 
 ## How a line is written
 

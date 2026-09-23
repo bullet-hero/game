@@ -176,7 +176,7 @@ namespace BH.Services.GameEditor.Services
 
             // Deselect BEFORE executing the deletes, not after: LevelEditor.Execute fires
             // AnyApplied synchronously per operation, which SelectionService.ReaffirmSelection
-            // listens to and re-emits OnAdd for every id still in SelectedIds - if deselection
+            // listens to and replays (OnReaffirm) for every id still in SelectedIds - if deselection
             // happened last, the first delete in this loop would re-affirm a selection that
             // includes objects Execute just removed from LevelState, and e.g. InspectorView.OnAdd
             // would index LevelState.Instances.ObjectTypes[objectId] for an id that no longer exists.

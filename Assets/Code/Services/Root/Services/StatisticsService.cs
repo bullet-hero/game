@@ -296,6 +296,23 @@ namespace BH.Services.Root.Services
         public bool TryGetLevel(LevelId levelId, out LevelStatistics stats)
             => _store.TryGet(levelId, out stats);
 
+        /// <summary> Whether the device-wide file on disk is from a newer build and was not read. </summary>
+        public bool GlobalNewerOnDisk => _store.GlobalNewerOnDisk;
+
+        /// <summary> Whether one level's file on disk is from a newer build and was not read. </summary>
+        public bool IsLevelNewerOnDisk(LevelId levelId) => _store.IsNewerOnDisk(levelId);
+
+        /// <summary> Throws away every statistic not yet written and reads the files back - what
+        /// turning SuppressGameSaves off does to the session played while it was on. </summary>
+        public async UniTask DiscardPendingAsync()
+        {
+            await _store.DiscardPendingAsync(_lifetime.Token);
+            _badgeUpdated.OnNext(default);
+        }
+
+        /// <summary> Writes a fresh device-wide file over the one on disk, a newer one included. </summary>
+        public UniTask OverwriteGlobalAsync() => _store.OverwriteGlobalAsync(_lifetime.Token);
+
         /// <summary> Reads several levels so a list can draw them. </summary>
         public async UniTask PrefetchAsync(IReadOnlyList<LevelId> levelIds,
             CancellationToken token = default)

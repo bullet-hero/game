@@ -29,8 +29,9 @@ nested domain than for a root one.
   and modders. Started at 0.5.5 by duplicating `gv` once; free to diverge.
 
 - **`mg N`** — the model format's generation, ONE integer per domain, `[ModelGeneration]` on each
-  aggregate root. **Not raised at all before release** — see `.claude/rules/sdk-format.md`. If a task
-  seems to need one, the answer is almost certainly that the format simply changes in place.
+  aggregate root. **Since 1.0.0 every model change raises it**, taking `ModelGenerations.Current + 1`
+  from the one global counter, with a snapshot and a migrator - see `.claude/rules/sdk-format.md` and
+  `Docs/VERSION-BUMP.md`, "After release". It stayed at 1 through the release itself.
 
 ## What each axis MEANS
 

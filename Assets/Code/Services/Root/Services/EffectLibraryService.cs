@@ -7,6 +7,7 @@ using BH.Core.Utils;
 using BH.SDK.Models.Data;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Serialization.Serializers;
+using BH.SDK.Versions;
 using BH.Shared.Logging;
 using Cysharp.Threading.Tasks;
 using UniRx;
@@ -72,7 +73,18 @@ namespace BH.Services.Root.Services
                 // ever loaded once per Fetch - SaveEffect itself never lets that happen.
                 if (_byId.ContainsKey(effectId)) continue;
 
-                var (effect, _) = await _fileLoader.LoadEnvelope<EffectData>(directory, baseFileName, token);
+                // A NEWER FILE IS LEFT OUT, not listed and not degraded: older and current ones are shown,
+                // and one this build cannot read is the player's to update for, not a modal per file.
+                EffectData effect;
+                try
+                {
+                    (effect, _) = await _fileLoader.LoadEnvelope<EffectData>(directory, baseFileName, token);
+                }
+                catch (NewerGenerationException e)
+                {
+                    BHLogger.LogWarning($"Skipping {file.Name}: {e.Message}", null, nameof(EffectLibraryService));
+                    continue;
+                }
                 if (effect == null) continue;
 
                 _byId[effectId] = effect;

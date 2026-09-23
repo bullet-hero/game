@@ -11,6 +11,7 @@ using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Statistics;
 using BH.SDK.Models.Values;
 using BH.SDK.Serialization.Serializers;
+using BH.SDK.Versions;
 using BH.Shared.Logging;
 using Cysharp.Threading.Tasks;
 
@@ -41,6 +42,7 @@ namespace BH.Services.Root.Services
 
         private readonly Dictionary<LevelId, LevelStatistics> _levels = new();
         private readonly HashSet<LevelId> _dirtyLevels = new();
+        private readonly HashSet<LevelId> _newerLevels = new();
         private readonly List<LevelId> _flushBuffer = new();
 
         private bool _dirtyGlobal;
@@ -52,6 +54,10 @@ namespace BH.Services.Root.Services
         /// <summary> Whether the global file has been read yet. Until it has, nothing is written:
         /// saving before loading would overwrite a real history with an empty one. </summary>
         public bool IsLoaded => _loaded;
+
+        /// <summary> Whether the device-wide file on disk is from a newer build. It was not read, so
+        /// <see cref="Global"/> is a fresh one - and writing it would destroy the newer file. </summary>
+        public bool GlobalNewerOnDisk { get; private set; }
 
         /// <summary> How many per-level files are held in memory. </summary>
         public int CachedLevelCount => _levels.Count;
@@ -66,8 +72,21 @@ namespace BH.Services.Root.Services
         {
             if (_loaded) return;
 
-            var loaded = await _fileLoader.Load<GameStatistics>(BasePathType.PersistentData,
-                PathUtils.GetStatisticsFilePath(), token);
+            GameStatistics loaded;
+            try
+            {
+                loaded = await _fileLoader.Load<GameStatistics>(BasePathType.PersistentData,
+                    PathUtils.GetStatisticsFilePath(), token);
+            }
+            catch (NewerGenerationException e)
+            {
+                // Refused rather than degraded: the caller turns SuppressGameSaves on, which is what
+                // keeps the fresh object below from being flushed over the newer file.
+                BHLogger.LogWarning($"Statistics are from a newer build - starting fresh ({e.Message})",
+                    null, nameof(StatisticsStore));
+                GlobalNewerOnDisk = true;
+                loaded = null;
+            }
 
             // Pull rather than assignment: everything downstream is handed the group instances of
             // the object built at construction, and replacing the root would leave every one of
@@ -93,17 +112,32 @@ namespace BH.Services.Root.Services
                 return empty;
             }
 
-            var loaded = await _fileLoader.Load<LevelStatistics>(BasePathType.PersistentData,
-                PathUtils.GetLevelStatisticsFilePath(levelId), token);
+            LevelStatistics loaded;
+            try
+            {
+                loaded = await _fileLoader.Load<LevelStatistics>(BasePathType.PersistentData,
+                    PathUtils.GetLevelStatisticsFilePath(levelId), token);
+            }
+            catch (NewerGenerationException e)
+            {
+                // NOT a reason to suppress anything: a newer per-level file is overwritten by the next
+                // flush of that level, as intended, and the level screen warns about exactly that.
+                BHLogger.LogWarning($"Statistics for {levelId.value} are from a newer build ({e.Message})",
+                    null, nameof(StatisticsStore));
+                _newerLevels.Add(levelId);
+                loaded = null;
+            }
 
             // A file that will not parse is not a reason to lose the run about to be played: a
             // fresh object takes its place and the next write replaces the damaged one.
-            if (loaded == null)
+            if (loaded == null && !_newerLevels.Contains(levelId))
             {
                 BHLogger.LogWarning($"Statistics for {levelId.value} could not be read - starting fresh",
                     null, nameof(StatisticsStore));
                 loaded = new LevelStatistics(levelId);
             }
+
+            loaded ??= new LevelStatistics(levelId);
 
             // The id in the file is not trusted over the id it was found under: a copied file would
             // otherwise make the cache disagree with the folder it came from.
@@ -184,10 +218,49 @@ namespace BH.Services.Root.Services
 
         public bool HasPendingWrites => _dirtyGlobal || _dirtyLevels.Count > 0;
 
+        /// <summary> Whether this level's file on disk is from a newer build and was not read. It is
+        /// overwritten by the next flush of the level, unless game saves are suppressed. </summary>
+        public bool IsNewerOnDisk(LevelId levelId) => _newerLevels.Contains(levelId);
+
+        // THE WRITES ARE SKIPPED, NOT DROPPED, while game saves are suppressed - the dirty marks stay,
+        // since a flush is not the moment that decides whether they are kept. Turning the mode off
+        // is, and it throws them away (DiscardPendingAsync): what was played anonymously never
+        // reaches the disk.
+        private bool Suppressed => _fileLoader.GameSavesSuppressed;
+
+        /// <summary> Throws away everything not yet written and reads the files back, so the session
+        /// continues from what is on disk. What turning SuppressGameSaves off does. </summary>
+        public async UniTask DiscardPendingAsync(CancellationToken token = default)
+        {
+            _dirtyGlobal = false;
+            _dirtyLevels.Clear();
+            _levels.Clear();
+            _newerLevels.Clear();
+
+            Global.Reset();
+            GlobalNewerOnDisk = false;
+            _loaded = false;
+            await LoadAsync(token);
+        }
+
+        /// <summary> Writes a fresh device-wide file over whatever is on disk, a newer one included, and
+        /// keeps the session on it. Per-level files are left alone. </summary>
+        public async UniTask OverwriteGlobalAsync(CancellationToken token = default)
+        {
+            _dirtyGlobal = false;
+            Global.Reset();
+
+            await _fileLoader.SaveAtomic(BasePathType.PersistentData,
+                PathUtils.GetStatisticsFilePath(), Global, token);
+
+            GlobalNewerOnDisk = false;
+            _loaded = true;
+        }
+
         /// <summary> Writes whatever is dirty, and only that. </summary>
         public async UniTask FlushAsync(CancellationToken token = default)
         {
-            if (!_loaded) return;
+            if (!_loaded || Suppressed) return;
 
             if (_dirtyGlobal)
             {
@@ -219,7 +292,7 @@ namespace BH.Services.Root.Services
         /// <summary> Writes everything dirty, immediately, on the calling thread. </summary>
         public void FlushBlocking()
         {
-            if (!_loaded) return;
+            if (!_loaded || Suppressed) return;
 
             if (_dirtyGlobal)
             {
@@ -276,6 +349,7 @@ namespace BH.Services.Root.Services
         {
             _levels.Remove(levelId);
             _dirtyLevels.Remove(levelId);
+            _newerLevels.Remove(levelId);
 
             var file = PathUtils.GetLevelStatisticsFile(levelId);
             if (!file.Exists) return false;
@@ -307,8 +381,10 @@ namespace BH.Services.Root.Services
         {
             _levels.Clear();
             _dirtyLevels.Clear();
+            _newerLevels.Clear();
             _dirtyGlobal = false;
             Global.Reset();
+            GlobalNewerOnDisk = false;
 
             var directory = PathUtils.GetStatisticsDirectoryInfo();
             if (!directory.Exists) return 0;

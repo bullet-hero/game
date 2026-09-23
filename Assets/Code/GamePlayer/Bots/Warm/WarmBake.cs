@@ -809,9 +809,9 @@ namespace BH.GamePlayer.Bots.Warm
             // trace verified rather than silently downgrading it to a walk.
             if (here.ControlsEnabled && _waypoints[slot].Dash)
             {
-                var floor = AvatarRules.MinDashFraction
-                            * AvatarMovement.GetDashReach(_context.SpeedsAt(here).Scale);
-                if (distanceSq < floor * floor) return false;
+                var fraction = AvatarMovement.ResolveDashFraction(math.sqrt(distanceSq),
+                    AvatarMovement.GetDashReach(_context.SpeedsAt(here).Scale));
+                if (fraction <= 0f) return false;
 
                 reach = math.max(reach, DashSpan(here, slotSeconds));
             }
@@ -1124,8 +1124,8 @@ namespace BH.GamePlayer.Bots.Warm
                           && !_replay.InDash(time)
                           && _replay.CanDash(time))
             {
-                // THE SAME QUESTION THE GAME ASKS, THROUGH THE SAME METHOD. A route point nearer than
-                // MinDashFraction of the reach is not dashable at all, and one nearer than the full
+                // THE SAME QUESTION THE GAME ASKS, THROUGH THE SAME METHOD. A route point the avatar
+                // already stands on is not dashable at all, and one nearer than the full
                 // reach is a SHORTER dash - shorter i-frames and a shorter cooldown with it. A
                 // verifier that launched a full dash where the game would launch a third of one would
                 // certify a crossing the game cannot make.
@@ -1464,8 +1464,8 @@ namespace BH.GamePlayer.Bots.Warm
         //
         // BOTH HALVES ARE NOW SCALED BY THE DASH ACTUALLY PLANNED. A dash is one shape times
         // AvatarMovement.DashFraction, so a leg shorter than the full reach buys proportionally
-        // shorter i-frames and a leg shorter than AvatarRules.MinDashFraction of it buys no dash at
-        // all. Both are asked through AvatarMovement's own methods rather than restated here.
+        // shorter i-frames and a leg no longer than AvatarRules.ArrivedDistance buys no dash at all.
+        // Both are asked through AvatarMovement's own methods rather than restated here.
         //
         // So the rule is: if the walk is about to be hit and the dash is up, dash - and while the
         // window is open, judge every candidate by where it LEAVES the route rather than by what it
@@ -1544,8 +1544,8 @@ namespace BH.GamePlayer.Bots.Warm
                         DashSpan(here, slotSeconds), true);
 
                     // THE SAME QUESTION THE GAME ASKS, THROUGH THE SAME METHOD, and the planner has to
-                    // ask it too or it plans a dash that is never launched. A leg shorter than
-                    // AvatarRules.MinDashFraction of the reach is refused outright by
+                    // ask it too or it plans a dash that is never launched. A leg no longer than
+                    // AvatarRules.ArrivedDistance is refused outright by
                     // AvatarController and by the verifier alike - so the candidate was chosen with
                     // the hit FORGIVEN and would then be walked into at full cost. Refusing the spend
                     // here drops back to `walked`, which was chosen without that forgiveness.

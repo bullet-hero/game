@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using BH.Core.Utils;
 using BH.GameEditor.Base;
 using BH.SDK.Models;
 using BH.SDK.Models.Interfaces;
@@ -55,16 +56,17 @@ namespace BH.Services.GameEditor.Utils
         // nothing stored is exactly inheritance; no owner at all is the scope's own native content.
 
         /// <summary> Whether this track still reads exactly what the template says - the placement's
-        /// own half included - and therefore draws in the prefab tint. </summary>
+        /// own half included - and therefore draws in the prefab tint. <paramref name="owners"/> is
+        /// the caller's copy -> placement index for <paramref name="scope"/>, or null to scan. </summary>
         public static bool IsTrackInherited(IObjectScope scope, ObjectId objectId, RectObject obj,
-            KeyTrack track)
+            KeyTrack track, PlacementOwnerIndex owners = null)
         {
             if (obj == null) return false;
 
             var field = KeyTrackModificationFields.Get(track, obj);
             if (field == ModificationFields.None) return false;
 
-            var overridden = ModificationRecorder.TryFind(scope, objectId, field, out var owner, out _, out _);
+            var overridden = ModificationRecorder.TryFind(scope, objectId, field, owners, out var owner, out _, out _);
             return owner != null && !overridden;
         }
     }

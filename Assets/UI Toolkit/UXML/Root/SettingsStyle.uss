@@ -59,6 +59,17 @@
     border-radius: var(--radius-field);
 }
 
+/* The crossed-out save beside the version line, shown while SuppressGameSaves is on. Sized as a
+   toolbar icon and tinted like the version text, since it is part of the same readout. */
+.settings-saves-suppressed {
+    flex-shrink: 0;
+    align-self: center;
+    width: var(--size-image-width);
+    height: var(--size-image-width);
+    -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: var(--color-foreground1);
+}
+
 .settings-tabs {
     flex-grow: 1;
     font-size: 32px;

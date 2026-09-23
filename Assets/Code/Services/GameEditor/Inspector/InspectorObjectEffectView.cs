@@ -134,7 +134,7 @@ namespace BH.Services.GameEditor.Inspector
             _shapeId.SubscribeCallback<ClickEvent>(OnShapeIdClicked).AddTo(BindDisposables);
             _textureId.SubscribeCallback<ClickEvent>(OnTextureIdClicked).AddTo(BindDisposables);
             _parameters.SubscribeCallback<ClickEvent>(OnParametersClicked).AddTo(BindDisposables);
-            Editor.AnyApplied.Subscribe(OnOperationApplied).AddTo(BindDisposables);
+            RefreshOnEveryEdit(RefreshFields);
         }
 
         protected override void UnbindImpl()
@@ -143,8 +143,6 @@ namespace BH.Services.GameEditor.Inspector
 
         private readonly List<EffectId> _distinctEffectIds = new();
         private readonly List<EffectData> _distinctEffectDatas = new();
-
-        private void OnOperationApplied(LevelEditorOperation operation) => RefreshFields();
 
         private bool TryGetEffectData(out EffectData effectData)
             => TryGetEffectData(Object == null ? default : Object.EffectId, out effectData);

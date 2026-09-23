@@ -7,6 +7,7 @@ using BH.Core.Utils;
 using BH.SDK.Models.Data;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Serialization.Serializers;
+using BH.SDK.Versions;
 using BH.Shared.Logging;
 using Cysharp.Threading.Tasks;
 using UniRx;
@@ -78,7 +79,18 @@ namespace BH.Services.Root.Services
                 // ever loaded once per Fetch - SaveTheme itself never lets that happen.
                 if (_byId.ContainsKey(themeId)) continue;
 
-                var (theme, _) = await _fileLoader.LoadEnvelope<ThemeData>(directory, baseFileName, token);
+                // A NEWER FILE IS LEFT OUT, not listed and not degraded: older and current ones are shown,
+                // and one this build cannot read is the player's to update for, not a modal per file.
+                ThemeData theme;
+                try
+                {
+                    (theme, _) = await _fileLoader.LoadEnvelope<ThemeData>(directory, baseFileName, token);
+                }
+                catch (NewerGenerationException e)
+                {
+                    BHLogger.LogWarning($"Skipping {file.Name}: {e.Message}", null, nameof(ThemeLibraryService));
+                    continue;
+                }
                 if (theme == null) continue;
 
                 _byId[themeId] = theme;

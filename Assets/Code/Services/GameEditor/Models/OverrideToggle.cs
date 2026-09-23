@@ -71,13 +71,15 @@ namespace BH.Services.GameEditor.Models
             _found.Clear();
             _anyPlacement = false;
 
+            var scope = _gameData.ActiveObjectScope;
+            var owners = _editor.GetPlacementOwners(scope);
             var overridden = 0;
             for (var i = 0; i < objectIds.Count; i++)
             {
                 var hasOverride = false;
                 foreach (var field in _fields)
                 {
-                    var found = ModificationRecorder.TryFind(_gameData.ActiveObjectScope, objectIds[i], field,
+                    var found = ModificationRecorder.TryFind(scope, objectIds[i], field, owners,
                         out var placement, out var key, out _);
                     if (placement != null) _anyPlacement = true;
                     if (!found) continue;

@@ -1,4 +1,5 @@
-﻿using System.Threading;
+﻿using BH.Services.GameEditor.Utils;
+using System.Threading;
 using BH.GameEditor;
 using BH.GameEditor.Composites.Fields;
 using BH.SDK.Models.Objects;
@@ -88,7 +89,11 @@ namespace BH.Services.GameEditor.Inspector
             _name.SubscribeCallbackValue(_nameChangedRunner.CallAsync).AddTo(_disposables);
             _frameDuration.SubscribeCallbackValue(_frameDurationChangedRunner.CallAsync).AddTo(_disposables);
 
-            _levelEditor.AnyApplied.Subscribe(_ => { if (_prefabModeService.IsActive) RefreshFields(); }).AddTo(_disposables);
+            var refreshGate = new HiddenRefreshGate(Root, () =>
+            {
+                if (_prefabModeService.IsActive) RefreshFields();
+            }).AddTo(_disposables);
+            _levelEditor.AnyApplied.Subscribe(_ => refreshGate.Request()).AddTo(_disposables);
             _prefabModeService.ModeChanged.Subscribe(_ => RefreshFields()).AddTo(_disposables);
 
             RefreshFields();

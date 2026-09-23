@@ -97,6 +97,15 @@ namespace BH.Services.Root.Views
 
         private readonly SettingsValues _values;
 
+        // SuppressGameSaves. The toggle reads and writes the SERVICE, never UserSettings - the mode is
+        // not persisted - and leaving it goes through GameSavesFlow, which may refuse (the launch
+        // argument) or ask first (newer files). So the toggle is re-read from the service after every
+        // answer rather than trusted to hold what was clicked.
+        private readonly GameSavesService _saves;
+        private readonly GameSavesFlow _savesFlow;
+        private readonly Toggle _suppressSaves;
+        private readonly VisualElement _savesSuppressedIcon;
+
         /// <summary> `.btn-icon1` is the shared icon-button ground; `.settings-mute` (SettingsStyle
         /// .uss) carries the glyph and the gap it sits in. </summary>
         private static readonly string[] MuteButtonClasses = { "btn-icon1", "settings-mute" };
@@ -153,8 +162,11 @@ namespace BH.Services.Root.Views
             ControlsDeviceView controlsDevice, KeybindingsView keybindingsView,
             ProfileView profileView, CacheCleanupView cacheCleanupView, ILocalizedText loc,
             DangerousActionView dangerousAction, FullscreenToggleService fullscreen,
-            BuildSpecService buildSpec, VisualElement root) : base(root)
+            BuildSpecService buildSpec, GameSavesService saves, GameSavesFlow savesFlow,
+            LaunchArgsService launchArgs, VisualElement root) : base(root)
         {
+            _saves = saves;
+            _savesFlow = savesFlow;
             _loc = loc;
             _dangerousAction = dangerousAction;
             _fullscreen = fullscreen;
@@ -185,6 +197,10 @@ namespace BH.Services.Root.Views
             _versionText = VersionText.Current(buildSpec.BuildType);
 
             _values = new SettingsValues(gameData, _loc, Root);
+            _values.AutosaveOverride = launchArgs.Args.Autosave;
+
+            _suppressSaves = Root.Q<Toggle>("suppress-game-saves");
+            _savesSuppressedIcon = Root.Q<VisualElement>("saves-suppressed-icon");
 
             _audioVolumeMute = new SliderMuteButton(_values.Audio_Volume, MuteButtonClasses);
             _audioGameMute = new SliderMuteButton(_values.Audio_Game, MuteButtonClasses);
@@ -245,6 +261,11 @@ namespace BH.Services.Root.Views
             _values.Push();
             _values.Register();
             _values.AddTo(_disposables);
+
+            _suppressSaves.SubscribeCallbackValue<bool>(OnSuppressSavesChanged).AddTo(_disposables);
+            _saves.SuppressedChanged.Subscribe(_ => PushSaves()).AddTo(_disposables);
+            _loc.LanguageChanged.Subscribe(_ => PushSaves()).AddTo(_disposables);
+            PushSaves();
 
             // AFTER the push above, so each glyph starts on the value the settings file actually
             // holds; the buttons then follow the slider's own ChangeEvent and need nothing else.
@@ -409,6 +430,39 @@ namespace BH.Services.Root.Views
             GUIUtility.systemCopyBuffer = _versionText;
             _version.text = _loc.Get(VersionCopiedKey);
             _versionCopiedUntil = Time.unscaledTime + VersionCopiedSeconds;
+        }
+
+        // BOTH OVERRIDES LOOK THE SAME: the value they force, disabled, and a tooltip naming the
+        // argument - TooltipRouter draws a tooltip on a disabled element too, which is when it is
+        // worth most. The autosave one is fixed for the process, so it is pushed with the rest; the
+        // saves one moves with the service and is pushed from here.
+        private void PushSaves()
+        {
+            _suppressSaves.label = _loc.Get("settings_other_suppress-game-saves");
+            _suppressSaves.SetValueWithoutNotify(_saves.Suppressed);
+            _suppressSaves.SetEnabled(!_saves.ForcedByLaunchArgument);
+            _suppressSaves.tooltip = _saves.ForcedByLaunchArgument
+                ? _loc.Get("settings_other_suppress-game-saves-forced")
+                : string.Empty;
+
+            _savesSuppressedIcon.style.display = _saves.Suppressed ? DisplayStyle.Flex : DisplayStyle.None;
+            _savesSuppressedIcon.tooltip = _loc.Get("settings_header_saves-suppressed");
+
+            var autosave = _values.GameEditor_Autosave;
+            var forced = _values.AutosaveOverride.HasValue;
+            autosave.SetEnabled(!forced);
+            autosave.tooltip = forced ? _loc.Get("settings_game-editor_autosave-forced") : string.Empty;
+        }
+
+        private void OnSuppressSavesChanged(ChangeEvent<bool> e) => SetSuppressAsync(e.newValue).Forget();
+
+        private async UniTaskVoid SetSuppressAsync(bool on)
+        {
+            await _savesFlow.SetManualAsync(on);
+
+            // Pushed from the service even when nothing moved: turning it off can be refused, and the
+            // toggle must not keep showing a click the service said no to.
+            PushSaves();
         }
 
         // ONLY AN ADDRESS OPENS, and the guard is not paranoia about the string: the same tag is

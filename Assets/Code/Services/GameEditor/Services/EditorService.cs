@@ -213,8 +213,8 @@ namespace BH.Services.GameEditor.Services
                 _playerService.DisposeLevel();
             }));
 
-            _editor.UndoApplied.Subscribe(EditorUpdated).AddTo(_disposables);
-            _editor.RedoApplied.Subscribe(EditorUpdated).AddTo(_disposables);
+            // AnyApplied, not Undo/RedoApplied: a fresh edit is neither, and must re-simulate too.
+            _editor.AnyApplied.Subscribe(EditorUpdated).AddTo(_disposables);
 
             _lowMemory.Triggered.Subscribe(_ => OnLowMemory()).AddTo(_disposables);
         }
@@ -383,7 +383,11 @@ namespace BH.Services.GameEditor.Services
             if (!loaded.IsOk)
             {
                 LastLoadResult = loaded.Result;
-                _logger.WarnKey(MessageFor(loaded.Result));
+
+                // A newer level is told through the update window by whoever asked for the load,
+                // which is the one surface that can offer the download; a console line would be a
+                // second, weaker answer to the same thing.
+                if (loaded.Result != ProtectedLoadResult.Newer) _logger.WarnKey(MessageFor(loaded.Result));
                 return;
             }
 

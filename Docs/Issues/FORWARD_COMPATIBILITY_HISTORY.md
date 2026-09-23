@@ -1,7 +1,8 @@
 # Forward compatibility
 
 > **Status:** built and shipped; recorded 2026-09-11. Closes `PRE_RELEASE_STRUCTURAL_ANALYSIS.md`
-> section 3.
+> section 3. **The degrade-on-NEWER half was replaced by refusal on 2026-09-23** - see the closing
+> note at the end; the degrade-on-older and the report are unchanged.
 
 **BUILT.** Closes `PRE_RELEASE_STRUCTURAL_ANALYSIS.md` §3. What follows is the design as it was
 taken, with one section added at the end — "Four things the build changed" — for the places where
@@ -534,3 +535,37 @@ back when the continuation restores it.
   WORD slot carrying two exceptional states (`Not subscribed`, `Offline`), and "made by a newer
   build" is the same kind of thing and outranks both - so it took that slot and the UI Toolkit
   markup did not move at all.
+
+## Closing note, 2026-09-23: a newer file is refused
+
+Scope: the FORWARD direction only - a file carrying a generation higher than the build's latest for
+its domain. Everything above about older generations, gaps in the ladder, unknown tags, unreadable
+`.blob` content and the report still holds.
+
+What this file built for a newer file - read it by property name in JSON, skip the whole root in
+`.blob`, skip appended trailing bytes, report each substitution - is gone, replaced by
+`NewerGenerationException` thrown at every site that reads a generation, before any fallback
+(`Assets/Plugins/BulletHeroSDK/Docs/VERSIONING.md`, "An older generation migrates, a newer one is refused").
+
+Why, in one line each:
+
+- **Release closed the precondition.** Degrading was safe only while every model change that an
+  older build might meet was either additive or bumped. From 1.0.0 every change bumps - an appended
+  member and a new enum variant included - so a newer generation is by construction a shape the
+  older build has never seen, and there is no "mostly readable" case left to degrade into.
+- **A degraded open is followed by a save.** The loss this file reported was never the end of it:
+  the next save of settings, statistics or the level wrote the degraded model over the newer file,
+  and that loss is not reported to anyone. Refusing is what protects the newer file.
+- **The one number stays honest.** Generations now come from one global counter (`Current + 1`),
+  so `LevelMeta.MinGeneration` against `LevelGenerations.Required()` is an exact test and the level
+  browser can refuse a newer level before reading it.
+
+The two `.blob` rules this file introduced (append-only member order, a bump for a new variant)
+dissolved into the single rule: the second became "every change bumps", and the first protected an
+older build reading a newer file, which no longer happens - declaring a new member last is hygiene
+now. `BlobCodecTests.AFutureBuildAppendedMembers_AreSkippedToTheDeclaredEnd` and
+`SubstitutionKind.ShortContent` were deleted with it; short content is damage, the same as long.
+
+The client answers the refusal per surface - the update window for a level, an archive or the
+clipboard, a silent skip in the resource libraries, and SuppressGameSaves when settings or the global
+statistics are newer. `Docs/Plans/RELEASE_1_0_0_PLAN_COMPLETED.md` is the record of that half.

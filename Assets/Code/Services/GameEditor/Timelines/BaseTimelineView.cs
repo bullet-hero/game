@@ -2118,6 +2118,47 @@ namespace BH.Services.GameEditor.Timelines
                 _drawers[i].Draw(in context);
         }
 
+        // A HIDDEN TIMELINE DOES NOT REBUILD ON AN EDIT, IT OWES ONE. Every AnyApplied used to rebuild
+        // all six timelines' data synchronously whether or not they were on screen - only the DRAW was
+        // skipped (Redraw's own check) - and on a large level that rebuild is several full passes over
+        // it. A subclass routes its AnyApplied rebuild through RebuildOrDefer instead; while the view
+        // is hidden or detached that only records the debt, and PollVisibility repays it once, before
+        // anything is drawn or revealed. Anything an OUTSIDE caller may reach while the view is hidden
+        // and that reads the rebuilt data starts with EnsureDataFresh. A visible view still rebuilds
+        // synchronously, exactly as before - deferring it too would reorder it against the other
+        // AnyApplied listeners, several of which read timeline data in the same dispatch.
+
+        /// <summary> Set while an AnyApplied rebuild is owed and not yet run. </summary>
+        private bool _dataStale;
+
+        /// <summary> What this view's AnyApplied rebuild does - run now by RebuildOrDefer, or later by
+        /// EnsureDataFresh. Other triggers (load, selection, expansions) keep calling their rebuild
+        /// directly. </summary>
+        protected virtual void RebuildData() { }
+
+        /// <summary> Rebuilds now when this view is on screen, else records that the data is stale. </summary>
+        protected void RebuildOrDefer()
+        {
+            if (Root.panel == null || !Root.IsDisplayedInHierarchy())
+            {
+                _dataStale = true;
+                return;
+            }
+
+            _dataStale = false;
+            RebuildData();
+        }
+
+        /// <summary> Repays a deferred rebuild, if one is owed. Call before reading rebuilt data from
+        /// a path that can run while the view is hidden. </summary>
+        protected void EnsureDataFresh()
+        {
+            if (!_dataStale) return;
+
+            _dataStale = false;
+            RebuildData();
+        }
+
         private void StartVisibilityPoll()
         {
             if (_visibilityPoll != null) return;
@@ -2141,7 +2182,14 @@ namespace BH.Services.GameEditor.Timelines
         private void PollVisibility()
         {
             var visible = Root.IsDisplayedInHierarchy();
-            if (visible == _wasVisible) return;
+            if (visible == _wasVisible)
+            {
+                // A detached window re-attaches without this latch ever seeing it hidden, so an edit
+                // deferred meanwhile is repaid here rather than only on the transition below.
+                if (visible) EnsureDataFresh();
+                return;
+            }
+
             _wasVisible = visible;
 
             if (!visible)
@@ -2155,8 +2203,10 @@ namespace BH.Services.GameEditor.Timelines
                 return;
             }
 
-            // The scroll first, the redraw after: scrolling is what decides which items the redraw
-            // then has to build elements for.
+            // Data first, then the scroll, then the redraw: a pending reveal was captured against the
+            // items as they were, and scrolling is what decides which items the redraw builds for.
+            EnsureDataFresh();
+
             if (_hasPendingReveal)
             {
                 _hasPendingReveal = false;

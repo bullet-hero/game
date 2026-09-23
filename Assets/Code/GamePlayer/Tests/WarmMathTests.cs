@@ -433,17 +433,16 @@ namespace BH.GamePlayer.Tests
             => Assert.AreEqual(2,
                 WarmMath.InvulnerableSlots(AvatarRules.DashInvulnerabilityTime, 8f / 60f));
 
-        // The shortest dash there is, on the same stride: AvatarRules.MinDashFraction of the window
-        // - one world unit of reach, so about a seventh of it - which does not cover a whole slot at
-        // all. A planner claiming the full one here crosses a lethal slot on protection that lapsed
-        // inside the launch slot.
+        // A short dash on the same stride: one world unit of reach, so about a seventh of the window,
+        // which does not cover a whole slot at all. A planner claiming the full one here crosses a
+        // lethal slot on protection that lapsed inside the launch slot.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Easy)]
-        public void InvulnerableSlots_ShortestDash_CoversNothingOnThatStride()
+        public void InvulnerableSlots_OneUnitDash_CoversNothingOnThatStride()
             => Assert.AreEqual(0, WarmMath.InvulnerableSlots(
-                AvatarRules.DashInvulnerabilityTime * AvatarRules.MinDashFraction, 8f / 60f));
+                AvatarRules.DashInvulnerabilityTime / AvatarMovement.GetDashReach(1f), 8f / 60f));
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
@@ -817,10 +816,10 @@ namespace BH.GamePlayer.Tests
         #region Following
 
         // WHY A DASHED LEG IS NOT PACED, and it is the difference between the bot having a dash and
-        // not having one. The game scales a cursor dash to the distance asked for and refuses one
-        // under AvatarRules.MinDashFraction of the reach - one world unit - and a target lerped along
-        // the leg is, at the instant the dash would launch, zero away, which is under any floor at
-        // all. Both followers read the route through this.
+        // not having one. The game scales a cursor dash to the distance asked for and refuses one at a
+        // target the avatar already stands on - and a target lerped along the leg is, at the instant
+        // the dash would launch, zero away, and a sliver away a frame later: no dash, or a dash a
+        // sliver long. Both followers read the route through this.
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
@@ -846,8 +845,8 @@ namespace BH.GamePlayer.Tests
                     Tolerance);
         }
 
-        // The floor the game refuses a dash under, stated against the leg the follower actually aims
-        // at: a paced target fails it for most of the slot, the leg's far end does not.
+        // The refusal the game makes at the launch instant, stated against the leg the follower
+        // actually aims at: a paced target sits on the avatar there, the leg's far end asks for it all.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

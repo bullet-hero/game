@@ -7,6 +7,7 @@ using BH.Shared.Localization;
 using BH.Services.Shared.Levels;
 using BH.Core.Models.Levels;
 using BH.Core.Services;
+using BH.SDK.Versions;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Views;
@@ -65,10 +66,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         private readonly LaunchArgsService _launchArgs;
 
-        // The app-wide "are you sure", for the one question this screen asks that is about the LEVEL
-        // rather than about the editor's own state - see ConfirmNewerVersion.
-        private readonly DangerousActionView _dangerousAction;
-        private readonly ILocalizedText _text;
+        // The app-wide update window: a newer level is refused through it, never opened.
+        private readonly UpdateRequiredView _updateRequired;
 
         private readonly CompositeDisposable _disposables;
 
@@ -79,11 +78,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             CopyLevelView copyLevel, LevelCopyService levelCopy, ContextMenuView contextMenu,
             LevelDeleteView levelDelete, LevelDeleteService levelDeleteService,
             IFieldInputOpener fieldInput, LaunchArgsService launchArgs,
-            DangerousActionView dangerousAction, KeybindingsService keybindings, VisualElement root)
+            UpdateRequiredView updateRequired, KeybindingsService keybindings, VisualElement root)
             : base(root)
         {
-            _dangerousAction = dangerousAction;
-            _text = text;
+            _updateRequired = updateRequired;
             _launchArgs = launchArgs;
             _levelDelete = levelDelete;
             _levelDeleteService = levelDeleteService;
@@ -133,19 +131,30 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             // call off because the level they have open is not saved.
             if (_busy.IsBusy) return;
 
+            // FIRST OF ALL, AHEAD EVEN OF THE COPY OFFER: a newer level is refused, not opened with a
+            // warning - there is no copy of it this build could write that would not lose what it
+            // cannot read. Answered off the metadata alone, so it costs nothing and arrives before
+            // any wait.
+            if (info.NewerThanThisBuild)
+            {
+                _updateRequired.Open(UpdateRequiredReason.Level);
+                return;
+            }
+
             // A LEVEL THE GAME SHIPS IS OFFERED AS A COPY INSTEAD, and the branch sits HERE - before
             // the unsaved-changes guard - for two reasons. It must run before EnsurePassphrase,
             // since a level that is only going to be copied must not be asked for a password; and
             // asking about unsaved work first would put two modals back to back in front of somebody
             // who may well answer Cancel to the first one. The copy path asks the guard itself, once
             // it knows the answer was Copy-and-open.
-            if (!_levelsExplorer.IsWritable(info)) { await OfferCopy(info, token); return; }
-
-            // FIRST OF THE THREE, by the same reasoning the two below already follow: it is the one
-            // most likely to be answered no, and a load that is going to be called off must not have
-            // asked about unsaved work or for a password on the way. The level card already carries
-            // the badge - this is the sentence that says what opening it will actually do.
-            if (!await ConfirmNewerVersion(info, token)) return;
+            if (!_levelsExplorer.IsWritable(info))
+            {
+                // The metadata did not say so, and the document still is: the copy's own read is
+                // what finds out.
+                try { await OfferCopy(info, token); }
+                catch (NewerGenerationException) { _updateRequired.Open(UpdateRequiredReason.Level); }
+                return;
+            }
 
             if (!await _unsavedChanges.ConfirmReplaceAsync(token)) return;
 
@@ -159,25 +168,17 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 return;
             }
 
+            // The backstop for a level whose metadata did not claim a newer generation and whose
+            // document is newer anyway.
+            if (_editorService.LastLoadResult == ProtectedLoadResult.Newer)
+            {
+                _updateRequired.Open(UpdateRequiredReason.Level);
+                return;
+            }
+
             if (_editorService.LastLoadResult != ProtectedLoadResult.Ok) return;
 
             _manager.Hide<EditorSettingsView>();
-        }
-
-        // ANSWERED OFF THE METADATA ALONE, which is the whole reason the claim is written there:
-        // the level itself is not read until the author has said yes, so the warning costs nothing
-        // and arrives before the wait rather than after it.
-        //
-        // A LEVEL THAT MAKES NO CLAIM IS NOT ASKED ABOUT - it predates the key, or came from another
-        // tool, and reading it is what this build was going to do anyway.
-        private async UniTask<bool> ConfirmNewerVersion(LevelMetaInfo info, CancellationToken token)
-        {
-            if (!info.NewerThanThisBuild) return true;
-
-            var message = _text.GetOr("editor_level_newer-version",
-                "This level was made in a newer version. It may open incorrectly, and saving it may lose data");
-
-            return await _dangerousAction.AskAsync(message, token);
         }
 
         // NOTHING IS WRITTEN UNTIL THE ANSWER IS IN, and for Copy-and-open not until the unsaved
@@ -253,7 +254,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             if (!info.IsValid()) return;
             if (_busy.IsBusy) return;
 
-            var name = _localizationForPrompt.Resolve(info.Meta.LevelName);
+            var name = info.NewerFile ? info.LevelDirectory.Name : _localizationForPrompt.Resolve(info.Meta.LevelName);
             var answer = await _levelDelete.AskAsync(name, token);
             if (!answer.Confirmed) return;
 

@@ -1,7 +1,8 @@
 # MOVEMENT_HISTORY
 
 > **Status:** built and shipped; recorded 2026-09-08, extended 2026-09-17 with 18 (the balance read
-> against Just Shapes & Beats, and the dash rebuilt around a target). The constants are decided in the
+> against Just Shapes & Beats, and the dash rebuilt around a target), and 2026-09-23 with 19 (the
+> shortest-dash floor removed). The constants are decided in the
 > SDK's `Docs/PLAYER.md`, which is the source of truth; `Docs/Architecture/AVATAR_MOVEMENT.md` is the
 > mechanism.
 
@@ -727,3 +728,24 @@ dashing leg for that leg's whole length.
 **The player-facing statement of all of this is the SDK's `Docs/PLAYER.md`, and it is the SOURCE OF
 TRUTH rather than a summary**: the values are decided there, and `AvatarRules`, `AvatarRulesTests`
 and both bots are built to match it.
+## 19. The shortest-dash floor, removed
+
+`AvatarRules.MinDashFraction` (one world unit of reach, 18) is gone, by the author's decision: a
+cursor nearer than that used to get no dash at all, and now every press with somewhere to go is a
+dash, with every consequence a dash has. Now `ResolveDashFraction` refuses only at
+`AvatarRules.ArrivedDistance` (0.01 u) or nearer - the radius `Step` already calls arrival, where the
+avatar would move nowhere - and anything further is a dash of `distance / reach`, however short.
+
+**What the floor was buying is now bought by the gate alone.** The floor existed so a pointer resting
+a hair away could not dash every frame. `ExposedSinceDash` already makes every dash wait for one
+observed touchable frame, and a sliver of a dash lapses its own i-frames within that frame - so the
+ceiling is **every other frame**, 30 a second at 60 fps, each one a trail, a sound and a statistic.
+That rate is accepted, not prevented. The one-frame exposure between dashes survives untouched:
+`ASliverOfADash_StillWaitsForAnObservedFrame` pins it.
+
+**The bots needed one line.** Reflex dashes by direction and never asked the question. The warm
+bake's smoothing check (`Reaches`) asks `ResolveDashFraction` itself now instead of restating the
+floor, and its follower already aimed a dashing slot at the leg's far end, which was the answer to
+"a paced target asks for a sliver" before it was the answer to "asks for nothing". The planner may
+now spend a dash on a leg under a unit where it used to walk, so warm-bot corpus numbers taken
+before this are not comparable with ones taken after.

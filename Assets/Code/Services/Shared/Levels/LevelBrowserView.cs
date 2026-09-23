@@ -90,6 +90,7 @@ namespace BH.Services.Shared.Levels
         private const string NotListedKey = "root_level-entry_not-listed";
         private const string UnverifiedKey = "root_level-entry_unverified";
         private const string NewerVersionKey = "root_level-entry_newer-version";
+        private const string NewerFileKey = "root_level-entry_newer-file";
 
         private readonly ILocalizedText _text;
         private readonly LocalizationService _localization;
@@ -322,6 +323,14 @@ namespace BH.Services.Shared.Levels
         {
             cell.SetLayout(_layout);
 
+            // NOTHING OF A NEWER LEVEL WAS READ, so nothing of it is drawn: its id - the folder's name -
+            // and a line saying why. In BOTH layouts, since that line is the whole of what it can say.
+            if (info.NewerFile)
+            {
+                BindNewerFile(cell, info);
+                return;
+            }
+
             var title = Flatten(_localization.Resolve(info.Meta.LevelName));
             cell.SetTitle(title, match.Ranges);
 
@@ -352,6 +361,18 @@ namespace BH.Services.Shared.Levels
             ApplyProgress(cell, info);
 
             cell.Preview.SetImage(info.Logo);
+        }
+
+        private void BindNewerFile(SearchCell cell, in LevelMetaInfo info)
+        {
+            cell.SetTitle(info.LevelDirectory?.Name ?? string.Empty, default);
+            cell.SetSubtitle(_text.GetOr(NewerFileKey, "This level is from a newer version of the game"));
+            cell.SetTag(DescribeSource(info));
+            cell.SetType(null);
+            cell.SetBadge(_text.GetOr(NewerVersionKey, "Newer version"));
+            cell.SetBadgeIcon(null);
+            ApplyProgress(cell, info);
+            cell.Preview.SetImage(null);
         }
 
         // ON AND OFF ARE BOTH MARKED, rather than only the muted half. The shared `.search-filter`

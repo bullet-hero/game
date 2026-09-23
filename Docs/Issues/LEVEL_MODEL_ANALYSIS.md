@@ -1,6 +1,9 @@
 # Final analysis of the level model
 
 > **Status:** done, 2026-09-20 — **§B, §C and §D are all closed, nothing here is open work.**
+> **Closed for good on 2026-09-23, with the 1.0.0 release:** the format no longer changes in place,
+> so anything this file left for "before release" is now a bump with a migrator (root `CLAUDE.md`
+> Rule 11).
 > §C was refused whole (§C1/§C2 by measurement at 2.3% and 1.1% of a real corpus, §C3 on the
 > fragment-shader budget, §C4 withdrawn, §C5 settled with **`LayerKey` deleted**). §A not current,
 > the surface stays. **§D1, the guard and the 75% warning are BUILT**; only the compaction

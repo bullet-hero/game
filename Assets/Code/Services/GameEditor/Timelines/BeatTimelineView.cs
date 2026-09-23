@@ -210,7 +210,7 @@ namespace BH.Services.GameEditor.Timelines
             SetupItems();
 
             _playerService.LevelInitialized.Subscribe(_ => OnLevelChanged()).AddTo(Disposables);
-            _levelEditor.AnyApplied.Subscribe(_ => RebuildAll()).AddTo(Disposables);
+            _levelEditor.AnyApplied.Subscribe(_ => RebuildOrDefer()).AddTo(Disposables);
 
             RebuildAll();
         }
@@ -230,6 +230,8 @@ namespace BH.Services.GameEditor.Timelines
         }
 
         // ==================== Rebuild ====================
+
+        protected override void RebuildData() => RebuildAll();
 
         private void RebuildAll()
         {

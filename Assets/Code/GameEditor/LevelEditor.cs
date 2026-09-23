@@ -2,9 +2,11 @@
 using System.Collections.Generic;
 using BH.Core;
 using BH.Core.Services;
+using BH.Core.Utils;
 using BH.GameEditor.Base;
 using BH.GameEditor.Services;
 using BH.SDK.Models;
+using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.Shared.Logging;
@@ -21,6 +23,19 @@ namespace BH.GameEditor
         // ResyncIfPrefabScoped, which clears it on entry.
         private readonly HashSet<PrefabId> _resyncedPrefabs = new();
 
+        // See GetPlacementOwners. The epoch moves on every applied operation, before any Subject
+        // fires, so a subscriber asking for the index already gets one describing the edited level.
+        private readonly PlacementOwnerIndex _owners = new();
+        private long _appliedCount;
+        private long _ownersEpoch = -1;
+        private IObjectScope _ownersScope;
+        private int _ownersCount = -1;
+
+        // THREE SUBJECTS, THREE QUESTIONS. UndoApplied and RedoApplied are the author stepping
+        // through history (Ctrl+Z / Ctrl+Y, a history jump) and nothing else - a fresh Execute is
+        // neither, and used to fire RedoApplied, which is why every edit played the undo/redo tick.
+        // AnyApplied is "the level changed", whatever changed it; anything that must follow every
+        // edit (PlayerService.ForceUpdate through EditorService) listens there.
         private readonly Subject<LevelEditorOperation> _undoApplied = new();
         private readonly Subject<LevelEditorOperation> _redoApplied = new();
         private readonly Subject<LevelEditorOperation> _anyApplied = new();
@@ -67,6 +82,7 @@ namespace BH.GameEditor
             _operationBuffer.Add(operation);
             operation.Redo(level, meta, ref levelState);
             ResyncIfPrefabScoped(operation, level, ref levelState);
+            _appliedCount++;
 
             // AFTER Redo and ONLY HERE - see LevelEditorOperation.Describe. The node is the one the
             // Add above just stepped onto, and an Undo/Redo of it later reuses what was written now
@@ -75,8 +91,9 @@ namespace BH.GameEditor
             var node = _operationBuffer.Graph.Current;
             if (node != null) node.Details = SafeDescribe(operation, level);
 
+            _operationBuffer.NotifyApplied();
+
             BHLogger.Log<LevelEditor>($"Execute {operation.OperationNameKey}");
-            _redoApplied.OnNext(operation);
             _anyApplied.OnNext(operation);
         }
 
@@ -86,6 +103,8 @@ namespace BH.GameEditor
             if (!_operationBuffer.TryRedo(out var operation)) return null;
             operation.Redo(level, meta, ref levelState);
             ResyncIfPrefabScoped(operation, level, ref levelState);
+            _appliedCount++;
+            _operationBuffer.NotifyApplied();
             _redoApplied.OnNext(operation);
             _anyApplied.OnNext(operation);
             return operation;
@@ -97,6 +116,8 @@ namespace BH.GameEditor
             if (!_operationBuffer.TryUndo(out var operation)) return null;
             operation.Undo(level, meta, ref levelState);
             ResyncIfPrefabScoped(operation, level, ref levelState);
+            _appliedCount++;
+            _operationBuffer.NotifyApplied();
             _undoApplied.OnNext(operation);
             _anyApplied.OnNext(operation);
             return operation;
@@ -122,6 +143,8 @@ namespace BH.GameEditor
             else operation.Redo(level, meta, ref levelState);
 
             ResyncIfPrefabScoped(operation, level, ref levelState);
+            _appliedCount++;
+            _operationBuffer.NotifyApplied(); // the history position moved, whether or not reported
 
             if (!notify) return true;
 
@@ -241,6 +264,33 @@ namespace BH.GameEditor
         public void Clear()
         {
             _operationBuffer.Clear();
+            _appliedCount++;
+        }
+
+        // ONE INDEX FOR EVERY READ-ONLY UI PASS OF ONE EDIT. The inspectors and the Local timeline ask
+        // "which placement owns this copy" per selected object, per override field and per key lane,
+        // and each answer used to be a scan of the whole scope. The validity key is the epoch (moved
+        // by every applied operation and by Clear), the scope instance and its object count: every
+        // writer of Objects/ObjectIds during a session runs inside an operation - the operations
+        // themselves, PrefabMaterializer, generators through OpRunGenerator - and a level load brings
+        // a new scope instance. The count only catches a writer that breaks that rule. Operations
+        // never use this index: they mutate the very scope it describes while they run.
+
+        /// <summary> The copy -> placement index for <paramref name="scope"/>, rebuilt at most once per
+        /// applied operation. Read-only UI use only; null for a null scope. </summary>
+        public PlacementOwnerIndex GetPlacementOwners(IObjectScope scope)
+        {
+            if (scope?.Objects == null) return null;
+
+            var count = scope.Objects.Count;
+            if (_ownersEpoch == _appliedCount && ReferenceEquals(_ownersScope, scope) && _ownersCount == count)
+                return _owners;
+
+            _owners.Build(scope);
+            _ownersEpoch = _appliedCount;
+            _ownersScope = scope;
+            _ownersCount = count;
+            return _owners;
         }
     }
 }

@@ -1,4 +1,5 @@
 using BH.SDK.Serialization.Serializers;
+using BH.SDK.Versions;
 
 namespace BH.Core.Models
 {
@@ -24,6 +25,9 @@ namespace BH.Core.Models
 
         /// <summary> A real message this build cannot read. </summary>
         Unsupported = 5,
+
+        /// <summary> It read, and claims a generation newer than this build knows - the player has to update. </summary>
+        Newer = 6,
     }
 
     // THE PROTECTED FLAG TRAVELS WITH THE VALUE because the SAVE path needs it and nothing else can
@@ -40,13 +44,18 @@ namespace BH.Core.Models
         public readonly bool WasProtected;
         public readonly ProtectedLoadResult Result;
 
+        /// <summary> What refused the read when <see cref="Result"/> is <see cref="ProtectedLoadResult.Newer"/>,
+        /// so a caller that has to throw it on can; null otherwise. </summary>
+        public readonly NewerGenerationException Refusal;
+
         public ProtectedEnvelope(TValue value, SerializationType format, bool wasProtected,
-            ProtectedLoadResult result)
+            ProtectedLoadResult result, NewerGenerationException refusal = null)
         {
             Value = value;
             Format = format;
             WasProtected = wasProtected;
             Result = result;
+            Refusal = refusal;
         }
 
         public bool IsOk => Result == ProtectedLoadResult.Ok;
@@ -58,6 +67,11 @@ namespace BH.Core.Models
         public static ProtectedEnvelope<TValue> Failed(ProtectedLoadResult result,
             SerializationType format = SerializationType.Json, bool wasProtected = false) =>
             new(default, format, wasProtected, result);
+
+        /// <summary> A document newer than this build. </summary>
+        public static ProtectedEnvelope<TValue> Newer(NewerGenerationException refusal,
+            SerializationType format, bool wasProtected = false) =>
+            new(default, format, wasProtected, ProtectedLoadResult.Newer, refusal);
 
         public override string ToString() => IsOk
             ? $"Ok ({Format}{(WasProtected ? ", protected" : string.Empty)})"

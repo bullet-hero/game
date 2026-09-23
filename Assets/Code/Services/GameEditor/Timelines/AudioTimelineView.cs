@@ -189,12 +189,14 @@ namespace BH.Services.GameEditor.Timelines
                 _waveformCache.Clear(); // a newly loaded level's AudioClips are different objects - stale entries would just leak
                 RebuildFromLevelState();
             }).AddTo(Disposables);
-            _levelEditor.AnyApplied.Subscribe(_ => RebuildFromLevelState()).AddTo(Disposables);
+            _levelEditor.AnyApplied.Subscribe(_ => RebuildOrDefer()).AddTo(Disposables);
 
             RebuildFromLevelState(); // in case a level is already loaded by the time this view initializes
         }
 
         // ==================== Real data ====================
+
+        protected override void RebuildData() => RebuildFromLevelState();
 
         /// <summary>
         /// Full rebuild of the timeline's items/lanes from Level.Audio.Tracks. Same "full rebuild,

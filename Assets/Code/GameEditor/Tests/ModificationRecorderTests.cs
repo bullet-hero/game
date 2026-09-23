@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using BH.Core.Utils;
 using BH.GameEditor.Base;
 using BH.SDK.Models;
 using BH.SDK.Models.Interfaces;
@@ -252,6 +253,38 @@ namespace BH.GameEditor.Tests
             Assert.AreEqual(ModificationFields.Name, key.Field);
             Assert.AreEqual(ModificationKey.WholeField, key.Index,
                 "A recorder call with no index addresses the field whole.");
+        }
+
+        // The UI asks through an index built once per edit, operations through the scan; both must
+        // name the same placement and the same key, or an override toggle would show a state no
+        // operation would ever record.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void TryFind_WithAnOwnerIndex_AnswersExactlyAsTheScan()
+        {
+            var scope = WithPlacement(OuterId, out var placement);
+            scope.Objects.Add(new ObjectId(3), new RectObject { ObjectId = new ObjectId(3) });
+            ModificationRecorder.Record(scope, OuterId, Field, "edited", out _, out _, out _);
+
+            var owners = new PlacementOwnerIndex();
+            owners.Build(scope);
+
+            var ids = new[] { OuterId, new ObjectId(3), placement.ObjectId, new ObjectId(999) };
+            foreach (var id in ids)
+            foreach (var field in new[] { Field, OtherField })
+            {
+                var scanned = ModificationRecorder.TryFind(scope, id, field,
+                    out var scanPlacement, out var scanKey, out var scanModification);
+                var indexed = ModificationRecorder.TryFind(scope, id, field, owners,
+                    out var indexPlacement, out var indexKey, out var indexModification);
+
+                Assert.AreEqual(scanned, indexed, $"found differs for {id.value}/{field}");
+                Assert.AreSame(scanPlacement, indexPlacement, $"placement differs for {id.value}/{field}");
+                Assert.AreEqual(scanKey, indexKey, $"key differs for {id.value}/{field}");
+                Assert.AreSame(scanModification, indexModification, $"value differs for {id.value}/{field}");
+            }
         }
     }
 }

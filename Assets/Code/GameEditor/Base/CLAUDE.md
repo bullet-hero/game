@@ -43,6 +43,15 @@ materialize/resync. See the SDK's CLAUDE.md ("Prefab system") for the data shape
 property would need) has three entry points: `TryFind` (read-only status query),
 `Record` (write the override, hand back the previous value), `Revert` (restore it on Undo).
 
+**The owner lookup is a scan of the whole scope, and the UI must not pay it per question.**
+`TryFind` has an overload taking a `Core` `PlacementOwnerIndex` (copy id -> owning placement, built
+in one pass). The UI asks per selected object, per override field and per key lane on every edit,
+so `OverrideToggle` and `PrefabTintRules` pass `LevelEditor.GetPlacementOwners(scope)` - one index
+per scope, rebuilt at most once per applied operation (its key is an epoch every
+Execute/Undo/Redo/`TryStepJump`/`Clear` advances before any Subject fires, plus the scope instance
+and its object count). **Operations never pass an index**: a Redo mutates `Objects`/`ObjectIds`
+while it runs, so `Record` always scans.
+
 **There are TWO ways an edit becomes an override now, and the order between them is not
 interchangeable.** (1) The edited object is a materialized CHILD of some placement - its owner is the
 placement that minted it, keyed by its template-inner id. Checked FIRST, because a materialized copy

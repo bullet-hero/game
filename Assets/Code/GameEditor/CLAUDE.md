@@ -40,6 +40,10 @@ reflects over every `LevelEditorOperation` subclass at static-init and keeps one
 per concrete type. `OperationBuffer` is the undo/redo `CircularBuffer<LevelEditorOperation>` pair.
 `LevelEditor` is the facade tying them together (`Execute`/`Undo`/`Redo`/`Clear`) and is what
 callers actually hold onto; it emits `UndoApplied`/`RedoApplied`/`AnyApplied` (UniRx).
+`UndoApplied`/`RedoApplied` mean a step through history (Ctrl+Z/Ctrl+Y, a History jump) and nothing
+else - a fresh `Execute` fires `AnyApplied` alone, so anything that must follow every edit listens
+there. `OperationBuffer.BufferUpdated` fires AFTER the operation has run (`LevelEditor` calls
+`NotifyApplied`), never when the pointer merely moves, so a listener reads the edited level.
 
 **Caller-side pattern** (from `Services.GameEditor` or elsewhere):
 ```csharp

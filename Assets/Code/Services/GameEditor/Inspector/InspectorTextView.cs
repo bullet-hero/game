@@ -103,9 +103,9 @@ namespace BH.Services.GameEditor.Inspector
             _appearingMask.SubscribeCallbackValue(OnAppearingMaskChanged).AddTo(BindDisposables);
 
             // Keeps every field in sync after Undo/Redo (or any other operation touching this same
-            // object), same as InspectorRectView's OnOperationApplied - re-Binding/re-SetCurrent is
+            // object), same as every other object inspector - re-Binding/re-SetCurrent is
             // safe/cheap, none of these guard against being refreshed while already bound.
-            Editor.AnyApplied.Subscribe(_ => RefreshFields()).AddTo(BindDisposables);
+            RefreshOnEveryEdit(RefreshFields);
         }
         protected override void UnbindImpl()
         {

@@ -130,6 +130,20 @@ gets its own instance:
     resolving through `ActiveObjectScope` never does. `SelectionService.Select` used to be a no-op
     while `ActivePrefabId` was set, which is what made multi-selection impossible in Prefab Mode.
 
+- **`GameSavesService.cs`** — SuppressGameSaves: whether the game writes ITS OWN saves this session.
+  **Gated, at three funnels and nowhere else**: `settings.json` (`FileLoaderService.Save`, the
+  flag this service pushes down) and `Services.Root`'s `StatisticsStore.FlushAsync`/`FlushBlocking`
+  (global and per-level statistics). **Deliberately not gated**: everything the player does with
+  levels (save, save-as, export, library save/delete, copy, delete, import), the error report's Save,
+  and the editor's autosave and backups, which keep their own switch. In-memory changes still apply;
+  a setting changed while suppressed lasts the session. **Never persisted**: the mode answers "may
+  this process write", and a switch stored in the file it stops being written could only ever be
+  turned on. Every launch starts off; three reasons turn it on (`GameSavesSuppression` flags) -
+  `--suppress-game-saves` (nothing lifts it), a newer `settings.json` or global statistics file
+  (lifted only by "Overwrite data"), and the Settings → Other toggle. Leaving the mode - overwrite,
+  discard of what was played meanwhile - is `Services.Root`'s `GameSavesFlow`, which can reach the
+  statistics store this layer cannot.
+
 - **`GameSettings` is GONE.** It was a `ScriptableObject` holding one number, `DamageTimeout`, which
   is now `BH.SDK.Rules.AvatarRules.DamageTimeout` — the same freeze the rest of the avatar's balance
   took, and for the same reason (root `CLAUDE.md`, "The avatar's movement"). Four scopes lost a

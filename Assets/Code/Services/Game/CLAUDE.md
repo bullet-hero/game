@@ -134,7 +134,7 @@ where the avatar comes back.
   transition, so passing a checkpoint heals once rather than every frame spent past it. It is a
   MID-RUN heal and says nothing about the respawn, which restores the count unconditionally on both
   routes anyway; off therefore means exactly what every checkpoint on disk already meant. The ring
-  needs no event - `GameAvatarService` pushes `SetLives` every simulated frame. TODO post-alpha:
+  needs no event - `GameAvatarService` pushes `SetLives` every simulated frame. TODO after 1.0.0:
   reviving dead allies is the second grant, commented out on the model until allies exist.
 - **A death takes one of two routes, and the PLAYER picks which** —
   `UserSettings.Interface.OpenMenuOnLose`, **off by default**. On, playback stops and

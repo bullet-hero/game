@@ -213,24 +213,57 @@ namespace BH.Core.Utils
             var result = new List<ObjectId>();
             if (scope?.Objects == null) return result;
 
-            var frontier = new List<ObjectId> { rootId };
-            for (var depth = 0; depth < LevelRules.MaxObjectDepth && frontier.Count > 0; depth++)
+            // One pass for a parent -> children map, then a walk of the subtree alone: this used to
+            // rescan the whole scope once per depth level with List.Contains on both sides, which
+            // every move, span edit, reparent and cut paid once per object it touched. Deliberately
+            // not ObjectSubtreeUtils.BuildChildrenIndex: that one drops invalid parents, and the
+            // children of ObjectId.PrefabRoot are exactly what a template-rooted walk must find.
+            var childrenByParent = new Dictionary<ObjectId, List<ObjectId>>();
+            foreach (var pair in scope.Objects)
             {
-                var next = new List<ObjectId>();
-                foreach (var pair in scope.Objects)
-                {
-                    if (pair.Value == null) continue;
-                    if (!frontier.Contains(pair.Value.ParentObjectId)) continue;
-                    if (result.Contains(pair.Key)) continue; // a cycle in author data
+                if (pair.Value == null) continue;
 
-                    result.Add(pair.Key);
-                    next.Add(pair.Key);
+                var parentId = pair.Value.ParentObjectId;
+                if (!childrenByParent.TryGetValue(parentId, out var children))
+                {
+                    children = new List<ObjectId>();
+                    childrenByParent[parentId] = children;
                 }
 
-                frontier = next;
+                children.Add(pair.Key);
+            }
+
+            // Seeded with the root, so a cycle in author data ends the walk instead of listing it.
+            var visited = new HashSet<ObjectId> { rootId };
+            var levelStart = 0;
+            var levelEnd = 0;
+
+            // Level by level, one depth per round, capped where the runtime stops walking a chain.
+            // The first round reads the root itself, every later one the slice the previous added.
+            for (var depth = 0; depth < LevelRules.MaxObjectDepth; depth++)
+            {
+                var added = result.Count;
+                if (depth == 0) AppendChildren(childrenByParent, rootId, visited, result);
+                else
+                    for (var i = levelStart; i < levelEnd; i++)
+                        AppendChildren(childrenByParent, result[i], visited, result);
+
+                if (result.Count == added) break;
+                levelStart = added;
+                levelEnd = result.Count;
             }
 
             return result;
+        }
+
+        private static void AppendChildren(Dictionary<ObjectId, List<ObjectId>> childrenByParent, ObjectId parentId,
+            HashSet<ObjectId> visited, List<ObjectId> result)
+        {
+            if (!childrenByParent.TryGetValue(parentId, out var children)) return;
+
+            for (var i = 0; i < children.Count; i++)
+                if (visited.Add(children[i]))
+                    result.Add(children[i]);
         }
 
         private static int Clamp(int value, int min, int max)

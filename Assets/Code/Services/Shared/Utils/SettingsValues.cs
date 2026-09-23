@@ -161,6 +161,10 @@ namespace BH.Services.Shared.Utils
         private readonly VisualElement _statsAlignmentPresetsRoot;
 
         public readonly Toggle GameEditor_Autosave;
+
+        /// <summary> What `--autosave` forced for this process, or null. While set, the toggle SHOWS it
+        /// and the setting is never written from the toggle - the override is not the author's own tick. </summary>
+        public bool? AutosaveOverride { get; set; }
         public readonly FloatField GameEditor_AutosaveRate;
         public readonly IntegerField GameEditor_MaxAutosaveFiles;
         public readonly FloatField GameEditor_CameraMinSize;
@@ -1769,6 +1773,7 @@ namespace BH.Services.Shared.Utils
             RefreshStatsAlignmentPresets();
 
             GameEditor_Autosave.value = _gameData.Settings.GameEditor.Savings.Autosave;
+            if (AutosaveOverride.HasValue) GameEditor_Autosave.SetValueWithoutNotify(AutosaveOverride.Value);
             GameEditor_AutosaveRate.value = _gameData.Settings.GameEditor.Savings.AutosaveRate;
             GameEditor_MaxAutosaveFiles.value = _gameData.Settings.GameEditor.Savings.MaxAutosaveFiles;
             GameEditor_CameraMinSize.value = _gameData.Settings.GameEditor.Camera.MinSize;
@@ -1922,7 +1927,8 @@ namespace BH.Services.Shared.Utils
             _gameData.Settings.Interface.StatsAlignmentX = Interface_StatsAlignmentX.value;
             _gameData.Settings.Interface.StatsAlignmentY = Interface_StatsAlignmentY.value;
 
-            _gameData.Settings.GameEditor.Savings.Autosave = GameEditor_Autosave.value;
+            if (!AutosaveOverride.HasValue)
+                _gameData.Settings.GameEditor.Savings.Autosave = GameEditor_Autosave.value;
             _gameData.Settings.GameEditor.Savings.AutosaveRate = GameEditor_AutosaveRate.value;
             _gameData.Settings.GameEditor.Savings.MaxAutosaveFiles = GameEditor_MaxAutosaveFiles.value;
             _gameData.Settings.GameEditor.Camera.MinSize = GameEditor_CameraMinSize.value;

@@ -1,7 +1,8 @@
 # Fixes, round 5
 
 **Status:** the Easy and Medium buckets are DONE (2026-09-22) and two more items closed without a
-change. The three Hard items are open and each still needs its own plan. Every item below carries
+change. The three Hard items were closed by the author as well (recorded 2026-09-23), so nothing
+in this file is open. Every item below carries
 its measured cause rather than a guess - the reconnaissance was done before any of it was written.
 
 The author's fifth pass over the in-game editor, written the same way as

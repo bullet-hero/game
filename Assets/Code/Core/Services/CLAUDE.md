@@ -106,6 +106,21 @@ one write) and `LevelLoaderService` (meta/level file read+write, level directory
 one layer above `ResourceManager`/`FileLoaderService` and are what `Services.*` screens actually call
 for level open/save/delete — see their SDK-facing `Level`/`LevelMeta`/`LevelMetaInfo` return types.
 
+**A NEWER FILE GOES UP UNSWALLOWED.** Every funnel in `FileLoaderService` (`Load`, `LoadEnvelope`,
+`LoadEnvelopeUri`) turns an exception into `default` EXCEPT `NewerGenerationException`
+(`catch ... when (e is not NewerGenerationException)`), because a newer file is not a broken one and
+a `default` in its place is what the next save would write over it. `LoadEnvelopeProtected` is the
+one that answers instead of throwing: `ProtectedLoadResult.Newer`, with the exception kept in
+`ProtectedEnvelope.Refusal`. `LevelLoaderService.LoadMetaInfo` turns a newer `metadata.json` into a
+STUB (`LevelMetaInfo.OfNewerFile` - the LevelId from the folder name and nothing else,
+`NewerFile = true`), so the browser still lists the folder; `LoadLevel` rethrows the refusal, since
+its callers (the game's load, a level copy) have no result to branch on. What each screen then does
+is `Docs/Plans/RELEASE_1_0_0_PLAN_COMPLETED.md`, Step 2b.
+
+**`FileLoaderService.GameSavesSuppressed` gates `settings.json`** inside `Save` - where the boot's
+seed and every `DebounceSave` converge. Core cannot see the service that owns the mode
+(`Services.Shared`'s `GameSavesService`), so that service pushes its answer down into this flag.
+
 **`LevelLoaderService` validates on the EDITOR path and not the player's**, and the `LevelValidation`
 enum beside it is where that is said: `LoadLevel` defaults to `Skip`, `LoadLevelProtected` to
 `Report`. Validation is for authors - on volcano it is ~850 ms of a ~3 s open - and on the playback
@@ -164,7 +179,8 @@ setting: it carries TEXT, so a blob has no form to take there and there is only 
   `Services.GameEditor`'s `EditorExtensions` hook) and recursively propagates the change to every
   placement of that template anywhere in the level, including nested inside other prefab templates,
   up to `ResourceSettings.Prefabs_MaxInheritanceLevel`. `TryFindOwningPlacement(IObjectScope,
-  ObjectId, out PrefabObject)` is the reverse lookup — given a materialized child's outer id, find
+  ObjectId, out PrefabObject)` is the reverse lookup (a linear scan; the overload taking a
+  `Utils/PlacementOwnerIndex` answers from a one-pass index instead, for read-only UI passes only) — given a materialized child's outer id, find
   which placement owns it; used by the in-game editor's "jump to owning placement" inspector action
   and, more importantly, by `GameEditor`'s `ModificationRecorder` to decide whether a direct edit on
   some object should become a per-instance override.

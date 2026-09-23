@@ -93,6 +93,7 @@ namespace BH.Services.Shared.Launch
             float? speed = null;
             int? seed = null;
             bool? autosave = null;
+            var suppressGameSaves = false;
 
             for (var i = 0; i < (tokens?.Count ?? 0); i++)
             {
@@ -172,6 +173,12 @@ namespace BH.Services.Shared.Launch
                             autosave = ReadAutosave(token, autosaveText);
                         break;
 
+                    // A FLAG, NOT A VALUE, and the opposite of autosave's reasoning: there is no
+                    // "force it off" for one launch, since off is what every launch without it is.
+                    case "suppress-game-saves":
+                        suppressGameSaves = true;
+                        break;
+
                     default:
                         diagnostics.Add($"unknown argument '{token}' was ignored");
                         break;
@@ -213,7 +220,7 @@ namespace BH.Services.Shared.Launch
             if (screen != LaunchScreen.Settings) tab = null;
 
             return new LaunchArgs(screen, level, tab, checkpoints, bot, lives, speed, seed, autosave,
-                diagnostics);
+                suppressGameSaves, diagnostics);
 
             void SetScreen(LaunchScreen value)
             {

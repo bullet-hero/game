@@ -92,6 +92,7 @@ namespace BH.Services.Shared.Tests
         [TestCase(Root, "dangerous-action-view", "cancel")]
         [TestCase(Root, "level-delete-view", "level-delete-cancel")]
         [TestCase(Root, "storage-consent-view", "storage-consent-cancel")]
+        [TestCase(Root, "update-required-view", "update-required-download")]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Hard)]

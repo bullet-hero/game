@@ -24,7 +24,7 @@ author a device's memory budget; a player must never be asked what a picture dep
   `OpLevelTextureResource*` operation. All are additive with a zero default except the wrap pair,
   which REPLACED a single `Wrap` under new keys (`wrap_u`/`wrap_v`) — so a level written before them
   reads back as `Auto`/`Auto`/`Auto`/`Auto`/`Clamp`/`Clamp`, and a level that had authored a repeat
-  needs one re-save (Rule 11).
+  needed one re-save (the format still changed in place then, before 1.0.0 - Rule 11).
   **`Alpha = Opaque` is an unchecked CLAIM**, unlike `ShaderType.Auto`, whose contract is that it
   never changes how a level looks: a wrong one flattens an authored fade. The editor's per-row
   readout is what makes that visible rather than mysterious.

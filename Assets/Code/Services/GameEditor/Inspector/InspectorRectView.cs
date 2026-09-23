@@ -2,7 +2,6 @@
 using System.Threading;
 using BH.Core.Utils;
 using BH.GameEditor;
-using BH.GameEditor.Base;
 using BH.GameEditor.Composites.Fields;
 using BH.GameEditor.Operations;
 using BH.GameEditor.Operations.Objects;
@@ -177,7 +176,7 @@ namespace BH.Services.GameEditor.Inspector
             _layer.SubscribeCallbackValue(_layerChangedRunner.CallAsync).AddTo(BindDisposables);
             _rootLength.SubscribeCallbackValue(_rootLengthChangedRunner.CallAsync).AddTo(BindDisposables);
 
-            Editor.AnyApplied.Subscribe(OnOperationApplied).AddTo(BindDisposables);
+            RefreshOnEveryEdit(RefreshFields);
         }
 
         protected override void UnbindImpl()
@@ -194,8 +193,6 @@ namespace BH.Services.GameEditor.Inspector
             base.DisposeImpl();
             _brief.Dispose();
         }
-
-        private void OnOperationApplied(LevelEditorOperation operation) => RefreshFields();
 
         private void RefreshFields()
         {
@@ -358,10 +355,6 @@ namespace BH.Services.GameEditor.Inspector
                 operation.Init(obj.ObjectId, targetType);
                 return true;
             });
-
-            // The objects are REPLACED by the change, so every view bound to them has to rebind -
-            // re-asserting the same ids is what drives that (see SelectionService.ReaffirmSelection).
-            _selection.ReaffirmSelection();
         }
 
         private void OnParentClicked(ClickEvent evt)
@@ -505,8 +498,8 @@ namespace BH.Services.GameEditor.Inspector
         private void OnDeleteClicked(ClickEvent evt)
         {
             // Deselect BEFORE executing, same ordering and same reason as DeleteSelectionService:
-            // AnyApplied fires synchronously and SelectionService.ReaffirmSelection re-emits OnAdd
-            // for whatever is still selected, which would be objects the delete just removed.
+            // AnyApplied fires synchronously and SelectionService.ReaffirmSelection replays whatever
+            // is still selected, which would be objects the delete just removed.
             var targets = new List<RectObject>(Objects);
             var ids = new List<ObjectId>(ObjectIds);
             foreach (var id in ids) _selection.Deselect(id);

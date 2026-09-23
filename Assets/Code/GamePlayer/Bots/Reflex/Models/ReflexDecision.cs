@@ -72,9 +72,9 @@ namespace BH.GamePlayer.Bots.Reflex.Models
         // a dash down a heading nothing checked, which is precisely what the DashLanding pass exists
         // to stop. Not pressing costs nothing - a refused dash spends neither cooldown nor i-frames.
         //
-        // The cursor-mode floor (AvatarRules.MinDashFraction, one world unit of reach) is a different
-        // rule and does NOT apply here: a direction dash is always the full 7.5 u, so the bot has no
-        // minimum-distance question to answer at all.
+        // The cursor-mode sizing (AvatarMovement.ResolveDashFraction) is a different rule and does NOT
+        // apply here: a direction dash is always the full 7.5 u, so the bot has no distance question
+        // to answer at all.
 
         public ReflexDecision(bool valid, float2 target, float2 direction, bool dashPressed,
             ReflexDashReason dashReason, float clearance, int slots, float secondsToImpact,

@@ -11,6 +11,7 @@ using BH.Core.Utils;
 using BH.SDK.Models.Enums.Resources;
 using BH.SDK.Services.Archive;
 using BH.SDK.Services.LevelArchive;
+using BH.SDK.Versions;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Utils;
 using BH.Services.GameEditor.Views;
@@ -20,6 +21,7 @@ using BH.Services.Shared;
 using BH.Services.Shared.Progress;
 using BH.Services.Shared.UI;
 using BH.Services.Shared.Storage;
+using BH.Services.Shared.ViewsUnmanaged;
 using BH.Shared.Async;
 using BH.Shared.Extensions;
 using Cysharp.Threading.Tasks;
@@ -78,13 +80,16 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         // documents are: the level has to exist before there is a folder to copy them into.
         private LevelImportOutcome _archive;
 
+        private readonly UpdateRequiredView _updateRequired;
+
         public EditorCreateLevelView(EditorService editorService, ViewManager manager,
             GeneratorFormBuilder formBuilder, FileSystemService fileSystem,
             ABFolderService afterBeatFolders, LevelArchiveService archives,
             PrefabMaterializer prefabMaterializer, UserLogger userLogger, GameData gameData,
             InteropReportView interopReport, ILocalizedText loc, BusyGateService busy,
-            UnsavedChangesGuard unsavedChanges, VisualElement root) : base(root)
+            UnsavedChangesGuard unsavedChanges, UpdateRequiredView updateRequired, VisualElement root) : base(root)
         {
+            _updateRequired = updateRequired;
             _unsavedChanges = unsavedChanges;
             _loc = loc;
             _interopReport = interopReport;
@@ -519,7 +524,20 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             if (!await _unsavedChanges.ConfirmReplaceAsync(token)) return;
 
             var parameters = _parametersByKey[_current.NameKey];
-            var (level, meta) = _current.Create(parameters);
+
+            // An archive holding a level from a newer build is refused here, where the document is
+            // first deserialized - before anything is copied or created on its behalf.
+            BH.SDK.Models.Level level;
+            BH.SDK.Models.LevelMeta meta;
+            try
+            {
+                (level, meta) = _current.Create(parameters);
+            }
+            catch (NewerGenerationException)
+            {
+                _updateRequired.Open(UpdateRequiredReason.Archive);
+                return;
+            }
 
             // The song and the cover art are copied BEFORE the level loads, so the resource the
             // generator pointed at is already on disk when the loader goes looking for it.

@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using BH.GameEditor;
-using BH.GameEditor.Base;
 using BH.GameEditor.Composites.Values;
 using BH.GameEditor.Operations;
 using BH.GameEditor.Services;
@@ -116,13 +115,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _logoService.Changed.Subscribe(LogoChanged).AddTo(_disposables);
 
             _tags.SubscribeCallbackValue(ApplyTags).AddTo(_disposables);
-            _levelEditor.AnyApplied.Subscribe(AnyApplied).AddTo(_disposables);
+            var refreshGate = new HiddenRefreshGate(Root, RefreshFields).AddTo(_disposables);
+            _levelEditor.AnyApplied.Subscribe(_ => refreshGate.Request()).AddTo(_disposables);
 
             return;
             void LogoChanged(Unit _) => RefreshLogo();
             void NameRequested(Unit _) => OnEditLocalizedNameRequested();
             void DescriptionRequested(Unit _) => OnEditLocalizedDescriptionRequested();
-            void AnyApplied(LevelEditorOperation _) => RefreshFields();
         }
         protected override void DisposeImpl()
         {

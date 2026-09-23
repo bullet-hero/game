@@ -235,12 +235,13 @@ namespace BH.Services.Shared.Tests
         }
 
         // BOTH HALVES OR NEITHER, which is why the level and the format are one test. The
-        // level is the decision - `None` for Release, `Full` for Debug - and the format is 7
-        // in both, inert while the level is `None` and what Debug's archive is zipped and
-        // named by. Either one wrong builds, installs and runs exactly like a correct one: a
-        // Release that kept a level ships the 25.7 MB `il2cpp.usym` nobody here reads, and a
-        // Debug that lost its format produces an archive no tooling picks up. Android only,
-        // since no other platform's settings object carries the fields.
+        // level follows the variant - `SymbolTable` for Release, `Full` for Debug - and the
+        // format follows the container the profile builds: `IncludeInBundle` for an app bundle,
+        // `Zip` for an APK, `LegacyExtensions` in both. Either one wrong builds, installs and
+        // runs exactly like a correct one: a Release with no symbols gives the store console
+        // nothing to symbolicate a player's crash with, and a bundle whose symbols went to a
+        // zip beside it gives the console nothing either. Android only, since no other
+        // platform's settings object carries the fields.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -263,13 +264,17 @@ namespace BH.Services.Shared.Tests
                     Assert.That(level.intValue,
                         Is.EqualTo(BuildProfileGenerator.WantedDebugSymbolLevel(variant)),
                         $"'{Name(spec, variant)}' has the wrong Debug Symbol level - Release ships " +
-                        "none, Debug ships Full.");
+                        "the symbol table, Debug ships Full.");
+
+                    var appBundle = serialized.FindProperty("m_PlatformBuildProfile.m_BuildAppBundle");
+                    Assert.That(appBundle, Is.Not.Null, $"'{Name(spec, variant)}' has no m_BuildAppBundle.");
 
                     var format = serialized.FindProperty("m_PlatformBuildProfile.m_DebugSymbolFormat");
                     Assert.That(format, Is.Not.Null, $"'{Name(spec, variant)}' has no m_DebugSymbolFormat.");
-                    Assert.That(format.intValue, Is.EqualTo(BuildProfileGenerator.WantedDebugSymbolFormat),
-                        $"'{Name(spec, variant)}' has the wrong Debug Symbol format - inert at level " +
-                        "None, and what a Debug build's symbol archive is zipped and named by.");
+                    Assert.That(format.intValue,
+                        Is.EqualTo(BuildProfileGenerator.WantedDebugSymbolFormat(appBundle.boolValue)),
+                        $"'{Name(spec, variant)}' has the wrong Debug Symbol format - an app bundle " +
+                        "carries its symbols inside, an APK gets a zip beside it.");
                 }
             }
         }

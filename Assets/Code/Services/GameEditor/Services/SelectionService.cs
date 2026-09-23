@@ -33,6 +33,7 @@ namespace BH.Services.GameEditor.Services
         public NativeHashSet<ObjectId> SelectedIds;
         private readonly Subject<ObjectId> _onAdd = new();
         private readonly Subject<ObjectId> _onRemove = new();
+        private readonly Subject<ObjectId> _onReaffirm = new();
         private readonly Subject<ObjectId> _onSceneSelected = new();
         private readonly Subject<Unit> _onChanged = new();
         private readonly CompositeDisposable _disposables;
@@ -42,11 +43,16 @@ namespace BH.Services.GameEditor.Services
         public IObservable<ObjectId> OnAdd => _onAdd;
         public IObservable<ObjectId> OnRemove => _onRemove;
 
+        /// <summary> One id per selected object from <see cref="ReaffirmSelection"/> - a VISUAL
+        /// channel only, for listeners whose highlight follows UI Toolkit focus. Nothing that binds
+        /// data may listen here: it fires after every edit, once per selected object. </summary>
+        public IObservable<ObjectId> OnReaffirm => _onReaffirm;
+
         /// <summary>
         /// Fires once per real mutation of the set - once for the whole of SelectAll/DeselectAll,
         /// and never from <see cref="ReaffirmSelection"/>. This is what "the selection actually
-        /// changed" listeners subscribe to; OnAdd/OnRemove stay the per-id VISUAL channel and keep
-        /// firing on every reaffirm, which is exactly why they cannot answer this question.
+        /// changed" listeners subscribe to; OnAdd/OnRemove are the per-id half of the same real
+        /// changes, and <see cref="OnReaffirm"/> is the visual-only replay.
         /// </summary>
         public IObservable<Unit> OnChanged => _onChanged;
 
@@ -90,7 +96,8 @@ namespace BH.Services.GameEditor.Services
             // like the parent/texture pickers) moves real UI Toolkit panel focus away from the
             // timeline clip — and some listeners (LevelTimelineView's clip highlight, see
             // TimelineItemsDrawer.SetItemSelected) drive their "selected" visuals through that
-            // literal focus. Reassert it after every operation so the highlight survives.
+            // literal focus. Reassert it after every operation so the highlight survives - through
+            // OnReaffirm, which only those visual listeners hear, never through OnAdd.
             _levelEditor.AnyApplied.Subscribe(_ => ReaffirmSelection()).AddTo(_disposables);
         }
 
@@ -99,6 +106,7 @@ namespace BH.Services.GameEditor.Services
             _disposables.Dispose();
             _onAdd.Dispose();
             _onRemove.Dispose();
+            _onReaffirm.Dispose();
             _onSceneSelected.Dispose();
             _onChanged.Dispose();
         }
@@ -223,17 +231,22 @@ namespace BH.Services.GameEditor.Services
             BHLogger.Log<SelectionService>($"Deselect all, lastCount={selectedIds.Length}");
         }
 
-        // Re-emits OnAdd for everything already selected, WITHOUT touching SelectedIds itself.
+        // Emits OnReaffirm for everything already selected, WITHOUT touching SelectedIds itself.
         // Some listeners drive their "selected" visuals through actual UI Toolkit panel focus
         // (e.g. LevelTimelineView's clip highlight — see TimelineItemsDrawer.SetItemSelected),
         // which gets silently stolen away by clicking through unrelated UI (buttons, modals like
         // ParentSelectorView). Call this after such an interaction to make those listeners
         // reassert their visuals for the current selection.
+        //
+        // IT USED TO RE-EMIT OnAdd, and that reached data listeners too: on every edit the Local
+        // timeline rebound once per selected object (a full track rebuild each, plus a wiped
+        // keyframe selection) and KeySelectionService dropped the event/audio key selection. A
+        // separate channel keeps the replay where it belongs - on the three highlight listeners.
         public void ReaffirmSelection()
         {
             using var selectedIds = SelectedIds.ToNativeArray(Allocator.Temp);
             foreach (var selectedId in selectedIds)
-                _onAdd.OnNext(selectedId);
+                _onReaffirm.OnNext(selectedId);
         }
 
         /// <summary> Process selection main function </summary>

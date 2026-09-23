@@ -4,6 +4,7 @@ using BH.Core.Models.Controls;
 using BH.Core.Services;
 using BH.Core.Utils;
 using BH.SDK.Models;
+using BH.SDK.Versions;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
 using BH.Services.Shared.Steam;
@@ -30,14 +31,18 @@ namespace BH.Services.Root
         private readonly LaunchArgsService _launchArgs;
         private readonly UserLogger _logger;
         private readonly BuildSpecService _buildSpec;
+        private readonly GameSavesService _saves;
+        private readonly GameSavesFlow _savesFlow;
 
         private readonly CompositeDisposable _disposables = new();
 
         public RootEntryPoint(GameData gameData, ScopeManager scopeManager,
             PlayerService playerService, FileLoaderService fileLoader, ControlService controls,
             StatisticsService statistics, LaunchArgsService launchArgs, UserLogger logger,
-            BuildSpecService buildSpec)
+            BuildSpecService buildSpec, GameSavesService saves, GameSavesFlow savesFlow)
         {
+            _saves = saves;
+            _savesFlow = savesFlow;
             _gameData = gameData;
             _scopeManager = scopeManager;
             _playerService = playerService;
@@ -81,12 +86,18 @@ namespace BH.Services.Root
 
             _controls.Fallbacks.Subscribe(OnControlFallback).AddTo(_disposables);
 
+            // BEFORE THE FIRST READ, because the first read can be followed by the first WRITE: a
+            // missing settings.json is seeded straight away, and under the launch argument even
+            // that seed is one of the game's own saves.
+            if (_launchArgs.Args.SuppressGameSaves) _saves.Add(GameSavesSuppression.LaunchArgument);
+
             await LoadSettings();
 
             // After the settings and before the first screen: the menu draws level cards with
             // progress on them, so the device-wide file has to be readable by the time it does.
             // A missing file is a fresh player rather than an error, so nothing here can fail.
             await _statistics.LoadAsync(cancellation);
+            if (_statistics.GlobalNewerOnDisk) _saves.Add(GameSavesSuppression.NewerFiles);
 
             _playerService.InitGame();
             _gameData.RootEnabled = true;
@@ -95,6 +106,10 @@ namespace BH.Services.Root
             // can turn a name into a level. An argument that named nothing bootable resolves to
             // null here and the ordinary boot key applies.
             _scopeManager.Boot(_launchArgs.BootScopeKey);
+
+            // On every launch while the newer files are still there - the mode is never persisted,
+            // so neither is the answer. It opens over whatever screen booted.
+            _savesFlow.AskAtStartupAsync(cancellation).Forget();
         }
 
         public void Dispose()
@@ -113,22 +128,27 @@ namespace BH.Services.Root
         // player can start the game unable to move and unable to reach the menu that would fix it.
         private async UniTask LoadSettings()
         {
-            var settings =
-                await _fileLoader.Load<UserSettings>(BasePathType.PersistentData, FileNames.SettingsFileName);
+            UserSettings settings;
+            try
+            {
+                settings = await _fileLoader.Load<UserSettings>(BasePathType.PersistentData,
+                    FileNames.SettingsFileName);
+            }
+            catch (NewerGenerationException e)
+            {
+                // A NEWER FILE IS NOT SEEDED OVER. The session runs on defaults in memory, the mode
+                // goes on so nothing writes them back, and the startup question decides the rest.
+                BHLogger.LogWarning<RootEntryPoint>($"settings.json is from a newer build ({e.Message})");
+                _saves.Add(GameSavesSuppression.NewerFiles);
+                _gameData.PullSettings(GameSavesFlow.CreateDefaultSettings());
+                return;
+            }
+
             var platform = InputPlatformRules.Resolve(Application.isMobilePlatform);
 
             if (settings == null)
             {
-                settings = new UserSettings { Controls = InputPlatformRules.BuildDefaultControls(platform) };
-
-                // The second thing a fresh settings file is seeded per platform, and the only one
-                // that is not input. Post-processing is the most expensive thing the editor draws
-                // and a phone runs it inside a viewport a fraction of the screen, so the editor
-                // opens there with the preview off; a desktop keeps it. The MODEL's own default
-                // stays true, since that is what answers "what did this field mean before it
-                // existed" - see EditorEffectsSettings, which states why the two disagree.
-                settings.GameEditor.Effects.ActiveDefault = platform != PlatformKind.Mobile;
-
+                settings = GameSavesFlow.CreateDefaultSettings();
                 await _fileLoader.Save(BasePathType.PersistentData, FileNames.SettingsFileName, settings);
             }
             else if (settings.Controls == null || !settings.Controls.HasActiveDevice())

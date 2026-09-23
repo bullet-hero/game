@@ -138,13 +138,15 @@ Replies and reasoning to the author use dense telegraphic style, not full prose:
 A key's length is a function of how many of them a level can contain; keys are 52% of a level file's
 bytes. Loads with the SDK — `.claude/rules/sdk-format.md`.
 
-### 11. No migrations before release — the format may simply break
+### 11. Since 1.0.0 every model change is a bump with a migrator — a newer file is refused
 
-**The game is in development and has no players, so there is no file on anyone's disk worth
-preserving.** A change to the on-disk format is made *in place*: change the model, change the key,
-done. No snapshot, no migrator, no compatibility shim, and no `[ModelGeneration]` bump to mark it.
+**The format was free until 1.0.0; it is not any more.** Players have files on disk that every later
+build must open. So every change to the on-disk format - a shape change, an added member, a new enum
+variant - takes the next generation from the ONE global counter (`ModelGenerations.Current + 1`),
+freezes the old shape as a snapshot, and adds a migrator. Nothing is changed in place. A file carrying
+a generation newer than the build knows is refused (`NewerGenerationException`), never degraded.
 
-The full statement, including what this does NOT mean and what it costs, is in
+The procedure is `Docs/VERSION-BUMP.md` ("After release: the full procedure"); the rule in full is
 `.claude/rules/sdk-format.md`.
 
 ### Rules that load with the files they govern
@@ -154,7 +156,7 @@ The full statement, including what this does NOT mean and what it costs, is in
 | `.claude/rules/unity-assets.md` | `.asset` `.prefab` `.unity` `.meta` `.mat` | what may change without asking, and what may not |
 | `.claude/rules/ui-toolkit.md` | `.uxml` `.uss` | where a declaration lands; the radius scale; four traps |
 | `.claude/rules/tests.md` | `**/Tests/**/*.cs` | the three mandatory attributes, `Metadata.cs`, the difficulty scale, where a test goes |
-| `.claude/rules/sdk-format.md` | `Assets/Plugins/BulletHeroSDK/**` | JSON key naming, no-migrations, the generated model contract |
+| `.claude/rules/sdk-format.md` | `Assets/Plugins/BulletHeroSDK/**` | JSON key naming, bump-and-migrate since 1.0.0, the generated model contract |
 | `.claude/rules/mcp-usage.md` | *always* | read/test freely, mutate only with permission |
 | `.claude/rules/dependencies.md` | `Packages/manifest.json` `packages.config` `.gitmodules` `.asmdef` | the four arrangements, which one a new dependency takes, and the traps |
 
@@ -446,7 +448,7 @@ Read the row that matches the question you arrived with.
 | What is a bot allowed to do, and how is it measured? | `Docs/Bots/README.md` |
 | How does a level become a portable archive? Which container, and what is encrypted? | `Docs/Issues/ARCHIVE_HISTORY.md` |
 | Why does the timeline count from one, and what may I NOT shift? | `Docs/Issues/FRAME_ORIGIN_HISTORY.md` |
-| What is still worth changing in the level format before v1, and what does release close? | `Docs/Issues/LEVEL_MODEL_ANALYSIS.md` |
+| What was changed in the level format before 1.0.0, and what did release close? (a closed record) | `Docs/Issues/LEVEL_MODEL_ANALYSIS.md` |
 | Could this ship in a browser, and what would it cost? | `Docs/Issues/WEBGL_ANALYSIS.md` |
 | Where does the beat grid come from, and what reads it? | `Assets/Code/Services/GameEditor/Timelines/CLAUDE.md` |
 | Where does a lost run come back to? | `Assets/Code/Services/Game/CLAUDE.md` |

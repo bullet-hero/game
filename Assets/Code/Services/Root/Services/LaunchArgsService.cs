@@ -52,13 +52,14 @@ namespace BH.Services.Root.Services
             foreach (var line in Args.Diagnostics)
                 BHLogger.LogWarning<LaunchArgsService>(line);
 
-            if (Args.Screen == LaunchScreen.NotSpecified && !Args.HasLevelTarget) return;
+            if (Args.Screen == LaunchScreen.NotSpecified && !Args.HasLevelTarget && !Args.SuppressGameSaves) return;
 
             BHLogger.Log<LaunchArgsService>($"Launch arguments: screen {Args.Screen}" +
                                             (Args.HasLevelTarget ? $", level '{Args.LevelTarget}'" : string.Empty) +
                                             (Args.Tab.HasValue
                                                 ? $", tab '{SettingsTabs.NameOf(Args.Tab.Value)}'"
-                                                : string.Empty));
+                                                : string.Empty) +
+                                            (Args.SuppressGameSaves ? ", game saves suppressed" : string.Empty));
         }
 
         /// <summary> The scope key to boot into, or null for the scope manager's own. </summary>

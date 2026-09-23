@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Runtime.ExceptionServices;
 using System.Threading;
 using BH.Core.Models;
 using BH.Core.Models.Levels;
@@ -106,16 +107,26 @@ namespace BH.Core.Services
             LevelMeta meta;
             SerializationType metaFormat;
 
-            if (location.IsDirectory)
+            try
             {
-                (meta, metaFormat) = await _fileLoader.LoadEnvelope<LevelMeta>(
-                    location.Directory, FileNames.MetadataFileBaseName, token);
+                if (location.IsDirectory)
+                {
+                    (meta, metaFormat) = await _fileLoader.LoadEnvelope<LevelMeta>(
+                        location.Directory, FileNames.MetadataFileBaseName, token);
+                }
+                else
+                {
+                    metaFormat = location.MetaFormat;
+                    meta = await _fileLoader.LoadEnvelopeUri<LevelMeta>(
+                        location.BaseLocation, FileNames.MetadataFileBaseName, metaFormat, token);
+                }
             }
-            else
+            catch (NewerGenerationException e)
             {
-                metaFormat = location.MetaFormat;
-                meta = await _fileLoader.LoadEnvelopeUri<LevelMeta>(
-                    location.BaseLocation, FileNames.MetadataFileBaseName, metaFormat, token);
+                // LISTED, NOT DROPPED - see LevelMetaInfo.NewerFile. A level the game ships has no
+                // folder to name it by and cannot be newer than the build that ships it anyway.
+                BHLogger.LogWarning<LevelLoaderService>($"Level metadata is from a newer build ({e.Message})");
+                return location.IsDirectory ? LevelMetaInfo.OfNewerFile(location.Directory) : default;
             }
 
             if (meta == null) return default;
@@ -152,7 +163,8 @@ namespace BH.Core.Services
         /// the build finds its cover exactly as a folder-backed one does. </summary>
         public async UniTask<LevelMetaInfo> LoadLogo(LevelMetaInfo metaInfo, CancellationToken token = new())
         {
-            if (metaInfo.IsNotValid() || metaInfo.LogoResourceId != ResourceId.Null) return metaInfo;
+            if (metaInfo.IsNotValid() || metaInfo.NewerFile || metaInfo.LogoResourceId != ResourceId.Null)
+                return metaInfo;
 
             var resourceId = await _resourceManager.Load(metaInfo.Meta.LevelLogo.Uri,
                 metaInfo.Meta.LevelLogo.UriType, ResourceType.Texture,
@@ -183,6 +195,12 @@ namespace BH.Core.Services
             if (metaInfo.LevelDirectory != null)
             {
                 var loaded = await LoadLevelProtected(metaInfo.LevelDirectory, null, token, validation);
+
+                // THIS ENTRY THROWS where LoadLevelProtected answers with a result, because its
+                // callers - the game's own load and a level copy - have no result to branch on and
+                // would otherwise read a newer level as a missing one.
+                if (loaded.Result == ProtectedLoadResult.Newer) ExceptionDispatchInfo.Capture(loaded.Refusal).Throw();
+
                 return (loaded.Value, loaded.Format);
             }
 

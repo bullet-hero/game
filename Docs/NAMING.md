@@ -130,11 +130,8 @@ here").
 
 ## When a key changes
 
-Pre-release: change it in place. No snapshot, no migrator, no `[ModelGeneration]` bump — root
-`CLAUDE.md` Rule 11. The cost is that older files read back with defaults where a key moved, silently,
-so re-save whatever local content matters (`TestLevels/BotCorpus` included).
-
-After release that inverts completely: a rename then needs the full snapshot and migrator that
+Until 1.0.0 a key was changed in place. Since the release that is inverted completely (root
+`CLAUDE.md` Rule 11): a rename now needs the full snapshot and migrator that
 `Assets/Plugins/BulletHeroSDK/Versions/README.md` describes, and a rename that only saves bytes stops
 being worth it at all.
 

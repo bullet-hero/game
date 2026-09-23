@@ -137,6 +137,7 @@ namespace BH.Core.Services
             {
                 if (!placement.ObjectIds.ContainsKey(innerId)) count++;
             }
+
             return count;
         }
 
@@ -217,13 +218,25 @@ namespace BH.Core.Services
         }
 
         // Finds the placement (if any) within scope whose ObjectIds contains childId as a VALUE -
-        // i.e. childId is one of that placement's own materialized copies. Used by the Inspector's
-        // "Open Parent Prefab" button (see InspectorRectView) to jump straight into editing the
-        // template that produced the selected object, without the author first having to locate and
-        // select the placement itself. O(placements * objects-per-placement) - fine for editor UI,
-        // not called from any hot path.
-        public static bool TryFindOwningPlacement(IObjectScope scope, ObjectId childId, out PrefabObject placement)
+        // i.e. childId is one of that placement's own materialized copies. The linear scan is
+        // O(placements * objects-per-placement) and IS on a hot path: ModificationRecorder asks it on
+        // every override-capable edit, and the editor UI asks it per selected object, per override
+        // field and per key lane on every edit. Operations use the scan (they mutate Objects and
+        // ObjectIds while they run, so no index built beforehand can be trusted); read-only UI passes
+        // hand in a PlacementOwnerIndex built for the same scope (LevelEditor.GetPlacementOwners).
+
+        /// <summary> The placement owning materialized copy <paramref name="childId"/>, by linear scan. </summary>
+        public static bool TryFindOwningPlacement(IObjectScope scope, ObjectId childId, out PrefabObject placement) =>
+            TryFindOwningPlacement(scope, childId, null, out placement);
+
+        /// <summary> As the scan overload, but answered from <paramref name="owners"/> when it was built
+        /// for this very <paramref name="scope"/>; any other index is ignored. </summary>
+        public static bool TryFindOwningPlacement(IObjectScope scope, ObjectId childId, PlacementOwnerIndex owners,
+            out PrefabObject placement)
         {
+            if (owners != null && ReferenceEquals(owners.Scope, scope))
+                return owners.TryGetOwner(childId, out placement);
+
             foreach (var obj in scope.Objects.Values)
             {
                 if (obj is not PrefabObject candidate) continue;

@@ -1,4 +1,5 @@
 using BH.Core.Services;
+using BH.Core.Utils;
 using BH.SDK.Models;
 using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
@@ -35,12 +36,19 @@ namespace BH.GameEditor.Base
     public static class ModificationRecorder
     {
         public static bool TryFind(IObjectScope scope, ObjectId objectId, int field,
+            out PrefabObject placement, out ModificationKey key, out Modification modification) =>
+            TryFind(scope, objectId, field, null, out placement, out key, out modification);
+
+        /// <summary> As <see cref="TryFind(IObjectScope, ObjectId, int, out PrefabObject, out ModificationKey, out Modification)"/>,
+        /// answering the owner lookup from <paramref name="owners"/> - a read-only UI pass only; an
+        /// operation never passes one, since it mutates the scope the index describes. </summary>
+        public static bool TryFind(IObjectScope scope, ObjectId objectId, int field, PlacementOwnerIndex owners,
             out PrefabObject placement, out ModificationKey key, out Modification modification)
         {
             key = default;
             modification = null;
 
-            if (!TryResolveTarget(scope, objectId, field, out placement, out var innerId))
+            if (!TryResolveTarget(scope, objectId, field, owners, out placement, out var innerId))
             {
                 placement = null;
                 return false;
@@ -92,11 +100,11 @@ namespace BH.GameEditor.Base
         //    An EMPTY placement (PrefabId Null) has no template and therefore no root to diverge
         //    from; its own fields are simply its own.
         private static bool TryResolveTarget(IObjectScope scope, ObjectId objectId, int field,
-            out PrefabObject placement, out ObjectId innerId)
+            PlacementOwnerIndex owners, out PrefabObject placement, out ObjectId innerId)
         {
             innerId = ObjectId.Null;
 
-            if (PrefabMaterializer.TryFindOwningPlacement(scope, objectId, out placement))
+            if (PrefabMaterializer.TryFindOwningPlacement(scope, objectId, owners, out placement))
                 return PrefabRootUtils.TryGetInnerId(placement, objectId, out innerId);
 
             placement = null;

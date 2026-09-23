@@ -13,11 +13,10 @@ direction.
 - **Revealing is a SCROLL, never a navigation.** No panel is opened, no tab is switched: a surface
   the author is not looking at is scrolled where it stands, so switching to it later shows the
   object already in view. Both sides only scroll, so the two directions cannot loop.
-- **It is not `SelectionService.OnAdd`, and that is the whole reason the service exists.** That
-  channel is the VISUAL one and deliberately re-fires for the entire selection on every
-  `ReaffirmSelection`, i.e. after every operation — a reveal driven off it would drag every surface
-  back onto the selection each time the author edited anything, including the surface they had just
-  scrolled elsewhere on purpose. `SelectionRevealService` remembers what it has announced and
+- **It is not `SelectionService.OnAdd`, and that is the whole reason the service exists.** An id
+  can be added again while still selected, and a reveal on every repeat would drag every surface
+  back onto the selection, including the one the author had just scrolled elsewhere on purpose (the
+  after-every-edit replay is `OnReaffirm`, which this service does not hear at all). `SelectionRevealService` remembers what it has announced and
   forgets it on deselect, so only a genuinely NEW selection reveals.
 - **A hidden surface remembers the request instead of dropping it.** A hidden subtree's layout is
   frozen (its viewport reads as `NaN`), so both consumers defer: `BaseTimelineView
@@ -59,14 +58,16 @@ DI singletons with editor-domain logic (selection, camera input, resource
   under it are both unchanged — a click elsewhere, or a stack that moved on under a still cursor,
   starts from the front again, and the index is bounded by the CURRENT result count rather than the
   one it was built against. Covered by `Tests/SelectionDataTests`.
-  **Two event channels, and picking the wrong one is a real bug**: `OnAdd`/`OnRemove` (UniRx
-  `Subject`s) are the per-id VISUAL channel every highlight-driving piece (`LevelTimelineView`,
-  `FrameHierarchyView`, `InframeSelectionService`, ...) subscribes to, and they deliberately fire
-  again on every `ReaffirmSelection`; `OnChanged` fires ONCE per real mutation of the set - once for
-  the whole of `SelectAll`/`DeselectAll`, never from a reaffirm - and is what every multi-bind
-  inspector rebuilds off. `KeySelectionService`/`AudioSelectionService` carry the same pair. `ReaffirmSelection()` re-emits `OnAdd` for the existing selection without changing
-  it — needed because some listeners drive visuals off literal UI Toolkit panel focus, which
-  unrelated UI interactions can silently steal.
+  **Three event channels, and picking the wrong one is a real bug**: `OnAdd`/`OnRemove` (UniRx
+  `Subject`s) fire per id on a real addition/removal; `OnChanged` fires ONCE per real mutation of
+  the set - once for the whole of `SelectAll`/`DeselectAll` - and is what every multi-bind inspector
+  rebuilds off; `OnReaffirm` is the VISUAL replay `ReaffirmSelection()` emits for the existing
+  selection after every edit, without changing it — needed because some listeners drive visuals off
+  literal UI Toolkit panel focus, which unrelated UI interactions can silently steal. Only the three
+  highlight listeners hear it (`LevelTimelineView`, `PrefabTimelineView`, `FrameHierarchyView`);
+  **nothing that binds data may**, since it fires once per selected object on every edit - it used to
+  be `OnAdd`, and the Local timeline rebound K times per edit because of it.
+  `KeySelectionService`/`AudioSelectionService` carry the `OnAdd`/`OnRemove`/`OnChanged` trio.
 - `SelectionRevealService` — the one channel behind "select it here, see it there"; see its own
   section below for why it exists instead of a `SelectionService.OnAdd` subscription.
 - `ExpansionService` — **who owns "what is folded"**, for the frame hierarchy AND the object

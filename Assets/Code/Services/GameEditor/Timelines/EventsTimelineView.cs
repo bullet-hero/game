@@ -256,12 +256,14 @@ namespace BH.Services.GameEditor.Timelines
             SetupTimeArrowSync();
 
             _playerService.LevelInitialized.Subscribe(_ => RebuildAll()).AddTo(Disposables);
-            _levelEditor.AnyApplied.Subscribe(_ => RebuildAll()).AddTo(Disposables);
+            _levelEditor.AnyApplied.Subscribe(_ => RebuildOrDefer()).AddTo(Disposables);
 
             RebuildAll(); // in case a level is already loaded by the time this view initializes
         }
 
         // ==================== Rebuild (lane layout + one TimelineItem per existing keyframe) ====================
+
+        protected override void RebuildData() => RebuildAll();
 
         private void RebuildAll()
         {
@@ -1080,6 +1082,7 @@ namespace BH.Services.GameEditor.Timelines
 
         public bool TryGetNeighborKey(KeyId current, int direction, out KeyId neighbor)
         {
+            EnsureDataFresh(); // InspectorKeyView asks this while the timeline may be hidden
             neighbor = default;
             if (!_keyIdToTimelineId.TryGetValue(current, out var currentId) ||
                 !_items.TryGetValue(currentId, out var currentItem))
@@ -1112,6 +1115,7 @@ namespace BH.Services.GameEditor.Timelines
 
         public bool TryFocusKey(KeyId key)
         {
+            EnsureDataFresh();
             if (!_keyIdToTimelineId.TryGetValue(key, out var id) || !_items.TryGetValue(id, out var item)) return false;
 
             Focus(Mathf.RoundToInt(item.StartX + PointWidthFrames * 0.5f));

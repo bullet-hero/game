@@ -53,9 +53,8 @@ right-panel "Keyframe" tab: `InspectorKeyView` routes through **three**
 
 - **Multi-editing: bind a SET, drive it off `OnChanged`, fan edits out through one undo step.**
   Three rules make the difference between working and subtly wrong:
-  - **Subscribe `OnChanged`, never `OnAdd`/`OnRemove`.** `SelectionService.ReaffirmSelection`
-    re-emits `OnAdd` for the WHOLE selection after every operation, so a per-id bind path rebinds N
-    times per edit; `OnChanged` fires once per real mutation and never from a reaffirm. Every
+  - **Subscribe `OnChanged`, never `OnAdd`/`OnRemove`.** A per-id bind path rebinds once per
+    selected id; `OnChanged` fires once per real mutation and never from a reaffirm. Every
     rebind is additionally coalesced onto the next frame (`Root.schedule.Execute`), so the
     `DeselectAll` + N × `Select` storm an Undo produces costs one rebind rather than N + 1.
   - **Hold targets by id, re-resolve on read.** `OpLevelChangeObjectType` REPLACES the `RectObject`

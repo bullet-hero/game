@@ -12407,6 +12407,78 @@ MonoBehaviour:
     m_Key: settings_keybindings_editor_prefab_exit
     m_Metadata:
       m_Items: []
+  - m_Id: 35524686937841664
+    m_Key: root_update-required_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 35524686992367616
+    m_Key: root_update-required_download
+    m_Metadata:
+      m_Items: []
+  - m_Id: 35524686992367617
+    m_Key: root_update-required_keep
+    m_Metadata:
+      m_Items: []
+  - m_Id: 35524686992367618
+    m_Key: root_update-required_overwrite
+    m_Metadata:
+      m_Items: []
+  - m_Id: 35524686992367619
+    m_Key: root_update-required_level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 35524686992367620
+    m_Key: root_update-required_clipboard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 35524686992367621
+    m_Key: root_update-required_archive
+    m_Metadata:
+      m_Items: []
+  - m_Id: 35524686992367622
+    m_Key: root_update-required_saves
+    m_Metadata:
+      m_Items: []
+  - m_Id: 35524686992367623
+    m_Key: root_update-required_saves-forced
+    m_Metadata:
+      m_Items: []
+  - m_Id: 35524686992367624
+    m_Key: root_level-entry_newer-file
+    m_Metadata:
+      m_Items: []
+  - m_Id: 35524686992367625
+    m_Key: menu_levelview_record-newer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 35524686992367626
+    m_Key: menu_levelview_record-newer-suppressed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 35524686992367627
+    m_Key: settings_other_suppress-game-saves
+    m_Metadata:
+      m_Items: []
+  - m_Id: 35524686992367628
+    m_Key: settings_other_suppress-game-saves-forced
+    m_Metadata:
+      m_Items: []
+  - m_Id: 35524686992367629
+    m_Key: settings_game-editor_autosave-forced
+    m_Metadata:
+      m_Items: []
+  - m_Id: 35524686992367630
+    m_Key: settings_header_saves-suppressed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 35524686992367631
+    m_Key: hint_settings_suppress-game-saves_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 35524686992367632
+    m_Key: hint_settings_suppress-game-saves_body
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

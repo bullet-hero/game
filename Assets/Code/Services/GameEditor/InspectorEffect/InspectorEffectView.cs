@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using BH.Core;
 using BH.Core.Services;
 using BH.GameEditor;
-using BH.GameEditor.Base;
 using BH.GameEditor.Operations.Objects;
 using BH.GameEditor.Services;
 using BH.SDK.Models.Enums;
@@ -102,12 +101,12 @@ namespace BH.Services.GameEditor.InspectorEffect
         {
             base.InitializeImpl();
 
-            // OnChanged, not OnAdd/OnRemove: SelectionService.ReaffirmSelection re-emits OnAdd for
-            // the WHOLE selection after every operation, so a per-id bind path rebinds N times per
-            // edit. The rebind is additionally coalesced onto the next frame, so the DeselectAll +
+            // OnChanged, not OnAdd/OnRemove: a per-id bind path rebinds once per selected id. The
+            // rebind is additionally coalesced onto the next frame, so the DeselectAll +
             // N x Select storm an Undo produces costs one rebind rather than N + 1.
             _selection.OnChanged.Subscribe(_ => MarkDirty()).AddTo(_disposables);
-            _editor.AnyApplied.Subscribe(OnOperationApplied).AddTo(_disposables);
+            var refreshGate = new HiddenRefreshGate(Root, OnOperationApplied).AddTo(_disposables);
+            _editor.AnyApplied.Subscribe(_ => refreshGate.Request()).AddTo(_disposables);
             _toObject.SubscribeCallback<ClickEvent>(OnToObjectClicked).AddTo(_disposables);
             _nameField.SubscribeCallbackValue(OnNameChanged).AddTo(_disposables);
 
@@ -213,7 +212,7 @@ namespace BH.Services.GameEditor.InspectorEffect
 
         // Any edit (including from InspectorObjectEffectView's own quick-params box, or Undo/Redo)
         // must refresh every field here too - both views act on the very same EffectObject.
-        private void OnOperationApplied(LevelEditorOperation operation)
+        private void OnOperationApplied()
         {
             if (_boundObjects.Count == 0) return;
             Rebind();

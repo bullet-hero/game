@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using BH.GameEditor.Composites.Fields;
 using BH.GameEditor;
-using BH.GameEditor.Base;
 using BH.GameEditor.Operations.Objects;
 using BH.GameEditor.Services;
 using BH.SDK.Models.Objects;
@@ -85,15 +84,13 @@ namespace BH.Services.GameEditor.Inspector
             _saveClosePrefab.SubscribeCallback<ClickEvent>(OnSaveClosePrefabClicked).AddTo(BindDisposables);
             _modificationsClear.SubscribeCallback<ClickEvent>(OnClearModificationsClicked).AddTo(BindDisposables);
             _flatten.SubscribeCallback<ClickEvent>(OnFlattenClicked).AddTo(BindDisposables);
-            Editor.AnyApplied.Subscribe(OnOperationApplied).AddTo(BindDisposables);
+            RefreshOnEveryEdit(RefreshFields);
             _prefabModeService.ModeChanged.Subscribe(_ => RefreshFields()).AddTo(BindDisposables);
         }
 
         protected override void UnbindImpl()
         {
         }
-
-        private void OnOperationApplied(LevelEditorOperation operation) => RefreshFields();
 
         private void RefreshFields()
         {

@@ -418,8 +418,8 @@ namespace BH.Services.Shared.Avatars
         // player asks for a full dash; a cursor player asks for one that ENDS ON THE CURSOR, which is
         // the same dash scaled down - travel, i-frames and cooldown together
         // (AvatarMovement.DashFraction). Both are refused the same way when there is nothing to dash
-        // towards: no direction at all, or a target too near to be worth a dash
-        // (AvatarRules.MinDashFraction). A refusal is silent and costs nothing - no cooldown, no
+        // towards: no direction at all, or a target the avatar is already standing on
+        // (AvatarRules.ArrivedDistance). A refusal is silent and costs nothing - no cooldown, no
         // window, no statistic - because the press was never a dash.
         //
         // THE REACH IS THIS FRAME'S, not the constant: the level's Player Size and Speed tracks scale

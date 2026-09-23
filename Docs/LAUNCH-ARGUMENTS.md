@@ -18,6 +18,7 @@ How a client is told what to open. The reasoning behind the rules is in root `CL
 | `--bot` | `none`, `reflex`, `warm` | Which bot plays. |
 | `--checkpoints` / `--no-checkpoints` | — | Whether a death rewinds to a checkpoint. |
 | `--autosave` | `on`, `off` | Forces the editor's autosave for this process. Absent = the user's setting. |
+| `--suppress-game-saves` | — | The game writes none of its own saves - `settings.json`, global and per-level statistics - for this process. Level work, autosave and backups still write. |
 
 `--settings` names one of `general`, `audio`, `controls`, `keybindings`, `graphics`,
 `interface`, `game-editor`, `profile`, `other` — or nothing, which keeps the page the screen was
@@ -31,7 +32,14 @@ Exactly one screen argument. The five run options apply to `--game` only.
 `--autosave` is **not** a run option and is exempt from that rule: the others override a control the
 player is standing in front of on the level screen, while this one overrides a saved setting no
 screen on the way to the editor shows. It overrides for the process and never writes the setting
-back, so a session launched with `--autosave off` leaves the author's own tick box untouched.
+back, so a session launched with `--autosave off` leaves the author's own tick box untouched. The
+Game Editor tab shows the forced value on that tick box, disabled, and says the argument set it.
+
+`--suppress-game-saves` is exempt for the same reason, and with every screen argument: it answers the
+process, not a launch screen. It is a flag rather than a value - there is no "force it off", since off
+is what every launch without it is - and it is never written anywhere, including `settings.json`.
+Nothing in the game can lift it: the Settings → Other toggle shows on and disabled, and the startup
+question about newer saves hides its "Overwrite data" button, since the mode could not be left.
 
 ## Combinations
 
@@ -49,6 +57,9 @@ back, so a session launched with `--autosave off` leaves the author's own tick b
 | `--speed 2` without `--game` | Ignored + a warning. |
 | `--editor --autosave off` | The editor, autosave disarmed for this process only. |
 | `--autosave maybe` | Ignored + a warning; the setting still decides. |
+| `--suppress-game-saves` | The menu; nothing the game saves of its own reaches the disk this session. |
+| `--level X --game --suppress-game-saves` | Level X, playing, and the run leaves no statistics behind. |
+| `--editor --suppress-game-saves` | The editor; level saves, autosave and backups still write, settings and statistics do not. |
 
 ```
 BulletHero.exe --editor

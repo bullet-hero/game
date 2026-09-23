@@ -221,7 +221,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             _tap.OnChanged.Subscribe(_ => OnTapsChanged()).AddTo(_disposables);
             _beatSelection.OnChanged.Subscribe(_ => Rebind()).AddTo(_disposables);
-            _levelEditor.AnyApplied.Subscribe(_ => RefreshAll()).AddTo(_disposables);
+            var refreshGate = new HiddenRefreshGate(Root, RefreshAll).AddTo(_disposables);
+            _levelEditor.AnyApplied.Subscribe(_ => refreshGate.Request()).AddTo(_disposables);
             _readOnly.Changed.Subscribe(_ => RefreshButtons()).AddTo(_disposables);
             _playerService.LevelInitialized.Subscribe(_ => RefreshAll()).AddTo(_disposables);
         }
@@ -489,13 +490,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         // ==================== Bind / refresh ====================
 
-        private void RefreshAll()
-        {
-            Rebind();
-            RefreshList();
-            RefreshPreview();
-            RefreshButtons();
-        }
+        // Rebind already refreshes the list, the preview and the buttons; this used to repeat all
+        // three, rebuilding every list row twice per edit.
+        private void RefreshAll() => Rebind();
 
         // Exactly one segment is shown even when several are selected: every field but the name is
         // unique to one segment, so a multi-edit would collapse them onto each other - the same call

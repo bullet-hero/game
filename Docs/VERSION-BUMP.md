@@ -13,10 +13,10 @@ to raise it, what do I do".
 |---|---|---|
 | anything a player will see or run — features, fixes, content | `gv` | minor for features, patch for a hotfix |
 | the SDK's public API — a type, a signature, a member's meaning | `sv` | major breaks, minor adds, patch fixes |
-| the on-disk SHAPE of a model — a key renamed, a member moved or removed | `mg` | see the pre-release rule below |
+| the on-disk SHAPE of a model — a key renamed, a member added, moved or removed, a new enum variant | `mg` | `Current + 1` for the domain that moved, see below |
 
 They are independent. A release usually moves `gv` alone. An SDK refactor moves `sv` alone. `mg`
-moves on its own schedule and, before release, does not move at all.
+moves on its own schedule: once per model change, never for a release on its own.
 
 ---
 
@@ -171,44 +171,34 @@ that is not on the SDK's origin makes the link unclonable. Verify with
 
 ## `mg` — the model format's generation
 
-### Before release: DO NOT raise it
-
-Root `CLAUDE.md` Rule 11 is the standing rule and it is the whole procedure while the game is
-unreleased: **change the model in place**. No snapshot, no migrator, no generation bump. Nothing on
-anyone's disk is worth preserving, and the machinery is exercised by `Versions/V0` instead.
-
-The cost is real and silent, so pay it deliberately: a file written before the change reads back with
-**defaults** wherever a key moved, and nothing throws. So after an in-place format change:
-
-1. Re-save whatever local content matters — the author's own levels in
-   `AppData/LocalLow/LiMiDyFy/Bullet Hero/Levels`.
-2. Re-save `TestLevels/BotCorpus` — it is not in git, so nothing restores it. `ValidationParityTests`
-   WILL go red afterwards, because its baseline pins a finding count against the old content; it
-   cannot tell "the corpus lost data" from "the corpus was updated", so read the diff before
-   regenerating the baseline (delete `Docs/validation-baselines/<level>.txt` and re-run).
-3. Re-bake the builtin levels (`Core/Editor/Builtin/BuiltinLevelBaker`), which carry envelopes.
+Until 1.0.0 the format changed in place and `mg` stayed at 1 for every domain; since the release,
+every model change follows the procedure below (root `CLAUDE.md` Rule 11).
 
 ### After release: the full procedure
 
-**First, decide whether the domain you are moving is a ROOT or a NESTED one, because today they
-behave differently.** A root domain's envelope is read by `VersionedEnvelopeConverter`, which resolves
-the old generation to its snapshot and migrates. A nested one is read by the generated codec, which
-**refuses** anything but the current generation — it cannot migrate, for the reasons
-`VERSIONING.md` gives.
+**Root and nested domains both migrate; what differs is only which reader does it.** A root domain's
+envelope is read by `VersionedEnvelopeConverter`; a nested one by the generated codec's own read -
+`IJsonModel.ReadEnveloped` in JSON, the generated `Read` of that domain in `.blob` - which resolves
+the old generation to its snapshot through `VersionedTypeRegistry` and migrates it exactly as the
+root reader does. Every nested domain carries its own `[ModelGeneration]` and its own `g`.
 
-| | Domains |
-|---|---|
-| **Root** (migrates) | `Level`, `LevelMeta`, `UserSettings`, `GameStatistics`, `LevelStatistics`, `ClipboardData`, `PublishProfile` — plus `ThemeData`, `EffectData`, `CompositeShape`, `Prefab` when they are a library file of their own |
-| **Nested** (refused) | `LevelSettings`, `GameLevel`, `AudioLevel`, `LevelResources`, `LevelHints` inside `Level`; `GameEvents`, `CameraEvents`, `PostProcessingEvents`, `PlayerEvents` inside `GameLevel`; and `ThemeData`/`EffectData`/`CompositeShape`/`Prefab` **again**, as entries of `LevelResources` |
+| | Domains | Read by |
+|---|---|---|
+| **Root** | `Level`, `LevelMeta`, `UserSettings`, `GameStatistics`, `LevelStatistics`, `ClipboardData`, `PublishProfile` - plus `ThemeData`, `EffectData`, `CompositeShape`, `Prefab` when they are a library file of their own | `VersionedEnvelopeConverter` (JSON), the root read (`.blob`) |
+| **Nested** | `LevelSettings`, `GameLevel`, `AudioLevel`, `LevelResources`, `LevelHints` inside `Level`; `GameEvents`, `CameraEvents`, `PostProcessingEvents`, `PlayerEvents` inside `GameLevel`; and `ThemeData`/`EffectData`/`CompositeShape`/`Prefab` **again**, as entries of `LevelResources` | `ReadEnveloped` (JSON), the domain's generated `Read` (`.blob`) |
 
-Those last four are both at once: bumping `ThemeData` migrates the theme library file and refuses
-every level that embeds a theme. **So bumping a nested domain needs the nested-migration work done
-first** — `VERSIONING.md` lists the three options. Do not discover this after shipping the bump.
+Both halves are pinned by tests: `EnvelopeShapeTests.ANestedDomainAtAKnownGeneration_MigratesRatherThanRefusing`
+(JSON) and `BlobCodecTests.AV0NestedDomainInsideATodaysLevel_MigratesThroughTheBlob` (`.blob`), each
+reading a `LevelSettingsV0` envelope inside a level of today.
 
 Then, for the domain that is moving:
 
-1. **Pick the next free generation for that domain alone.** Generations are assigned forward and
-   never reused; other domains stay where they are.
+1. **Take `ModelGenerations.Current + 1`** - the ONE global counter, never "the next free number for
+   that domain". Generations are assigned forward and never reused; other domains stay where they
+   are. **Every change bumps**: a shape change, an appended member and a new enum variant
+   (`ObjectType`, `FloatType`, `VectorType`, a licence form) alike - a file carrying a generation
+   newer than a build knows is refused by that build (`NewerGenerationException`), so a change that
+   did not bump would be read by an older build as a shape it does not have.
 2. **Name it** in `Assets/Plugins/BulletHeroSDK/Versions/ModelGenerations.cs` — a new constant, and
    move `Current` onto it. No attribute may carry a bare digit.
 3. **Freeze the old shape** as `Versions/V<old>/<Domain>V<old>.cs`, carrying
@@ -218,8 +208,13 @@ Then, for the domain that is moving:
 4. **Write the migrator** at `Versions/V<old>/Migrations/<Domain>V<old>ToV<new>.cs`, deriving from
    `ModelMigration<From, To>`. One class, one `Migrate`.
 5. **Raise the live type's attribute** to the new constant.
-6. **Re-bake and re-save** as in the pre-release list above — migration handles files that exist, but
-   builtin levels and the corpus are better regenerated than migrated on every load.
+6. **Re-bake and re-save** — migration handles files that exist, but builtin levels and the corpus
+   are better regenerated than migrated on every load:
+   - re-bake the builtin levels (`Core/Editor/Builtin/BuiltinLevelBaker`), which carry envelopes;
+   - re-save `TestLevels/BotCorpus` - it is not in git, so nothing restores it. `ValidationParityTests`
+     may go red afterwards, because its baseline pins a finding count against the old content; read
+     the diff before regenerating the baseline (delete `Docs/validation-baselines/<level>.txt` and
+     re-run).
 
 ### Verify
 

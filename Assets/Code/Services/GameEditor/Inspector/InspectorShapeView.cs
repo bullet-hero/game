@@ -4,7 +4,6 @@ using BH.Core;
 using BH.Core.Services;
 using BH.Core.Utils;
 using BH.GameEditor;
-using BH.GameEditor.Base;
 using BH.GameEditor.Operations.Objects;
 using BH.GameEditor.Services;
 using BH.SDK.Models;
@@ -141,7 +140,7 @@ namespace BH.Services.GameEditor.Inspector
             _collisionActive.SubscribeCallback<ClickEvent>(OnCollisionActiveClicked).AddTo(BindDisposables);
             _collisionId.SubscribeCallback<ClickEvent>(OnCollisionIdClicked).AddTo(BindDisposables);
             _shaderType.SubscribeCallbackValue(OnShaderTypeChanged).AddTo(BindDisposables);
-            Editor.AnyApplied.Subscribe(OnOperationApplied).AddTo(BindDisposables);
+            RefreshOnEveryEdit(RefreshFields);
 
             // The same preference is editable from the Settings screen, and that one is a plain
             // C# event rather than a Subject - so it is subscribed by hand and dropped here.
@@ -156,8 +155,6 @@ namespace BH.Services.GameEditor.Inspector
             base.DisposeImpl();
             _settingsSaveRunner.Dispose();
         }
-
-        private void OnOperationApplied(LevelEditorOperation operation) => RefreshFields();
 
         private void RefreshFields()
         {

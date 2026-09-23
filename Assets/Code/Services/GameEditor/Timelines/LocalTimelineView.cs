@@ -277,10 +277,7 @@ namespace BH.Services.GameEditor.Timelines
 
             // Any edit (this object's/track's own fields, OR a keyframe CRUD op from this same
             // view) can change which keyframes exist вЂ” full rebuild, same policy as LevelTimelineView.
-            _levelEditor.AnyApplied.Subscribe(_ =>
-            {
-                if (IsBound) RebuildTracks();
-            }).AddTo(Disposables);
+            _levelEditor.AnyApplied.Subscribe(_ => RebuildOrDefer()).AddTo(Disposables);
             _playerService.LevelInitialized.Subscribe(_ =>
             {
                 if (IsBound) RebuildTracks();
@@ -310,13 +307,11 @@ namespace BH.Services.GameEditor.Timelines
 
         private void BindObjectImpl(ObjectId objectId, RectObject obj)
         {
-            // SelectionService.ReaffirmSelection() re-emits OnAdd for whatever's ALREADY selected
-            // (to recover UI Toolkit focus-driven highlights after unrelated interactions - see its
-            // own doc comment) - every LevelEditor.AnyApplied, including a plain keyframe VALUE edit,
-            // triggers exactly one such re-emission for the currently selected object. Without this
-            // guard that gets treated as a genuine re-selection below, unconditionally wiping the
-            // keyframe selection the author just edited via _keySelection.DeselectAll() - i.e.
-            // editing a keyframe's value would deselect it on every single edit.
+            // A real OnAdd of the id already bound (it is still selected and was added again, e.g.
+            // re-picked in the hierarchy) is not a new binding: treating it as one would wipe the
+            // keyframe selection below for no change at all. Edits no longer arrive here -
+            // SelectionService.ReaffirmSelection replays on OnReaffirm, which this view ignores, and
+            // RebuildData re-reads a replaced instance itself.
             if (_boundObjectId == objectId) return;
 
             _audioSelection.DeselectAll(); // mutual exclusion - only one domain's tracks shown at once
@@ -334,20 +329,22 @@ namespace BH.Services.GameEditor.Timelines
 
         // See _laneIsPrefabRelated's own doc comment for the three cases. Called once per lane from
         // RecomputeLaneTints (RebuildTracks), not cached beyond that - stays live across edits.
-        private bool ComputeLaneIsPrefabRelated(KeyTrack track)
+        private bool ComputeLaneIsPrefabRelated(KeyTrack track, PlacementOwnerIndex owners)
         {
             if (IsAudioBound) return false;
 
             return PrefabTintRules.IsTrackInherited(_gameData.ActiveObjectScope, _boundObjectId,
-                _boundObject, track);
+                _boundObject, track, owners);
         }
 
         private void RecomputeLaneTints()
         {
             if (_laneIsPrefabRelated.Length != _activeTracks.Length)
                 _laneIsPrefabRelated = new bool[_activeTracks.Length];
+            // One owner index for every lane - each lane's question is the same scope-wide lookup.
+            var owners = IsAudioBound ? null : _levelEditor.GetPlacementOwners(_gameData.ActiveObjectScope);
             for (var lane = 0; lane < _activeTracks.Length; lane++)
-                _laneIsPrefabRelated[lane] = ComputeLaneIsPrefabRelated(_activeTracks[lane]);
+                _laneIsPrefabRelated[lane] = ComputeLaneIsPrefabRelated(_activeTracks[lane], owners);
         }
 
         private void OnAudioTrackSelected(AudioId audioId)
@@ -504,6 +501,38 @@ namespace BH.Services.GameEditor.Timelines
         }
 
         // ==================== Rebuild (one TimelineItem per existing keyframe) ====================
+
+        protected override void RebuildData()
+        {
+            RefreshBoundObject();
+            if (IsBound) RebuildTracks();
+        }
+
+        // AN EDIT CAN REPLACE OR REMOVE THE BOUND OBJECT WITHOUT THE SELECTION CHANGING. A type change
+        // swaps the instance under the same id and a delete removes it, and nothing re-announces the
+        // selection afterwards (SelectionService.OnReaffirm is a visual channel this view does not
+        // listen to), so the binding is re-read from the id on every rebuild the edit causes.
+
+        /// <summary> Re-reads the bound object by id: unbinds when it is gone, rebinds its tracks when
+        /// the instance was replaced. Audio bindings are left alone. </summary>
+        private void RefreshBoundObject()
+        {
+            if (!IsObjectBound) return;
+
+            var scope = _gameData.ActiveObjectScope;
+            if (scope == null || !scope.TryGetObject(_boundObjectId, out var obj))
+            {
+                OnObjectDeselected(_boundObjectId);
+                return;
+            }
+
+            if (ReferenceEquals(obj, _boundObject)) return;
+
+            _boundObject = obj;
+            _boundBounds = obj;
+            _activeTracks = GetTracksFor(obj);
+            SetLaneRange(0, _activeTracks.Length);
+        }
 
         private void RebuildTracks()
         {
@@ -1019,6 +1048,7 @@ namespace BH.Services.GameEditor.Timelines
 
         public bool TryGetNeighborKey(KeyId current, int direction, out KeyId neighbor)
         {
+            EnsureDataFresh(); // InspectorKeyView asks this while the timeline may be hidden
             neighbor = default;
             if (!_keyIdToTimelineId.TryGetValue(current, out var currentId) ||
                 !_items.TryGetValue(currentId, out var currentItem))
@@ -1051,6 +1081,7 @@ namespace BH.Services.GameEditor.Timelines
 
         public bool TryFocusKey(KeyId key)
         {
+            EnsureDataFresh();
             if (!_keyIdToTimelineId.TryGetValue(key, out var id) || !_items.TryGetValue(id, out var item)) return false;
 
             Focus(Mathf.RoundToInt(item.StartX + PointWidthFrames * 0.5f));

@@ -204,9 +204,9 @@ shape most of the rules below share.
   that cannot happen: `DashPressed` is false, and `DashReason` `None`, whenever `Direction` is zero,
   whatever the job or `Deflect` asked for. Inventing a bearing so the press survives was rejected —
   it fires a dash down a heading the `DashLanding` pass never saw, and a refused dash costs nothing.
-- **The shortest-dash floor is not the bot's problem.** `AvatarRules.MinDashFraction` (one world unit
-  of reach) governs CURSOR aiming only; a direction dash is always the full 7.5 u, so the bot has no
-  minimum-distance question to answer. `dashForTime`'s own `DashTravel * 0.5` floor is a bot policy
+- **Dash length is not the bot's problem.** `AvatarMovement.ResolveDashFraction` sizes CURSOR dashes
+  only; a direction dash is always the full 7.5 u, so the bot has no minimum-distance question to
+  answer. `dashForTime`'s own `DashTravel * 0.5` floor is a bot policy
   about what a dash must be worth, not the engine's threshold.
 - **A deadband is an animation decision, and it may only be paid for out of safety the bot has.**
   Holding still inside the deadband is what keeps a sub-cell hop from playing a whole walk cycle, and

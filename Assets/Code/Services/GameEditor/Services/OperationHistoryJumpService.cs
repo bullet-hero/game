@@ -18,8 +18,8 @@ namespace BH.Services.GameEditor.Services
     // history across frames therefore has to sit where GameData does and call back into the editor
     // once per iteration - exactly the shape `EditorExtensions.Undo(editor, gameData)` already has.
     //
-    // ONE OPERATION PER FRAME IS THE POINT, NOT A COMPROMISE. Every step fires UndoApplied/RedoApplied,
-    // which reaches PlayerService.ForceUpdate through EditorService, so the level visibly re-simulates
+    // ONE OPERATION PER FRAME IS THE POINT, NOT A COMPROMISE. Every step fires AnyApplied (beside
+    // UndoApplied/RedoApplied), which reaches PlayerService.ForceUpdate through EditorService, so the level visibly re-simulates
     // between steps and a jump reads as the level rewinding rather than as a freeze followed by a
     // different level. It is also honest about the cost: AnyApplied has ~28 subscribers, several of
     // which rebuild wholesale, so the frame is where that cost lands either way.

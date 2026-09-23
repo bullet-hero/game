@@ -93,7 +93,7 @@ namespace BH.Core.Services
                 BHLogger.Log($"Load {typeof(TValue).Name} at {uri}", null, nameof(FileLoaderService));
                 return level;
             }
-            catch (Exception e)
+            catch (Exception e) when (e is not NewerGenerationException)
             {
                 BHLogger.LogError($"Exception while loading json by uri {uri} ({e})", null, nameof(FileLoaderService));
                 return default;
@@ -107,10 +107,28 @@ namespace BH.Core.Services
         // written straight over itself, so a crash mid-write left a truncated settings file that
         // reads back as no settings at all.
 
-        /// <summary> Writes a document atomically, off the main thread. </summary>
+        // THE SETTINGS HALF OF SuppressGameSaves IS GATED HERE, because this is where every write of
+        // settings.json converges: the seed at boot calls Save, and the seven screens that change a
+        // setting call DebounceSave, which ends here too. Core cannot see the service that owns the
+        // mode (Services.Shared's GameSavesService), so that service pushes its answer DOWN into this
+        // flag. The statistics half is gated by StatisticsStore's own flushes, which read the same
+        // flag. Everything the player does with LEVELS goes through other methods and is not gated.
+
+        /// <summary> True while the game must write none of its own saves. Checked here for
+        /// <c>settings.json</c> and by the statistics store for its files; set by GameSavesService. </summary>
+        public bool GameSavesSuppressed { get; set; }
+
+        /// <summary> Writes a document atomically, off the main thread. Writes nothing for
+        /// <c>settings.json</c> while <see cref="GameSavesSuppressed"/> holds. </summary>
         public async UniTask Save<TValue>(BasePathType pathType, string path, TValue value,
             CancellationToken token = new())
         {
+            if (GameSavesSuppressed && path == FileNames.SettingsFileName)
+            {
+                BHLogger.Log($"Game saves are suppressed - {path} was not written", null, nameof(FileLoaderService));
+                return;
+            }
+
             var uri = PathUtils.GetPath(pathType, path);
             var text = _serializationService.SerializeData(value);
 
@@ -331,7 +349,9 @@ namespace BH.Core.Services
             {
                 throw;
             }
-            catch (Exception e)
+            // A NEWER FILE IS NOT A BROKEN ONE: it goes up unswallowed, so the caller can tell the player
+            // to update instead of opening a default in its place.
+            catch (Exception e) when (e is not NewerGenerationException)
             {
                 BHLogger.LogError($"Exception while loading envelope at {file.FullName} ({e})", null,
                     nameof(FileLoaderService));
@@ -376,7 +396,7 @@ namespace BH.Core.Services
             {
                 throw;
             }
-            catch (Exception e)
+            catch (Exception e) when (e is not NewerGenerationException)
             {
                 BHLogger.LogError($"Exception while loading envelope at {uri} ({e})", null,
                     nameof(FileLoaderService));
@@ -484,7 +504,19 @@ namespace BH.Core.Services
                 var plain = PathUtils.FindDataFile(directory, baseFileName);
                 if (plain == null) return ProtectedEnvelope<TValue>.Failed(ProtectedLoadResult.NotFound);
 
-                var (value, format) = await LoadEnvelope<TValue>(directory, baseFileName, token, report);
+                TValue value;
+                SerializationType format;
+                try
+                {
+                    (value, format) = await LoadEnvelope<TValue>(directory, baseFileName, token, report);
+                }
+                catch (NewerGenerationException e)
+                {
+                    BHLogger.LogWarning($"{plain.Value.File.FullName} is newer than this build ({e.Message})", null,
+                        nameof(FileLoaderService));
+                    return ProtectedEnvelope<TValue>.Newer(e, plain.Value.Format);
+                }
+
                 return value == null
                     ? ProtectedEnvelope<TValue>.Failed(ProtectedLoadResult.Damaged, format)
                     : new ProtectedEnvelope<TValue>(value, format, false, ProtectedLoadResult.Ok);
@@ -529,6 +561,12 @@ namespace BH.Core.Services
             catch (OperationCanceledException)
             {
                 throw;
+            }
+            catch (NewerGenerationException e)
+            {
+                BHLogger.LogWarning($"{file.FullName} is newer than this build ({e.Message})", null,
+                    nameof(FileLoaderService));
+                return ProtectedEnvelope<TValue>.Newer(e, encryptedFormat, true);
             }
             catch (Exception e)
             {

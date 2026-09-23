@@ -393,5 +393,73 @@ namespace BH.Core.Tests
                 "the root is not its own parent");
             Assert.AreEqual(template.Root.Span, root);
         }
+
+        // THE REST OF GetSubtreeTopDown'S CONTRACT, pinned when the walk stopped rescanning the whole
+        // scope per depth level: template roots, cycles, leaves and the depth cap answer what the
+        // sweep did, except that a cycle no longer lists the root among its own descendants.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void GetSubtreeTopDown_RootedAtPrefabRoot_FindsItsChildren()
+        {
+            var scope = new TestScope();
+            Add(scope, 1, ObjectId.PrefabRoot.value, FrameSpan.FromBounds(0, 100));
+            Add(scope, 2, 1, FrameSpan.FromBounds(0, 50));
+            Add(scope, 3, 0, FrameSpan.FromBounds(0, 50));
+
+            var subtree = FrameSpanFitMath.GetSubtreeTopDown(scope, ObjectId.PrefabRoot);
+
+            CollectionAssert.AreEqual(new[] { new ObjectId(1), new ObjectId(2) }, subtree,
+                "an invalid parent id is still a parent here - a template hangs off its root");
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void GetSubtreeTopDown_ParentCycle_TerminatesWithoutListingTheRoot()
+        {
+            var scope = new TestScope();
+            Add(scope, 1, 3, FrameSpan.FromBounds(0, 100));
+            Add(scope, 2, 1, FrameSpan.FromBounds(0, 100));
+            Add(scope, 3, 2, FrameSpan.FromBounds(0, 100));
+
+            var subtree = FrameSpanFitMath.GetSubtreeTopDown(scope, new ObjectId(1));
+
+            CollectionAssert.AreEqual(new[] { new ObjectId(2), new ObjectId(3) }, subtree);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void GetSubtreeTopDown_Leaf_IsEmpty()
+        {
+            var scope = new TestScope();
+            Add(scope, 1, 0, FrameSpan.FromBounds(0, 100));
+            Add(scope, 2, 1, FrameSpan.FromBounds(0, 50));
+
+            Assert.IsEmpty(FrameSpanFitMath.GetSubtreeTopDown(scope, new ObjectId(2)));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void GetSubtreeTopDown_ChainPastTheDepthCap_StopsAtMaxObjectDepthLevels()
+        {
+            var scope = new TestScope();
+            var lastId = LevelRules.MaxObjectDepth + 3;
+            Add(scope, 1, 0, FrameSpan.FromBounds(0, 100));
+            for (var id = 2; id <= lastId; id++)
+                Add(scope, id, id - 1, FrameSpan.FromBounds(0, 100));
+
+            var subtree = FrameSpanFitMath.GetSubtreeTopDown(scope, new ObjectId(1));
+
+            Assert.AreEqual(LevelRules.MaxObjectDepth, subtree.Count);
+            for (var i = 0; i < subtree.Count; i++)
+                Assert.AreEqual(new ObjectId(i + 2), subtree[i], "one level per round, in chain order");
+        }
     }
 }

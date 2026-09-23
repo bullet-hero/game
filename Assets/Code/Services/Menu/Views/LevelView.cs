@@ -84,6 +84,9 @@ namespace BH.Services.Menu.Views
         private readonly LevelsCache _levelsCache;
         private readonly LaunchArgsService _launchArgs;
         private readonly KeybindingsService _keybindings;
+        private readonly UpdateRequiredView _updateRequired;
+        private readonly GameSavesService _saves;
+        private readonly Label _recordNewer;
 
         private IDisposable _cancelDisposable;
 
@@ -91,8 +94,11 @@ namespace BH.Services.Menu.Views
             LevelAuthorsView authorsView, LevelLicensesView licensesView,
             LocalizationService localization, ILocalizedText text, StatisticsService statistics,
             LevelsCache levelsCache, LaunchArgsService launchArgs, KeybindingsService keybindings,
-            VisualElement root) : base(root)
+            UpdateRequiredView updateRequired, GameSavesService saves, VisualElement root) : base(root)
         {
+            _updateRequired = updateRequired;
+            _saves = saves;
+            _recordNewer = root.Q<Label>("record-newer");
             _keybindings = keybindings;
             _levelsCache = levelsCache;
             _launchArgs = launchArgs;
@@ -203,6 +209,7 @@ namespace BH.Services.Menu.Views
             if (_recordContainer == null) return;
 
             var meta = _gameData.MetaInfo.Meta;
+            RefreshNewerWarning(meta);
             if (meta == null || !_statistics.TryGetLevel(meta.LevelId, out var stats) || !stats.HasValue)
             {
                 ShowNoRecord();
@@ -226,6 +233,22 @@ namespace BH.Services.Menu.Views
 
         // The whole row goes away for a level never played. An empty one would read as a level
         // played badly rather than as one never opened, and there is nothing to say yet.
+        // A NEWER STATISTICS FILE WAS NOT READ, so the record above it is empty - and what happens to
+        // the file next is the thing worth a sentence: the next run of the level writes over it,
+        // unless game saves are suppressed, in which case nothing does.
+        private void RefreshNewerWarning(LevelMeta meta)
+        {
+            if (_recordNewer == null) return;
+
+            var newer = meta != null && _statistics.IsLevelNewerOnDisk(meta.LevelId);
+            _recordNewer.style.display = newer ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!newer) return;
+
+            _recordNewer.text = _text.Get(_saves.Suppressed
+                ? "menu_levelview_record-newer-suppressed"
+                : "menu_levelview_record-newer");
+        }
+
         private void ShowNoRecord()
         {
             _recordContainer.style.display = DisplayStyle.None;
@@ -419,6 +442,14 @@ namespace BH.Services.Menu.Views
         private void StartPlay()
         {
             CloseModals();
+
+            // The browser already refuses a newer level on the way in; this is the same answer for a
+            // launch that reached this screen some other way, and it keeps the player in the menu.
+            if (_gameData.MetaInfo.NewerThanThisBuild)
+            {
+                _updateRequired.Open(UpdateRequiredReason.Level);
+                return;
+            }
 
             // A negative seed is not a second "unset" - it is a typo, and clamping it to unset is
             // the only reading that cannot silently pin a run to a number nobody chose.

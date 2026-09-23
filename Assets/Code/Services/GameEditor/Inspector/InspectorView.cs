@@ -31,9 +31,8 @@ namespace BH.Services.GameEditor.Inspector
     // Multi-editing needs the set, not the last id - binding per OnAdd was "last one wins" and made
     // an inspector that silently ignored everything but the most recently clicked object.
     //
-    // And OnAdd does not mean "newly selected": SelectionService.ReaffirmSelection re-emits it for
-    // the ENTIRE selection after every single operation, so a per-id bind path runs N times per
-    // edit. SelectionService.OnChanged is the "the set really changed" channel, and the rebind is
+    // And a per-id bind path runs once per id: SelectionService.OnChanged is the "the set really
+    // changed" channel (the after-every-edit replay is OnReaffirm, visual only), and the rebind is
     // additionally coalesced onto the next frame so the DeselectAll + N x Select storm that
     // EditorExtensions.ApplySelectionSnapshot produces on an Undo costs one rebind, not N + 1.
 

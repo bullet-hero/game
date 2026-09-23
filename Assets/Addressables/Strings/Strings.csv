@@ -5949,3 +5949,33 @@ The templates themselves are kept in the level either way, and a flatten is one 
 "cmd_editor_exit-prefab",35110890566049792,"","Exit Prefab Mode","","Выйти из режима префаба",""
 "settings_keybindings_editor_deselect",35110890566049793,"","Deselect All","","Снять выделение",""
 "settings_keybindings_editor_prefab_exit",35110890566049794,"","Exit Prefab Mode","","Выйти из режима префаба",""
+"root_update-required_title",35524686937841664,"","Update required","","Нужно обновить игру",""
+"root_update-required_download",35524686992367616,"","Download","","Скачать",""
+"root_update-required_keep",35524686992367617,"","Keep saves suppressed","","Не сохранять дальше",""
+"root_update-required_overwrite",35524686992367618,"","Overwrite data","","Перезаписать данные",""
+"root_update-required_level",35524686992367619,"","This level was made in a newer version of the game, and this version cannot read it. Update the game to open it","","Этот уровень сделан в более новой версии игры, и эта версия не может его прочитать. Обновите игру, чтобы открыть его",""
+"root_update-required_clipboard",35524686992367620,"","The clipboard holds editor content copied in a newer version of the game. Update the game to paste it","","В буфере обмена лежит содержимое редактора, скопированное в более новой версии игры. Обновите игру, чтобы вставить его",""
+"root_update-required_archive",35524686992367621,"","This archive holds a level from a newer version of the game. Update the game to import it","","В этом архиве уровень из более новой версии игры. Обновите игру, чтобы импортировать его",""
+"root_update-required_saves",35524686992367622,"","Your settings or statistics were saved by a newer version of the game. Until you close the game it runs on defaults and saves nothing of its own, so those files stay untouched. Update the game to read them, or overwrite them with defaults","","Ваши настройки или статистика сохранены более новой версией игры. До закрытия игра работает на значениях по умолчанию и ничего своего не сохраняет, так что эти файлы остаются нетронутыми. Обновите игру, чтобы прочитать их, или перезапишите их значениями по умолчанию",""
+"root_update-required_saves-forced",35524686992367623,"","Your settings or statistics were saved by a newer version of the game. The game runs on defaults, and the launch argument --suppress-game-saves keeps it from saving anything of its own, so those files stay untouched. Update the game to read them","","Ваши настройки или статистика сохранены более новой версией игры. Игра работает на значениях по умолчанию, а аргумент запуска --suppress-game-saves не даёт ей сохранять ничего своего, так что эти файлы остаются нетронутыми. Обновите игру, чтобы прочитать их",""
+"root_level-entry_newer-file",35524686992367624,"","From a newer version of the game","","Из более новой версии игры",""
+"menu_levelview_record-newer",35524686992367625,"","The statistics of this level were saved by a newer version of the game and are not shown. Playing the level will overwrite them","","Статистика этого уровня сохранена более новой версией игры и не показана. Прохождение уровня её перезапишет",""
+"menu_levelview_record-newer-suppressed",35524686992367626,"","The statistics of this level were saved by a newer version of the game and are not shown. Game saves are suppressed, so playing the level will not overwrite them","","Статистика этого уровня сохранена более новой версией игры и не показана. Сохранения игры отключены, так что прохождение уровня её не перезапишет",""
+"settings_other_suppress-game-saves",35524686992367627,"","Suppress game saves (anonymous mode)","","Не сохранять данные игры (анонимный режим)",""
+"settings_other_suppress-game-saves-forced",35524686992367628,"","Turned on by the launch argument --suppress-game-saves. Only a restart without it turns this off","","Включено аргументом запуска --suppress-game-saves. Выключить можно только перезапуском без него",""
+"settings_game-editor_autosave-forced",35524686992367629,"","Set by the launch argument --autosave for this launch. Restart the game without it to use your own setting","","Задано аргументом запуска --autosave на этот запуск. Перезапустите игру без него, чтобы вернуть свою настройку",""
+"settings_header_saves-suppressed",35524686992367630,"","Game saves are suppressed: settings and statistics are not saved until the game is closed","","Сохранения игры отключены: настройки и статистика не сохраняются до закрытия игры",""
+"hint_settings_suppress-game-saves_header",35524686992367631,"","Anonymous mode","","Анонимный режим",""
+"hint_settings_suppress-game-saves_body",35524686992367632,"","While this is on, the game saves nothing of its own: <color=#D4B483>settings.json</color>, the global statistics and each level's statistics stay on disk exactly as they are. A setting you change still works until the game is closed
+
+Your level work is still saved as usual - saving, exporting, importing, copying and deleting levels, and the editor's autosave and backups, which have their own switch
+
+It lasts until the game is closed and is never remembered. Turning it off saves your current settings and throws away everything played while it was on
+
+<color=#B48CE0><b>Worth knowing:</b></color> it also turns on by itself. The launch argument <color=#D4B483>--suppress-game-saves</color> turns it on for the whole launch, and nothing in the game can turn it off. Settings or statistics saved by a newer version of the game turn it on too, and then the game asks at every launch whether to keep them or overwrite them with defaults","","Пока режим включён, игра не сохраняет ничего своего: <color=#D4B483>settings.json</color>, общая статистика и статистика каждого уровня остаются на диске как есть. Изменённая настройка всё равно работает до закрытия игры
+
+Работа с уровнями сохраняется как обычно - сохранение, экспорт, импорт, копирование и удаление уровней, а также автосохранение и резервные копии редактора, у которых свой переключатель
+
+Режим действует до закрытия игры и нигде не запоминается. Если выключить его, текущие настройки сохранятся, а всё сыгранное за это время будет отброшено
+
+<color=#B48CE0><b>Интересно:</b></color> режим включается и сам. Аргумент запуска <color=#D4B483>--suppress-game-saves</color> включает его на весь запуск, и выключить его из игры нельзя. Настройки или статистика, сохранённые более новой версией игры, тоже включают его, и тогда игра на каждом запуске спрашивает, оставить их или перезаписать значениями по умолчанию",""

@@ -14731,6 +14731,87 @@ MonoBehaviour:
     m_Localized: Exit Prefab Mode
     m_Metadata:
       m_Items: []
+  - m_Id: 35524686937841664
+    m_Localized: Update required
+    m_Metadata:
+      m_Items: []
+  - m_Id: 35524686992367616
+    m_Localized: Download
+    m_Metadata:
+      m_Items: []
+  - m_Id: 35524686992367617
+    m_Localized: Keep saves suppressed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 35524686992367618
+    m_Localized: Overwrite data
+    m_Metadata:
+      m_Items: []
+  - m_Id: 35524686992367619
+    m_Localized: This level was made in a newer version of the game, and this version cannot read it. Update the game to open it
+    m_Metadata:
+      m_Items: []
+  - m_Id: 35524686992367620
+    m_Localized: The clipboard holds editor content copied in a newer version of the game. Update the game to paste it
+    m_Metadata:
+      m_Items: []
+  - m_Id: 35524686992367621
+    m_Localized: This archive holds a level from a newer version of the game. Update the game to import it
+    m_Metadata:
+      m_Items: []
+  - m_Id: 35524686992367622
+    m_Localized: Your settings or statistics were saved by a newer version of the game. Until you close the game it runs on defaults and saves nothing of its own, so those files stay untouched. Update the game to read them, or overwrite them with defaults
+    m_Metadata:
+      m_Items: []
+  - m_Id: 35524686992367623
+    m_Localized: Your settings or statistics were saved by a newer version of the game. The game runs on defaults, and the launch argument --suppress-game-saves keeps it from saving anything of its own, so those files stay untouched. Update the game to read them
+    m_Metadata:
+      m_Items: []
+  - m_Id: 35524686992367624
+    m_Localized: From a newer version of the game
+    m_Metadata:
+      m_Items: []
+  - m_Id: 35524686992367625
+    m_Localized: The statistics of this level were saved by a newer version of the game and are not shown. Playing the level will overwrite them
+    m_Metadata:
+      m_Items: []
+  - m_Id: 35524686992367626
+    m_Localized: The statistics of this level were saved by a newer version of the game and are not shown. Game saves are suppressed, so playing the level will not overwrite them
+    m_Metadata:
+      m_Items: []
+  - m_Id: 35524686992367627
+    m_Localized: Suppress game saves (anonymous mode)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 35524686992367628
+    m_Localized: Turned on by the launch argument --suppress-game-saves. Only a restart without it turns this off
+    m_Metadata:
+      m_Items: []
+  - m_Id: 35524686992367629
+    m_Localized: Set by the launch argument --autosave for this launch. Restart the game without it to use your own setting
+    m_Metadata:
+      m_Items: []
+  - m_Id: 35524686992367630
+    m_Localized: 'Game saves are suppressed: settings and statistics are not saved until the game is closed'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 35524686992367631
+    m_Localized: Anonymous mode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 35524686992367632
+    m_Localized: 'While this is on, the game saves nothing of its own: <color=#D4B483>settings.json</color>, the global statistics and each level''s statistics stay on disk exactly as they are. A setting you change still works until the game is closed
+
+
+      Your level work is still saved as usual - saving, exporting, importing, copying and deleting levels, and the editor''s autosave and backups, which have their own switch
+
+
+      It lasts until the game is closed and is never remembered. Turning it off saves your current settings and throws away everything played while it was on
+
+
+      <color=#B48CE0><b>Worth knowing:</b></color> it also turns on by itself. The launch argument <color=#D4B483>--suppress-game-saves</color> turns it on for the whole launch, and nothing in the game can turn it off. Settings or statistics saved by a newer version of the game turn it on too, and then the game asks at every launch whether to keep them or overwrite them with defaults'
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

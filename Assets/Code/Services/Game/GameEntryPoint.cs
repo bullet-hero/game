@@ -2,12 +2,14 @@
 using System.Threading;
 using BH.Core.Services;
 using BH.SDK.Models.Enums.Settings;
+using BH.SDK.Versions;
 using BH.Services.Game.Services;
 using BH.Services.Game.Views;
 using BH.Services.Root.Services;
 using BH.Services.Root.Services.Bots;
 using BH.Services.Shared;
 using BH.Services.Shared.Progress;
+using BH.Services.Shared.ViewsUnmanaged;
 using BH.Shared.Logging;
 using BH.Shared.Progress;
 using Cysharp.Threading.Tasks;
@@ -28,14 +30,16 @@ namespace BH.Services.Game
         private readonly BotService _bots;
         private readonly CheckpointService _checkpoints;
         private readonly ScopeManager _scopes;
+        private readonly UpdateRequiredView _updateRequired;
 
         private readonly CompositeDisposable _disposables = new();
 
         public GameEntryPoint(GameData gameData, PlayerService playerService,
             GameCycleService levelService, ViewManager viewManager, LevelLoaderService levelLoader,
             LoadingScreenService loading, BotService bots, CheckpointService checkpoints,
-            ScopeManager scopes)
+            ScopeManager scopes, UpdateRequiredView updateRequired)
         {
+            _updateRequired = updateRequired;
             _gameData = gameData;
             _playerService = playerService;
             _levelService = levelService;
@@ -78,9 +82,32 @@ namespace BH.Services.Game
                 // used to surface as a NullReferenceException deep inside PathUtils instead.
                 _gameData.AssertMeta();
 
-                var read = await _levelLoader.LoadLevel(_gameData.MetaInfo, levelToken)
-                    .SuppressCancellationThrow();
+                // THE BACKSTOP, not the gate: the menu already refuses a level that SAYS it is newer.
+                // This is the one whose metadata did not say so and whose document still is.
+                (bool IsCanceled, (BH.SDK.Models.Level Level, BH.SDK.Serialization.Serializers.SerializationType Format) Result) read;
+                try
+                {
+                    read = await _levelLoader.LoadLevel(_gameData.MetaInfo, levelToken)
+                        .SuppressCancellationThrow();
+                }
+                catch (NewerGenerationException e)
+                {
+                    BHLogger.LogWarning<GameEntryPoint>($"The level is from a newer build ({e.Message})");
+                    AbandonLoad();
+                    _updateRequired.Open(UpdateRequiredReason.Level);
+                    return;
+                }
+
                 if (read.IsCanceled) { AbandonLoad(); return; }
+
+                // A level that did not read at all has nothing to play, and SetLevel(null) used to
+                // reach InitLevel anyway and fail somewhere far from here.
+                if (read.Result.Level == null)
+                {
+                    BHLogger.LogError<GameEntryPoint>("The level could not be read");
+                    AbandonLoad();
+                    return;
+                }
 
                 _gameData.SetLevel(read.Result.Level);
 

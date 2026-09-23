@@ -4,8 +4,9 @@ Turning `UGC-LICENSING-POLICY.md` from a document into something the game enforc
 that keeps the Steam alpha, OWS and the two mobile stores from each needing their own rewrite.
 Strategy and rationale live in `Docs/LICENSING-STRATEGY.md`; this file is the work list.
 
-Date: 2026-08-08. Release context: Steam alpha now, OWS ~6 months later, Google Play after that,
-App Store last.
+Date: 2026-08-08. Release context, updated 2026-09-23: 1.0.0 is out as the Steam alpha and
+distributes levels through Steam Workshop; publishing - and with it Stage 1 - arrives with the next
+(multiplayer/integration) update. OWS after that, Google Play after that, App Store last.
 
 ## Stage 0 — done (2026-08-08)
 
@@ -47,9 +48,9 @@ correct, but the numbers 150–152 in `TypicalLicenseType` are now vacant and mu
 a level written before the move would silently deserialize into whatever took their place.
 `Tests/LicenseTests.cs` pins that range as empty.
 
-## Stage 1 — before the Steam alpha
+## Stage 1 — before publishing opens (the update after 1.0.0)
 
-Everything here changes DATA, and data written during an alpha cannot be fixed afterwards by editing
+Everything here changes DATA, and data written once levels are published cannot be fixed afterwards by editing
 code. That is the whole reason this stage is first.
 
 ### 1.1 Editor UI for the new fields

@@ -166,7 +166,8 @@ assembly at all — it lives in `Services/Shared` and is registered by `RootScop
 ## Files that punch above their size (read before extending)
 
 - `Services/SelectionService.cs` — selection stack-cycling on repeated clicks (`SelectionData`),
-  the `ReaffirmSelection` focus-stealing workaround.
+  the `ReaffirmSelection` focus-stealing workaround (replayed on its own visual-only `OnReaffirm`
+  channel, never on `OnAdd`).
 - `Services/EditorPanelsService.cs` — panel/tab/settings-screen state machine + loop-range
   computation; large but single-purpose.
 - `InspectorKey/InspectorKeyView.cs` + `InspectorKey/Tracks/InspectorKeyValueTrackView.cs` — the
@@ -183,7 +184,14 @@ assembly at all — it lives in `Services/Shared` and is registered by `RootScop
   drag-to-move gesture (threshold, cosmetic live-preview, commit as `ItemsDragged`).
 - `Timelines/LevelTimelineView.cs` / `LocalTimelineView.cs` — how real level data feeds the
   generic timeline framework (`RebuildFromLevelState`/`RebuildTracks`, full-rebuild-not-diff policy
-  on every `LevelEditor.AnyApplied`).
+  on every `LevelEditor.AnyApplied`). **A hidden timeline defers that rebuild**: the subscription goes
+  through `BaseTimelineView.RebuildOrDefer`, which only records the debt while the view is not
+  displayed, and `PollVisibility` repays it (`EnsureDataFresh`) before anything is revealed or drawn.
+  A member an OUTSIDE caller can reach while the view is hidden (`TryGetNeighborKey`/`TryFocusKey`)
+  starts with `EnsureDataFresh`. Inspectors and level panels do the same through
+  `Utils/HiddenRefreshGate` (`BaseInspectorObjectView.RefreshOnEveryEdit` for the object
+  inspectors). A VISIBLE surface still rebuilds synchronously - deferring it would reorder it
+  against the other listeners of the same dispatch.
 - `ViewsUnmanaged/Resources/BaseLevelResourceView.cs` — the shared add/remove/reimport/preview
   wiring every resource tab (`LevelTexturesView`/`LevelFontsView`/`LevelAudiosView`) extends;
   read this before adding a new resource category.

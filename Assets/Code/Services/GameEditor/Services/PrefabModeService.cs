@@ -340,8 +340,12 @@ namespace BH.Services.GameEditor.Services
 
             // Spelled out rather than as an extended property pattern: this project compiles at
             // C# 9, where `{ Selection.Count: > 0 }` is a language version error.
+            //
+            // A COPY, never the frame's own set: restoring the selection reports it back through
+            // ReportSelection (the transition is over by now), which clears and refills that very
+            // set while the receiver is still enumerating it.
             if (_stack.Top is { } top && top.Selection.Count > 0)
-                RequestSelection(top.Selection);
+                RequestSelection(new List<ObjectId>(top.Selection));
         }
     }
 }

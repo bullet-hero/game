@@ -63,6 +63,10 @@
                             <ui:Label text="—" name="record-clears" class="text1 runtime-text level-record-value"/>
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_menu_level-record" class="hint-btn--field"/>
                         </ui:VisualElement>
+                        <!-- Shown only when this level's statistics file is from a newer build: what
+                             happens to it on the next run depends on SuppressGameSaves, so LevelView
+                             fills the sentence. -->
+                        <ui:Label text="" name="record-newer" class="text2 runtime-text warning1" style="display: none;"/>
                     </ui:VisualElement>
                 </ui:VisualElement>
                 <ui:ScrollView name="description-scroll" class="scrollview1 level-description">

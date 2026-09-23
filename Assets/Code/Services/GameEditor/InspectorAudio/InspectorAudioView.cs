@@ -187,7 +187,8 @@ namespace BH.Services.GameEditor.InspectorAudio
             // OnChanged, not OnAdd/OnRemove - one rebind per real selection change rather than one
             // per id, and coalesced onto the next frame so a bulk change costs a single rebind.
             _selection.OnChanged.Subscribe(_ => MarkDirty()).AddTo(_disposables);
-            _editor.AnyApplied.Subscribe(OnOperationApplied).AddTo(_disposables);
+            var refreshGate = new HiddenRefreshGate(Root, OnOperationApplied).AddTo(_disposables);
+            _editor.AnyApplied.Subscribe(_ => refreshGate.Request()).AddTo(_disposables);
             _editorAudio.Finished.Subscribe(OnAudioFinished).AddTo(_disposables);
 
             _delete.SubscribeCallback<ClickEvent>(OnDeleteClicked).AddTo(_disposables);
@@ -300,7 +301,7 @@ namespace BH.Services.GameEditor.InspectorAudio
         }
 
         // Any edit (including Undo/Redo) must refresh every field here too.
-        private void OnOperationApplied(LevelEditorOperation operation)
+        private void OnOperationApplied()
         {
             if (_tracks.Count == 0) return;
             Rebind();

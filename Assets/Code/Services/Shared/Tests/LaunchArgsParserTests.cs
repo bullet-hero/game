@@ -445,6 +445,60 @@ namespace BH.Services.Shared.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
+        public void Parse_WithSuppressGameSavesAlone_SetsItAndSaysNothing()
+        {
+            var args = LaunchArgsParser.Parse(new[] { "--suppress-game-saves" });
+
+            Assert.IsTrue(args.SuppressGameSaves);
+            Assert.AreEqual(LaunchScreen.NotSpecified, args.Screen);
+            Assert.IsEmpty(args.Diagnostics);
+        }
+
+        // Exempt from the run-option blanking exactly as autosave is: it answers the PROCESS, so no
+        // screen argument - including the ones that blank every run option - may drop it.
+        [TestCase("--menu")]
+        [TestCase("--editor")]
+        [TestCase("--settings")]
+        [TestCase("--game")]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Parse_WithSuppressGameSavesBesideEveryScreen_KeepsIt(string screen)
+        {
+            var args = LaunchArgsParser.Parse(new[] { screen, "--level", "x", "--suppress-game-saves" });
+
+            Assert.IsTrue(args.SuppressGameSaves);
+            foreach (var line in args.Diagnostics)
+                StringAssert.DoesNotContain("suppress", line, "the flag was reported as something to ignore");
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Parse_WithoutSuppressGameSaves_LeavesItOff()
+        {
+            Assert.IsFalse(LaunchArgsParser.Parse(new[] { "--editor" }).SuppressGameSaves);
+        }
+
+        // NEVER WRITTEN BACK: the flag lives on LaunchArgs and nowhere in the settings model, so there
+        // is no member of UserSettings a later save could carry it in. Asserted on the serialized
+        // settings rather than on the type, because a key is what would reach the file.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void SuppressGameSaves_IsNotPartOfTheSettingsFile()
+        {
+            var json = new BH.SDK.Serialization.SerializationService().SerializeData(new BH.SDK.Models.UserSettings());
+
+            StringAssert.DoesNotContain("suppress", json.ToLowerInvariant());
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
         public void Parse_WithNoAutosave_LeavesItForTheSettingToAnswer()
         {
             var args = LaunchArgsParser.Parse(new[] { "--editor" });

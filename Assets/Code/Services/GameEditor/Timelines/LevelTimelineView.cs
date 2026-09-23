@@ -247,7 +247,7 @@ namespace BH.Services.GameEditor.Timelines
                 Focus(0);
                 FocusLaneTop(0);
             }).AddTo(Disposables);
-            _levelEditor.AnyApplied.Subscribe(_ => RebuildFromLevelState()).AddTo(Disposables);
+            _levelEditor.AnyApplied.Subscribe(_ => RebuildOrDefer()).AddTo(Disposables);
             // A fold changes which objects get a row at all, so it is a full rebuild rather than
             // a MarkDirty - the same call every applied operation makes.
             _expansions.Changed.Subscribe(_ => RebuildFromLevelState()).AddTo(Disposables);
@@ -258,6 +258,8 @@ namespace BH.Services.GameEditor.Timelines
         }
 
         // ==================== Real data (point 1 & 2) ====================
+
+        protected override void RebuildData() => RebuildFromLevelState();
 
         /// <summary>
         /// Full rebuild of the timeline's items/lanes from BH.Core.GameData.LevelState.
@@ -368,6 +370,7 @@ namespace BH.Services.GameEditor.Timelines
             _itemsDrawer.EmptyAreaClicked.Subscribe(_ => _selection.DeselectAll()).AddTo(Disposables);
             _itemsDrawer.ItemsDragged.Subscribe(OnItemsDragged).AddTo(Disposables);
             _selection.OnAdd.Subscribe(OnSelectionAdd).AddTo(Disposables);
+            _selection.OnReaffirm.Subscribe(OnSelectionAdd).AddTo(Disposables);
             _selection.OnRemove.Subscribe(OnSelectionRemove).AddTo(Disposables);
             _selection.OnSceneSelected.Subscribe(OnSceneObjectSelected).AddTo(Disposables);
             _selectionReveal.Revealed.Subscribe(OnSelectionRevealed).AddTo(Disposables);

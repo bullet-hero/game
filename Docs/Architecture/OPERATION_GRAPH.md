@@ -62,7 +62,7 @@ The tab (`ViewsUnmanaged/LevelHistoryView`) draws `GameEditor`'s `OperationGraph
 walks the level to that node. Four decisions carry it:
 - **The walk runs ONE OPERATION PER FRAME** (`UseFrameBudget`, a `static readonly bool` to switch
   to a per-frame time budget instead — not a `const`, or the branch it is not taking is
-  unreachable and CS0162 breaks the build in whichever position it is not currently in). Every step fires `UndoApplied`/`RedoApplied`, which reaches
+  unreachable and CS0162 breaks the build in whichever position it is not currently in). Every step fires `AnyApplied` (beside `UndoApplied`/`RedoApplied`), which reaches
   `PlayerService.ForceUpdate` through `EditorService`, so the level visibly re-simulates between
   steps and a jump reads as the level rewinding rather than as a freeze. It is also honest about
   the cost: `AnyApplied` has ~28 subscribers, several of which rebuild wholesale.

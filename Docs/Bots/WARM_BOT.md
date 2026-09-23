@@ -166,8 +166,8 @@ first act was a sprint sideways onto a point nothing had asked it to stand on.
 
 **The forward walk spends the dash on the hard places**, and a dash is two things of which the plan
 only ever modelled one. Reach is the obvious half — on the shipped avatar a dash covers 6.65 world
-units against 1.33 for a slot of walking, and the shortest dash the game grants is **1 world unit**
-of it (`AvatarRules.MinDashFraction`). The half that matters is the **i-frames**: for
+units against 1.33 for a slot of walking, and a cursor dash may be any length down to the
+arrival distance (`AvatarRules.ArrivedDistance`, 0.01 u). The half that matters is the **i-frames**: for
 `dashInvulnerabilityTime` (0.3 s) the avatar cannot be hit at all, so a stretch the plan calls lethal
 costs the route *nothing* to cross. The verifier has honoured that since the first version; the
 planner never asked for it. So the rule is now: **if the walk is about to be hit and the dash is up,
@@ -185,8 +185,8 @@ slots and the i-frame window **down**, both away from the dangerous direction.
 **A dash is one shape scaled by one number, and the plan has to ask for that number too.** A cursor
 dash is scaled to the distance it is asked for (`AvatarMovement.ResolveDashFraction`), and travel,
 i-frames and cooldown scale together — so a leg of a third of the reach buys a third of the i-frames,
-and a leg under `AvatarRules.MinDashFraction` of it buys **no dash at all**. The planner resolves that
-fraction off the leg it just chose: under the floor the spend is refused outright (the candidate was
+and a leg no longer than `AvatarRules.ArrivedDistance` buys **no dash at all**. The planner resolves that
+fraction off the leg it just chose: at zero the spend is refused outright (the candidate was
 picked with the hit forgiven and would otherwise be walked into at full cost), and above it the
 i-frame window passed to `WarmMath.InvulnerableSlots` is the constant times that fraction. The
 cooldown stays the full constant, which can only ever skip a dash the game would have allowed.

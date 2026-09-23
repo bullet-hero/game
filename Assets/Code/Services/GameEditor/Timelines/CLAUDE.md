@@ -116,8 +116,11 @@ supports.
   the rest could not be clicked at all. The same two conditions decide whether a press is the
   same press again - the POSITION unchanged and the CANDIDATE LIST unchanged, in ORDER, since
   the walk is an index into it. `TimelineItemsDrawer.TryCollectItemsAt` is what makes that
-  order deterministic (nearest centre first, ties on the item id, never the segment tree's own
-  emission order). `TryGetItemAt` - the context menu's "topmost" - deliberately does NOT walk:
+  order deterministic (nearest centre first, never the segment tree's own emission order), and a
+  TIE goes to whatever `TimelineOcclusion` draws on TOP - narrower, then later left edge, then
+  higher id. It used to go to the lower id, i.e. the clip drawn UNDER: two clips with one span
+  (a materialized child anchored across its placement) showed the child and selected the
+  placement, every time. `TryGetItemAt` - the context menu's "topmost" - deliberately does NOT walk:
   a menu is opened once and is not a repeated click.
 - **DRAGGING PAST THE EDGE SCROLLS THE VIEW** (`Timelines/Utils/TimelineEdgeScroll`, pure and
   tested; the ticker is `BaseTimelineView.BeginEdgeScroll`/`UpdateEdgeScroll`/`EndEdgeScroll`).

@@ -648,6 +648,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             RefreshExpansionButton();
 
             _selection.OnAdd.Subscribe(OnAdd).AddTo(_disposables);
+            _selection.OnReaffirm.Subscribe(OnAdd).AddTo(_disposables);
             _selection.OnRemove.Subscribe(OnRemove).AddTo(_disposables);
             _selectionReveal.Revealed.Subscribe(OnRevealed).AddTo(_disposables);
 

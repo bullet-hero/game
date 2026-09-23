@@ -76,7 +76,7 @@ Consequences that matter:
   everything as CC BY-NC. A table baked into the SDK would state one operator's opinion as if it
   were a fact.
 - **Adding Google Play is shipping a stricter file**, not rewriting an analyzer. This is the whole
-  reason the work is being done before the Steam alpha rather than after it.
+  reason the work is being done before publishing opens rather than after it.
 - **OWS ships open source with its profile in config**, so an operator can run a stricter or looser
   server without forking anything. The SDK is the shared language: client and server run the same
   analyzer over the same models and reach the same verdict.
@@ -234,9 +234,9 @@ record as it is imported, since that is the only moment the bytes exist to be di
 three `OpLevelAdd*Resource` operations recording it undoably. Deleting a resource deliberately
 leaves its record: the record holds paperwork a human typed, and an orphaned one is only advice.
 
-### Stage 1 — before the Steam alpha
+### Stage 1 — before publishing opens (the update after 1.0.0)
 
-This is the stage that writes **data**, and data written during an alpha cannot be repaired later by
+This is the stage that writes **data**, and data written once levels are published cannot be repaired later by
 changing code. That is what makes it first rather than merely next.
 
 - **Editor UI for the new fields.** `ResourceMetaEditorView` knows nothing about

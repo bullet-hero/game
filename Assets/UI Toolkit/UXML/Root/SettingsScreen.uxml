@@ -26,6 +26,10 @@
                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(33241328572686387)"/>
                 </Bindings>
             </ui:Label>
+            <!-- Visible only while SuppressGameSaves is on; SettingsView fills its tooltip, which
+                 TooltipRouter draws. Beside the version line because both answer "what is this
+                 session", and the settings screen is where a player looks for either. -->
+            <ui:VisualElement name="saves-suppressed-icon" class="settings-saves-suppressed" style="display: none; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Save%20Off.svg?fileID=7388822144124034973&amp;guid=b722ef7402190fe4eaccdc3e78ffa73e&amp;type=3#Save Off&quot;);"/>
             <ui:VisualElement name="tab-actions" class="settings-tab-actions">
                 <ui:VisualElement name="tab-actions-general" class="settings-tab-actions-group">
                     <ui:Button name="general-reset" tooltip="Reset General" class="btn-icon1 btn-icon--reset settings-tab-action">
@@ -1311,6 +1315,13 @@
             </ui:Tab>
             <ui:Tab label="Other">
                 <ui:ScrollView horizontal-scroller-visibility="Hidden" class="scrollview1">
+                    <!-- SuppressGameSaves. The toggle reads and writes GameSavesService, never
+                         UserSettings - the mode is not persisted at all. Its label and, when the
+                         launch argument holds it, its tooltip are filled from C#. -->
+                    <ui:VisualElement name="game-saves-panel" style="flex-direction: row; align-items: center; margin-top: 12px; margin-right: 6px; margin-left: 6px;">
+                        <ui:Toggle label="Suppress game saves (anonymous mode)" name="suppress-game-saves" class="toggle1 runtime-text" style="flex-grow: 1;"/>
+                        <BH.Services.Shared.Elements.HintWindowButton key="hint_settings_suppress-game-saves" class="hint-btn--window"/>
+                    </ui:VisualElement>
                     <!-- STATISTICS AND BACKUPS OUTLIVE THE LEVEL THEY BELONG TO, on purpose: both
                          live outside the level folder so they survive it being zipped, shared and
                          deleted. This is what collects what is left behind. Every label here is

@@ -52,6 +52,8 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         // call stack, UI dispatch being single-threaded.
         private readonly List<int> _hitCandidates = new(8);
         private readonly List<float> _hitDistances = new(8);
+        private readonly List<float> _hitLefts = new(8);
+        private readonly List<float> _hitWidths = new(8);
 
         /// <summary> Which of the items under one point the next click at it resolves to. </summary>
         private readonly TimelinePickCycle _pickCycle = new();
@@ -726,15 +728,24 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         // THE ORDER IS DETERMINISTIC AND THAT IS LOAD-BEARING: the walk is an index into this
         // list, so two clicks that produce the same items in a different order would step onto a
         // different one while reading as the same stack. Nearest centre first, since that is the
-        // one the author is likeliest to have meant and the answer a single click gave before;
-        // ties break on the item id, which is stable across a rebuild where the segment tree's
-        // own emission order is not.
+        // one the author is likeliest to have meant and the answer a single click gave before.
+        //
+        // A TIE GOES TO WHAT IS DRAWN ON TOP, in TimelineOcclusion's own order (narrower above
+        // wider, then the later left edge, then the higher id) - never to the lower id, which is
+        // the one drawn UNDER. Two clips with the exact same span tie on distance, and the lower id
+        // won: the occlusion sweep culls that one and shows the other, so the click selected a clip
+        // the author could not see. That is every materialized child anchored across its
+        // placement - a nested template's content inside Prefab Mode above all - where clicking
+        // the child selected the placement every time.
 
-        /// <summary> Every item drawn under this point, nearest centre first. </summary>
+        /// <summary> Every item drawn under this point, nearest centre first, the topmost first
+        /// among equals. </summary>
         private bool TryCollectItemsAt(float2 contentPosition, int lane, List<int> into)
         {
             into.Clear();
             _hitDistances.Clear();
+            _hitLefts.Clear();
+            _hitWidths.Clear();
 
             var frameWidth = _config.pixelsPerFrame * _view.Scale;
             if (frameWidth < 1e-3f) return false;
@@ -757,31 +768,48 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
                 into.Add(id);
                 _hitDistances.Add(distance);
+                _hitLefts.Add(leftPx);
+                _hitWidths.Add(widthPx);
             }
 
             if (into.Count == 0) return false;
 
-            // Insertion sort over both lists at once: a hit stack is a handful of items, and a
+            // Insertion sort over all four lists at once: a hit stack is a handful of items, and a
             // Comparison<int> closing over the distances would allocate on every click.
             for (var i = 1; i < into.Count; i++)
             {
                 var id = into[i];
                 var distance = _hitDistances[i];
+                var left = _hitLefts[i];
+                var width = _hitWidths[i];
                 var j = i - 1;
 
-                while (j >= 0 && (_hitDistances[j] > distance ||
-                                  (_hitDistances[j] == distance && into[j] > id)))
+                while (j >= 0 && ComesAfter(into, j, id, distance, left, width))
                 {
                     into[j + 1] = into[j];
                     _hitDistances[j + 1] = _hitDistances[j];
+                    _hitLefts[j + 1] = _hitLefts[j];
+                    _hitWidths[j + 1] = _hitWidths[j];
                     j--;
                 }
 
                 into[j + 1] = id;
                 _hitDistances[j + 1] = distance;
+                _hitLefts[j + 1] = left;
+                _hitWidths[j + 1] = width;
             }
 
             return true;
+        }
+
+        // Whether hit j belongs AFTER the given one: farther from the click, or equally far and
+        // drawn beneath it (see TimelineOcclusion.Compare - ascending there is bottom to top).
+        private bool ComesAfter(List<int> into, int j, int id, float distance, float left, float width)
+        {
+            if (!_hitDistances[j].Equals(distance)) return _hitDistances[j] > distance;
+            if (!_hitWidths[j].Equals(width)) return _hitWidths[j] > width;
+            if (!_hitLefts[j].Equals(left)) return _hitLefts[j] < left;
+            return into[j] < id;
         }
 
         // Nothing to refresh until the drag has actually started (the threshold), and nothing to

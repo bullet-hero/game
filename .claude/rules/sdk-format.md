@@ -28,40 +28,34 @@ Keys are **52%** of the bytes of a level file, which is why this is a rule and n
 Every serialized member declares its key through `Names.cs` — a member with no `[JsonProperty]` is
 still serialized, under its C# name.
 
-## No migrations before release — the format may simply break
+## Since 1.0.0 the format is not changed in place
 
-The game has no players, so there is no file on anyone's disk worth preserving. A change to the
-on-disk format is made **in place**: change the model, change the key, done.
+**Until 1.0.0 the format was free**: the game had no players, a change was made in place, and every
+domain stayed at generation 1 (`ModelGenerations.Release`). That ended with the release - players
+have files on disk that every later build must open.
 
-Do **not** write a `VX_Y/` snapshot, a migrator, a compatibility shim or a key-rewrite pass for it,
-and do not bump a `[ModelGeneration]` to mark it. Every domain stays at the generation it is on until
-the game ships — all 20 read generation 1 (`ModelGenerations.Release`).
+So a change to the on-disk format now follows `Docs/VERSION-BUMP.md`, "After release: the full
+procedure": the domain takes `ModelGenerations.Current + 1`, the old shape is frozen as a
+`Versions/V<old>/` snapshot, a `ModelMigration<From, To>` walks it up, and builtin levels and
+`TestLevels/BotCorpus` are re-saved. **No compatibility shim or key-rewrite pass in place of a
+migrator, and no change without a bump.** The versioning machinery - `[ModelGeneration]`,
+`VersionedTypeRegistry`, `IMigration`, the `Versions/V0` scaffold - is what carries it.
 
-The versioning MACHINERY stays: `[ModelGeneration]`, `VersionedTypeRegistry`, `IMigration` and the
-`Versions/V0` scaffold that exercises them end to end.
+## From 1.0.0 on: every change bumps, one counter, a newer file is refused
 
-**The cost, stated so it is not a surprise:** a level, `settings.json` or a statistics file written
-before such a change reads back with defaults where the change landed, **silently** — nothing throws,
-because a reader that finds no key uses the constructor's value. So a format change is followed by
-re-saving whatever local content matters, `TestLevels/BotCorpus` included. That corpus predates at
-least one key rename already, and a round trip cannot detect it.
+1. **Every model change is a generation bump.** A shape change, an added member (at the end or not)
+   and a new enum variant (`ObjectType`, `FloatType`, `VectorType`, a licence form) alike - no case
+   is free.
+2. **Generations come from ONE global counter.** A bump takes `ModelGenerations.Current + 1` for the
+   domain that moves, never "the next free number for that domain" - that is what keeps the single
+   `mg` meaningful and `LevelMeta.MinGeneration` against `LevelGenerations.Required()` exact.
+3. **A file carrying a generation HIGHER than this build's latest for that domain is not read.** No
+   degrading, no skipped root, no defaults: `NewerGenerationException` is thrown and the player is
+   told to update. An OLDER generation still migrates.
 
-## Two rules `.blob` takes on, and they are frozen at release
-
-Both are the price of degrading a binary format at domain granularity, and both are cheap only while
-nothing is on anyone's disk.
-
-1. **Member order in the blob is append-only.** A new member is written LAST. The generator writes
-   members in declaration order, so inserting one in the middle makes every trailing byte mean
-   something else and a short payload stops being recoverable. `Docs/NAMING.md` carries the
-   neighbouring half - never reorder a member while renaming it.
-2. **A domain's generation rises for a new polymorphic VARIANT too**, not only for a shape change -
-   a new `ObjectType`, a new `FloatType`, a new licence form. In JSON an unknown tag is survivable
-   because the payload is skippable; in the blob it is not, so the reader skips the whole ROOT that
-   carried it, and this rule is what makes that sufficient.
-
-Both are stated in full in `Assets/Plugins/BulletHeroSDK/Docs/VERSIONING.md`, beside what the format
-promises: **a file opens, with no unhandled exception, and every loss is reported.**
+Declaring a new member last stays as hygiene only - it keeps a snapshot a prefix of the live class.
+Both halves are stated in full in `Assets/Plugins/BulletHeroSDK/Docs/VERSIONING.md`, "An older
+generation migrates, a newer one is refused".
 
 ## The model contract is generated
 

@@ -5,7 +5,7 @@ Every `// TODO` in `Assets/Code` and `Assets/Plugins/BulletHeroSDK`, plus the tw
 
 - **Auto** — local, the shape of the fix is already decided, no design question. Just do it.
 - **Plan** — cross-cutting, or the decision itself is the work. Enter plan mode first.
-- **Post-alpha** — real features, deliberately not before the alpha. Do not start one uninvited.
+- **After 1.0.0** — real features, deliberately not in the 1.0.0 release. Do not start one uninvited.
 
 ## How to maintain this file
 
@@ -48,7 +48,7 @@ forgotten.
 
 ---
 
-## 3. Post-alpha features
+## 3. After-1.0.0 features
 
 Not queue items. Listed so nobody rediscovers them as "missing".
 
@@ -69,21 +69,20 @@ Not queue items. Listed so nobody rediscovers them as "missing".
 - Full runtime SVG support (level content, not the UI — the UI is already SVG).
 - Integrating `MemoryPack` / `ZLinq` / `ZString` / `MagicOnion`.
 
-### Platform verification (post-alpha on the author's call, 2026-09-06)
+### Platform verification (after 1.0.0 on the author's call, 2026-09-06)
 
-Both are checks rather than features, and both need something this machine does not have. Steam
-stays in the plan bucket above, since the author is doing it in its own context.
+A check rather than a feature, and it needs something this machine does not have. Steam stays in
+the plan bucket above, since the author is doing it in its own context. (BouncyCastle on Android was
+the second item here; the author verified it on a device, 2026-09-23.)
 
-- **BouncyCastle on Android** — no Android build since it was added; whether the linker keeps it is
-  exactly what `Assets/link.xml` claims and nothing has tested. A stripped build fails at runtime,
-  not at compile time, so only a build on a device answers it.
 - **`LevelPackageReader` server-side** — meant to accept a package with no file system anywhere. The
   2026-09-06 interop run exercised it against real `FileStream`s and a `DirectoryContentStore`,
   which is the other axis; there is still no server, so its own case stays unrun.
 
 ### From `Assets/Plugins/BulletHeroSDK/TODO.md`
 
-- **Licensing before release** (its own group there, and the closest of these to being blocking):
+- **Licensing before publishing opens** (its own group there, and the closest of these to being
+  blocking - publishing arrives with the update after 1.0.0):
   notice-and-takedown mail address for UGC/DMCA, an "I confirm I have rights to all external
   resources in this level" checkbox, a formal ToS/EULA carrying `UGC-LICENSING-POLICY.md`, and a
   decision on iOS. See `Docs/LICENSING-STRATEGY.md`'s Status section.

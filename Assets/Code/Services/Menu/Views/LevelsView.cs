@@ -61,6 +61,7 @@ namespace BH.Services.Menu.Views
         // The delete pair: the window that asks, and the service that carries it out. Both are
         // app-wide, so the editor's browser deletes a level through exactly the same two.
         private readonly LevelDeleteView _levelDelete;
+        private readonly UpdateRequiredView _updateRequired;
         private readonly LevelDeleteService _levelDeleteService;
         private readonly AsyncRunner<LevelMetaInfo> _deleteLevelRunner;
 
@@ -71,9 +72,10 @@ namespace BH.Services.Menu.Views
             LocalizationService localization, ILocalizedText text, OrientationService orientation,
             StatisticsService statistics, ContextMenuView contextMenu, LevelDeleteView levelDelete,
             LevelDeleteService levelDeleteService, IFieldInputOpener fieldInput,
-            LaunchArgsService launchArgs, VisualElement root)
+            LaunchArgsService launchArgs, UpdateRequiredView updateRequired, VisualElement root)
             : base(root)
         {
+            _updateRequired = updateRequired;
             _statistics = statistics;
             _launchArgs = launchArgs;
             _levelDelete = levelDelete;
@@ -256,6 +258,13 @@ namespace BH.Services.Menu.Views
         {
             if (!info.IsValid()) return;
 
+            // There is nothing to show about a newer level and nothing to do with it but update.
+            if (info.NewerThanThisBuild)
+            {
+                _updateRequired.Open(UpdateRequiredReason.Level);
+                return;
+            }
+
             if (info.LevelProtected && !_protection.Has(info.Meta.LevelId))
             {
                 var name = _localization.Resolve(info.Meta.LevelName);
@@ -277,7 +286,7 @@ namespace BH.Services.Menu.Views
         {
             if (!info.IsValid()) return;
 
-            var name = _localization.Resolve(info.Meta.LevelName);
+            var name = info.NewerFile ? info.LevelDirectory.Name : _localization.Resolve(info.Meta.LevelName);
             var answer = await _levelDelete.AskAsync(name, token);
             if (!answer.Confirmed) return;
 

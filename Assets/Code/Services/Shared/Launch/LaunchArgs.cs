@@ -49,6 +49,11 @@ namespace BH.Services.Shared.Launch
         /// <summary> Force the editor's autosave on or off, or null to obey the user's setting. </summary>
         public readonly bool? Autosave;
 
+        /// <summary> `--suppress-game-saves`: the game writes none of its own saves this launch, and
+        /// nothing in the game can turn that off. Exempt from the run-option blanking, like
+        /// <see cref="Autosave"/>, and never written back to settings. </summary>
+        public readonly bool SuppressGameSaves;
+
         private readonly IReadOnlyList<string> _diagnostics;
 
         // WHAT WAS IGNORED IS PART OF THE ANSWER, not a side effect logged inside the parser. A
@@ -70,7 +75,7 @@ namespace BH.Services.Shared.Launch
 
         public LaunchArgs(LaunchScreen screen, string levelTarget, SettingsTab? tab, bool? useCheckpoints,
             BotKind? bot, int? lifeCount, float? speed, int? seed, bool? autosave,
-            IReadOnlyList<string> diagnostics)
+            bool suppressGameSaves, IReadOnlyList<string> diagnostics)
         {
             Screen = screen;
             LevelTarget = levelTarget;
@@ -81,6 +86,7 @@ namespace BH.Services.Shared.Launch
             Speed = speed;
             Seed = seed;
             Autosave = autosave;
+            SuppressGameSaves = suppressGameSaves;
             _diagnostics = diagnostics;
         }
 

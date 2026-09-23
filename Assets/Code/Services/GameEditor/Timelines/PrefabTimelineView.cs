@@ -271,16 +271,14 @@ namespace BH.Services.GameEditor.Timelines
 
             // THE CLIP VISUALS AND THE BOUND PANELS BOTH HANG OFF THE SERVICE, not off the click
             // handler, which is what makes a marquee, a bridge request and a pop bind identically.
-            // OnAdd/OnRemove are the per-id visual channel (they re-fire on every reaffirm, which is
-            // exactly what a focus-driven highlight needs); OnChanged fires once per real mutation
-            // and is what the panels and the frame's own record follow.
+            // OnAdd/OnRemove plus OnReaffirm drive the per-id highlight (the replay after every edit
+            // is exactly what a focus-driven highlight needs); OnChanged fires once per real
+            // mutation and is what the panels and the frame's own record follow.
             _selection.OnAdd.Subscribe(OnSelectionAdd).AddTo(Disposables);
+            _selection.OnReaffirm.Subscribe(OnSelectionAdd).AddTo(Disposables);
             _selection.OnRemove.Subscribe(OnSelectionRemove).AddTo(Disposables);
             _selection.OnChanged.Subscribe(_ => OnSelectionChanged()).AddTo(Disposables);
-            _levelEditor.AnyApplied.Subscribe(_ =>
-            {
-                if (_prefabModeService.IsActive) Rebuild();
-            }).AddTo(Disposables);
+            _levelEditor.AnyApplied.Subscribe(_ => RebuildOrDefer()).AddTo(Disposables);
             // A fold changes which objects get a row at all - a full rebuild, like every
             // applied operation.
             _expansions.Changed.Subscribe(_ =>
@@ -335,6 +333,11 @@ namespace BH.Services.GameEditor.Timelines
             {
                 _dataVersion++;
             }
+        }
+
+        protected override void RebuildData()
+        {
+            if (_prefabModeService.IsActive) Rebuild();
         }
 
         private void Rebuild()
@@ -509,6 +512,11 @@ namespace BH.Services.GameEditor.Timelines
         protected override void ClearMarqueeSelection() => _selection.DeselectAll();
 
         protected override void CancelItemGestures() => _itemsDrawer.CancelGesture();
+
+        // A press on a clip opens no menu, as on every other timeline (BaseTimelineView
+        // .OpenContextMenu) - without this the add menu opened over a template's clips.
+        protected override bool IsOverItem(float2 contentPosition)
+            => _itemsDrawer.TryGetItemAt(contentPosition, out _);
 
         protected override void OnToolChanged(TimelineToolMode tool) => _itemsDrawer.ToolMode = tool;
 

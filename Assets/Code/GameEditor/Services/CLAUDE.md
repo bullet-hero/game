@@ -44,6 +44,8 @@ layer-wide conventions. This file is folder-local.
     can no longer be reached.
 - `OperationBuffer` — the facade over that graph, keeping the surface every consumer already holds
   (`Add`/`TryUndo`/`TryRedo`/`Clear`/`CanUndo`/`CanRedo`/`IsDirty`/`ResetDirty`/`BufferUpdated`).
+  The pointer-moving calls no longer raise `BufferUpdated` themselves; the applier calls
+  `NotifyApplied` once the operation has run, so no listener sees the level from before the edit.
   `Graph` and `Current` are the new doors, for the history tab and the jump driver; `TryStepToward`
   is one step of a jump. `UndoBuffer`/`RedoBuffer` are now the root→`Current` path and the preferred
   chain rather than two arrays.

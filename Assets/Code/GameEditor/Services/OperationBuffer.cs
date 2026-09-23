@@ -62,8 +62,19 @@ namespace BH.GameEditor.Services
         public bool CanUndo => _graph.CanUndo;
         public bool CanRedo => _graph.CanRedo;
 
-        /// <summary> Fires on every change of the tree OR of the position in it. </summary>
+        // BufferUpdated FIRES ONCE THE OPERATION HAS RUN, NOT WHEN THE POINTER MOVES. The pointer has
+        // to move first - Undo cannot know which operation to revert until it does - and firing there
+        // handed every listener the level as it was BEFORE the edit: LevelDurationSyncService
+        // mirrored the previous length, one edit behind. So Add/TryUndo/TryRedo/TryStepToward only
+        // move the pointer, and whoever applies the operation (LevelEditor) calls NotifyApplied after.
+
+        /// <summary> Fires after every applied change of the tree or of the position in it, and on
+        /// Clear. The level already reflects the change. </summary>
         public IObservable<Unit> BufferUpdated => _bufferUpdated;
+
+        /// <summary> Announces a change moved by Add/TryUndo/TryRedo/TryStepToward, once its
+        /// operation has been applied. </summary>
+        public void NotifyApplied() => _bufferUpdated.OnNext(Unit.Default);
 
         public bool IsDirty => _graph.IsDirty;
 
@@ -91,7 +102,6 @@ namespace BH.GameEditor.Services
         public void Add(LevelEditorOperation operation)
         {
             _graph.Add(operation);
-            _bufferUpdated.OnNext(Unit.Default);
         }
 
         public LevelEditorOperation Undo()
@@ -108,28 +118,19 @@ namespace BH.GameEditor.Services
 
         public bool TryUndo(out LevelEditorOperation operation)
         {
-            if (!_graph.TryUndo(out operation)) return false;
-
-            _bufferUpdated.OnNext(Unit.Default);
-            return true;
+            return _graph.TryUndo(out operation);
         }
 
         public bool TryRedo(out LevelEditorOperation operation)
         {
-            if (!_graph.TryRedo(out operation)) return false;
-
-            _bufferUpdated.OnNext(Unit.Default);
-            return true;
+            return _graph.TryRedo(out operation);
         }
 
         /// <summary> Moves one operation toward <paramref name="target"/> - the history tab's jump,
         /// one step per frame. False once there or when the target has been evicted. </summary>
         public bool TryStepToward(OperationNode target, out LevelEditorOperation operation, out bool isUndo)
         {
-            if (!_graph.TryStepToward(target, out operation, out isUndo)) return false;
-
-            _bufferUpdated.OnNext(Unit.Default);
-            return true;
+            return _graph.TryStepToward(target, out operation, out isUndo);
         }
 
         public void Clear()

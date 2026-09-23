@@ -147,6 +147,15 @@ namespace BH.Services.GameEditor.Inspector
             where TOperation : LevelEditorOperation
             => Editor.ExecuteForEach(OperationPool, GameData, Objects, init);
 
+        /// <summary> Runs <paramref name="refresh"/> after every applied edit for as long as this
+        /// binding lasts - at once while the inspector is on screen, and once when it next is while
+        /// it is not (see HiddenRefreshGate). Call from BindImpl. </summary>
+        protected void RefreshOnEveryEdit(System.Action refresh)
+        {
+            var gate = new HiddenRefreshGate(Root, refresh).AddTo(BindDisposables);
+            Editor.AnyApplied.Subscribe(_ => gate.Request()).AddTo(BindDisposables);
+        }
+
         protected bool ExecuteForAll<TOperation>(System.Action<TOperation, TObject> init)
             where TOperation : LevelEditorOperation
             => Editor.ExecuteForEach(OperationPool, GameData, Objects, init);

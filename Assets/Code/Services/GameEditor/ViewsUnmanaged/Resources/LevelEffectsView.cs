@@ -1,4 +1,5 @@
-﻿using System;
+﻿using BH.Services.GameEditor.Utils;
+using System;
 using System.Collections.Generic;
 using BH.GameEditor;
 using BH.SDK.Models.Data;
@@ -81,7 +82,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             // EffectEditorView's Save (OpLevelUpdateEffectResource) fires this like any other
             // operation - refresh so a renamed effect's row updates immediately instead of only on
             // the next ShowImpl (switching tabs away from and back to this one).
-            _levelEditor.AnyApplied.Subscribe(_ => Refresh()).AddTo(_disposables);
+            var refreshGate = new HiddenRefreshGate(Root, Refresh).AddTo(_disposables);
+            _levelEditor.AnyApplied.Subscribe(_ => refreshGate.Request()).AddTo(_disposables);
         }
         protected override void DisposeImpl()
         {
