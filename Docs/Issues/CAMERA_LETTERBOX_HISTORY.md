@@ -1,7 +1,7 @@
 # Camera letterbox stutter
 
 > **Status:** measured, understood and fixed, 2026-09-23. The fix is
-> `Docs/Plans/CAMERA_FIXED_TARGET_PLAN.md`; the numbers it produced are in "After the fix" below.
+> `Docs/Plans/CAMERA_FIXED_TARGET_PLAN_COMPLETED.md`; the numbers it produced are in "After the fix" below.
 
 An aspect animation - a level animating `CameraTransform.Aspect`, which moves the letterbox bars -
 cost 30 to 45 ms per frame on Android while the same level section cost 20 ms with the bars standing

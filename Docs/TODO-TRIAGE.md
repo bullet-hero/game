@@ -58,10 +58,6 @@ Not queue items. Listed so nobody rediscovers them as "missing".
   comment already says where it goes.
 - **Velocity points** — `VelocityPoint.cs:14`. The format reserves a force keyframe that pushes/pulls
   the avatar; the player does not read it. Waits on the event/trigger system below.
-- **Reverse track playback** — `LevelTrackEffects.cs:35`, an `Inverse` track effect.
-- **An animatable track speed** — `LevelTrackEffects.cs:42`, `float` → `IFloat`. Moved here from the
-  plan bucket on the author's call: it is a format change on a shipped model, and the track effect
-  above it is the same kind of want.
 - **Avatar damage effect** — `AvatarController.cs:230`: a "shattered" look for low health, via a
   future universal shader with a feature mask.
 - **Emotes** — `AvatarEmote.cs:57`: unfinished, wants animations and a generic shape.
