@@ -7,3 +7,6 @@
 [submodule "Assets/Plugins/UnityCollisionDetection2D"]
 	path = Assets/Plugins/UnityCollisionDetection2D
 	url = https://github.com/vertoker/unity-collision-detection-2d.git
+[submodule "DocsPublic"]
+	path = DocsPublic
+	url = https://github.com/vertoker/bullet-hero-docs.git

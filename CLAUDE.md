@@ -21,6 +21,15 @@ solutions over hardcoded one-level tricks.
   [bullet-hero-sdk](https://github.com/vertoker/bullet-hero-sdk) (vendored as
   `Assets/Plugins/BulletHeroSDK`) — for player-data longevity, integrations with other rhythm games,
   faster security/bug turnaround, and third-party modding tools.
+- **Public docs**: `DocsPublic/` (submodule,
+  [bullet-hero-docs](https://github.com/vertoker/bullet-hero-docs), MIT) is the **single public source
+  of truth for the whole Bullet Hero complex** — game, editor, SDK, server — published on
+  https://bullethero.space/. Plain Obsidian-flavoured markdown in `en/` and `ru/`, governed by its own
+  `DocsPublic/CLAUDE.md`. What a player, a level author or an SDK user needs to KNOW goes there;
+  `Docs/` and the SDK's own docs keep only what a contributor needs to CHANGE the code (why, history,
+  internals, procedures) and link out instead of restating it. A change to anything user-visible —
+  a number, a field, a shortcut, a policy — is not finished until the matching DocsPublic page says
+  it, in every language.
 - **Competitor interop**: *Afterbeat* (formerly *Project Arrhythmia*) is implemented **both
   directions** — `.vgd`/`.vgm`/`.vgt`/`.vgp` in and out, covering levels, metadata, themes and
   prefabs. It lives in `Assets/Plugins/BulletHeroSDK/Interop/AfterBeat`; import is the
@@ -427,6 +436,7 @@ Read the row that matches the question you arrived with.
 | The question | The file |
 |---|---|
 | How does a feature get built here, and where does its plan live? | `Docs/Plans/README.md` |
+| What does a player, author or SDK user read? Where does a user-facing fact belong? | `DocsPublic/CLAUDE.md` — the public docs submodule |
 | Which tests do I run for what I just did? | `Docs/TESTING.md` |
 | Unity, MCP or a scripted edit is behaving strangely | `Docs/TROUBLESHOOTING.md` |
 | How does a file get in or out on Android? Why is there no storage permission? | `Docs/Architecture/ANDROID_STORAGE.md` |
