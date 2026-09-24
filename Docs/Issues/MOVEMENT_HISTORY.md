@@ -1,8 +1,8 @@
 # MOVEMENT_HISTORY
 
 > **Status:** built and shipped; recorded 2026-09-08, extended 2026-09-17 with 18 (the balance read
-> against Just Shapes & Beats, and the dash rebuilt around a target), and 2026-09-23 with 19 (the
-> shortest-dash floor removed). The constants are decided in the
+> against Just Shapes & Beats, and the dash rebuilt around a target), and 2026-09-24 with 19 (the
+> shortest-dash floor at one body, the walk at 15). The constants are decided in the
 > SDK's `Docs/PLAYER.md`, which is the source of truth; `Docs/Architecture/AVATAR_MOVEMENT.md` is the
 > mechanism.
 
@@ -728,24 +728,37 @@ dashing leg for that leg's whole length.
 **The player-facing statement of all of this is the SDK's `Docs/PLAYER.md`, and it is the SOURCE OF
 TRUTH rather than a summary**: the values are decided there, and `AvatarRules`, `AvatarRulesTests`
 and both bots are built to match it.
-## 19. The shortest-dash floor, removed
+## 19. The shortest-dash floor at one body, and the walk at 15
 
-`AvatarRules.MinDashFraction` (one world unit of reach, 18) is gone, by the author's decision: a
-cursor nearer than that used to get no dash at all, and now every press with somewhere to go is a
-dash, with every consequence a dash has. Now `ResolveDashFraction` refuses only at
-`AvatarRules.ArrivedDistance` (0.01 u) or nearer - the radius `Step` already calls arrival, where the
-avatar would move nowhere - and anything further is a dash of `distance / reach`, however short.
+**The floor went to zero and came back at its minimum.** `AvatarRules.MinDashFraction` was one world
+unit of reach (18). It was first removed outright: `ResolveDashFraction` refused only at
+`ArrivedDistance`, and a cursor a hair away got a dash a hair long, rate-limited by
+`ExposedSinceDash` alone to every other frame - each one a trail, a sound and a statistic for a move
+nobody could see. The author then asked for the floor back at its minimum. That is **one avatar body
+(`AvatarScale`, 0.5 u) of reach**, 1/15 of a full dash: the smallest distance at which a dash carries
+the avatar off its own footprint. The shortest dash runs 0.01 s with 0.02 s windows, and those
+windows cover the next frame at 60 fps, so the ceiling is every third frame, 20 a second.
+`TheShortestDash_StillWaitsForAnObservedFrame` pins the one-frame exposure at that length.
 
-**What the floor was buying is now bought by the gate alone.** The floor existed so a pointer resting
-a hair away could not dash every frame. `ExposedSinceDash` already makes every dash wait for one
-observed touchable frame, and a sliver of a dash lapses its own i-frames within that frame - so the
-ceiling is **every other frame**, 30 a second at 60 fps, each one a trail, a sound and a statistic.
-That rate is accepted, not prevented. The one-frame exposure between dashes survives untouched:
-`ASliverOfADash_StillWaitsForAnObservedFrame` pins it.
+**`MoveSpeed` went from 10 to 15**, by the author's decision after the comparison below. The dash
+(`DashSpeed` 50, reach 7.5) and the knockback (50) were left alone, so both are now 3.3 times the walk
+rather than five.
 
-**The bots needed one line.** Reflex dashes by direction and never asked the question. The warm
-bake's smoothing check (`Reaches`) asks `ResolveDashFraction` itself now instead of restating the
-floor, and its follower already aimed a dashing slot at the leg's far end, which was the answer to
-"a paced target asks for a sliver" before it was the answer to "asks for nothing". The planner may
-now spend a dash on a leg under a unit where it used to walk, so warm-bot corpus numbers taken
-before this are not comparable with ones taken after.
+The comparison that preceded it, in screen heights (this game 10 u, Afterbeat 40 u at its neutral
+zoom, JSaB 720 px) and in the player's own body widths (0.5 u, 1 u, ~0.56 u respectively):
+
+| | Bullet Hero (at 10) | Afterbeat | JSaB |
+|---|---|---|---|
+| Walk, screens/s | 1.0 | 0.55 (`VGPlayer.DEFAULT_SPEED` 22) | 0.42 |
+| Walk, bodies/s | 20 | 22 | 7.5 |
+| Dash reach, screens | 0.75 | 0.1-0.5 (boost 80 u/s held 0.05-0.25 s), plus a decay tail | 0.25 |
+
+So at 10 the walk was already the fastest of the three in screens and level with Afterbeat in bodies;
+15 puts it ahead on both. What the table does not measure is how a cursor player feels in a precise
+section: the avatar chases the pointer at the walk speed, so the lag after a flick is distance over
+`MoveSpeed`, and that latency is what 15 cuts by a third.
+
+**What moved with it**: `AvatarRulesTests.MoveSpeed_IsFifteen`, and every bot number derived from the
+walk - the warm bake's stride calibration (`StrideForCell`) reads `AvatarRules.MoveSpeed` and adapts
+by itself, while a corpus run taken at 10 is not comparable with one taken at 15. The menu arena's
+attack speeds were tuned against 10 and were not retuned; a faster avatar only makes them easier.

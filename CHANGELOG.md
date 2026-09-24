@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## gv 0.16.1 - 2026-09-24
+
+sv 0.16.1 · mg 1
+
+- Leaving a nested prefab no longer throws `Collection was modified` when the outer template had a
+  selection to restore
+
 ## gv 0.16.0 - 2026-09-23
 
 sv 0.16.0 · mg 1

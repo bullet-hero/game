@@ -467,7 +467,7 @@ namespace BH.Services.Menu.Services
             public float minGap = 2.5f;
 
             // SPEEDS ARE ABSOLUTE, IN WORLD UNITS PER SECOND, and they differ per preset because the
-            // ESCAPE differs. The arena is 17.8 x 10 and the avatar walks at 10 a second:
+            // ESCAPE differs. The arena is 17.8 x 10 and the avatar walks at 15 a second:
             //
             //   - a volley and rain are left SIDEWAYS, so they may cross faster than the avatar walks
             //     and still be trivially fair - stepping out of a line costs one avatar width;

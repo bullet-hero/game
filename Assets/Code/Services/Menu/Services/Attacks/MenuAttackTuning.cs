@@ -12,8 +12,9 @@ namespace BH.Services.Menu.Services.Attacks
     //   - escaped by GETTING AWAY or THROUGH (an aimed shot, either ring) - the avatar is racing the
     //     thing itself, so it has to be well under walking pace or the dodge does not exist.
     //
-    // The avatar walks at AvatarController.Settings.moveSpeed, 10 units a second, and the arena is
-    // 17.8 x 10 units. Those two numbers are what every speed below is chosen against, and one shared
+    // The avatar walks at AvatarRules.MoveSpeed, 15 units a second, and the arena is 17.8 x 10
+    // units. Those two numbers are what every speed below is chosen against (the speeds were tuned
+    // while the walk was still 10, so they only got fairer), and one shared
     // TravelSeconds could express none of it - it made a crossing take the same TIME whatever the
     // distance, which is how the aimed shot ended up as fast as the volley.
 

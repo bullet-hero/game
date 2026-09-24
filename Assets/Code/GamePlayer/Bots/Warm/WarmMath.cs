@@ -473,9 +473,8 @@ namespace BH.GamePlayer.Bots.Warm
         // A WALKED LEG IS PACED, A DASHED LEG IS NOT, and that difference is forced by the dash the
         // game actually grants. A cursor dash is scaled to the distance it is asked for
         // (AvatarMovement.ResolveDashFraction), and a target lerped along the leg sits a fraction of a
-        // walk away at the moment the dash would launch - a sliver of the reach, i.e. a dash a sliver
-        // long that spends the cooldown and crosses nothing (on the launch frame itself, a target
-        // ON the avatar is no dash at all). Aiming at the leg's far end for the whole of a dashing slot
+        // walk away at the moment the dash would launch - under AvatarRules.MinDashFraction of the
+        // reach, i.e. NO DASH AT ALL. Aiming at the leg's far end for the whole of a dashing slot
         // is what makes the dash the plan spent the one the game launches, and it costs nothing when the
         // dash is swallowed: the far end lies on the same straight line the pacing walked along, so a
         // refused dash simply walks that line at walking speed.
