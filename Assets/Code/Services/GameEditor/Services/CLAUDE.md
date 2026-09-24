@@ -328,7 +328,7 @@ DI singletons with editor-domain logic (selection, camera input, resource
   in-editor playback; `EditorAvatarService` is this screen's `BaseAvatarService`
   (`Services.Root.Utils`) subclass, the sibling of `Services.Game`'s `GameAvatarService`. Its toggle
   (`editor-player-active`) is **also the input-ownership switch**: creating the avatar claims every
-  viewport touch (see `EditorInputCameraView` above), emits `TouchOwnershipChanged` for `EditorView`'s
+  viewport touch unless the bot drives it (`RefreshTouchOwnership`) (see `EditorInputCameraView` above), emits `TouchOwnershipChanged` for `EditorView`'s
   on-screen notice, and drops the gizmo mode to `None` (gated by
   `GameEditorSettings.Player.ResetGizmos` — handles that cannot be grabbed are worse than no handles).
   The toggle's starting state is `GameEditorSettings.Player.ActiveDefault`, and it is **off on every

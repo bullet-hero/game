@@ -94,10 +94,13 @@ is the decomposition.
 ### Anti-aliasing is authored as a setting
 
 `UserSettings.Graphics.AntiAliasing` (SDK), applied by `AntiAliasingApplier`. **A phone defaults to
-FXAA** (`GameSavesFlow.ApplyPlatformGraphics`, on a fresh settings file and on every graphics reset):
-the level renders into an offscreen target, URP takes the camera's MSAA from that target, and on a
-release build MSAA 2x cost the phone its 60 fps while FXAA left the GPU half idle -
-`Docs/Issues/CAMERA_LETTERBOX_HISTORY.md`. **MSAA** is the model's default and the desktop's,
+no anti-aliasing** (`GameSavesFlow.ApplyPlatformGraphics`, on a fresh settings file and on every
+graphics reset). MSAA is out because the level renders into an offscreen target, URP takes the
+camera's MSAA from that target, and on a release build MSAA 2x cost the phone its 60 fps while FXAA
+left the GPU half idle - `Docs/Issues/CAMERA_LETTERBOX_HISTORY.md`. FXAA, the phone default before
+that, is out because it keeps URP's post-processing pass scheduled on levels whose own stack is off
+(see `AntiAliasingApplier` below), for edges a ~400 ppi panel barely shows. A settings file already
+on disk keeps whatever it holds. **MSAA** is the model's default and the desktop's,
 and the reason is the shape rework rather than taste: level content is per-shape baked geometry, so
 every edge that aliases is a real geometric edge — the one case multisampling resolves exactly, at
 full sharpness, on every platform this ships to. It would have bought nothing back when a shape was

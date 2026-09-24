@@ -72,6 +72,14 @@ namespace BH.Core.Utils
             return previousTarget + NormalizedToWorldOffset(scaled, cameraRect);
         }
 
+        /// <summary> Keeps a target at the same place ON SCREEN while the camera under it moves, turns or
+        /// zooms: the point it held inside the previous camera rect, read back inside the current one.
+        /// This is what an absolute cursor gets for free by resolving against the view every frame, and
+        /// what a relative one has to be given before its delta is added. </summary>
+        public static float2 CarryWithCamera(float2 target, in RectTransform2D previousCameraRect,
+            in RectTransform2D cameraRect)
+            => NormalizedToWorld(WorldToNormalized(target, previousCameraRect), cameraRect);
+
         /// <summary> Where a cursor is born: on the avatar when the player asked for that, otherwise
         /// wherever it was left. </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

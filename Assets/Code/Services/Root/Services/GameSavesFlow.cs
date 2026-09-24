@@ -64,13 +64,20 @@ namespace BH.Services.Root.Services
             return settings;
         }
 
-        // FXAA ON A PHONE, MSAA ON A DESKTOP, and on a phone it is a frame-rate decision rather than a
-        // look. The level renders offscreen (`Services.Game`'s `GameCameraService`), and URP takes the
-        // camera's MSAA from that target texture - so with MSAA the whole frame, the target included,
-        // is multisampled, stored and resolved, and the presenting camera samples the result. On a
-        // Xiaomi 2209116AG in a release build that ran the GPU at 98% and 47-56 fps; with one sample
-        // and FXAA it ran 51% busy at half the clock and a flat 60, post-processing unchanged.
+        // NO ANTI-ALIASING ON A PHONE, MSAA ON A DESKTOP, and on a phone it is a frame-rate decision
+        // rather than a look. MSAA is out first: the level renders offscreen (`Services.Game`'s
+        // `GameCameraService`), and URP takes the camera's MSAA from that target texture - so with MSAA
+        // the whole frame, the target included, is multisampled, stored and resolved, and the
+        // presenting camera samples the result. On a Xiaomi 2209116AG in a release build that ran the
+        // GPU at 98% and 47-56 fps; with one sample and FXAA it ran 51% busy at half the clock and a
+        // flat 60, post-processing unchanged.
         // `Docs/Issues/CAMERA_LETTERBOX_HISTORY.md`, "In a RELEASE build the fix costs the frame rate".
+        //
+        // FXAA was the phone default after that, and is out for a subtler reason: it rides in URP's
+        // post-processing pass, so `AntiAliasingApplier` keeps that pass scheduled even on levels whose
+        // own post-processing is off - an intermediate target plus UberPost on every frame, bought for
+        // edges a ~400 ppi panel barely shows. The phone is also meant to reach its 120 Hz, where the
+        // budget is 8.3 ms. Not measured against FXAA yet; FrameStatsReporter's gpu p50 answers it.
         //
         // The MSAA count is left at the model's own value on purpose: switching the method back to
         // MSAA then restores a sensible count rather than one sample.
@@ -82,7 +89,7 @@ namespace BH.Services.Root.Services
             if (graphics?.AntiAliasing == null) return;
 
             if (platform == PlatformKind.Mobile)
-                graphics.AntiAliasing.Type = AntiAliasingType.Fxaa;
+                graphics.AntiAliasing.Type = AntiAliasingType.None;
         }
 
         /// <summary> The startup question, asked on every launch while settings or the global statistics

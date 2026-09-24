@@ -12479,6 +12479,14 @@ MonoBehaviour:
     m_Key: hint_settings_suppress-game-saves_body
     m_Metadata:
       m_Items: []
+  - m_Id: 35858572444164096
+    m_Key: settings_graphics_framerate-current
+    m_Metadata:
+      m_Items: []
+  - m_Id: 35858572481912832
+    m_Key: settings_graphics_framerate-unlimited
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

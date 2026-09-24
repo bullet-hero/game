@@ -249,7 +249,8 @@
     border-color: var(--color-btn-background-hovered);
 }
 .timeline-point.timeline-beat-item:checked {
-    border-color: var(--color-btn-background-focused);
+    border-color: var(--color-field-foreground);
+    border-width: 4px;
 }
 
 

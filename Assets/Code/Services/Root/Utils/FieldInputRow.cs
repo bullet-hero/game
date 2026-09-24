@@ -34,7 +34,7 @@ namespace BH.Services.Root.Utils
             index = 0;
 
             var field = FindField(element);
-            if (field == null) return System.Array.Empty<IFieldInputTarget>();
+            if (field == null || !IsEditable(field)) return System.Array.Empty<IFieldInputTarget>();
 
             var container = field.parent;
             var fields = new List<VisualElement>();
@@ -84,6 +84,24 @@ namespace BH.Services.Root.Utils
         private static bool IsField(VisualElement element)
             => element is FloatField or IntegerField or TextField;
 
+        // A disabled or read-only field is still FOUND - a press on one must stop here rather than fall
+        // through to whatever is under it - but it is never edited: the window used to open on it and
+        // write straight past the SetEnabled(false) that was the whole point of greying it.
+
+        /// <summary> Whether a field may be typed into right now: enabled, and not read-only. </summary>
+        public static bool IsEditable(VisualElement field)
+        {
+            if (field == null || !field.enabledInHierarchy) return false;
+
+            return field switch
+            {
+                FloatField f => !f.isReadOnly,
+                IntegerField i => !i.isReadOnly,
+                TextField t => !t.isReadOnly,
+                _ => false,
+            };
+        }
+
         // Depth-first and in tree order, which is what makes the arrows walk X, then Y, then Z. It
         // does not descend INTO a field - a TextField's own text input is a child of it.
         private static void CollectFields(VisualElement container, List<VisualElement> fields)
@@ -96,7 +114,9 @@ namespace BH.Services.Root.Utils
 
                 if (IsField(child))
                 {
-                    fields.Add(child);
+                    // Skipped, not collected: the arrows must not walk into a field the press itself
+                    // could not have opened.
+                    if (IsEditable(child)) fields.Add(child);
                     continue;
                 }
 

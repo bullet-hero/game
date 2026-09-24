@@ -17,14 +17,14 @@ namespace BH.Services.Root.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void Mobile_DefaultsToFxaa_AndKeepsTheMsaaCount()
+        public void Mobile_DefaultsToNone_AndKeepsTheMsaaCount()
         {
             var graphics = new GraphicsSettings();
             var msaa = graphics.AntiAliasing.MSAA;
 
             GameSavesFlow.ApplyPlatformGraphics(graphics, PlatformKind.Mobile);
 
-            Assert.AreEqual(AntiAliasingType.Fxaa, graphics.AntiAliasing.Type);
+            Assert.AreEqual(AntiAliasingType.None, graphics.AntiAliasing.Type);
             Assert.AreEqual(msaa, graphics.AntiAliasing.MSAA);
         }
 

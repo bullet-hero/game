@@ -256,6 +256,7 @@
                             </ui:IntegerField>
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-fixed-framerate" class="hint-btn--field"/>
                         </ui:VisualElement>
+                        <ui:Label name="graphics-framerate-current" text="60 fps" class="text1 runtime-text settings-readout"/>
                     </ui:Foldout>
                     <ui:Foldout text="Display" value="true" class="foldout1 settings-section">
                         <Bindings>

@@ -92,6 +92,7 @@ namespace BH.Services.Root.Views
         // is running. What the Tick below drives is only the confirmation going away again.
         private readonly Label _version;
         private readonly Label _resolutionCurrent;
+        private readonly Label _framerateCurrent;
         private readonly string _versionText;
         private float _versionCopiedUntil;
 
@@ -141,6 +142,7 @@ namespace BH.Services.Root.Views
         private readonly SliderMuteButton _audioGameMute;
         private readonly SliderMuteButton _audioUIMute;
         private readonly SliderMuteButton _audioEditorUIMute;
+        private readonly SliderMuteButton _audioEditorGameMute;
 
         private readonly ControlsActiveView _controlsActive;
         private readonly ControlsCommonView _controlsCommon;
@@ -194,6 +196,7 @@ namespace BH.Services.Root.Views
 
             _version = Root.Q<Label>("version");
             _resolutionCurrent = Root.Q<Label>("graphics-resolution-current");
+            _framerateCurrent = Root.Q<Label>("graphics-framerate-current");
             _versionText = VersionText.Current(buildSpec.BuildType);
 
             _values = new SettingsValues(gameData, _loc, Root);
@@ -206,6 +209,7 @@ namespace BH.Services.Root.Views
             _audioGameMute = new SliderMuteButton(_values.Audio_Game, MuteButtonClasses);
             _audioUIMute = new SliderMuteButton(_values.Audio_UI, MuteButtonClasses);
             _audioEditorUIMute = new SliderMuteButton(_values.Audio_EditorUI, MuteButtonClasses);
+            _audioEditorGameMute = new SliderMuteButton(_values.Audio_EditorGame, MuteButtonClasses);
 
             _tabs = Root.Q<TabView>(className: "settings-tabs");
             _tabActions = new VisualElement[TabActionNames.Length];
@@ -265,6 +269,9 @@ namespace BH.Services.Root.Views
             _suppressSaves.SubscribeCallbackValue<bool>(OnSuppressSavesChanged).AddTo(_disposables);
             _saves.SuppressedChanged.Subscribe(_ => PushSaves()).AddTo(_disposables);
             _loc.LanguageChanged.Subscribe(_ => PushSaves()).AddTo(_disposables);
+
+            // Forgets the rate it last wrote, so the next Tick rewrites the readout in the new language.
+            _loc.LanguageChanged.Subscribe(_ => _framerateShown = -1).AddTo(_disposables);
             PushSaves();
 
             // AFTER the push above, so each glyph starts on the value the settings file actually
@@ -273,10 +280,12 @@ namespace BH.Services.Root.Views
             _audioGameMute.Register();
             _audioUIMute.Register();
             _audioEditorUIMute.Register();
+            _audioEditorGameMute.Register();
             _audioVolumeMute.AddTo(_disposables);
             _audioGameMute.AddTo(_disposables);
             _audioUIMute.AddTo(_disposables);
             _audioEditorUIMute.AddTo(_disposables);
+            _audioEditorGameMute.AddTo(_disposables);
 
             if (_tabs != null)
             {
@@ -356,6 +365,7 @@ namespace BH.Services.Root.Views
 
         private int _resolutionShownWidth;
         private int _resolutionShownHeight;
+        private int _framerateShown = -1;
 
         // THE BIGGEST CLOSED SUBTREE IN THE GAME, and the only one that is closed on EVERY screen:
         // this view is registered on the root container, so the menu carries it too - 2 293 of the
@@ -399,6 +409,23 @@ namespace BH.Services.Root.Views
             }
 
             PushCurrentResolution();
+            PushCurrentFramerate();
+        }
+
+        // The framerate half of the same idea: the cap the engine holds, beside the policy that asked
+        // for it - vsync outranks the target, and a phone reads -1 as 30 (FramerateReadout). Polled for
+        // the resolution's reason: a refresh rate changes when the window moves to another display,
+        // and nothing raises an event for that.
+        private void PushCurrentFramerate()
+        {
+            if (_framerateCurrent == null) return;
+
+            var fps = FramerateReadout.Resolve(QualitySettings.vSyncCount, Application.targetFrameRate,
+                Screen.currentResolution.refreshRateRatio.value, Application.isMobilePlatform);
+            if (fps == _framerateShown) return;
+
+            _framerateShown = fps;
+            _framerateCurrent.text = FramerateReadout.Format(fps, _loc);
         }
 
         // WHAT THE WINDOW IS, BESIDE WHAT WAS ASKED FOR, and the two genuinely differ: the dropdown

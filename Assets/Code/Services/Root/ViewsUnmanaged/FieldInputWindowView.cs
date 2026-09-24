@@ -74,6 +74,24 @@ namespace BH.Services.Root.ViewsUnmanaged
         // flipping the sign and opening all set the text, and none of them is the author typing.
         private bool _writing;
 
+        // THE SOFT KEYBOARD BELONGS TO THE FIELD'S FOCUS, and nothing else - reflected against 6000.6,
+        // UI Toolkit's TouchScreenTextEditorEventHandler opens it on FocusInEvent and closes it on
+        // FocusOutEvent, and its own Done/Cancel keys end in the field's Blur(). Three consequences
+        // shape everything below:
+        //
+        //   - Focus() is REFUSED while the bar is still display:none (canGrabFocus reads
+        //     resolvedStyle.display, which only catches up on the next style pass), so a Focus() in
+        //     the same call as Show() did nothing and the keyboard never rose. It is retried per
+        //     scheduler tick until it lands.
+        //   - A blur this view did not ask for, with no press on the bar behind it, is the keyboard's
+        //     own Done or Cancel. It closes the bar with a commit - on Cancel UI Toolkit has already
+        //     put the saved text back, so committing that is the revert.
+        //   - Hiding blurs the field explicitly, or the keyboard outlived the bar it was typing into.
+        private IVisualElementScheduledItem _focusRequest;
+        private bool _hasFocus;
+        private bool _selfBlur;
+        private int _pressFrame = -1;
+
         public FieldInputWindowView(ILocalizedText text, KeybindingsService keybindings, VisualElement root)
             : base(root)
         {
@@ -119,6 +137,15 @@ namespace BH.Services.Root.ViewsUnmanaged
             _next.SubscribeCallback<ClickEvent>(OnNextClicked).AddTo(_disposables);
 
             _value.SubscribeCallbackValue(OnValueChanged).AddTo(_disposables);
+            _value.RegisterCallback<FocusInEvent>(OnValueFocusIn);
+            _value.RegisterCallback<FocusOutEvent>(OnValueFocusOut);
+            Root.RegisterCallback<PointerDownEvent>(OnRootPointerDown, TrickleDown.TrickleDown);
+            _disposables.Add(Disposable.Create(() =>
+            {
+                _value.UnregisterCallback<FocusInEvent>(OnValueFocusIn);
+                _value.UnregisterCallback<FocusOutEvent>(OnValueFocusOut);
+                Root.UnregisterCallback<PointerDownEvent>(OnRootPointerDown, TrickleDown.TrickleDown);
+            }));
 
             // A press on the dim area is a Cancel rather than a Done: the author reached past the bar
             // to the level behind it, which is not a commit.
@@ -151,6 +178,9 @@ namespace BH.Services.Root.ViewsUnmanaged
             _target = null;
             _targets = Array.Empty<IFieldInputTarget>();
 
+            _focusRequest?.Pause();
+            BlurValue();
+
             // Emptied on the way out, for the reason LevelPassphraseView empties its own: what was
             // typed has already been handed over, and one of the fields this bar edits is a
             // passphrase. Without notifying, since nothing is being written back here.
@@ -175,9 +205,58 @@ namespace BH.Services.Root.ViewsUnmanaged
 
             // Focusing the field is what raises the system keyboard - this view is the only place in
             // the game where a field is deliberately given focus on a phone.
-            _value.Focus();
-            _value.textSelection.SelectAll();
+            RequestFocus();
         }
+
+        // Paused by hand rather than through Until(): an item Until() has stopped still reads as
+        // active, so a later Resume() would be a no-op and the second open would never focus.
+        private void RequestFocus()
+        {
+            if (_focusRequest == null)
+                _focusRequest = _value.schedule.Execute(TryFocus).Every(0);
+            else
+                _focusRequest.Resume();
+
+            TryFocus();
+        }
+
+        private void TryFocus()
+        {
+            if (IsOpen && !_hasFocus)
+            {
+                _value.Focus();
+                if (_hasFocus) _value.textSelection.SelectAll();
+            }
+
+            if (!IsOpen || _hasFocus) _focusRequest?.Pause();
+        }
+
+        private void BlurValue()
+        {
+            if (!_hasFocus) return;
+
+            _selfBlur = true;
+            _value.Blur();
+            _selfBlur = false;
+        }
+
+        private void OnValueFocusIn(FocusInEvent evt) => _hasFocus = true;
+
+        private void OnValueFocusOut(FocusOutEvent evt)
+        {
+            _hasFocus = false;
+            if (!IsOpen || _selfBlur) return;
+
+            // A press on the bar blurs the field too, since a runtime panel moves focus on every
+            // pointer-down. That press is answered by what it landed on - Done, Cancel, the backdrop,
+            // or a button that hands focus straight back - never by this.
+            if (_pressFrame == Time.frameCount) return;
+
+            Commit();
+            Hide();
+        }
+
+        private void OnRootPointerDown(PointerDownEvent evt) => _pressFrame = Time.frameCount;
 
         private void Bind(IFieldInputTarget target)
         {
@@ -218,9 +297,19 @@ namespace BH.Services.Root.ViewsUnmanaged
         // a search list, a command palette - filters live. A delayed one waits for Done.
         private void OnValueChanged(ChangeEvent<string> evt)
         {
-            if (_writing || _target == null || _target.Delayed) return;
+            if (_writing || _target == null) return;
 
-            _target.TryWrite(evt.newValue);
+            var text = FieldInputNumbers.Sanitize(evt.newValue, _target.Kind);
+            if (text != evt.newValue)
+            {
+                _writing = true;
+                _value.SetValueWithoutNotify(text);
+                _writing = false;
+            }
+
+            if (_target.Delayed) return;
+
+            _target.TryWrite(text);
         }
 
         private void Commit()
@@ -248,9 +337,9 @@ namespace BH.Services.Root.ViewsUnmanaged
         private void OnSignClicked(ClickEvent evt)
         {
             if (_target == null) return;
-            if (!FieldInputNumbers.TryNegate(_value.value, _target.Kind, out var flipped)) return;
+            if (FieldInputNumbers.TryNegate(_value.value, _target.Kind, out var flipped)) SetText(flipped);
 
-            SetText(flipped);
+            RequestFocus();
         }
 
         private void OnStepDownClicked(ClickEvent evt) => Step(-1);
@@ -260,9 +349,9 @@ namespace BH.Services.Root.ViewsUnmanaged
         private void Step(int direction)
         {
             if (_target == null) return;
-            if (!FieldInputNumbers.TryStep(_value.value, _target.Kind, direction, out var stepped)) return;
+            if (FieldInputNumbers.TryStep(_value.value, _target.Kind, direction, out var stepped)) SetText(stepped);
 
-            SetText(stepped);
+            RequestFocus();
         }
 
         // Stepping and sign-flipping are the author editing, so a live field follows them - but they
@@ -288,11 +377,15 @@ namespace BH.Services.Root.ViewsUnmanaged
 
             Commit();
 
+            // Blurred and focused again rather than left focused: the keyboard keeps the text and the
+            // layout it was OPENED with, so the next field would otherwise be typed on the previous
+            // field's keyboard - letters into a number - and its poll would copy the old text back in.
+            BlurValue();
+
             _index = next;
             Bind(_targets[_index]);
 
-            _value.Focus();
-            _value.textSelection.SelectAll();
+            RequestFocus();
         }
     }
 }

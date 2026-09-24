@@ -115,6 +115,44 @@ namespace BH.Core.Tests
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void Carry_KeepsTheScreenPointWhenTheCameraMoves()
+        {
+            var target = new float2(2f, 1f);
+
+            // (2, 1) is 0.2/0.2 inside the first camera; the moved one puts that point at (102, -49).
+            AssertClose(new float2(102f, -49f), CursorResolver.CarryWithCamera(target, Camera(), MovedCamera()));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void Carry_FollowsRotationAndZoom()
+        {
+            var previous = Camera();
+            var current = new RectTransform2D(new float2(5f, 5f), math.PI / 2f, new float2(40f, 20f));
+            var target = new float2(10f, 0f);
+
+            var carried = CursorResolver.CarryWithCamera(target, previous, current);
+
+            AssertClose(CursorResolver.WorldToNormalized(target, previous),
+                CursorResolver.WorldToNormalized(carried, current));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Carry_StillCameraHoldsStill()
+        {
+            var target = new float2(-3f, 4f);
+            AssertClose(target, CursorResolver.CarryWithCamera(target, MovedCamera(), MovedCamera()));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
         public void DeadZone_ZeroPassesEverythingThrough()
         {

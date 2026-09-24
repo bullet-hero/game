@@ -550,7 +550,7 @@ namespace BH.Services.GameEditor.Views
             // Seeded from the live answer rather than from false: VContainer does not order this view
             // against EditorAvatarService, so the avatar may already exist by the time this runs and
             // its one notification is already spent.
-            RefreshPlayerInputIndicator(_editorAvatar.HasAvatar);
+            RefreshPlayerInputIndicator(_editorAvatar.OwnsTouch);
 
             // Hidden rather than disabled where there is no sensor: a disabled button still says the
             // feature exists, and on a desktop it never will.

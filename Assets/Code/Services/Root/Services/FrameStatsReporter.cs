@@ -72,7 +72,19 @@ namespace BH.Services.Root.Services
             BHLogger.Log<FrameStatsReporter>($"[frame-stats] {_screen}: started, " +
                                              $"target {Application.targetFrameRate} fps, " +
                                              $"vsync {QualitySettings.vSyncCount}, screen {Screen.width}x{Screen.height}, " +
+                                             $"display {Screen.currentResolution.refreshRateRatio.value:0.##} Hz " +
+                                             $"(max supported {MaxSupportedHz():0.##}), " +
                                              $"frame timing {(FrameTimingManager.IsFeatureEnabled() ? "on" : "off")}");
+        }
+
+        /// <summary> The fastest mode the display reports - what a phone's ScreenHz target resolves to,
+        /// logged beside the current mode so a panel stuck below it shows in one line. </summary>
+        private static double MaxSupportedHz()
+        {
+            var hz = 0d;
+            foreach (var resolution in Screen.resolutions)
+                hz = Math.Max(hz, resolution.refreshRateRatio.value);
+            return hz;
         }
 
         public void Tick()
@@ -118,10 +130,11 @@ namespace BH.Services.Root.Services
                 var gpu = FrameTimeSummary.Resolve(_segmentGpu, _scratch);
                 var cpu = FrameTimeSummary.Resolve(_segmentCpu, _scratch);
 
-                BHLogger.Log<FrameStatsReporter>($"[frame-stats] {_screen} #{_segmentIndex} view {NameOf(_segmentView)} " +
-                                                 $"t={_elapsed:0}s dur={_segmentElapsed:0.0}s: {frame} | " +
-                                                 $"gpu p50 {gpu.MedianMs:0.0} p95 {gpu.P95Ms:0.0} ms, " +
-                                                 $"cpu main p50 {cpu.MedianMs:0.0} p95 {cpu.P95Ms:0.0} ms");
+                BHLogger.Log<FrameStatsReporter>(
+                    $"[frame-stats] {_screen} #{_segmentIndex} view {NameOf(_segmentView)} " +
+                    $"t={_elapsed:0}s dur={_segmentElapsed:0.0}s: {frame} | " +
+                    $"gpu p50 {gpu.MedianMs:0.0} p95 {gpu.P95Ms:0.0} ms, " +
+                    $"cpu main p50 {cpu.MedianMs:0.0} p95 {cpu.P95Ms:0.0} ms");
             }
 
             _segment.Clear();

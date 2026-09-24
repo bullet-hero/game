@@ -6,15 +6,32 @@
 .timeline-item:hover {
     border-color: var(--color-btn-background-hovered);
 }
+/* The clip's plate (TimelineItem.uxml's container). Its border width lives here rather than inline in
+   the template, because an inline width outranks every sheet and :checked below could not widen it. */
+.timeline-item-plate {
+    border-width: 2px;
+}
+
+/* Selection has to survive a phone screen: a 2px border in --color-btn-background-focused sits a few
+   steps off the clip's own dark border and vanished there entirely. So a selected clip takes the
+   bright accent AND a thicker border - colour alone is lost in glare and low brightness, width alone
+   is lost at a phone's pixel density. The label inside moves by the extra two pixels, which is the cost. */
 .timeline-item:checked {
-    border-color: var(--color-btn-background-focused);
+    border-color: var(--color-field-foreground);
+    border-width: 4px;
 }
 
 .timeline-point {
     -unity-background-image-tint-color: var(--color-foreground3);
 }
+
+/* A point used to show selection by its icon tint alone, and an icon a lane high is too small for a
+   tint to read on a phone. The frame around it is what carries it; the tint stays as a second cue. */
 .timeline-point:checked {
     -unity-background-image-tint-color: var(--color-field-foreground);
+    border-color: var(--color-field-foreground);
+    border-width: 2px;
+    border-radius: var(--radius-small);
 }
 
 /* The element that CLIPS a clip and the one that ROUNDS it are deliberately not the same element -

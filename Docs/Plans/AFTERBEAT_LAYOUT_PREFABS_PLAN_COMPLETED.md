@@ -286,7 +286,12 @@ Executed; SDK headless 2233/2233, corpus 4/4, Unity Pinpoint 162/162. Measuremen
   `-61..-121` reads as Background there (`background_band_inferred`).
 - Targets: weathergirl worst overlap 2, 0 negative child own layers. `instances_restored >= 14` is not
   met and cannot be: all 14 source instances were edited after expanding (9 forked) or reparented onto
-  level objects (5 kept expanded). Volcano has 1163 objects alive at once, more than the Default band's
-  1001 rows, so 440 clamp onto -1000 (reported).
+  level objects (5 kept expanded).
+- Step 3 changed after measuring Volcano (440 objects clamped onto -1000): depth order is now checked
+  object against object for objects alive together, not unit against unit over a unit's whole life;
+  subtrees are interval-packed like the level; a unit with no free row shares the least-used one
+  instead of clamping; and, at the author's request, an empty's only child shares its row (own layer
+  0). Volcano: 1 clamped, median layer -230; it still reaches -1000 because 1014 objects that each need
+  a row are alive at 1:44.8. Section 2.5 of AFTERBEAT_ISSUE.md states the rules as built.
 - Added at the author's request mid-execution: `ABOptions.CollidersAbovePlayer` (off by default) -
   everything that can hurt the player packs at 1 and up.

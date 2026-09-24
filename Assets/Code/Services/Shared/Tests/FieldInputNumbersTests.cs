@@ -27,6 +27,22 @@ namespace BH.Services.Shared.Tests
     {
         private const float Tolerance = 1e-5f;
 
+        #region Sanitizing
+
+        [TestCase("12a3", FieldInputKind.Integer, "123")]
+        [TestCase("-4.5", FieldInputKind.Integer, "-45")]
+        [TestCase("abc", FieldInputKind.Integer, "")]
+        [TestCase("-1,5x", FieldInputKind.Decimal, "-1,5")]
+        [TestCase("3.25", FieldInputKind.Decimal, "3.25")]
+        [TestCase("hello 1", FieldInputKind.Text, "hello 1")]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Sanitize_KeepsOnlyWhatTheKindCanHold(string text, FieldInputKind kind, string expected)
+            => Assert.AreEqual(expected, FieldInputNumbers.Sanitize(text, kind));
+
+        #endregion
+
         #region Parsing
 
         [TestCase("1.5", 1.5f)]

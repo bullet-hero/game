@@ -88,6 +88,14 @@ namespace BH.Services.Shared.Controls
         // cursor stood.
         private bool _cursorKnown;
         private ControlDevice? _cursorOwner;
+
+        // The rect the previous GetInput resolved against. A relative cursor is a WORLD point that a
+        // delta is added to, so a camera moving under a held drag left it behind in the world and it
+        // slid across the screen - while an absolute one, re-resolved against the view every frame,
+        // stayed under the pointer. Carrying the previous target from this rect into the current one
+        // gives relative the same screen anchoring.
+        private RectTransform2D _lastView;
+        private bool _lastViewKnown;
         private CursorDamageGate _damageGate;
 
         /// <summary> Which device is currently steering, and when that changes. </summary>
@@ -287,6 +295,7 @@ namespace BH.Services.Shared.Controls
             _hasCursor = false;
             _cursorKnown = false;
             _cursorOwner = null;
+            _lastViewKnown = false;
             _damageGate.Reset();
 
             foreach (var driver in _drivers.Values)
@@ -326,6 +335,21 @@ namespace BH.Services.Shared.Controls
                 return AvatarInput.None;
             }
 
+            // A pointer is physically over the view, so it resolves against the view. A stick or a tilt
+            // is a normalized deflection with no place on the screen at all, and what it means by "full
+            // right" is the edge of the PLAY FIELD - if it resolved against the view, releasing a stick
+            // in a panned-away editor would park the cursor in the middle of whatever the author happens
+            // to be looking at rather than in the middle of the level.
+            //
+            // Recorded on every frame that reaches here, idle and damaged ones included, so the carry
+            // below only ever spans one frame of camera motion - a rect kept from before a pause in the
+            // drag would throw the cursor by everything the camera did during it.
+            var view = IsPointer(device.Value) ? ViewRect : ClampRect;
+            var previousView = _lastView;
+            var previousViewKnown = _lastViewKnown;
+            _lastView = view;
+            _lastViewKnown = true;
+
             // Asked BEFORE the idle branch below, which is not an ordering detail: RestCursor under
             // Common.CursorReturn parks the cursor on the avatar and reports one as existing, so a gate
             // consulted after it would hide a cursor that has already been announced this frame.
@@ -336,21 +360,15 @@ namespace BH.Services.Shared.Controls
 
             var group = settings.GetDevice(device.Value);
 
-            // A pointer is physically over the view, so it resolves against the view. A stick or a tilt
-            // is a normalized deflection with no place on the screen at all, and what it means by "full
-            // right" is the edge of the PLAY FIELD - if it resolved against the view, releasing a stick
-            // in a panned-away editor would park the cursor in the middle of whatever the author happens
-            // to be looking at rather than in the middle of the level.
-            var view = IsPointer(device.Value) ? ViewRect : ClampRect;
-
             return sample.Mode switch
             {
                 ControlMode.Absolute => ResolveCursor(device.Value, group, settings,
                     CursorResolver.ResolveAbsolute(sample.Absolute, view), sample.DashPressed),
 
                 ControlMode.Relative => ResolveCursor(device.Value, group, settings,
-                    CursorResolver.ResolveRelative(CursorOrigin(device.Value, settings), sample.Delta,
-                        group.Sensitivity, view), sample.DashPressed),
+                    CursorResolver.ResolveRelative(
+                        RelativeOrigin(device.Value, settings, previousView, previousViewKnown, view),
+                        sample.Delta, group.Sensitivity, view), sample.DashPressed),
 
                 _ => ResolveDirection(sample),
             };
@@ -455,6 +473,21 @@ namespace BH.Services.Shared.Controls
 
             return math.lengthsq(sample.Absolute - previous.Absolute)
                    > AbsoluteMoveThreshold * AbsoluteMoveThreshold;
+        }
+
+        // Only a cursor this device is still holding moves with the camera. One that was left behind -
+        // another device leading, a damage window hiding it - is a point the avatar was walking to, and
+        // resumes there in the world, exactly as an absolute cursor left at rest does.
+
+        /// <summary> <see cref="CursorOrigin"/>, carried from the previous frame's rect into this one's so
+        /// a relative cursor keeps its place on screen while the camera moves. </summary>
+        private float2 RelativeOrigin(ControlDevice device, ControlsSettings settings,
+            in RectTransform2D previousView, bool previousViewKnown, in RectTransform2D view)
+        {
+            var origin = CursorOrigin(device, settings);
+            if (!previousViewKnown || !_hasCursor || _cursorOwner != device) return origin;
+
+            return CursorResolver.CarryWithCamera(origin, previousView, view);
         }
 
         private float2 CursorOrigin(ControlDevice device, ControlsSettings settings)

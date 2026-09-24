@@ -14812,6 +14812,15 @@ MonoBehaviour:
       <color=#B48CE0><b>Worth knowing:</b></color> it also turns on by itself. The launch argument <color=#D4B483>--suppress-game-saves</color> turns it on for the whole launch, and nothing in the game can turn it off. Settings or statistics saved by a newer version of the game turn it on too, and then the game asks at every launch whether to keep them or overwrite them with defaults'
     m_Metadata:
       m_Items: []
+  - m_Id: 35858572444164096
+    m_Localized: '{0} fps'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 35858572481912832
+    m_Localized: Unlimited
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
@@ -14956,3 +14965,4 @@ MonoBehaviour:
         - id: 33243523502301185
         - id: 33269105384480770
         - id: 34096179275882496
+        - id: 35858572444164096

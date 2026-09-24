@@ -96,6 +96,36 @@ namespace BH.Services.Shared.UI
             return 10f;
         }
 
+        // A NUMERIC KEYBOARD IS A REQUEST, NOT A GUARANTEE: a hardware keyboard, the Device Simulator
+        // and a third-party soft keyboard all type letters into a field that asked for a NumberPad. So
+        // what the window holds is filtered here, keystroke by keystroke, rather than refused at Done -
+        // where a letter would only have surfaced as a commit that silently did nothing.
+
+        /// <summary> Drops every character a value of this kind cannot contain: digits and a minus for
+        /// an integer, plus both decimal separators for a decimal. Text passes through untouched. </summary>
+        public static string Sanitize(string text, FieldInputKind kind)
+        {
+            if (kind == FieldInputKind.Text || string.IsNullOrEmpty(text)) return text;
+
+            var decimals = kind == FieldInputKind.Decimal;
+
+            var keep = 0;
+            foreach (var c in text)
+                if (IsAllowed(c, decimals)) keep++;
+
+            if (keep == text.Length) return text;
+
+            var result = new char[keep];
+            var i = 0;
+            foreach (var c in text)
+                if (IsAllowed(c, decimals)) result[i++] = c;
+
+            return new string(result);
+        }
+
+        private static bool IsAllowed(char c, bool decimals)
+            => c is >= '0' and <= '9' or '-' || (decimals && c is '.' or ',');
+
         /// <summary> Formats a number the way the field stores it - invariant, no exponent. </summary>
         public static string Format(float value) => value.ToString("0.#####", CultureInfo.InvariantCulture);
     }

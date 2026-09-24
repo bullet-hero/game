@@ -72,6 +72,9 @@ namespace BH.Services.GameEditor.Services
         /// changes. Consumed by EditorView, which says so on screen. </summary>
         public IObservable<bool> TouchOwnershipChanged => _touchOwnershipChanged;
 
+        /// <summary> The current answer <see cref="TouchOwnershipChanged"/> last announced. </summary>
+        public bool OwnsTouch { get; private set; }
+
         // Both of these are EditorInputRoles' constants, not this service's: what the editor takes
         // from the control core is a statement about who owns which input, and the same two answers
         // are what ResolveSecondaryPress and every shortcut guard are written against. This service
@@ -113,7 +116,11 @@ namespace BH.Services.GameEditor.Services
 
         private KeyBindingMask _claimedKeys;
 
-        private void OnSettingsChangedReclaim(UserSettings settings) => ClaimPlayPauseKey();
+        private void OnSettingsChangedReclaim(UserSettings settings)
+        {
+            ClaimPlayPauseKey();
+            RefreshTouchOwnership();
+        }
 
         // Only the keys KeyBindingMask can name cross over (ShortcutKeyBindingMaskBridge); a
         // play/pause rebound to a key no dash can use has nothing to claim, which is the correct
@@ -162,7 +169,12 @@ namespace BH.Services.GameEditor.Services
             // exists, and handed back with the screen. EditorInputCameraView dies with this scope too,
             // but a claim that is released only by its owner's disposal is a claim nobody has to
             // remember - same reasoning as the two above.
-            Disposables.Add(Disposable.Create(() => SetTouchOwnership(false)));
+            Disposables.Add(Disposable.Create(() =>
+            {
+                OwnsTouch = false;
+                _inputCamera.SetAvatarOwnsTouch(false);
+                _touchOwnershipChanged.OnNext(false);
+            }));
             Disposables.Add(_touchOwnershipChanged);
 
             _gameCycleService.GameDamage.Subscribe(OnDamage).AddTo(Disposables);
@@ -336,14 +348,7 @@ namespace BH.Services.GameEditor.Services
 
             _gameCycleService.Start();
 
-            SetTouchOwnership(true);
-
-            // Handles that cannot be grabbed are worse than no handles: on a phone the viewport has
-            // just gone deaf, so every gizmo on screen is now a control that ignores being touched.
-            // Dropping to None is one-way on purpose - restoring the old mode on the way out would
-            // undo an author's own click if they picked a gizmo while the player was up.
-            if (GameData.Settings.GameEditor.Player.ResetGizmos)
-                _gizmosMode.SetMode(GizmosMode.None);
+            RefreshTouchOwnership();
         }
 
         private void DestroyAvatar()
@@ -351,13 +356,31 @@ namespace BH.Services.GameEditor.Services
             InframeAvatar.DestroyAvatar(_avatarId);
             _avatarId = -1;
 
-            SetTouchOwnership(false);
+            RefreshTouchOwnership();
         }
 
-        private void SetTouchOwnership(bool owns)
+        // The viewport's touches go to the avatar only when the AUTHOR steers it. A bot-driven preview
+        // reads no touch at all, so taking them away left a phone with a viewport that could not be
+        // panned or selected in, under an indicator claiming the player owned it. The setting is read
+        // live (the toggle flips mid-session through OnSettingsChanged), not Active: a departure plays
+        // with Active already false, and a bot-driven avatar must not grab the viewport while leaving.
+
+        /// <summary> Re-derives who owns the viewport's touches and announces it when that changed. </summary>
+        private void RefreshTouchOwnership()
         {
+            var owns = HasAvatar && !GameData.Settings.GameEditor.Player.BotControl;
+            if (owns == OwnsTouch) return;
+
+            OwnsTouch = owns;
             _inputCamera.SetAvatarOwnsTouch(owns);
             _touchOwnershipChanged.OnNext(owns);
+
+            // Handles that cannot be grabbed are worse than no handles: on a phone the viewport has
+            // just gone deaf, so every gizmo on screen is now a control that ignores being touched.
+            // Dropping to None is one-way on purpose - restoring the old mode on the way out would
+            // undo an author's own click if they picked a gizmo while the player was up.
+            if (owns && GameData.Settings.GameEditor.Player.ResetGizmos)
+                _gizmosMode.SetMode(GizmosMode.None);
         }
     }
 }

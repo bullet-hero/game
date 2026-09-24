@@ -276,7 +276,30 @@ press through is what would focus it and raise the keyboard behind the layout.
   needs the press blocked at down time, and that is exactly the press a `ScrollView` needs in order
   to scroll at all, so it is not a change this service can make alone.
 
-## 10. Open
+## 10. The window never raised the keyboard, and never let it go
+
+Reported on a phone as three symptoms: the bar opened with no keyboard, Done closed only one of the
+bar and the keyboard, and a numeric field took letters. Reflected against 6000.6, UI Toolkit's
+`TouchScreenTextEditorEventHandler` ties the soft keyboard to the field's FOCUS and nothing else -
+it opens on `FocusInEvent`, closes on `FocusOutEvent`, and its own Done/Cancel keys end in the field's
+`Blur()`. Each symptom is one missing half of that contract:
+
+- **`Focus()` in the same call as `Show()` was refused.** `VisualElement.canGrabFocus` reads
+  `resolvedStyle.display`, which is still `None` until the next style pass, so the call silently
+  focused nothing. The window now retries per scheduler tick until the field holds focus.
+- **The keyboard's Done blurred a field the window was not listening to**, and the window's own Done
+  hid the bar without blurring. A blur the window did not ask for, with no press on the bar that
+  frame, now closes the bar with a commit (on Cancel, UI Toolkit has already restored the text, so
+  the commit is the revert); hiding blurs explicitly.
+- **Letters reached a number** because a numeric layout is a request - a hardware keyboard, the
+  simulator or a third-party keyboard ignore it - and because the arrows moved between fields while
+  the keyboard kept the layout it was opened with. `FieldInputNumbers.Sanitize` filters every
+  keystroke by kind, and a move blurs and refocuses so the keyboard reopens for the new field.
+
+The same pass stopped the window opening on a **disabled or read-only** field: `FieldInputRow` still
+finds one (a press on it must not fall through), but `IsEditable` keeps it out of the row.
+
+## 11. Open
 
 - **The 8 px threshold is the one number here that was not derived.** It has to be tuned on a real
   device, against a real inspector, inside a real `ScrollView`.

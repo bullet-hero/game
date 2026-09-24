@@ -17,8 +17,9 @@ namespace BH.Services.Root.Services
     //
     // Why MSAA is the DESKTOP default rather than FXAA: every shape in this game is real geometry, so
     // the edges that alias are the ones multisampling resolves, at full sharpness. A PHONE defaults
-    // to FXAA instead, because the level renders offscreen and MSAA there multisamples the whole
-    // frame - see `GameSavesFlow.ApplyPlatformGraphics` for the measurement. FXAA stays offered because its cost is one full-screen pass regardless of how
+    // to none at all instead, because the level renders offscreen and MSAA there multisamples the
+    // whole frame, while FXAA keeps the post-processing pass alive on every level - see
+    // `GameSavesFlow.ApplyPlatformGraphics` for the measurement. FXAA stays offered because its cost is one full-screen pass regardless of how
     // much the level overdraws, while MSAA's grows with transparent overdraw - which is the trade a
     // weak phone running a 1000-shape menu actually faces.
     //
@@ -59,7 +60,8 @@ namespace BH.Services.Root.Services
             // rewrites the model to say so - a setting the player never touched must read back the
             // way they left it.
             var sampleCount = settings.Type == AntiAliasingType.Msaa
-                ? (int)settings.MSAA : 1;
+                ? (int)settings.MSAA
+                : 1;
             var fxaa = settings.Type == AntiAliasingType.Fxaa;
 
             ApplyMsaa(sampleCount);

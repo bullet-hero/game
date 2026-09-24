@@ -206,9 +206,11 @@ assembly at all — it lives in `Services/Shared` and is registered by `RootScop
   `SecondaryPressGesture` rather than folded into the pointer state machine — a press with no role
   must never become an `Entry`). **A finger
   has no second button to move steering onto, so it takes turns with the avatar instead**: while the
-  preview player exists, every touch loses all three roles (`SetAvatarOwnsTouch`, pushed by
-  `EditorAvatarService` on avatar create/destroy) and the viewport goes deaf — no pan, no pinch (the
-  second finger never becomes an entry either), no tap-to-select, no gizmo drag. A pen sides with the
+  preview player exists AND the author steers it, every touch loses all three roles
+  (`SetAvatarOwnsTouch`, pushed by `EditorAvatarService.RefreshTouchOwnership` on avatar
+  create/destroy and on a settings change) and the viewport goes deaf — no pan, no pinch (the
+  second finger never becomes an entry either), no tap-to-select, no gizmo drag. A bot-driven
+  preview (`GameEditor.Player.BotControl`) reads no touch, so it leaves the viewport alone. A pen sides with the
   mouse, not the finger. The whole table is `Utils/EditorInputRoles` (pure, so it is testable at
   all — a `PointerDownEvent` cannot be constructed in EditMode), and the split is
   `Entry.Pans`/`Entry.Interacts`/`Entry.Selects`, assigned once on pointer-down; a press with none of

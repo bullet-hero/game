@@ -146,19 +146,29 @@ switches to this project's own convention instead, where anything that can hurt 
 
 1. Inside a band, **intervals are packed**: a unit takes the first row free for its whole lifetime,
    so rows are reused round-robin and two objects that never share the screen share a row.
-2. A **unit** is a root and its non-placement descendants; children take own layer
-   `1 + Σ_{j<k}(height_j + 1)` in sibling order (farther depth first), so all-leaf children are
-   `1..N` and deeper trees stack instead of sharing a cousin's row. Never 0, never negative.
-3. **Strict order**: Default is filled nearest-first, each unit wholly below every nearer unit it
-   overlaps in time; AbovePlayer farthest-first, wholly above every farther one. Equal depths only
-   keep off each other's rows. What a contiguous block cannot express — a unit whose children span
-   depths on both sides of an overlapping unit — is reported as `draw_order_approximated`.
+2. A **unit** is a root and its non-placement descendants, and a subtree is packed the way the
+   level is: siblings farthest-first, each at the lowest offset ≥ 1 above its parent that is free for
+   every member's own lifetime, so siblings alive together stack as `1..N` and siblings that never
+   meet share a row. Never 0, never negative — **except** the only child of an empty (`AlphaEmpty`/
+   `Empty`, which draws nothing): it shares its parent's row at own layer 0.
+3. **Strict order, object against object**: an object is placed below every strictly nearer object
+   it is on screen together with, and above every strictly farther one. Default is filled
+   nearest-first (and, within one depth, longest-lived first), AbovePlayer farthest-first, each unit
+   at the free row nearest the player line inside that window. Checking it unit against unit — a
+   whole block below any nearer unit alive at any point of the block's life — was the first version:
+   a rig living three minutes and emitting four-second bursts pushed everything it ever overlapped
+   under its whole height, and Volcano needed ~3400 rows. A unit with no window is placed keeping the
+   side that matters (`draw_order_approximated`); one with no free row anywhere in its band takes the
+   rows where the fewest of its objects overlap someone (`rows_shared`) instead of piling onto −1000.
 4. Templates are packed first, each from layer 1 above `Prefab.Root`; a placement's render range is
    its template's height, and its band is the template's majority band (`band_mixed` otherwise).
 5. Spans used for packing are the resolved ones (clipped to the parent); a template's length counts
    keyframes past an object's authored end, exactly as `ABPrefabImporter.MeasureDuration` does — a
    placement packed shorter than it plays shares a row with what it overlaps.
-6. Out of `[−1000, 1000]` the layer is clamped and `layers_clamped` reports the count.
+6. Out of `[−1000, 1000]` the layer is clamped and `layers_clamped` reports the count — reachable
+   now only by a single unit taller than its band.
+7. `ABOpacityHitGate`'s collider children are created after packing at own layer 0, so each
+   shares its parent's row.
 
 Layers are still resolved for the whole scope before any object is imported (`ABLevelImporter
 .ResolveLayers`), so a child written before its parent finds the right answer; the legacy modes keep
@@ -1090,18 +1100,24 @@ otherwise its children are the template's roots, and nothing is left `parent_unr
 
 Measured on the corpus (Partial view = objects plus placements, effective layer, resolved spans):
 
-| Level | Mode | Entries | Layers | Max per layer | Worst overlap in a layer | Negative child own layers |
+| Level (`Auto` → `Packed`) | Entries | Range | Median layer | Max per layer | Worst overlap in a layer | Negative child own layers |
 |---|---|---|---|---|---|---|
-| weathergirl | `Auto`, no extraction | 1933 | 85 | 454 | 128 | 687 |
-| weathergirl | `Packed` (defaults) | 1764 | 484 | 107 | **2** | **0** |
-| Quaternions | `Auto` → `Packed` | 1690 → 1690 | 18 → 764 | 612 → 19 | 79 → **1** | 360 → 0 |
-| Partyt Ar Irgang | `Auto` → `Packed` | 822 → 768 | 39 → 97 | 391 → 25 | 25 → **2** | 104 → 13 |
-| FOX | `Auto` → `Packed` | 914 → 894 | 15 → 139 | 498 → 18 | 47 → **2** | 9 → 4 |
-| Volcano | `Auto` → `Packed` | 12771 → 12769 | 72 → 1037 | 1861 → 440 | 419 → 51 | 2134 → 6 |
+| weathergirl | 1933 → 1764 | −58..26 → −197..212 | −11 → −25 | 454 → 107 | 128 → **2** | 687 → **0** |
+| Quaternions | 1690 → 1690 | −17..0 → −182..0 | −3 → −41 | 612 → 84 | 79 → **2** | 360 → 0 |
+| Partyt Ar Irgang | 822 → 768 | −39..0 → −74..0 | → −28 | 391 → 28 | 25 → **2** | 104 → 13 |
+| FOX | 914 → 894 | −39..0 → −98..0 | → −31 | 498 → 23 | 47 → **2** | 9 → 4 |
+| Volcano | 12771 → 12769 | −61..11 → −1000..21 | −10 → −230 | 1861 → 144 | 419 → 5 | 2134 → 5 |
 
-The residual negative child layers are objects parented to the rebuilt camera-scale node, which is
-not a unit. **Volcano cannot be packed one-per-row**: 1163 of its objects are alive at one moment,
-more than the Default band's 1001 rows, so 440 clamp onto −1000 — the stated fallback, reported.
+"Worst overlap 2" is an empty and its only child sharing a row (rule 2), or a hit-gate collider
+beside its parent (rule 7). The residual negative child layers are objects parented to the rebuilt
+camera-scale node, which is not a unit.
+
+**Volcano is the case the band is too small for.** At 1:44.8 (frame 6289) 1014 objects are alive
+that each need a row of their own — more than the Default band's 1001 — and strict order cascades
+through time: a long-lived object pushed down once keeps every farther object it overlaps below it
+for its whole life. So the level reaches −1000 during its busiest bursts (1 object clamped, 12 units
+sharing rows, 2 whose order could not be kept); half of its objects sit above −230. The first,
+unit-level version of rule 3 needed ~3400 rows here and clamped 440–2578 objects onto −1000.
 Of the expanded instances, weathergirl has 14 (9 forked — every one was edited after expanding, e.g.
 autokill switched to Song Time — and 5 reparented onto level objects, kept); Volcano 219, of which 200
 are parented into level objects or into each other and stay expanded.
