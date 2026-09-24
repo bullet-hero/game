@@ -126,29 +126,43 @@ Afterbeat: `d` ∈ `[0, 60]`, default **20**, **smaller draws in front**.
 This project: `Layer` ∈ `[-1000, 1000]`, **higher draws in front**, and an object's effective layer is
 its own plus every ancestor's.
 
-```
-import:  effective = 20 − d
-         obj.Layer = clamp(effective − effectiveLayerOf(parent), −1000, 1000)
-export:  d = clamp(20 − effectiveLayer(obj), 0, 60)
-```
+**The timeline row IS the layer here**, so a layer mapping decides both what draws in front and how
+the converted level reads in the editor. `ABOptions.LayerImport` picks the mapping:
 
-Mapping Afterbeat's default depth (20) onto this format's default layer (0) is deliberate: an
-ordinary object imports at an ordinary layer instead of at −20.
+| Mode | Order from | Rows from | Notes |
+|---|---|---|---|
+| `Packed` (default) | depth, strictly, between anything alive at the same time | time — `ABLayoutPacker` | children own `1..N`; a placement is one row, its template's height is its render range |
+| `Auto` | depth, one layer per depth used | depth | every object sharing a depth shares a row |
+| `OnlyDepth` | depth, fixed: Default `0..−60`, Background `−61..−121`, AbovePlayer `1..61` | depth | the one mode the export is the exact inverse of |
+| `OnlyEditor` / `DepthAndEditor` | the source editor's `ed.l`/`ed.b` | same | can run out of range |
 
-Reading `d` straight into `Layer` draws a whole hierarchy at the wrong depth as soon as anything is
-parented — hence the two-pass import, so a child written before its parent still finds the parent's
-effective layer. The first pass mints every id **and** records every object's own effective layer
-(`20 − d`, which is absolute and needs no walk); computing that table as the second pass goes instead
-answers 0 for every parent written later in the list, which is the same bug the two passes exist to
-prevent and was live until it was measured on a real level.
+Every mode puts the **player line between 0 and 1**: Default at 0 and down, AbovePlayer at 1 and up,
+Background below everything Default used. Afterbeat draws every Default object — hitting or not —
+behind its player, so that is what the import reproduces; `ABOptions.CollidersAbovePlayer` (off)
+switches to this project's own convention instead, where anything that can hurt the player packs at
+1 and up.
 
-An import also **spreads objects across layers on purpose** (`ABOptions.LayerSpread`, default
-`EditorLayer`). Afterbeat organises a level with editor layers and bins (`ed.l`/`ed.b`) that this
-format has no field for — its timeline rows *are* the render layer — so without spending draw order
-on them a converted level arrives as one stack of clips on layer 0. Each source group is given
-`LayerSpreadStride` (50) layers, each prefab placement one layer of its own from `PlacementLayerBase`
-(200) upward, carrying its materialized subtree with it. This changes what draws in front **across**
-groups and never within one; `None` restores the source level's own order exactly.
+**`Packed`**, measured on the references (`new-zero-demo` authored here, `weathergirl` imported):
+
+1. Inside a band, **intervals are packed**: a unit takes the first row free for its whole lifetime,
+   so rows are reused round-robin and two objects that never share the screen share a row.
+2. A **unit** is a root and its non-placement descendants; children take own layer
+   `1 + Σ_{j<k}(height_j + 1)` in sibling order (farther depth first), so all-leaf children are
+   `1..N` and deeper trees stack instead of sharing a cousin's row. Never 0, never negative.
+3. **Strict order**: Default is filled nearest-first, each unit wholly below every nearer unit it
+   overlaps in time; AbovePlayer farthest-first, wholly above every farther one. Equal depths only
+   keep off each other's rows. What a contiguous block cannot express — a unit whose children span
+   depths on both sides of an overlapping unit — is reported as `draw_order_approximated`.
+4. Templates are packed first, each from layer 1 above `Prefab.Root`; a placement's render range is
+   its template's height, and its band is the template's majority band (`band_mixed` otherwise).
+5. Spans used for packing are the resolved ones (clipped to the parent); a template's length counts
+   keyframes past an object's authored end, exactly as `ABPrefabImporter.MeasureDuration` does — a
+   placement packed shorter than it plays shares a row with what it overlaps.
+6. Out of `[−1000, 1000]` the layer is clamped and `layers_clamped` reports the count.
+
+Layers are still resolved for the whole scope before any object is imported (`ABLevelImporter
+.ResolveLayers`), so a child written before its parent finds the right answer; the legacy modes keep
+the two-pass `effective − parentEffective` subtraction.
 
 ### 2.5.1 A whole number may arrive as a float
 
@@ -1013,8 +1027,11 @@ it happens to, and the corpus contains some.
 
 `Prefab.mid` (anchor object) and `Prefab.pobjs` (a template's own placements, i.e. nesting);
 `PrefabObject.parid` (a placement can be parented), `r` / `ro` (repeat). All modelled now. `parid` is
-imported. `pobjs` is reported as deferred — materialization is the consuming host's job and a nested
-placement needs it to recurse. `r` / `ro` are stored and clamped by the source game and **read by
+imported. `pobjs` is **flattened** into its outer template (`ABOptions.FlattenNestedPrefabs`, on):
+the inner template's objects are copied in under an empty carrying the nested placement's
+position/scale/rotation (`p_t` `111`), timed `pobj.t − inner.Offset + st` as the editor's own paste
+does, recursively, with a cycle dropped and reported. Nothing this converter produces nests, in either
+direction. `r` / `ro` are stored and clamped by the source game and **read by
 nothing in it**, `AddPrefabToLevel` included, so a repeat is not drawn there either and is not
 invented here.
 
@@ -1031,10 +1048,63 @@ Two prefab facts that were wrong rather than missing:
 - `p_t` is now written as `"111"`. Omitting it handed every parented object over with Afterbeat's own
   default — scale inheritance **off** — so a hierarchy authored here came apart the moment any parent
   in it was not at scale 1.
-- `ed.l` / `ed.b` are now written, derived from depth (0-60 across six layers of fifteen bins). Both
-  were absent, so an exported level arrived as one timeline row holding every clip in it — playable,
-  not editable. Deriving them from depth also makes the import's `OnlyEditor` mode the inverse of the
-  export, as `OnlyDepth` already was.
+- `ed.l` / `ed.b` are now written: the row is the **rank of the object's layer counted from the top**
+  (`ABDrawOrderMap.RowOf`), six editor layers of fifteen bins from layer 1, quantised past 90 rows.
+  Both were absent, so an exported level arrived as one timeline row holding every clip in it. On a
+  level using consecutive layers from 0 down (everything `OnlyDepth` produces) the rank equals the
+  depth, which keeps `OnlyEditor` the inverse of the export.
+- Depth: a scope whose layers all fit `[−121, 61]` keeps the fixed linear mapping (the inverse of
+  `OnlyDepth`, and order-preserving for `Auto`). One that does not is mapped **by rank**, quantised
+  evenly into `0..60`, band by sign — Background is not inferred, a layer records no band. A packed
+  level whose Default content reaches `−61..−121` without going further is indistinguishable from a
+  level with a Background band and exports as one (`background_band_inferred`).
+
+### 10.12.1 Prefab structure — recovered on import, kept on export
+
+Afterbeat's own expand (`ObjectManager.AddExpandedPrefabToLevel`, read from the decompile) deep-copies
+every template object, remaps ids and parents, adds `placement.t − prefab.Offset` to `st` and stamps
+`pre_id` / `pre_iid`. **It bakes nothing else**: the placement's position, scale and rotation never
+reach the copies, and `prefabSourceObjectID` is `[JsonIgnore]`, so copies pair with template objects by
+name and order. `ABPrefabExtractor` rewrites a copy of the parsed `.vgd` before anything is minted:
+
+| Option | Default | Does | Reports |
+|---|---|---|---|
+| `FlattenNestedPrefabs` | on | inlines `pobjs` (above) | `prefab_nested_flattened` |
+| `RestoreExpandedInstances` | on | a `pre_iid` group identical to its template (apart from `st`, ids, `ed`) becomes a placement of it; an edited one a placement of a new `<name> (edited)` template | `instances_restored`, `instances_forked`, `instances_kept_expanded` |
+| `ExtractRepeatedSubtrees` | off | identical root subtrees (≥2 objects, static root) become a template + placements; a root channel moves to the placement only when every direct child inherits it | `subtrees_extracted` |
+| `MergeDuplicateTemplates` | off | identical templates merge, placements repointed | `templates_merged` |
+
+A group tied to a live object outside itself — a parent, a child, the camera — stays expanded: a
+placement is one transform over a closed set. A parent that exists nowhere is not a tie (the importer
+reads it as a root anyway). Created templates compete for `LevelRules.MaxPrefabs`, ranked by objects
+saved, forks last (`prefabs_over_cap`).
+
+**Export** writes a placement as a `prefab_objects` entry when Afterbeat can say the same thing
+(`ABPlacementExporter`): ≤1 position/scale/rotation key, no random value, no size/anchor/pivot, no
+override beyond the root name + transform the importer writes, whole template length and no in-point,
+parent an exported object / the camera / nothing, no objects of its own hanging off it. Its copies are
+then **not** exported. Anything else is flattened as before and reported under
+`placement_flattened:<reason>`. The lead time is not reconstructed: Offset `0` with the placement's own
+start plays at the same moment. A template's root is written as an empty only when it is not identity;
+otherwise its children are the template's roots, and nothing is left `parent_unresolvable`.
+
+Measured on the corpus (Partial view = objects plus placements, effective layer, resolved spans):
+
+| Level | Mode | Entries | Layers | Max per layer | Worst overlap in a layer | Negative child own layers |
+|---|---|---|---|---|---|---|
+| weathergirl | `Auto`, no extraction | 1933 | 85 | 454 | 128 | 687 |
+| weathergirl | `Packed` (defaults) | 1764 | 484 | 107 | **2** | **0** |
+| Quaternions | `Auto` → `Packed` | 1690 → 1690 | 18 → 764 | 612 → 19 | 79 → **1** | 360 → 0 |
+| Partyt Ar Irgang | `Auto` → `Packed` | 822 → 768 | 39 → 97 | 391 → 25 | 25 → **2** | 104 → 13 |
+| FOX | `Auto` → `Packed` | 914 → 894 | 15 → 139 | 498 → 18 | 47 → **2** | 9 → 4 |
+| Volcano | `Auto` → `Packed` | 12771 → 12769 | 72 → 1037 | 1861 → 440 | 419 → 51 | 2134 → 6 |
+
+The residual negative child layers are objects parented to the rebuilt camera-scale node, which is
+not a unit. **Volcano cannot be packed one-per-row**: 1163 of its objects are alive at one moment,
+more than the Default band's 1001 rows, so 440 clamp onto −1000 — the stated fallback, reported.
+Of the expanded instances, weathergirl has 14 (9 forked — every one was edited after expanding, e.g.
+autokill switched to Song Time — and 5 reparented onto level objects, kept); Volcano 219, of which 200
+are parented into level objects or into each other and stay expanded.
 
 ### 10.13 The frame a level was authored inside — 16:9, and now pinned
 

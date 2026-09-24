@@ -3,8 +3,11 @@ using BH.Core.Services;
 using BH.SDK.Interop.AfterBeat.Export;
 using BH.SDK.Models;
 using BH.SDK.Models.Enums;
+using BH.SDK.Models.Keyframes;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
+using BH.SDK.Models.Values;
+using BH.SDK.Rules;
 using NUnit.Framework;
 
 namespace BH.Core.Tests
@@ -23,9 +26,13 @@ namespace BH.Core.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Normal)]
-        public void Export_MaterializedPlacement_WritesItsObjectsOnceAndNoPlacement()
+        public void Export_MaterializedAnimatedPlacement_WritesItsObjectsOnceAndNoPlacement()
         {
             var level = CreateLevelWithMaterializedPlacement(out var placement);
+
+            // A moving placement is one Afterbeat cannot express, so it takes the flatten path.
+            placement.Positions.Add(new PosKey(new Vector2Value(0f, 0f), FrameRules.MinFrame));
+            placement.Positions.Add(new PosKey(new Vector2Value(4f, 4f), FrameRules.MinFrame + 10));
 
             var exported = ABLevelExporter.Export(level, null);
 
@@ -45,6 +52,28 @@ namespace BH.Core.Tests
 
             CollectionAssert.Contains(exported.Report.Issues.Select(i => i.Code).ToArray(),
                 "prefabs_flattened");
+            CollectionAssert.Contains(exported.Report.Issues.Select(i => i.Code).ToArray(),
+                "placement_flattened:animated");
+        }
+
+        // The other half: a static placement playing its whole template is exactly what Afterbeat's
+        // own prefab_objects entry says, so it crosses as one - and then its materialized copies
+        // must NOT cross as well, or Afterbeat expands the placement on load and draws it twice.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Export_MaterializedStaticPlacement_WritesThePlacementAndNoCopies()
+        {
+            var level = CreateLevelWithMaterializedPlacement(out var placement);
+
+            var exported = ABLevelExporter.Export(level, null);
+
+            var written = exported.Level.PrefabPlacements.Single();
+            Assert.AreEqual(placement.ObjectId.value.ToString(), written.Id);
+            Assert.AreEqual(exported.Level.Prefabs.Single().Id, written.PrefabId);
+            Assert.IsEmpty(exported.Level.Objects,
+                "neither the placement nor its copies are objects - Afterbeat rebuilds them from the placement");
         }
 
         // A placement nobody materialized owns nothing, so its content is genuinely missing from the
