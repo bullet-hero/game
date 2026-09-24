@@ -513,6 +513,7 @@ namespace BH.Services.Root.Views
             _dangerousAction.Open(_loc.Get(ConfirmResetAllKey), () =>
             {
                 _gameData.Settings.Reset();
+                GameSavesFlow.ApplyPlatformGraphics(_gameData.Settings.Graphics, _controls.Platform);
                 PushAll();
             });
         }
@@ -529,7 +530,11 @@ namespace BH.Services.Root.Views
         // does not, and it is left alone here rather than fixed in passing.
         private void ResetGeneral(ClickEvent e) => ResetGroup(() => _gameData.Settings.General.Reset());
         private void ResetAudio(ClickEvent e) => ResetGroup(() => _gameData.Settings.Audio.Reset());
-        private void ResetGraphics(ClickEvent e) => ResetGroup(() => _gameData.Settings.Graphics.Reset());
+        private void ResetGraphics(ClickEvent e) => ResetGroup(() =>
+        {
+            _gameData.Settings.Graphics.Reset();
+            GameSavesFlow.ApplyPlatformGraphics(_gameData.Settings.Graphics, _controls.Platform);
+        });
         private void ResetInterface(ClickEvent e) => ResetGroup(() => _gameData.Settings.Interface.Reset());
         private void ResetGameEditor(ClickEvent e) => ResetGroup(() => _gameData.Settings.GameEditor.Reset());
 

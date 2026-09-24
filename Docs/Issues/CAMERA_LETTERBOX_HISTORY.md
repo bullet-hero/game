@@ -2,6 +2,8 @@
 
 > **Status:** measured, understood and fixed, 2026-09-23. The fix is
 > `Docs/Plans/CAMERA_FIXED_TARGET_PLAN_COMPLETED.md`; the numbers it produced are in "After the fix" below.
+> **Reopened 2026-09-24**: in a release build the fix itself costs the 60 fps on that device - see
+> "In a RELEASE build the fix costs the frame rate".
 
 An aspect animation - a level animating `CameraTransform.Aspect`, which moves the letterbox bars -
 cost 30 to 45 ms per frame on Android while the same level section cost 20 ms with the bars standing
@@ -110,7 +112,44 @@ whatever it pays. `LevelFramePresenter` strips the camera of everything a camera
 cannot use - post-processing, AA, shadows, depth and colour copies, dithering, the volume stack - and
 the table above is the state BEFORE that strip.
 
-## Hypotheses ruled out by measurement — do not re-test these
+## In a RELEASE build the fix costs the frame rate — 2026-09-24
+
+The table above is a development build, where the CPU ran a frame in ~20 ms and hid the GPU behind it.
+A release build (gv0.16.1, same device, 2400x1080, MSAA 2x, target 60) moves the bottleneck: **the GPU
+is ~93% busy on the pre-fix path already, and the offscreen path pushes it past the vsync.** Measured
+with `--camera-path` (one build, four launches, `Docs/LAUNCH-ARGUMENTS.md`), `--frame-stats` windows
+and Snapdragon Profiler realtime metrics, both read over GAMEPLAY only - level `new-zero-demo`:
+
+| path | frame-stats, gameplay windows | GPU busy / clock | fragments per frame | read / write |
+|---|---|---|---|---|
+| `direct` (pre-fix) | 59.7-58.9 fps, >20 ms 0.5-1.8% | 93% @ 766 MHz | ~15.7 M (~6.0 screens) | 3.8 / 3.1 GB/s |
+| `offscreen` (shipping) | 47-56 fps, >20 ms 7-27% | 98% @ 795 MHz | ~21.6 M (~8.3 screens) | 3.3 / 3.2 GB/s |
+| `memoryless` | 48-54 fps, >20 ms 11-25% | 93% @ 761 MHz | ~21.7 M | 3.2 / 3.1 GB/s |
+| `lean` (MSAA off) | 59.2-60.0 fps, >20 ms 0-1.4% | 51% @ 433 MHz | ~13.2 M (~5.1 screens) | 0.5 / 1.7 GB/s |
+
+(fragments per frame = Snapdragon `Fragments Shaded / Second` / the window's fps. Captures
+`SDP_2026-09-24_13-18-00`, `13-30-42`, `13-42-29`, `13-37-16`; logs `LOG*.md` of the same runs.)
+
+- **The GPU is fragment-bound, not bandwidth-bound**: ~90% of its time is `% Time Shading Fragments`
+  on every path, while `GPU % Bus Busy` sits at 13-15%. That is why `memoryless` changed nothing -
+  it removes stores, and stores were never the limit.
+- **The offscreen path adds ~6 M fragments a frame, about 2.3 full screens**, on a GPU with ~5%
+  headroom - so frames alternate 16.7 / 33.3 ms, which is the "torn" feel and the 40-50 fps.
+  Which passes those are is not measured yet: the presenter's level blit is one screen, the implicit
+  resolve of the 2x MSAA target a likely second.
+- **`lean` is not the offscreen path minus a cost; it is the offscreen path minus MSAA.** URP takes
+  its intermediates' sample count from the camera's target texture
+  (`UniversalRenderPipelineCore.GetIntermediateTexturesMSAA`), so a 1-sample target disables MSAA
+  whatever the setting says. The first `lean` build also had no depth buffer, which render graph
+  answers with a warning on every frame (`CreateBackbufferInfo`); `lean` keeps its depth now.
+- **Resolved by the platform default, not by the path**: a phone's fresh settings (and every
+  graphics reset on it) default to FXAA (`GameSavesFlow.ApplyPlatformGraphics`), which gives the
+  offscreen target one sample - the measured `lean` configuration - while a desktop keeps MSAA.
+  `GameCameraService` recreates the target when the sample count changes, so switching the setting
+  mid-level takes effect. An EXISTING phone settings file keeps the MSAA it already holds.
+- **The result screen is heavier than gameplay** on every path: with the level stopped, 20-42% of
+  frames missed 20 ms (`direct` included) and the GPU ran 82-100%. Unexplained, separate problem.
+
 
 - **The letterbox BARS cost the time** - the composite painting a larger bar area when the frame
   narrows. Measured a capture split by window instead of by marker: 186 still frames sitting at an
@@ -132,8 +171,10 @@ the table above is the state BEFORE that strip.
   baseline. About 25% more fragments produced no measurable change - the spread between captures of
   different level sections is larger than the effect. **The game is not fragment-bound here**, and
   the fixed-target fix is therefore close to free rather than a 25% trade.
-  Scope: Xiaomi 2209116AG at its native resolution, MSAA 2x, post-processing as shipped. A
-  materially heavier level, a higher-resolution device or MSAA 4x would have to be re-measured.
+  Scope: Xiaomi 2209116AG at its native resolution, MSAA 2x, post-processing as shipped, a
+  DEVELOPMENT build whose ~20 ms CPU frame hid the GPU. **Does not hold for a release build**: there
+  the GPU is fragment-bound at ~93% on the pre-fix path - see "In a RELEASE build the fix costs the
+  frame rate" above.
 
 - **The finished backbuffer can be COPIED into a texture and scaled from there** - the version of
   the fix that needed no target texture and no second camera. `resourceData.backBufferColor` is an

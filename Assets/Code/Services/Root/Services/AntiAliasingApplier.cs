@@ -15,9 +15,10 @@ namespace BH.Services.Root.Services
     // and that bookkeeping is the whole reason the type exists (RenderScaleUtils' header states the
     // same contract for the render scale).
     //
-    // Why MSAA is the default rather than FXAA: every shape in this game is real geometry, so the
-    // edges that alias are the ones multisampling resolves, at full sharpness and on every platform
-    // this ships to. FXAA stays offered because its cost is one full-screen pass regardless of how
+    // Why MSAA is the DESKTOP default rather than FXAA: every shape in this game is real geometry, so
+    // the edges that alias are the ones multisampling resolves, at full sharpness. A PHONE defaults
+    // to FXAA instead, because the level renders offscreen and MSAA there multisamples the whole
+    // frame - see `GameSavesFlow.ApplyPlatformGraphics` for the measurement. FXAA stays offered because its cost is one full-screen pass regardless of how
     // much the level overdraws, while MSAA's grows with transparent overdraw - which is the trade a
     // weak phone running a 1000-shape menu actually faces.
     //

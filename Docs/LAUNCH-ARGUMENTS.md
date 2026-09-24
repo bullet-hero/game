@@ -19,6 +19,8 @@ How a client is told what to open. The reasoning behind the rules is in root `CL
 | `--checkpoints` / `--no-checkpoints` | — | Whether a death rewinds to a checkpoint. |
 | `--autosave` | `on`, `off` | Forces the editor's autosave for this process. Absent = the user's setting. |
 | `--suppress-game-saves` | — | The game writes none of its own saves - `settings.json`, global and per-level statistics - for this process. Level work, autosave and backups still write. |
+| `--frame-stats` | — | Log a frame-time summary per screen to the player log / logcat: every 30 s and once on leaving the screen. Measuring only. |
+| `--camera-path` | `offscreen`, `direct`, `lean`, `memoryless` | How the level camera presents. Absent = `offscreen`, the shipping path. Measuring only - see below. |
 
 `--settings` names one of `general`, `audio`, `controls`, `keybindings`, `graphics`,
 `interface`, `game-editor`, `profile`, `other` — or nothing, which keeps the page the screen was
@@ -40,6 +42,19 @@ process, not a launch screen. It is a flag rather than a value - there is no "fo
 is what every launch without it is - and it is never written anywhere, including `settings.json`.
 Nothing in the game can lift it: the Settings → Other toggle shows on and disabled, and the startup
 question about newer saves hides its "Overwrite data" button, since the mode could not be left.
+
+`--frame-stats` and `--camera-path` are measuring switches and are exempt like the two above: they
+answer the process, so the editor and the game can be compared inside one session. A frame-stats
+line reads `[frame-stats] <screen> window <n> t=<seconds>s camera <path>: n, avg (fps), p50, p95,
+p99, max, >20 ms count (%), >33.4 ms count` - the median is where a frame usually lands, the tail and
+the two counts are what "it feels torn" means in numbers. The first 3 s of a screen are not counted.
+
+`--camera-path` exists to measure `Docs/Issues/CAMERA_LETTERBOX_HISTORY.md`'s fix against itself in
+one build: `direct` is the path before it (no target texture, no second camera, the letterbox in
+`camera.rect` - an animated aspect stalls again, by design), `lean` renders offscreen into a 1-sample
+target - and since URP takes the camera's MSAA from the target texture, that is the offscreen path
+with MSAA OFF (FXAA still applies) - `memoryless` keeps MSAA and depth but declares them memoryless.
+`GameCameraService` logs the target it created.
 
 ## Combinations
 
@@ -84,7 +99,21 @@ BulletHero.exe --level "C:\Users\me\AppData\LocalLow\BH\levels\Volcano" --editor
 - **Nothing here can produce a run a player could not set up by hand.** The arguments seed the level
   screen's own controls and then press its Play, so there is one launch path and not two. A
   command-line run **is** a `LaunchSource.Menu` run and records statistics like any other.
-- **Android and iOS have no command line.** The argument list is simply empty there.
+- **Android has no command line; the arguments ride in the intent's `bh` string extra** and are split
+  exactly like a typed line. iOS has neither, and its list is empty.
+
+## On an Android device
+
+```
+adb shell am start -S -n com.vertoker.BulletHero/com.unity3d.player.UnityPlayerGameActivity -e bh "--frame-stats --camera-path direct"
+adb logcat -s Unity | findstr frame-stats
+```
+
+`-S` stops a running instance first - the arguments are read once, at boot, so an intent delivered to
+a live process changes nothing. The extra is `bh` rather than Unity's own `unity`, which is the
+engine's and carries its single-dash switches. `Specifics.Android`'s `AndroidLaunchArgsInstaller`
+reads it through `LaunchArgsResolver.PlatformArgs`; a failure to read it is logged and the boot goes
+on with no arguments.
 
 ## In the Unity Editor
 
@@ -104,6 +133,10 @@ exactly one such asset in the project; nothing references it, so do not point a 
   screen's authored page order, pinned by `Services.Root.Tests`' `SettingsTabLayoutTests`.
 - `Services.Root/Services/LaunchArgsService.cs` — reads the line once, hands out each request once.
 - `Services.Editor/Launch/` — the override asset and its resolver.
+- `Specifics.Android/AndroidLaunchArgsInstaller.cs` — the intent extra, installed into
+  `LaunchArgsResolver.PlatformArgs`.
+- `Services.Root/Services/FrameStatsReporter.cs` (registered per screen by `RootChildLifetimeScope`)
+  and `Shared/Utils/FrameTimeSummary.cs` — `--frame-stats`.
 
 The boot picks only the first screen (`ScopeManager.Boot(key)`); the level browser that opens is what
 resolves `--level` and spends the request. Turning `--level` into a level means scanning every

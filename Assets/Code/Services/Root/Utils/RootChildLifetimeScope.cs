@@ -90,6 +90,12 @@ namespace BH.Services.Root.Utils
                 .WithParameter(UiSoundScale)
                 .AsImplementedInterfaces().AsSelf();
 
+            // Only when asked for: an ordinary launch has no instance at all - see FrameStatsReporter.
+            if (parent.Resolve<LaunchArgsService>().Args.FrameStats)
+                builder.Register<FrameStatsReporter>(Lifetime.Singleton)
+                    .WithParameter("screen", name)
+                    .AsImplementedInterfaces();
+
             ConfigureChild(builder, _layer);
         }
 

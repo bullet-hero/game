@@ -31,7 +31,7 @@ here, and `Services` goes back to being about the game.
 |---|---|---|
 | `Specifics.Shared` | none | `Steam/` (workshop path math, install locations, library folders, the disk/query merge) and `Storage/` (`ISafNative`, `SafContentStore`, `SafMimeTypes`) |
 | `Specifics.Steam` | `defineConstraints: ["BH_BUILD_STEAM"]`, `overrideReferences` on the three `Facepunch.Steamworks.*.dll` | `SteamRuntime`, `SteamWorkshopLevelSource`, `SteamWorkshopInstaller` |
-| `Specifics.Android` | `defineConstraints: ["UNITY_ANDROID"]` | `SafNative` (JNI), `SafPickCallback`, `SafCallbackHelper`, `AndroidNativeStorage`, `AndroidStorageInstaller` |
+| `Specifics.Android` | `defineConstraints: ["UNITY_ANDROID"]` | `SafNative` (JNI), `SafPickCallback`, `SafCallbackHelper`, `AndroidNativeStorage`, `AndroidStorageInstaller`, `AndroidLaunchArgsInstaller` |
 | `Specifics.Shared.Tests` | `UNITY_INCLUDE_TESTS`, EditMode | everything above that is testable, which is all of `Specifics.Shared` |
 
 `includePlatforms` is empty on all of them. **`Specifics.Android` is gated on `UNITY_ANDROID` rather
@@ -49,13 +49,15 @@ therefore installs itself into a static field the lower layer owns, on
 
 - `Services.Shared/Steam/SteamWorkshopSourceProvider` ← `Specifics.Steam/SteamWorkshopInstaller`
 - `Services.Shared/Storage/NativeStorageProvider` ← `Specifics.Android/AndroidStorageInstaller`
+- `Services.Shared/Launch/LaunchArgsResolver.PlatformArgs` ← `Specifics.Android/AndroidLaunchArgsInstaller`
+  (the intent's `bh` extra - a phone has no command line; `Docs/LAUNCH-ARGUMENTS.md`)
 
 A build without that assembly never sets it, and every caller takes the null branch it already had
 to write. `BeforeSceneLoad` is the latest hook still ahead of `RootScope` building its container.
 
 **`SubsystemRegistration` resets the static first.** Enter Play Mode has domain reload disabled in
 this project, so a field set in one Play session is still set in the next one — pointing at objects
-the previous session destroyed. Both installers carry that reset; a new one owes it too.
+the previous session destroyed. Every installer carries that reset; a new one owes it too.
 
 ### 2. Everything decidable without the native client goes to `Specifics.Shared`
 

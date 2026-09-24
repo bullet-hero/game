@@ -3,6 +3,8 @@ using BH.Core.Models.Controls;
 using BH.Core.Services;
 using BH.Core.Utils;
 using BH.SDK.Models;
+using BH.SDK.Models.Enums.Settings;
+using BH.SDK.Models.SettingGroups;
 using BH.Services.Shared;
 using BH.Services.Shared.ViewsUnmanaged;
 using BH.Shared.Logging;
@@ -57,7 +59,30 @@ namespace BH.Services.Root.Services
             // stays true, since that is what answers "what did this field mean before it
             // existed" - see EditorEffectsSettings, which states why the two disagree.
             settings.GameEditor.Effects.ActiveDefault = platform != PlatformKind.Mobile;
+
+            ApplyPlatformGraphics(settings.Graphics, platform);
             return settings;
+        }
+
+        // FXAA ON A PHONE, MSAA ON A DESKTOP, and on a phone it is a frame-rate decision rather than a
+        // look. The level renders offscreen (`Services.Game`'s `GameCameraService`), and URP takes the
+        // camera's MSAA from that target texture - so with MSAA the whole frame, the target included,
+        // is multisampled, stored and resolved, and the presenting camera samples the result. On a
+        // Xiaomi 2209116AG in a release build that ran the GPU at 98% and 47-56 fps; with one sample
+        // and FXAA it ran 51% busy at half the clock and a flat 60, post-processing unchanged.
+        // `Docs/Issues/CAMERA_LETTERBOX_HISTORY.md`, "In a RELEASE build the fix costs the frame rate".
+        //
+        // The MSAA count is left at the model's own value on purpose: switching the method back to
+        // MSAA then restores a sensible count rather than one sample.
+
+        /// <summary> Seeds the graphics defaults that differ per platform. Every reset that restores
+        /// graphics defaults goes through here too, so a phone never resets into MSAA. </summary>
+        public static void ApplyPlatformGraphics(GraphicsSettings graphics, PlatformKind platform)
+        {
+            if (graphics?.AntiAliasing == null) return;
+
+            if (platform == PlatformKind.Mobile)
+                graphics.AntiAliasing.Type = AntiAliasingType.Fxaa;
         }
 
         /// <summary> The startup question, asked on every launch while settings or the global statistics

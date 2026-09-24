@@ -94,6 +94,8 @@ namespace BH.Services.Shared.Launch
             int? seed = null;
             bool? autosave = null;
             var suppressGameSaves = false;
+            LaunchCameraPath? cameraPath = null;
+            var frameStats = false;
 
             for (var i = 0; i < (tokens?.Count ?? 0); i++)
             {
@@ -179,6 +181,15 @@ namespace BH.Services.Shared.Launch
                         suppressGameSaves = true;
                         break;
 
+                    // Measuring switches - see LaunchArgs. Exempt from the run-option blanking.
+                    case "camera-path":
+                        if (TakeValue(token, inline, ref i, out var pathText))
+                            cameraPath = ReadCameraPath(token, pathText);
+                        break;
+                    case "frame-stats":
+                        frameStats = true;
+                        break;
+
                     default:
                         diagnostics.Add($"unknown argument '{token}' was ignored");
                         break;
@@ -220,7 +231,7 @@ namespace BH.Services.Shared.Launch
             if (screen != LaunchScreen.Settings) tab = null;
 
             return new LaunchArgs(screen, level, tab, checkpoints, bot, lives, speed, seed, autosave,
-                suppressGameSaves, diagnostics);
+                suppressGameSaves, cameraPath, frameStats, diagnostics);
 
             void SetScreen(LaunchScreen value)
             {
@@ -340,6 +351,21 @@ namespace BH.Services.Shared.Launch
                 }
 
                 diagnostics.Add($"'{flag} {text}' is not 'on' or 'off' and was ignored");
+                return null;
+            }
+
+            LaunchCameraPath? ReadCameraPath(string flag, string text)
+            {
+                switch (text.ToLowerInvariant())
+                {
+                    case "offscreen": return LaunchCameraPath.Offscreen;
+                    case "direct": return LaunchCameraPath.Direct;
+                    case "lean": return LaunchCameraPath.Lean;
+                    case "memoryless": return LaunchCameraPath.Memoryless;
+                }
+
+                diagnostics.Add($"'{flag} {text}' names no camera path (offscreen, direct, lean, memoryless) " +
+                                "and was ignored");
                 return null;
             }
 

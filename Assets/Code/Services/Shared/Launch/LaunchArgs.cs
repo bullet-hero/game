@@ -54,6 +54,17 @@ namespace BH.Services.Shared.Launch
         /// <see cref="Autosave"/>, and never written back to settings. </summary>
         public readonly bool SuppressGameSaves;
 
+        // TWO MEASURING SWITCHES, exempt from the run-option blanking like the two above: they
+        // answer the process rather than the launch `--game` performs, and a comparison is made by
+        // opening the same level from the editor and from the game in one session.
+
+        /// <summary> `--camera-path`: how the level camera presents, or null for the shipping path. </summary>
+        public readonly LaunchCameraPath? CameraPath;
+
+        /// <summary> `--frame-stats`: log a frame-time summary per screen, every window and on
+        /// leaving it. </summary>
+        public readonly bool FrameStats;
+
         private readonly IReadOnlyList<string> _diagnostics;
 
         // WHAT WAS IGNORED IS PART OF THE ANSWER, not a side effect logged inside the parser. A
@@ -75,7 +86,8 @@ namespace BH.Services.Shared.Launch
 
         public LaunchArgs(LaunchScreen screen, string levelTarget, SettingsTab? tab, bool? useCheckpoints,
             BotKind? bot, int? lifeCount, float? speed, int? seed, bool? autosave,
-            bool suppressGameSaves, IReadOnlyList<string> diagnostics)
+            bool suppressGameSaves, LaunchCameraPath? cameraPath, bool frameStats,
+            IReadOnlyList<string> diagnostics)
         {
             Screen = screen;
             LevelTarget = levelTarget;
@@ -87,6 +99,8 @@ namespace BH.Services.Shared.Launch
             Seed = seed;
             Autosave = autosave;
             SuppressGameSaves = suppressGameSaves;
+            CameraPath = cameraPath;
+            FrameStats = frameStats;
             _diagnostics = diagnostics;
         }
 

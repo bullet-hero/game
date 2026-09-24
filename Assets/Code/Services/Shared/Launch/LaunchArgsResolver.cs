@@ -18,9 +18,19 @@ namespace BH.Services.Shared.Launch
     // the resolution lives in an Editor-only assembly, and the direction of that reference is
     // fixed - it may see this one, this one may never see it.
 
+    // A PHONE HAS NO COMMAND LINE, and that is what the second seam is for. An Android app is
+    // started by an intent, so `Environment.GetCommandLineArgs()` holds nothing typed by anyone;
+    // `Specifics.Android` installs a reader of the intent's own string extra here instead, and its
+    // tokens are appended to whatever the process line held. `Specifics` sits above this layer, so
+    // a delegate is the only way down - same shape as `NativeStorageProvider`.
+
     /// <summary> The command line this run was launched with. </summary>
     public static class LaunchArgsResolver
     {
+        /// <summary> Installed by a platform that launches without a command line. Answers the
+        /// tokens it carried instead, or null for none. Never consulted in the Editor. </summary>
+        public static Func<string[]> PlatformArgs;
+
 #if UNITY_EDITOR
         /// <summary> Installed by <c>Services.Editor</c> on every domain load. Answers null when no
         /// override asset exists or the author has it turned off. </summary>
@@ -34,7 +44,14 @@ namespace BH.Services.Shared.Launch
             var editor = EditorArgs;
             return editor?.Invoke() ?? Array.Empty<string>();
 #else
-            return Environment.GetCommandLineArgs() ?? Array.Empty<string>();
+            var process = Environment.GetCommandLineArgs() ?? Array.Empty<string>();
+            var platform = PlatformArgs?.Invoke();
+            if (platform == null || platform.Length == 0) return process;
+
+            var merged = new string[process.Length + platform.Length];
+            process.CopyTo(merged, 0);
+            platform.CopyTo(merged, process.Length);
+            return merged;
 #endif
         }
     }

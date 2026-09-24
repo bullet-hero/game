@@ -80,6 +80,10 @@ Static helper classes, one concern per file.
 - **`FrameTimeSampler`** — one window's worth of frame timings, resolved TOGETHER into a
   `FrameTimeStats` so a reader never sees an average and a minimum measured over different sets of
   samples. `Services.Root`'s `StatsOverlayView` is the consumer.
+- **`FrameTimeSummary`** — the other question about frame times: percentiles (nearest rank) and the
+  count of frames past 20 / 33.4 ms, over a whole run rather than a rolling second. An average cannot
+  tell smooth from torn; this can. `Services.Root`'s `FrameStatsReporter` (`--frame-stats`) is the
+  consumer.
 - **`LocalizationKeyFormat`** — the one place that knows what a localization key looks like, and
   it exists because the format is a RULE rather than a habit: `<scope>_<domain>_<key>`, at least
   three segments, a single underscore between them, kebab-case inside one. The table once carried
