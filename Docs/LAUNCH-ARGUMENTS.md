@@ -19,8 +19,7 @@ How a client is told what to open. The reasoning behind the rules is in root `CL
 | `--checkpoints` / `--no-checkpoints` | — | Whether a death rewinds to a checkpoint. |
 | `--autosave` | `on`, `off` | Forces the editor's autosave for this process. Absent = the user's setting. |
 | `--suppress-game-saves` | — | The game writes none of its own saves - `settings.json`, global and per-level statistics - for this process. Level work, autosave and backups still write. |
-| `--frame-stats` | — | Log a frame-time summary per screen to the player log / logcat: every 30 s and once on leaving the screen. Measuring only. |
-| `--camera-path` | `offscreen`, `direct`, `lean`, `memoryless` | How the level camera presents. Absent = `offscreen`, the shipping path. Measuring only - see below. |
+| `--frame-stats` | — | Log a frame-time summary per screen and per top view to the player log / logcat, with GPU and CPU time. Measuring only. |
 
 `--settings` names one of `general`, `audio`, `controls`, `keybindings`, `graphics`,
 `interface`, `game-editor`, `profile`, `other` — or nothing, which keeps the page the screen was
@@ -43,18 +42,18 @@ is what every launch without it is - and it is never written anywhere, including
 Nothing in the game can lift it: the Settings → Other toggle shows on and disabled, and the startup
 question about newer saves hides its "Overwrite data" button, since the mode could not be left.
 
-`--frame-stats` and `--camera-path` are measuring switches and are exempt like the two above: they
-answer the process, so the editor and the game can be compared inside one session. A frame-stats
-line reads `[frame-stats] <screen> window <n> t=<seconds>s camera <path>: n, avg (fps), p50, p95,
-p99, max, >20 ms count (%), >33.4 ms count` - the median is where a frame usually lands, the tail and
-the two counts are what "it feels torn" means in numbers. The first 3 s of a screen are not counted.
+`--frame-stats` is a measuring switch and is exempt like the two above: it answers the process, so
+the editor and the game can be compared inside one session. A line reads
+`[frame-stats] <screen> #<n> view <top view> t=<seconds>s dur=<seconds>s: n, avg (fps), p50, p95, p99, max, >20 ms count (%), >33.4 ms count | gpu p50 p95 ms, cpu main p50
+p95 ms` - the median is where a frame usually lands, the tail and the two counts are what "it feels
+torn" means in numbers, and the GPU/CPU pair says which side is late (`FrameTimingManager`; zeroes on
+a device that reports none). A line ends when the view on top of the ViewManager stack changes or
+after 30 s; a view that stayed under 30 frames gets no line of its own. The first 3 s of a screen are
+not counted.
 
-`--camera-path` exists to measure `Docs/Issues/CAMERA_LETTERBOX_HISTORY.md`'s fix against itself in
-one build: `direct` is the path before it (no target texture, no second camera, the letterbox in
-`camera.rect` - an animated aspect stalls again, by design), `lean` renders offscreen into a 1-sample
-target - and since URP takes the camera's MSAA from the target texture, that is the offscreen path
-with MSAA OFF (FXAA still applies) - `memoryless` keeps MSAA and depth but declares them memoryless.
-`GameCameraService` logs the target it created.
+Two more measuring switches existed for one investigation each and are gone: `--camera-path`
+(`Docs/Issues/CAMERA_LETTERBOX_HISTORY.md`) and `--ui-clip` (`Docs/Issues/UI_FILL_HISTORY.md`).
+Those records carry what they measured; reproducing a run means reintroducing the switch.
 
 ## Combinations
 
@@ -105,9 +104,14 @@ BulletHero.exe --level "C:\Users\me\AppData\LocalLow\BH\levels\Volcano" --editor
 ## On an Android device
 
 ```
-adb shell am start -S -n com.vertoker.BulletHero/com.unity3d.player.UnityPlayerGameActivity -e bh "--frame-stats --camera-path direct"
+adb shell "am start -S -n com.vertoker.BulletHero/com.unity3d.player.UnityPlayerGameActivity -e bh '--frame-stats --editor'"
 adb logcat -s Unity | findstr frame-stats
 ```
+
+**The whole `am start` goes in one pair of double quotes, the extra's value in single quotes.**
+`adb shell` joins its arguments into one line for the device's `sh`, so quotes cmd consumed never
+arrive: the extra would hold only the first token and the rest would reach `am` as its own options.
+A `<placeholder>` typed literally is read by that `sh` as a redirection.
 
 `-S` stops a running instance first - the arguments are read once, at boot, so an intent delivered to
 a live process changes nothing. The extra is `bh` rather than Unity's own `unity`, which is the

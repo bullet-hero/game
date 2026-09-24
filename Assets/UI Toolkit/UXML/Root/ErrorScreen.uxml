@@ -1,7 +1,7 @@
 ﻿<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Root/ErrorStyle.uss"/>
-    <ui:VisualElement name="container" class="bg1 container1 safe-area-bleed" style="flex-grow: 1; padding: 24px;">
+    <ui:VisualElement name="container" class="bg1 bg1--screen container1 safe-area-bleed" style="flex-grow: 1; padding: 24px;">
         <ui:Label text="Something went wrong" name="message" class="text1 header runtime-text" style="-unity-font-style: bold; font-size: 40px;">
         </ui:Label>
         <ui:ScrollView name="" class="scrollview1" style="flex-grow: 1; margin-top: 8px; margin-bottom: 8px;">

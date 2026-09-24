@@ -560,46 +560,18 @@ namespace BH.Services.Shared.Tests
             Assert.AreEqual(LaunchSource.Menu, info.LaunchSource);
         }
 
-        [TestCase("offscreen", LaunchCameraPath.Offscreen)]
-        [TestCase("direct", LaunchCameraPath.Direct)]
-        [TestCase("LEAN", LaunchCameraPath.Lean)]
-        [TestCase("memoryless", LaunchCameraPath.Memoryless)]
-        [Author(Metadata.Author.Vertoker)]
-        [Category(Metadata.Category.Self)]
-        [Category(Metadata.Category.VeryEasy)]
-        public void Parse_WithCameraPath_ReadsIt(string text, LaunchCameraPath expected)
-        {
-            var args = LaunchArgsParser.Parse(new[] { "--camera-path", text });
-
-            Assert.AreEqual(expected, args.CameraPath);
-            Assert.IsEmpty(args.Diagnostics);
-        }
-
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void Parse_WithUnknownCameraPath_DropsItAndReports()
+        public void Parse_FrameStatsBesideTheEditor_SurvivesTheRunOptionBlanking()
         {
-            var args = LaunchArgsParser.Parse(new[] { "--camera-path=sideways" });
-
-            Assert.IsNull(args.CameraPath);
-            Assert.IsNotEmpty(args.Diagnostics);
-        }
-
-        [Test]
-        [Author(Metadata.Author.Vertoker)]
-        [Category(Metadata.Category.Self)]
-        [Category(Metadata.Category.Easy)]
-        public void Parse_MeasuringSwitchesBesideTheEditor_SurviveTheRunOptionBlanking()
-        {
-            // The comparison they exist for opens the editor and the game in one session, so the
-            // blanking that drops run options off a non-game launch must not take these with it.
-            var args = LaunchArgsParser.Parse(new[] { "--editor", "--frame-stats", "--camera-path", "direct" });
+            // The comparison it exists for opens the editor and the game in one session, so the
+            // blanking that drops run options off a non-game launch must not take it with them.
+            var args = LaunchArgsParser.Parse(new[] { "--editor", "--frame-stats" });
 
             Assert.AreEqual(LaunchScreen.Editor, args.Screen);
             Assert.IsTrue(args.FrameStats);
-            Assert.AreEqual(LaunchCameraPath.Direct, args.CameraPath);
             Assert.IsEmpty(args.Diagnostics);
         }
 
@@ -607,12 +579,9 @@ namespace BH.Services.Shared.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void Parse_WithoutMeasuringSwitches_LeavesThemOff()
+        public void Parse_WithoutFrameStats_LeavesItOff()
         {
-            var args = LaunchArgsParser.Parse(new[] { "--menu" });
-
-            Assert.IsFalse(args.FrameStats);
-            Assert.IsNull(args.CameraPath);
+            Assert.IsFalse(LaunchArgsParser.Parse(new[] { "--menu" }).FrameStats);
         }
     }
 }

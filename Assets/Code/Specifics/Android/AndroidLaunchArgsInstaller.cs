@@ -9,7 +9,7 @@ namespace BH.Specifics.Android
     // command line, so the arguments ride in one string extra and are split exactly like a typed line:
     //
     //   adb shell am start -S -n com.vertoker.BulletHero/com.unity3d.player.UnityPlayerGameActivity
-    //       -e bh "--frame-stats --camera-path direct"
+    //       -e bh "--frame-stats --editor"
     //
     // `bh` RATHER THAN UNITY'S OWN `unity` EXTRA: that one is the engine's, read for its single-dash
     // switches, and whether a player sees it in `Environment.GetCommandLineArgs()` is not something

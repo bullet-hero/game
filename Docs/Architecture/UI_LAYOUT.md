@@ -111,6 +111,27 @@ around it — that emptied every shape preview once already, recorded on `Search
 `.search-cell--grid`. A clip further up the tree is fine; all of them already draw inside a
 `ScrollView`, which clips.
 
+**A rounded clip is a STENCIL clip, and on a screen-sized panel it is a frame rate.** A plain
+rectangle clips in the shader for free; rounded corners make UI Toolkit write the shape into the
+stencil on the way in and again on the way out - two more fills of the panel's area every frame. On a
+phone that measured 1.5-3 ms of GPU for Settings (`Docs/Issues/UI_FILL_HISTORY.md`).
+
+**A `.bg1` the size of the screen is square: `.bg1--screen`.** Rounded corners belong to something
+sitting ON the screen; a panel that IS the screen looks clipped at its four corners - and with a
+radius of 0 its clip is a free clip rect again. Carried by the three settings screens, the error
+screen and the editor's two edge-to-edge tool windows (generators, beat grid). A window with margins
+around it keeps its radius and its stencil clip, whose cost scales with its area.
+
+### `covers-world`: an opaque full-screen view stops the world being drawn
+
+An element carrying `covers-world` (Settings, the error screen, the editor's two settings screens,
+its generator and beat windows) turns the world camera OFF while it is displayed - `Services.Root`'s
+`WorldCoverService`. It is found in the tree, once per screen swap, so an unmanaged view qualifies as
+much as a managed one; an element ADDED at runtime needs `WorldCoverService.Invalidate()`.
+Rendering only: the level keeps simulating underneath, which is what lets the editor play on under
+its settings. **Only an opaque, full-screen view may carry it** - anything the world shows through
+would show a frozen frame or a cleared one.
+
 ### Rounded panels need a gap
 
 Two rounded corners that touch leave a lens-shaped notch that reads as a rendering defect.

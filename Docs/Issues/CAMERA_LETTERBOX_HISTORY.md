@@ -117,7 +117,8 @@ the table above is the state BEFORE that strip.
 The table above is a development build, where the CPU ran a frame in ~20 ms and hid the GPU behind it.
 A release build (gv0.16.1, same device, 2400x1080, MSAA 2x, target 60) moves the bottleneck: **the GPU
 is ~93% busy on the pre-fix path already, and the offscreen path pushes it past the vsync.** Measured
-with `--camera-path` (one build, four launches, `Docs/LAUNCH-ARGUMENTS.md`), `--frame-stats` windows
+with a `--camera-path` launch switch (one build, four launches; the switch was removed once this was
+settled - `GameCameraService` in the commit that closed this section is the one that had it), `--frame-stats` windows
 and Snapdragon Profiler realtime metrics, both read over GAMEPLAY only - level `new-zero-demo`:
 
 | path | frame-stats, gameplay windows | GPU busy / clock | fragments per frame | read / write |

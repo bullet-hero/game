@@ -9,7 +9,7 @@
     <ui:Template name="ControlsUnsupportedPanel" src="project://database/Assets/UI%20Toolkit/UXML/Root/Controls/ControlsUnsupportedPanel.uxml"/>
     <ui:Template name="ControlsDevicePanel" src="project://database/Assets/UI%20Toolkit/UXML/Root/Controls/ControlsDevicePanel.uxml"/>
     <ui:Template name="ProfilePanel" src="project://database/Assets/UI%20Toolkit/UXML/Root/Statistics/ProfilePanel.uxml"/>
-    <ui:VisualElement name="container" class="bg1 safe-area-bleed settings-screen">
+    <ui:VisualElement name="container" class="bg1 bg1--screen safe-area-bleed settings-screen">
         <ui:VisualElement name="header" class="settings-header">
             <ui:Button text="Back" name="back" icon-image="project://database/Assets/Art/Sprites/Vector/Back.svg?fileID=7388822144124034973&amp;guid=4de0993a39ad2e84cbd6616cb0430168&amp;type=3#Back" class="btn1 settings-back">
                 <Bindings>

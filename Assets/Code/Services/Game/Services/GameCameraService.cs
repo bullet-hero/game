@@ -4,7 +4,6 @@ using BH.GamePlayer;
 using BH.GamePlayer.Utils;
 using BH.Services.Root.Models;
 using BH.Services.Root.Services;
-using BH.Services.Shared.Launch;
 using BH.Shared.Extensions;
 using BH.Shared.Logging;
 using BH.Shared.Profiling;
@@ -20,21 +19,17 @@ namespace BH.Services.Game.Services
         private readonly CameraColorService _cameraColor;
         private readonly PlayData _playData;
         private readonly LevelPlayer _player;
-        private readonly LaunchCameraPath _path;
 
         private bool _rectApplied;
-        private Rect _directRect;
         private Camera _presenter;
         private RenderTexture _target;
 
-        public GameCameraService(Camera camera, CameraColorService cameraColor, PlayData playData, LevelPlayer player,
-            LaunchArgsService launch)
+        public GameCameraService(Camera camera, CameraColorService cameraColor, PlayData playData, LevelPlayer player)
         {
             _camera = camera;
             _cameraColor = cameraColor;
             _playData = playData;
             _player = player;
-            _path = launch.Args.CameraPath ?? LaunchCameraPath.Offscreen;
         }
 
         public void Tick()
@@ -60,17 +55,9 @@ namespace BH.Services.Game.Services
             Profile.ReportCameraAspect(cameraTransform.Aspect);
 
             LetterboxState.Viewport = CameraMath.CalculateCameraTargetRect(cameraTransform.Aspect);
-
-            if (_path == LaunchCameraPath.Direct)
-            {
-                ApplyDirectRect();
-            }
-            else
-            {
-                ApplyFullScreenRect();
-                ApplyTarget();
-                ApplyPresenter();
-            }
+            ApplyFullScreenRect();
+            ApplyTarget();
+            ApplyPresenter();
 
             var color = _player.LevelFrameState.FrameBackground.Value.ToColor();
             _cameraColor.Set(color);
@@ -109,24 +96,6 @@ namespace BH.Services.Game.Services
 
             _rectApplied = true;
             _camera.rect = LetterboxState.FullScreen;
-        }
-
-        // `--camera-path direct` ONLY: the path before the letterbox fix, kept so one build can be
-        // measured against itself. The letterbox goes back into `camera.rect`, so an aspect animation
-        // reallocates URP's targets every frame again - that stall is known and is not what this path
-        // is for; it answers what the offscreen target and the second camera cost on a still frame.
-        // LetterboxState is still written above, so the composite paints the same bars and a pointer
-        // still maps into the same rect.
-
-        /// <summary> Writes the letterbox into <c>camera.rect</c>, only when it moved. </summary>
-        private void ApplyDirectRect()
-        {
-            var rect = LetterboxState.Viewport;
-            if (_rectApplied && rect == _directRect) return;
-
-            _rectApplied = true;
-            _directRect = rect;
-            _camera.rect = rect;
         }
 
         // THE LEVEL RENDERS INTO ITS OWN TEXTURE, and the texture is the second half of why the
@@ -181,28 +150,18 @@ namespace BH.Services.Game.Services
                 wrapMode = TextureWrapMode.Clamp,
             };
 
-            if (_path == LaunchCameraPath.Memoryless)
-                _target.memorylessMode = RenderTextureMemoryless.Depth | RenderTextureMemoryless.MSAA;
-
             _target.Create();
 
-            BHLogger.Log<GameCameraService>($"Level frame target: {width}x{height}, path {_path}, " +
-                                            $"msaa {_target.antiAliasing}, depth {_target.depth}, " +
-                                            $"memoryless {_target.memorylessMode}");
+            BHLogger.Log<GameCameraService>($"Level frame target: {width}x{height}, " +
+                                            $"msaa {_target.antiAliasing}, depth {_target.depth}");
 
             _camera.targetTexture = _target;
             OverlayUICompositeFeature.LevelFrame = _target;
         }
 
-        // `Lean` and `Memoryless` are `--camera-path` measurements, kept so the numbers in
-        // `Docs/Issues/CAMERA_LETTERBOX_HISTORY.md` stay reproducible: `Lean` forces one sample
-        // whatever the setting says, which is what the FXAA setting now does on its own.
-
-        /// <summary> Samples the target is created with: the MSAA setting's, or one on `Lean`. </summary>
-        private int ResolveSampleCount()
+        /// <summary> Samples the target is created with - the MSAA setting's; one under FXAA. </summary>
+        private static int ResolveSampleCount()
         {
-            if (_path == LaunchCameraPath.Lean) return 1;
-
             AntiAliasingUtils.TryGetMsaaSampleCount(out var samples);
             return Mathf.Max(1, samples);
         }

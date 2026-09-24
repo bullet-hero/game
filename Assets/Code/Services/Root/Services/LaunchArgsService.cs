@@ -53,7 +53,7 @@ namespace BH.Services.Root.Services
                 BHLogger.LogWarning<LaunchArgsService>(line);
 
             if (Args.Screen == LaunchScreen.NotSpecified && !Args.HasLevelTarget && !Args.SuppressGameSaves &&
-                !Args.CameraPath.HasValue && !Args.FrameStats) return;
+                !Args.FrameStats) return;
 
             BHLogger.Log<LaunchArgsService>($"Launch arguments: screen {Args.Screen}" +
                                             (Args.HasLevelTarget ? $", level '{Args.LevelTarget}'" : string.Empty) +
@@ -61,7 +61,6 @@ namespace BH.Services.Root.Services
                                                 ? $", tab '{SettingsTabs.NameOf(Args.Tab.Value)}'"
                                                 : string.Empty) +
                                             (Args.SuppressGameSaves ? ", game saves suppressed" : string.Empty) +
-                                            (Args.CameraPath.HasValue ? $", camera path {Args.CameraPath.Value}" : string.Empty) +
                                             (Args.FrameStats ? ", frame stats on" : string.Empty));
         }
 

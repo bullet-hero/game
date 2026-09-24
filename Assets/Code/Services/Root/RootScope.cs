@@ -353,6 +353,10 @@ namespace BH.Services.Root
             builder.Register<ScopeManager>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<CameraColorService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
 
+            // Stops the world camera while an opaque full-screen view (`covers-world`) hides it -
+            // rendering only; the level keeps simulating underneath. See the service's header.
+            builder.Register<WorldCoverService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+
             // Plain singleton, no interfaces: SettingsApplier owns when it is applied and restored,
             // so this must not get an Initialize/Dispose of its own on top of that.
             builder.Register<AntiAliasingApplier>(Lifetime.Singleton).AsSelf();

@@ -8,7 +8,7 @@
          take the inset on ALL FOUR edges: a doubled gutter down the middle where they meet, and a
          view that stopped short of the panel it lives in on the other three. It is a screen panel
          rather than a background, so it takes ONE margin as a block and its contents fill it. -->
-    <ui:VisualElement name="container" class="bg1" style="flex-grow: 1; flex-direction: row;">
+    <ui:VisualElement name="container" class="bg1 bg1--screen" style="flex-grow: 1; flex-direction: row;">
         <ui:VisualElement name="buttons" class="nav-column" style="width: 20%;">
             <ui:Label text="Level Settings" class="text1" style="-unity-text-align: middle-center; -unity-text-auto-size: best-fit 15px 30px; -unity-text-generator: advanced; flex-shrink: 0;">
                 <Bindings>

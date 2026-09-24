@@ -93,7 +93,11 @@ is the decomposition.
 
 ### Anti-aliasing is authored as a setting
 
-`UserSettings.Graphics.AntiAliasing` (SDK), applied by `AntiAliasingApplier`. **MSAA** is the default
+`UserSettings.Graphics.AntiAliasing` (SDK), applied by `AntiAliasingApplier`. **A phone defaults to
+FXAA** (`GameSavesFlow.ApplyPlatformGraphics`, on a fresh settings file and on every graphics reset):
+the level renders into an offscreen target, URP takes the camera's MSAA from that target, and on a
+release build MSAA 2x cost the phone its 60 fps while FXAA left the GPU half idle -
+`Docs/Issues/CAMERA_LETTERBOX_HISTORY.md`. **MSAA** is the model's default and the desktop's,
 and the reason is the shape rework rather than taste: level content is per-shape baked geometry, so
 every edge that aliases is a real geometric edge — the one case multisampling resolves exactly, at
 full sharpness, on every platform this ships to. It would have bought nothing back when a shape was
@@ -154,6 +158,16 @@ rule costs nothing here.
   cannot drift away from the thing it is steering the moment the camera zooms. It exists only while
   the leading device is in a cursor mode — a `Direction`-mode device has no cursor by definition,
   and drawing one there would be a dot that never moves independently.
+- `Services/WorldCoverService.cs` — **turns the world camera off while a `covers-world` element is
+  displayed** (Settings, the error screen, the editor's settings screens and its generator and beat
+  windows). Candidates are found in the panel TREE once per screen swap (`ScopeManager.OnLoad` /
+  `OnUnloaded` mark them stale), not in the ViewManager stack - two of them are unmanaged views.
+  The world drawn behind Settings was most of what Settings cost a phone's GPU (`Docs/Issues/UI_FILL_HISTORY.md`). The component is disabled and
+  nothing else touched, so simulation, audio and effects run on - effects are stepped by the level's
+  clock, never by visibility. Something still has to present the UI: in the game
+  `GameCameraService`'s presenter does (stale level frame + UI), everywhere else this owns a
+  presenter that clears and composites. Exactly one of the two, decided every frame off
+  `OverlayUICompositeFeature.LevelFrame`, or the UI is composited twice.
 - `Services/CameraColorService.cs` — keeps the real `Camera`'s background in step with whichever
   screen is up, off `ScopeManager` + `GameResources`. `Services.Game`'s `GameCameraService` takes
   the same field over while a level plays; this is what answers for every screen that has no level.

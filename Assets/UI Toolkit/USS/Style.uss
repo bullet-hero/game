@@ -261,6 +261,15 @@
     border-radius: var(--radius-small);
 }
 
+/* A `.bg1` THE SIZE OF THE SCREEN IS SQUARE. Rounded corners belong to something that sits ON the
+   screen - a window, a docked panel; a panel that IS the screen reads as clipped at its four corners
+   instead. It also keeps its clip for free: a square clip is a clip rect in the shader, while a
+   rounded one writes the stencil twice over the panel's whole area every frame - 1.5-3 ms of GPU
+   on a phone for Settings (`Docs/Issues/UI_FILL_HISTORY.md`). */
+.bg1.bg1--screen {
+    border-radius: 0;
+}
+
 .front1
 {
     -unity-background-image-tint-color: var(--color-foreground1);

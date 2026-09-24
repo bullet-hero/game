@@ -5,8 +5,8 @@
     <ui:Template name="StringLocalizedEditorViewTemplate" src="project://database/Assets/UI%20Toolkit/UXML/Values/StringLocalizedEditorView.uxml?fileID=9197481963319205126&amp;guid=48d5bde1db866b44ebab673d25156bff&amp;type=3#StringLocalizedEditorView"/>
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
     <ui:Instance class="safe-area-bleed" template="EditorScreen" name="editor-screen" style="display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
-    <ui:Instance class="safe-area-bleed nav-layer" template="EditorSettingsScreen" name="level-settings-screen" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;"/>
-    <ui:Instance class="safe-area-bleed nav-layer" template="LevelSettingsScreen" name="editor-settings-screen" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;"/>
+    <ui:Instance class="safe-area-bleed nav-layer covers-world" template="EditorSettingsScreen" name="level-settings-screen" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;"/>
+    <ui:Instance class="safe-area-bleed nav-layer covers-world" template="LevelSettingsScreen" name="editor-settings-screen" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;"/>
     <ui:Instance class="safe-area-bleed" template="StringLocalizedEditorViewTemplate" name="string-localized-editor-container" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;"/>
     <!-- THE UNSAVED-CHANGES MODAL LIVES HERE, ABOVE ALL THREE SCREENS, and that placement is the
          feature. It used to sit inside EditorSettingsScreen.uxml, so it could only ever be asked by
