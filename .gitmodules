@@ -1,6 +1,6 @@
 [submodule "Assets/Plugins/BulletHeroSDK"]
 	path = Assets/Plugins/BulletHeroSDK
-	url = https://github.com/vertoker/bullet-hero-sdk.git
+	url = https://github.com/bullet-hero/sdk.git
 [submodule "Assets/Plugins/UnityIntervalTree"]
 	path = Assets/Plugins/UnityIntervalTree
 	url = https://github.com/vertoker/unity-interval-tree.git
@@ -9,4 +9,4 @@
 	url = https://github.com/vertoker/unity-collision-detection-2d.git
 [submodule "DocsPublic"]
 	path = DocsPublic
-	url = https://github.com/vertoker/bullet-hero-docs.git
+	url = https://github.com/bullet-hero/docs.git
