@@ -23,8 +23,8 @@ namespace BH.Services.Editor.Localization
     // generator's hint key ("hint_" + NameKey) and a window hint's header/body pair.
     //
     // The reverse direction - an entry no code and no markup references - is reported as ORPHANS and
-    // nothing is deleted. A key can legitimately be used from a place this does not scan, and a pull
-    // from the sheet already deletes entries the sheet does not carry.
+    // nothing is deleted. A key can legitimately be used from a place this does not scan, and deleting
+    // is its own explicit action (`Remove Keys Missing From YAML`).
 
     /// <summary> Compares every localization key declared in code against the string table. </summary>
     public static class LocalizationKeyAudit

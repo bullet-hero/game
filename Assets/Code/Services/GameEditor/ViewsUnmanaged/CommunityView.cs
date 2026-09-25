@@ -1,3 +1,4 @@
+using BH.Core.Services;
 using BH.Services.Shared.Build;
 using BH.Shared.Extensions;
 using BH.Shared.Localization;
@@ -23,13 +24,15 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
     //
     // It does not own its visibility - EditorSettingsView's button group shows
     // and hides `community-view` - and it rebuilds on a language change, since every caption in it
-    // is resolved text rather than a binding.
+    // is resolved text rather than a binding, and a link may open a different page per language
+    // (`CommunityLinkAsset.UrlFor` - the docs are `/en/docs` and `/ru/docs`).
 
     /// <summary> Lists the project's community links and opens them. </summary>
     public class CommunityView : View, IInitializable
     {
         private readonly BuildSpecService _build;
         private readonly ILocalizedText _text;
+        private readonly LocalizationService _localization;
 
         private readonly ScrollView _list;
         private readonly Label _placeholder;
@@ -37,11 +40,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly CompositeDisposable _rowDisposables = new(16);
         private readonly CompositeDisposable _disposables = new(2);
 
-        public CommunityView(VisualElement root, BuildSpecService build, ILocalizedText text)
+        public CommunityView(VisualElement root, BuildSpecService build, ILocalizedText text,
+            LocalizationService localization)
             : base(root)
         {
             _build = build;
             _text = text;
+            _localization = localization;
 
             _list = Root.Q<ScrollView>("community-list");
             _placeholder = Root.Q<Label>("community-placeholder");
@@ -69,7 +74,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             var shown = 0;
             foreach (var link in _build.CommunityLinks)
             {
-                if (string.IsNullOrWhiteSpace(link.Url))
+                if (string.IsNullOrWhiteSpace(link.UrlFor(_localization.Current)))
                 {
                     BHLogger.LogWarning<CommunityView>($"Community link '{link.Id}' has no url and is not shown.");
                     continue;
@@ -87,7 +92,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         private VisualElement CreateCard(CommunityLinkAsset link)
         {
-            var url = link.Url;
+            var url = link.UrlFor(_localization.Current);
 
             var card = new Button();
             card.AddToClassList("btn1");

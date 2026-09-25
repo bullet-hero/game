@@ -9,8 +9,8 @@ namespace BH.Services.Shared.Build
     // what makes it excludable: the table is Addressable and ships whole no matter who references
     // it, while a spec asset that nothing in the built scene points at is never packed at all.
     //
-    // The cost is stated rather than hidden: this text does NOT go through Strings.csv, the Google
-    // sheet or a translator's workflow. Anything a translator should see belongs in the table under
+    // The cost is stated rather than hidden: this text does NOT go through the public string YAML
+    // or a translator's workflow. Anything a translator should see belongs in the table under
     // an ordinary key; this is for the handful of lines that are a property of the BUILD.
     //
     // It is not `StringLocalized` (SDK) even though that models exactly this shape, because that

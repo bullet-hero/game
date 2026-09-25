@@ -68,7 +68,7 @@ ships, so every colour below is chosen to read on it. There is no light theme to
 | Emphasis | `#DCE4E5` | `--color-foreground3`, one step brighter than body text |
 
 **The cost of this is worth stating: a colour written into a string cannot be re-themed.** Changing
-one means a search and replace over `Strings.csv` and a push. That is the price of having colour at
+one means a search and replace over `DocsPublic/game/*.yaml` and an import. That is the price of having colour at
 all, since rich text has no way to name a USS variable. Keep the set at these eight - a ninth colour
 doubles the cost of every future change and stops reading as a system
 

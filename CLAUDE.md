@@ -481,7 +481,7 @@ Read the row that matches the question you arrived with.
 | the menu and its background arena | `Assets/Code/Services/Menu/CLAUDE.md` |
 | Steam, Android SAF, per-channel integrations | `Assets/Code/Specifics/CLAUDE.md` |
 | the level format, models, serialization, validation, generators | `Assets/Plugins/BulletHeroSDK/CLAUDE.md` — **per-subfolder**, that file is the index |
-| **any UI string, key, the string table, the CSV or the sheet** | `Assets/Addressables/CLAUDE.md` — **read it first, every time** |
+| **any UI string, key, the string table or `DocsPublic/game/*.yaml`** | `Assets/Addressables/CLAUDE.md` — **read it first, every time** |
 
 ### Design records and everything else
 

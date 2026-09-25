@@ -1,24 +1,20 @@
 # CLAUDE.md — Assets/Addressables (localization)
 
 Everything about **UI strings**: where they live, how to change them, and the traps that have
-already cost a session. Read this before touching any localization key, table asset, CSV or the
-Google Sheet.
+already cost a session. Read this before touching any localization key, table asset or the public
+string files.
 
-## Google project
+## Source files
 
 ```
-Owner gmail        - kostyachurakov@gmail.com
-Application name   - Bullet Hero
-Project number     - 213733652166
-Project ID         - bullet-hero-506219
-
-Sync tool          - Helpers/LocalizationSync/sheet_sync.py
-Sheet Id           - 1lDXgD5QF8peluFOFSmnFa5ec1lgwy63SDIsHON7biRA
-Credentials        - path in the BH_SHEETS_JSON_CREDENTIALS_PATH environment variable
+Edited text   - DocsPublic/game/<code>.yaml   (public, MIT, one file per locale: en, ru)
+Sync          - Tools/Localization/Import Strings / Export Strings   (Services.Editor's StringsSync)
+Runtime       - Assets/Addressables/Strings/Strings*.asset           (the table, and the ids)
 ```
 
-The credentials file is an **OAuth desktop client**, the same one Unity uses — not a service
-account. See "Authentication" below for what that costs.
+The game repository is private and the docs repository is public, so the text a translator needs is
+public while the ids UXML binds by stay here. There is no spreadsheet, CSV or credential any more -
+see `Docs/Issues/LOCALIZATION_HISTORY.md` §10 for why the Google Sheet was retired.
 
 ---
 
@@ -44,10 +40,9 @@ level folder and never appears in the table.
 ```
 Assets/Addressables/Strings/
     Strings.asset                 StringTableCollection
-    Strings Shared Data.asset     the KEY LIST (~2000 keys) - key <-> numeric id
+    Strings Shared Data.asset     the KEY LIST (2985 keys) - key <-> numeric id
     Strings_en.asset              English values, by id
     Strings_ru.asset              Russian values, by id
-    Strings.csv                   the exchange format (see below)
 Assets/Addressables/Localization/
     Localization Settings.asset   project locale, available locales
     English (en).asset / Russian (ru).asset
@@ -80,7 +75,7 @@ search: a `BuildSpec`'s own `Texts` (`Services.Shared`'s `Build/`, one asset per
 pair). The string table is Addressable and ships WHOLE no matter who references it, so a key that
 must not exist in another build cannot live here at all. `LocalizationTextService` consults
 `BuildSpecService` first and the table second. The cost is paid where it is stated: that text does
-not go through `Strings.csv`, the sheet, or a translator. See root CLAUDE.md, "Build specifications".
+not go through the public YAML or a translator. See root CLAUDE.md, "Build specifications".
 
 
 ## 3. The key grammar is a rule, not a habit
@@ -103,100 +98,57 @@ Enforced by `BH.Shared.Utils.LocalizationKeyFormat` (`Assets/Code/Shared/Utils/`
 `Shared.Tests/LocalizationKeyFormatTests`). The whole table was migrated off `menu__quit-window__title`
 (double underscores) — if that shape reappears, something bypassed the grammar.
 
-## 4. Three copies exist. Know which one you are editing.
+## 4. Two copies exist. Know which one you are editing.
 
 ```
-Google Sheet  <--- Push/Pull (OAuth) --->  Unity table assets  <--- Import/Export CSV --->  Strings.csv
-      ^                                                                                          ^
-      '------------------------ Helpers/LocalizationSync/sheet_sync.py -------------------------'
+DocsPublic/game/<code>.yaml  --- Import Strings --->  Unity table assets
+        (edited, public)      <--- Export Strings ---   (what the game reads)
 ```
 
-- **The table assets are what the game reads.** Everything else is an authoring surface.
-- **Nothing in this loop needs the author.** The sheet is reachable from the shell
-  (`sheet_sync.py`) and the table is reachable from Unity (`execute_code`, section 6). The one
-  exception is re-running `sheet_sync.py auth` when the OAuth token expires, which needs a browser.
-- **The sheet is where humans edit text**, including translators who will never open Unity.
-- **`Strings.csv` is the exchange format** and the file the sync tool reads and writes.
+- **The YAML is where text is EDITED** - by the developers and by translators who never open Unity,
+  through a pull request to the public docs repository. It is authoritative for VALUES.
+- **The table assets are what the game reads**, and they alone carry the numeric ids every UXML
+  binding names (§2). Ids never leave the table; the YAML is keyed by name only.
+- **Both directions are menu items under `Tools/Localization/`** (`Services.Editor`'s
+  `StringsSync`), each logging one line: `files, keys, added, changed, unchanged`.
 
-**The sheet's layout is Unity's own**: column A `Key`, then one column per locale
-(`English(en)`, `Russian(ru)`). **The numeric id lives in the NOTE on the key cell.** That note is
-load-bearing — see the traps.
+| Menu item | What it does |
+|---|---|
+| `Export Strings (table → YAML)` | Writes every shared-data key with each locale's value (empty when missing) to `DocsPublic/game/<code>.yaml`. |
+| `Import Strings (YAML → table)` | Adds and rewrites entries from every YAML file. A key the table has and no file carries is LISTED and KEPT. |
+| `Remove Keys Missing From YAML` | The only path that deletes: a dialog with the count and the first 20 keys, then removal from the shared data and every locale. |
 
-`sheet_sync.py` matches sheet columns to CSV columns **by name**, so adding a locale to the project
-needs no change to the tool.
+- **Import never deletes**, because a key only in the table is the ordinary result of a tool having
+  just created it (`Create Missing Entries`, the UXML harvest) - the next Export carries it out.
+- **A YAML file whose code has no table refuses the whole import** ("add the locale first"), and so
+  does any malformed line: a partial import is worse than none.
+- **`Services.Shared.Tests`' `StringsYamlParityTests` fails when the two disagree**, per locale, and
+  says which direction to run. A missing `DocsPublic/` is a failure, not an ignore.
 
-## 5. The sync tool
+## 5. The file format is a strict subset of YAML
 
-```
-Helpers/LocalizationSync/
-    sheet_sync.py        auth / pull / push / diff
-    requirements.txt
-    .venv/               gitignored, already created
-    .token.json          gitignored - the cached OAuth token IS a credential
-    Backups/             gitignored - a copy of the csv before every pull
-```
+`StringsYaml` writes and reads exactly three line shapes - a top-level `#` comment, `key: "…"`, and
+`key: |-` followed by lines indented two spaces - and refuses anything else with the file name and
+line number. The writer and reader are exact inverses, so Export after Import moves no bytes.
 
-Always use the venv's interpreter:
+- UTF-8 **without** BOM, `\n` endings, keys in ordinal order. A read tolerates a BOM and `\r\n`,
+  since the writer never emits either.
+- A single-line value is double-quoted; only `\\`, `\"`, `\n`, `\t`, `\r` are escaped.
+- A multi-line value becomes a `|-` block only when YAML would read it back identically - no `\r`,
+  no tab, no trailing space on any line, no leading space on the first, no final `\n`. Otherwise it
+  stays quoted with `\n` escapes. PyYAML reads the exported files to the same values the table has.
+- A key must pass `LocalizationKeyFormat`; the writer throws and the reader refuses otherwise.
 
-```
-P=Helpers/LocalizationSync/.venv/Scripts/python.exe
-$P Helpers/LocalizationSync/sheet_sync.py diff     # what differs between sheet and csv
-$P Helpers/LocalizationSync/sheet_sync.py pull     # sheet -> csv   (backs the csv up first)
-$P Helpers/LocalizationSync/sheet_sync.py push     # csv   -> sheet (values AND id notes)
-```
-
-If the environment variable is not visible in the shell, pass `--credentials <path>`; the Windows
-user variable can be read with
-`[Environment]::GetEnvironmentVariable('BH_SHEETS_JSON_CREDENTIALS_PATH','User')`.
-
-### Authentication
-
-The credential is an OAuth desktop client, so the flow needs a browser **once**:
-`sheet_sync.py auth`. After that the refresh token is cached and every run is headless.
-
-**While the Google app is in Testing status the refresh token expires after 7 days.** When a run
-fails with "Cached token could not be refreshed", ask the author to run `auth` again — you cannot
-do it yourself. Publishing the app (Google Auth Platform → Publish app) removes the expiry; the
-"unverified app" warning that replaces it is harmless below 100 users.
-
-A **service account** would remove the browser entirely, and the tool already accepts one — but
-Unity's own Google plugin does **not** support service accounts, so the Editor side would still
-need OAuth. Two credentials against one sheet is a supported arrangement.
+The translator-facing rules (values only, keep every tag and placeholder, the allowed tag list) are
+`DocsPublic/game/README.md`.
 
 ## 6. Workflows
 
-**Change existing text.** Edit it in the sheet (or in `Strings.csv` and `push`), then pull it into
-the table - see below. No author involvement is needed for any of it.
+**Change existing text.** Edit `DocsPublic/game/<code>.yaml`, then `Import Strings`. Import is
+covered by the standing MCP exception (`.claude/rules/mcp-usage.md`), so no author is needed.
 
-**Pull the sheet into the table, headlessly.** Unity caches its own OAuth token, so
-`mcp__UnityMCP__execute_code` can drive the Google plugin directly. Verify with `diff` FIRST - this
-collection deletes entries the sheet is missing (see the traps):
-
-```csharp
-var collections = UnityEditor.Localization.LocalizationEditorSettings.GetStringTableCollections();
-UnityEditor.Localization.StringTableCollection target = null;
-foreach (var c in collections) { if (c.TableCollectionName == "Strings") target = c; }
-
-UnityEditor.Localization.Plugins.Google.GoogleSheetsExtension ext = null;
-foreach (var e in target.Extensions)
-{
-    var g = e as UnityEditor.Localization.Plugins.Google.GoogleSheetsExtension;
-    if (g != null) ext = g;
-}
-
-var google = new UnityEditor.Localization.Plugins.Google.GoogleSheets(ext.SheetsServiceProvider);
-google.SpreadSheetId = ext.SpreadsheetId;
-google.PullIntoStringTableCollection(ext.SheetId, target, ext.Columns, ext.RemoveMissingPulledKeys, null, false);
-
-UnityEditor.EditorUtility.SetDirty(target.SharedData);
-foreach (var t in target.StringTables) UnityEditor.EditorUtility.SetDirty(t);
-UnityEditor.AssetDatabase.SaveAssets();
-return "entries=" + target.SharedData.Entries.Count;
-```
-
-Swap `PullIntoStringTableCollection` for `PushStringTableCollection` to go the other way. **The MCP
-code path is CodeDom, i.e. C# 6** - no string interpolation, no expression-bodied members - and it
-resolves nothing implicitly, so spell every type out fully as above.
+**A tool added or renamed keys in the table.** `Export Strings` straight after it, so the YAML and
+the table never sit apart across a compile - see the domain-reload trap in §7.
 
 **Diagnose a string that will not resolve.** `HintService` distinguishes the two causes in its
 warning: "no localization entry for X" means that key is genuinely absent, while "the string table
@@ -209,51 +161,18 @@ var r = UnityEngine.Localization.Settings.LocalizationSettings.StringDatabase.Ge
 return r.Entry == null ? "NULL" : r.Entry.GetLocalizedString();
 ```
 
-**Confirm a pull actually moved data.** An unchanged entry count proves nothing. Read one value back
-out of the table after pulling (`target.SharedData.GetEntry(key)`, then that id from the `en` table)
-and compare it to the sheet.
+**Add a key.** Validate it against the grammar first. Add it to every YAML file and `Import` - the
+table mints the id. If it is bound from UXML, the binding needs that id afterwards: read it out of
+`Strings Shared Data.asset` and write `entry="Id(n)"` into the uxml.
 
-**Add a key.** Append a row with a **blank Id** — Unity mints one on import/pull. Validate the key
-against the grammar first. If it is bound from UXML, the binding needs the minted id afterwards, so
-the order is: add row → author pulls → read the new id out of `Strings Shared Data.asset` → write
-`entry="Id(n)"` into the uxml.
+**Rename a key.** Rename the entry IN THE TABLE (the shared data's key, id unchanged), then `Export`.
+Renaming it in the YAML instead makes Import add a NEW entry with a new id, leaving the old one - with
+every UXML binding - behind as an orphan.
 
-**Rename a key.** Change only the `Key` cell and leave the id note alone. The entry is renamed in
-place and every UXML binding survives.
+**Remove a key.** Delete it from every YAML file, then `Remove Keys Missing From YAML`.
 
-**Add a locale.** Add it in `Localization Settings.asset`, push, and the tool picks the new column
-up by name on the next round trip.
-
-**Export the table to the CSV, headlessly.** The CSV import/export MENU items need a Project-window
-selection MCP cannot make, so the export runs as code - and the column list must be passed
-explicitly, since the default omits the **Id** column. That column is what carries the sheet's id
-NOTES, and the notes are what make a rename safe; exporting without them strips every note on the
-next push.
-
-```csharp
-var columns = new System.Collections.Generic.List<UnityEditor.Localization.Plugins.CSV.Columns.CsvColumns>();
-var keyId = new UnityEditor.Localization.Plugins.CSV.Columns.KeyIdColumns();
-keyId.IncludeId = true; keyId.IncludeSharedComments = true;
-columns.Add(keyId);
-foreach (var table in target.StringTables)
-{
-    var locale = new UnityEditor.Localization.Plugins.CSV.Columns.LocaleColumns();
-    locale.LocaleIdentifier = table.LocaleIdentifier; locale.IncludeComments = true;
-    columns.Add(locale);
-}
-using (var writer = new System.IO.StreamWriter("Assets/Addressables/Strings/Strings.csv", false, System.Text.Encoding.UTF8))
-    UnityEditor.Localization.Plugins.CSV.Csv.Export(writer, target, columns, null);
-```
-
-**`values differ` is the line that decides whether a push is safe.** Keys only on one side are
-ordinary (new work, or a rename); a DIFFERING value means the same key was written in both places
-and one of them is about to lose. The sheet is where humans write, so the sheet wins - copy its text
-into the table, re-export, and diff again until that line reads `none`. That is not hypothetical:
-two generator-section hints had been written and translated in the sheet while a tool derived its
-own text for them in the table.
-
-**Verify.** `sheet_sync.py diff` should end with three `none` lines. To check csv against the table,
-compare key sets and the `Id` column against `Strings Shared Data.asset`.
+**Add a locale.** Add it in `Localization Settings.asset` and a table for it, then `Export` to
+create its file - and add the language to the docs too (`DocsPublic/CLAUDE.md`, "Translations").
 
 ## 7. Traps — every one of these has already happened here
 
@@ -264,9 +183,6 @@ compare key sets and the `Id` column against `Strings Shared Data.asset`.
   synchronous and returns a `TableEntryResult`, **not** an `AsyncOperationHandle` — which is what
   lets `Services.Root` call it without referencing `Unity.ResourceManager`, a reference it
   deliberately does not have.
-- **`Csv.Export` cannot round-trip an entry with an EMPTY key.** It writes a blank record with no
-  id (package `Editor/Plugins/CSV/CSV.cs`, the `IsNullOrEmpty(row.KeyEntry.Key)` continue), and
-  re-importing that mints a junk `New Entry`. Fix an empty key **in the Editor, before exporting**.
 - **NEVER build a `TableReference` from the `"GUID:…"` string in C#.** The implicit
   `string -> TableReference` conversion takes the whole string as a collection **NAME**
   (`ReferenceType = Name`); the `GUID:` prefix is parsed by `TableReferenceFromString`, which is
@@ -284,7 +200,8 @@ compare key sets and the `Id` column against `Strings Shared Data.asset`.
   compare the SHARED entry count against the row count in each locale asset, and grep for a blank
   `m_Localized:`; they should agree and there should be none.
 - **A cleared key is not a deleted entry.** Clearing the key of a duplicate left an orphan that
-  Unity displays as `New Entry`; it then rode into the sheet. Delete the entry, do not blank it.
+  Unity displays as `New Entry`. Delete the entry, do not blank it - an entry with an empty key is
+  also skipped by Export, so it silently leaves the YAML.
 - **A DOMAIN RELOAD SILENTLY REVERTS AN UNFINISHED TABLE EDIT, even one made the right way.**
   `RemoveEntry` + `SetDirty` + `SaveAssets` over `execute_code` reported 2545 -> 2521 and the live
   API agreed - then a recompile landed, the collection reloaded off disk, and all twenty-four keys
@@ -296,40 +213,7 @@ compare key sets and the `Id` column against `Strings Shared Data.asset`.
 - **Grepping a LOCALE asset for a key name proves nothing.** `Strings_en.asset` stores entry **ids**,
   not keys; only `Strings Shared Data.asset` carries `m_Key:`. A "0 matches, so it is gone" reading
   off the locale file is always 0, including when the entry is still there. Grep the shared data for
-  `m_Key: <key>`, or the locale file for `m_Id: <id>`.
-- **`removeMissingEntries: true` on CSV import deletes every entry absent from the file.** The
-  built-in menu passes `false`. Never reach for `true` to remove one row.
-- **`removeMissingEntries: false` DELETED ENTRIES ANYWAY - measured, not theorised.** Adding six
-  keys by editing the CSV and importing it with that flag `false` took the table from **2129 entries
-  to 2096**: the six were added and **thirty-nine were removed** - every key the table had that the
-  CSV did not, which was the `settings_profile_*` block, added to the table and never exported. So
-  the flag did not do what its name and the line above promise, and the failure is silent: the
-  import reports nothing and the count only moves if you look. The tables were closed and had to be
-  restored with `git checkout HEAD -- "Assets/Addressables/Strings/Strings*.asset"`.
-
-  **Therefore: do not add a key by importing the CSV.** Two safe routes, in order of preference:
-  1. **Write the entries straight into the table** (`SharedData.AddKey` / `table.AddEntry`), then
-     **export**. That touches exactly the keys you name and nothing else - it is what shipped the six
-     `editor_copy-level_*` / `level_copy_*` keys.
-  2. If an import is genuinely the only option, **export first and diff**: the file must contain
-     every key the table has before it is allowed to write back. The rule in section 14 ("export →
-     edit the CSV → import") is not a preference, it is what keeps this from happening - and the
-     measurement above is what it costs when the export half is skipped.
-
-  The CSV being BEHIND the table is the ordinary state, not an exceptional one: every key added in
-  the Editor since the last export is in it. Check with an export to a scratch file and a set
-  difference before any import.
-- **Do NOT press Push in Unity's Google extension after the layout is established** unless the
-  sheet is meant to be overwritten wholesale — and never with a different column mapping, which
-  would strip the id notes.
-- **The id notes are what make renames safe.** If they are missing, Unity's Google `KeyColumn`
-  falls back to matching by name and an unrecognised name becomes a NEW entry plus an orphan.
-  After any import that mints ids, backfill the csv's `Id` column from
-  `Strings Shared Data.asset` and `push`, or the notes stay empty for those rows.
-- **This collection has `RemoveMissingPulledKeys = true`.** A pull therefore DELETES every table
-  entry the sheet does not carry. That is the right setting while the sheet is authoritative, but it
-  means a partial or half-written sheet destroys entries rather than ignoring them - never pull
-  against a sheet you have not just verified with `diff`.
+  `m_Key: <key>`, or the locale file for `m_Id: <id>`. The YAML is the easier place to grep a key.
 - **The UXML harvest carries XML ENTITIES into the table verbatim.** `text="Save &amp; Close"` is
   correct XML and decodes to `Save & Close` when Unity reads the attribute - but the harvester reads
   the raw attribute TEXT, so the entry became the literal `Save &amp; Close`, and a binding writes
@@ -340,14 +224,10 @@ compare key sets and the `Id` column against `Strings Shared Data.asset`.
 - **Angle brackets in a value are eaten by rich text.** Every hint body is rich text,
   so `<TRACK>` or `<link to the original>` in a template reads to the parser as an unknown tag and
   vanishes on screen. Use square brackets for a placeholder - `[TRACK]`.
-- **The CSV import MENU ITEM is out of reach.** `CONTEXT/StringTableCollection/Import/CSV...` needs
-  the collection selected in the Project window (it asserts `Expected StringTableCollection`), and
-  MCP has no action that sets the selection. Use the pull in section 6 instead, which needs no
-  selection at all.
 
 ## 8. The hint system's slice of the table
 
-89 of the 171 entries are editor hints, all under the `hint_` scope. A `?` button in UXML carries
+460 of the 2985 entries are hints, all under the `hint_` scope. A `?` button in UXML carries
 the **full** key:
 
 ```xml
@@ -357,8 +237,8 @@ the **full** key:
 
 - A **tooltip** hint is one entry: the key itself.
 - A **window** hint is two: `<key>_header` and `<key>_body`.
-- Hint text is **rich text** (`<b>`, `<i>`) and may contain real newlines; the CSV quotes them and
-  the sheet holds them fine.
+- Hint text is **rich text** (`<b>`, `<i>`) and may contain real newlines; the YAML writes those as
+  `|-` blocks (§5).
 - `Services.Editor`'s `HintKeyValidator` (`Tools/Localization/Validate Hint Keys`) checks every
   authored key and catches a key used as both kinds.
 
@@ -550,19 +430,10 @@ word boundary fires between a hyphen and the word after it, so `\btext` matched 
 overwritten with "Enter name..." on every language change. The lookahead is `(?<![\w-])` now, in the
 harvester and in the coverage test alike.
 
-## 13. `Csv.ImportInto` does not set `IsSmart`
+## 13. `IsSmart` is opt-in per entry
 
-The export omits the Id column unless you name it (§7); the import has the matching trap on the
-other side. An entry created by a CSV import carries `IsSmart = false`, so its `{0}` reaches the
-screen as literal braces. Anything that round-trips the table through CSV must re-apply it — one
-pass over every entry whose value contains `{` and `}`.
-
-## 14. A CSV import undoes every table edit made after the export it was built from
-
-`Csv.ImportInto(..., removeMissingEntries: true)` makes the file authoritative, key for key. So a
-rename done in the Editor AFTER the last export is silently reverted by the next import: the file
-still carries the old key, the importer sees the id under a different name, and renames it back.
-Five hint keys made that round trip before `Audit Keys` reported them missing.
-
-The rule that avoids it: **export immediately after any table edit, before touching the CSV again.**
-Export → edit the CSV → import → export is safe; edit the table → edit an older CSV → import is not.
+Smart Format is off by default on every entry, so a `{0}` in a value reaches the screen as literal
+braces unless the entry is marked. `LocalizationTable.SetValue`/`SetValueIfEmpty` set `IsSmart` for
+any value carrying `{` and `}`, and Import goes through `SetValue` - so an entry written by the
+project's tools is right. An entry written any other way (the Localization window, Unity's own CSV
+importer, a raw `table.AddEntry`) is not, and needs the same pass.

@@ -12852,6 +12852,14 @@ MonoBehaviour:
     m_Localized: Unlimited
     m_Metadata:
       m_Items: []
+  - m_Id: 36141738178371584
+    m_Localized: How to play, the level editor guide and the SDK reference
+    m_Metadata:
+      m_Items: []
+  - m_Id: 36141738232897536
+    m_Localized: Documentation
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

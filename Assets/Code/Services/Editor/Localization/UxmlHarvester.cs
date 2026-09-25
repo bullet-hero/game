@@ -18,7 +18,7 @@ namespace BH.Services.Editor.Localization
     //   Apply   - reads THAT TSV back, creates the entries and rewrites the markup.
     //
     // The file between them is not ceremony. A proposed key is a guess from an element's name and
-    // its text, and a bad key is permanent in a way a bad translation is not: it reaches the sheet,
+    // its text, and a bad key is permanent in a way a bad translation is not: it reaches the YAML,
     // the translators and every future grep. Editing a column in a TSV is how a human fixes 40 of
     // them in a minute; deleting a row is how a human says "not this one".
     //

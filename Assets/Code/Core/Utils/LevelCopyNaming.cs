@@ -13,8 +13,8 @@ namespace BH.Core.Utils
     // name into "Моё имя (copy)" - the name is the level's, not the reader's.
     //
     // THE KEYS ARE WHOLE-NAME TEMPLATES, not suffixes, and that is not cosmetic. A value of
-    // " (copy)" begins with a space, and it would travel Strings.csv -> the string table -> the
-    // Google Sheet -> back; nothing along that route promises to preserve a leading space. Inside
+    // " (copy)" begins with a space, and it would travel the public YAML -> the string table ->
+    // back, through translators' editors; nothing along that route promises to preserve a leading space. Inside
     // "{0} (copy)" the space is interior and cannot be trimmed by anything.
     public static class LevelCopyNaming
     {

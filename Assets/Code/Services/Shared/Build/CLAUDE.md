@@ -26,3 +26,8 @@ layer-wide conventions. This file is folder-local.
   it — `DebugUtils.IsDebug` is that answer, `Debug` in the Editor included. Both places that show a
   version line take it (`Shared`'s `VersionText.Current`): the settings screen's label and the first
   line of every session's log.
+  **A community link may open a different page per language** - `CommunityLinkAsset._localizedUrls`
+  (`en`/`ru` → address), with `_url` as the fallback, read through `UrlFor(LocalizationService.Current)`
+  by `Services.GameEditor`'s `CommunityView`. It exists for `CommunityLink_docs` (`/en/docs`,
+  `/ru/docs`), which every spec lists; `CommunityLinkUrlTests` pins both the lookup and that no
+  spec drops it. A different SITE per channel is still a different asset, not a localized url.

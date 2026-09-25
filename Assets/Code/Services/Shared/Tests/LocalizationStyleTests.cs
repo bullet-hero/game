@@ -9,9 +9,9 @@ namespace BH.Services.Shared.Tests
     // `Assets/Addressables/TEXT-STYLE.md` is the rule book and this is its lock - every rule here
     // is one that shipped to a player at least once before it was written down.
     //
-    // It reads the table rather than the CSV, because the table is what the game loads and the CSV
-    // is one authoring surface of three. A value that is only wrong in the file is a sync problem,
-    // and `sheet_sync.py diff` is what finds those.
+    // It reads the table rather than the YAML, because the table is what the game loads and the
+    // YAML is the authoring surface. A value that is only wrong in the file is a sync problem, and
+    // `StringsYamlParityTests` is what finds those.
     //
     // What is deliberately NOT asserted: wording, length, and whether a paragraph carries the right
     // label. Those are editorial and belong to a reader.
@@ -151,6 +151,7 @@ namespace BH.Services.Shared.Tests
                 found++;
                 at = value.IndexOf(token, at + token.Length, System.StringComparison.Ordinal);
             }
+
             return found;
         }
 

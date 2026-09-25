@@ -256,7 +256,20 @@ that had the new work. Two details are worth keeping:
 
 After the push: sheet 1594 keys, csv 1594 keys, `only in sheet: none`, `only in csv: none`,
 `values differ: none`, and every one of the 1594 rows carries an id note matching the CSV. A snapshot
-of the pre-push sheet is at `Helpers/LocalizationSync/Backups/sheet-before-push.csv`.
+of the pre-push sheet was kept under `Helpers/LocalizationSync/Backups/` (gitignored, deleted with
+the tool).
+
+**The sheet was retired on 2026-09-25** (`Docs/Plans/PUBLIC_STRINGS_PLAN_COMPLETED.md`). The edited
+copy moved to `DocsPublic/game/<code>.yaml` - public and MIT, so a translator works through a pull
+request instead of a spreadsheet share, and a hint body reads as prose in a review - with
+`Tools/Localization/Import Strings`/`Export Strings` as the only sync. Three copies became two, and
+with them went the OAuth client and its 7-day token expiry, `sheet_sync.py`, `Strings.csv` and every
+trap that was about id notes and `removeMissingEntries`. At the switch the table held 2985 keys in
+both locales and the exported YAML matched it and the last `Strings.csv` with 0 differences, read
+back both by `StringsYaml` and by PyYAML. The OAuth client secret had been tracked in git
+(`Google Sheets Service.asset`); deleting the file does not remove it from history, so it is revoked
+in Google Cloud Console (project `bullet-hero-506219`) - **pending the author at the time of
+writing**.
 
 ## 11. The bug the migration shipped: a caption that writes itself into the setting
 

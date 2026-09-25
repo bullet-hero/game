@@ -12,9 +12,9 @@ namespace BH.Services.Editor.Localization
     // different one, and the "no collection" case is reported in words instead of throwing a null
     // reference somewhere deeper.
     //
-    // Entries are created here and NEVER deleted. The collection has RemoveMissingPulledKeys = true,
-    // so the Google sheet is what deletes entries during a pull - a tool that also deleted would
-    // make a half-finished sheet and a half-finished scan indistinguishable, and both destructive.
+    // Entries are created here and NEVER deleted. Deleting is one explicit menu item with its own
+    // dialog (`StringsSync.RemoveMissing`) - a tool that also deleted as a side effect would make a
+    // half-finished YAML file and a half-finished scan indistinguishable, and both destructive.
 
     /// <summary> The project's one string table collection, and the writes tools make to it. </summary>
     public static class LocalizationTable

@@ -102,8 +102,8 @@ the binary. There is no all-in-one build, so nothing here may assume one.
 - **A spec's `Texts` are the one text that can be kept out of other builds.** The string table is
   Addressable and ships whole no matter who references it, so a key that must not exist in another
   build cannot live there. `LocalizationTextService` consults `BuildSpecService` first and the table
-  second. The cost is stated where it is paid: that text does not go through `Strings.csv`, the sheet
-  or a translator.
+  second. The cost is stated where it is paid: that text does not go through the public YAML
+  (`DocsPublic/game/`) or a translator.
 - **Per-build CODE is gated by the symbols**, and a whole integration (a store SDK wrapper) belongs
   in its own assembly with `defineConstraints` rather than in `#if` blocks scattered across screens.
 - **The profiles that set those symbols are GENERATED**, two per pair — `WIN_STEAM_Release`,

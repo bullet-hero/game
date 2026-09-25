@@ -13,5 +13,6 @@ MonoBehaviour:
   m_Name: CommunityLink_bug-report
   m_EditorClassIdentifier: Services.Shared::BH.Services.Shared.Distribution.CommunityLinkAsset
   _id: bug-report
-  _url: https://github.com/vertoker/bullet-hero-sdk/issues
+  _url: https://github.com/bullet-hero/releases/issues
+  _localizedUrls: []
   _icon: {fileID: 0}

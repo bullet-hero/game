@@ -13,5 +13,6 @@ MonoBehaviour:
   m_Name: CommunityLink_github-sdk
   m_EditorClassIdentifier: Services.Shared::BH.Services.Shared.Distribution.CommunityLinkAsset
   _id: github-sdk
-  _url: https://github.com/vertoker/bullet-hero-sdk
+  _url: https://github.com/bullet-hero/sdk
+  _localizedUrls: []
   _icon: {fileID: 0}

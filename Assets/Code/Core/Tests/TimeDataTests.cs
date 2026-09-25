@@ -110,7 +110,7 @@ namespace BH.Core.Tests
         #region LevelSourceIds
 
         // The values ARE the text keys, so they are spelled out rather than compared to themselves -
-        // renaming one has to fail here and send whoever did it to Strings.csv.
+        // renaming one has to fail here and send whoever did it to DocsPublic/game.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

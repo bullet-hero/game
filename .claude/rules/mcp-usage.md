@@ -16,9 +16,9 @@ Going through MCP does not relax the asset rules — see `.claude/rules/unity-as
 
 ## Three standing exceptions, all of them skills
 
-- **Syncing localization** — importing `Strings.csv` into the string table, exporting the table back
-  out, pulling and pushing the Google Sheet. Use the `localization-sync` skill; it carries the two
-  things the exception does *not* cover.
+- **Syncing localization** — `execute_menu_item` on `Tools/Localization/Import Strings (YAML → table)`
+  and `Tools/Localization/Export Strings (table → YAML)`. **Not** `Remove Keys Missing From YAML`,
+  which deletes and still needs permission. Use the `localization-sync` skill.
 - **Rebuilding the SDK's Roslyn assembly** — use the `roslyn-rebuild` skill.
 - **Raising `gv`** — `execute_code` setting `PlayerSettings.bundleVersion` and
   `Android.bundleVersionCode`, which is the only way to write them behind a live Editor. Use the

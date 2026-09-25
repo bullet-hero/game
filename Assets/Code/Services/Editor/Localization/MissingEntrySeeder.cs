@@ -40,7 +40,7 @@ namespace BH.Services.Editor.Localization
         // they are content, they are written once while migrating a screen, and a hundred English
         // sentences compiled into an Editor tool is a second copy of the table nobody would keep in
         // step with the first. The file is consumed and then has nothing left to say - the entries
-        // exist, and the sheet owns them from that point on.
+        // exist, and the public YAML owns them from the next Export on.
         private const string OverridesName = "seed-overrides.tsv";
 
         [MenuItem("Tools/Localization/Create Missing Entries")]

@@ -44,4 +44,4 @@ and keeps the short form of the traps below. This file is where the longer cause
 | A `.uxml` element vanishes, `LoadAssetAtPath` still returns non-null, Unity logs nothing | **`--` inside an XML comment** makes the file not well-formed, and this project's comment style names USS tokens (`--radius-panel`) constantly. Write the token without its dashes, and parse every `.uxml` after editing it. |
 | A rewritten `project://` reference in a `.uxml` comes out mangled | **A regex over the URL ate the closing `&quot;`**, and names with spaces fare worst. |
 | A long heredoc writes nothing and reports nothing | **Bash heredocs break here on quoting.** Use `Write`, or a python script in the scratchpad. |
-| `Strings.csv` reflows entirely after a small edit | **Patch it as bytes.** A text round trip normalizes the file's deliberate CRLF/LF mix and reflows every multi-line value. See the `localization-sync` skill. |
+| `Import Strings` refuses with `<file>:<line>: ...` | **The string YAML is a strict subset.** Only `# comment`, `key: "…"` and `key: \|-` with two-space-indented lines are read; fix that line, or edit the table and Export. See the `localization-sync` skill. |

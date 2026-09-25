@@ -1,7 +1,0 @@
-# Google Sheets access for sheet_sync.py.
-# Install into the local virtualenv, never into the system Python:
-#   python -m venv Helpers/LocalizationSync/.venv
-#   Helpers/LocalizationSync/.venv/Scripts/python -m pip install -r Helpers/LocalizationSync/requirements.txt
-google-api-python-client
-google-auth
-google-auth-oauthlib

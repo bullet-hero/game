@@ -187,3 +187,21 @@ never an ignore). Failure message lists the first 20 differing keys.
 - A translation platform (Weblate, Crowdin) — the format allows it later.
 - Rewriting git history to purge the secret — revocation is the fix.
 - Committing, in either repo (rule 2).
+
+## Execution notes (2026-09-25)
+
+- **Location changed by the author mid-execution:** `DocsPublic/game/<lang>.yaml` (+ `game/README.md`),
+  not `DocsPublic/strings/` - the site's own strings are expected to sit next to it later. Every path
+  in the code and docs uses `game/`; the rest of this plan's `strings/` mentions are superseded.
+- Measured at the switch: 2985 keys, en and ru, 104 multi-line values; YAML == table == `Strings.csv`
+  with 0 differences, read back by `StringsYaml` and independently by PyYAML.
+- Idempotence verified: one edited ru value → Import `changed: 1` → Export moved no bytes; edit reverted
+  and re-imported, locale assets back to HEAD.
+- `Assets/Addressables/CLAUDE.md` keeps its section numbers: §4 two copies, §5 the file format (was
+  the sync tool), §6 workflows, §7 traps; §13 became "`IsSmart` is opt-in", §14 was deleted.
+- **Left for the author** (the deletion was refused by the session's permission guard): delete
+  `Assets/Addressables/Strings/Strings.csv` + `.meta`,
+  `Assets/Addressables/Localization/Google Sheets Service.asset` + `.meta`, and the whole
+  `Helpers/LocalizationSync/`; revoke the OAuth client in Google Cloud Console (`bullet-hero-506219`).
+  The `GoogleSheetsExtension` was removed from `Strings.asset` through the Editor, so nothing
+  references the service asset any more.

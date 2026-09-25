@@ -11955,6 +11955,14 @@ MonoBehaviour:
     m_Key: settings_graphics_framerate-unlimited
     m_Metadata:
       m_Items: []
+  - m_Id: 36141738178371584
+    m_Key: editor-settings_community_docs-description
+    m_Metadata:
+      m_Items: []
+  - m_Id: 36141738232897536
+    m_Key: editor-settings_community_docs-title
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
