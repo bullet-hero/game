@@ -129,7 +129,7 @@ run_tests(mode: "EditMode", test_names: ["BH.Services.Shared.Tests.SdkVersionAgr
 
 ### 4. Tags — in the SDK's OWN repository
 
-The SDK is its own git repository (`github.com/vertoker/bullet-hero-sdk`) checked out at
+The SDK is its own git repository (`github.com/bullet-hero/sdk`) checked out at
 `Assets/Plugins/BulletHeroSDK`. Its tags live there and are pushed from there — the main repo's own
 `gv*` tags have nothing to do with them, which is why "push all tags" from the project root never
 produces any:

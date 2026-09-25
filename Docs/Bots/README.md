@@ -56,7 +56,7 @@ of every run and of every respawn. `MOVEMENT_HISTORY.md` §17 is the record.
 
 **Bots improve on levels the developers have never seen.** A level that beats a bot is the only
 input that teaches it anything, which is why the player-facing text asks for one: an issue on
-[bullet-hero-sdk](https://github.com/vertoker/bullet-hero-sdk) naming the bot, where it lost, and
+[bullet-hero-sdk](https://github.com/bullet-hero/sdk) naming the bot, where it lost, and
 carrying the level folder. §5 is what happens to it after that.
 
 ---

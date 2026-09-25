@@ -8,7 +8,7 @@ build it locally to evaluate it or to prepare a contribution; you may not distri
 of it. It is intended to be opened later under a permissive license, which is why contributions are
 accepted under a relicensing grant — see [`Docs/LICENSING-CLIENT.md`](Docs/LICENSING-CLIENT.md).
 
-The **SDK is MIT** and always has been: [`Assets/Plugins/BulletHeroSDK`](https://github.com/vertoker/bullet-hero-sdk)
+The **SDK is MIT** and always has been: [`Assets/Plugins/BulletHeroSDK`](https://github.com/bullet-hero/sdk)
 — the level and save data model, open so player data stays readable and third-party tools can build
 on the format.
 

@@ -7,7 +7,7 @@ paths:
 
 `Assets/Plugins/BulletHeroSDK` is a separate library, deliberately designed for open source, but it
 is **a full part of this project** — treat it as such, just living in a different place (its own git
-submodule/repo, `vertoker/bullet-hero-sdk`).
+submodule/repo, `bullet-hero/sdk`).
 
 Check its own `README`/`TODO` before making structural changes, and prefer editing the submodule's
 repo directly over patching it in place here. Its `CLAUDE.md` is the layer-level record.

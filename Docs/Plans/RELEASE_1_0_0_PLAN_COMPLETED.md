@@ -360,7 +360,7 @@ work. It publishes nothing.
    - `PackageId`: use `BulletHero.SDK` unless the author says otherwise — check on nuget.org that
      the id is free and report it;
    - `Authors` = `vertoker`, `Description`, `PackageLicenseExpression` = `MIT` (the repo's `LICENSE`),
-     `RepositoryUrl` = `https://github.com/vertoker/bullet-hero-sdk`, `PackageReadmeFile` = `README.md`
+     `RepositoryUrl` = `https://github.com/bullet-hero/sdk`, `PackageReadmeFile` = `README.md`
      (packed), `PackageTags`;
    - `GenerateDocumentationFile` → `true`, so the XML docs ship with the package. Suppress `CS1591` if
      the missing-doc warnings flood the build, and say so.

@@ -18,11 +18,11 @@ solutions over hardcoded one-level tricks.
 - **Distribution**: every storefront reachable — Steam, Google Play, App Store, RuStore, VK Play, and
   eventually the Chinese stores.
 - **Open SDK**: the level/save data model is deliberately open-sourced at
-  [bullet-hero-sdk](https://github.com/vertoker/bullet-hero-sdk) (vendored as
+  [bullet-hero-sdk](https://github.com/bullet-hero/sdk) (vendored as
   `Assets/Plugins/BulletHeroSDK`) — for player-data longevity, integrations with other rhythm games,
   faster security/bug turnaround, and third-party modding tools.
 - **Public docs**: `DocsPublic/` (submodule,
-  [bullet-hero-docs](https://github.com/vertoker/bullet-hero-docs), MIT) is the **single public source
+  [bullet-hero-docs](https://github.com/bullet-hero/docs), MIT) is the **single public source
   of truth for the whole Bullet Hero complex** — game, editor, SDK, server — published on
   https://bullethero.space/. Plain Obsidian-flavoured markdown in `en/` and `ru/`, governed by its own
   `DocsPublic/CLAUDE.md`. What a player, a level author or an SDK user needs to KNOW goes there;
