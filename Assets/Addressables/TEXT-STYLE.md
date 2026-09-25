@@ -22,6 +22,8 @@ the GAME's own text rather than to prose in general
 - **Punctuation** follows the author's style file: a spaced hyphen ` - ` instead of an em dash,
   straight quotes instead of guillemets, no semicolons, and no full stop closing a line, a paragraph
   or a list item. A full stop BETWEEN sentences on one line stays
+- **Terms come from the public glossary**, `DocsPublic/en/docs/2_editor/7_reference/1_glossary.md`
+  (and its `ru` twin), in every language. A new term is added there first
 
 ## 2. Labelled paragraphs
 
@@ -107,7 +109,7 @@ them apart by the scheme:
   relative path
 - **Never invent an address.** Every one in the table today is copied from a file in this repository -
   the licence pages from the SDK's `TypicalLicenseType`, the resource sites from
-  `SDK/Docs/UGC-LICENSING-POLICY.md`, the SDK repository from the root `CLAUDE.md`. A site the policy
+  the public `DocsPublic/en/notes/ugc-licensing-policy.md`, the SDK repository from the root `CLAUDE.md`. A site the policy
   names without an address stays plain text
 - **Link to the article, not to the section.** A section heading is a plain entry with no window
   behind it, so a link to `guide_section_craft` opens a "Missing hint" window

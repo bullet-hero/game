@@ -26,6 +26,12 @@ namespace BH.Services.Shared.Build
         /// <summary> The download page for a language code, normalised to one the site has. </summary>
         public static string Download(string language) => Base + SiteLanguage(language) + "/download";
 
+        /// <summary> The game's own privacy policy, a note on the site. The site's and the server's are separate notes. </summary>
+        public const string GamePrivacyPolicy = "game-privacy-policy";
+
+        /// <summary> A page under the site's notes for a language code, normalised to one the site has. </summary>
+        public static string Note(string language, string name) => Base + SiteLanguage(language) + "/notes/" + name;
+
         /// <summary> A language code reduced to one the site has a page for; English otherwise. </summary>
         public static string SiteLanguage(string language)
         {
@@ -36,7 +42,8 @@ namespace BH.Services.Shared.Build
             var primary = (dash > 0 ? language.Substring(0, dash) : language).ToLowerInvariant();
 
             foreach (var shipped in SiteLanguages)
-                if (primary == shipped) return shipped;
+                if (primary == shipped)
+                    return shipped;
 
             return FallbackLanguage;
         }

@@ -1,5 +1,7 @@
 # Editor panels and tabs
 
+**What an author sees is public: `DocsPublic/en/docs/2_editor/7_reference/15_panels.md`** - that page is the source for behaviour, labels and defaults, and a change is not finished until it says so. This file keeps the internals.
+
 Which panel is open, which tab is live, and who arbitrates. `EditorPanelsService` is the arbiter
 for every panel in `ViewsUnmanaged/`, `Inspector*/` and `Timelines/`, which is why it is recorded
 here rather than inside any one of them.

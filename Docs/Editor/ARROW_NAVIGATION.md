@@ -1,5 +1,7 @@
 # Arrow-key navigation
 
+**What an author sees is public: `DocsPublic/en/docs/2_editor/5_workflow/3_speed-and-shortcuts.md`** - that page is the source for behaviour, labels and defaults, and a change is not finished until it says so. This file keeps the internals.
+
 A contract between `ViewsUnmanaged/FrameHierarchyView` and all five timelines, with the cone math
 in `Models/`. No single folder owns it, which is why it is recorded here.
 

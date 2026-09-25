@@ -990,7 +990,7 @@ namespace BH.GamePlayer.Tests
         // AND THE LAUNCH TICK IS THE OTHER HALF OF THAT, WHICH WENT UNTESTED FOR LONGER. Mid-dash an
         // empty vector merely hands the avatar its idle angle; ON the tick the dash starts it costs
         // the dash itself. The bot drives in direction mode, and AvatarMovement refuses a dash with
-        // no direction outright (the SDK's PLAYER.md, "Aiming a dash"), so the press does not fail -
+        // no direction outright (DocsPublic/en/docs/1_game/6_avatar.md, "The dash"), so the press does not fail -
         // it evaporates, after the diagnostics have counted it. The two answers must therefore agree:
         // either there is a vector, or there is no press.
 

@@ -1,5 +1,7 @@
 ﻿# Clipboard and multi-select
 
+**What an author sees is public: `DocsPublic/en/docs/2_editor/5_workflow/2_reuse.md` and `docs/2_editor/7_reference/4_hierarchy-and-clipboard.md`** - that page is the source for behaviour, labels and defaults, and a change is not finished until it says so. This file keeps the internals.
+
 Copy/paste of level content, and the mode where one gesture edits many objects.
 
 ## `ClipboardService`

@@ -84,7 +84,7 @@ the second item here; the author verified it on a device, 2026-09-23.)
 - **Licensing before publishing opens** (its own group there, and the closest of these to being
   blocking - publishing arrives with the update after 1.0.0):
   notice-and-takedown mail address for UGC/DMCA, an "I confirm I have rights to all external
-  resources in this level" checkbox, a formal ToS/EULA carrying `UGC-LICENSING-POLICY.md`, and a
+  resources in this level" checkbox, a formal ToS/EULA carrying `DocsPublic/en/notes/ugc-licensing-policy.md`, and a
   decision on iOS. See `Docs/LICENSING-STRATEGY.md`'s Status section.
 - Difficulty metadata (osu!-style).
 - A trigger/event system — the big one, modelled on GD more than PA.

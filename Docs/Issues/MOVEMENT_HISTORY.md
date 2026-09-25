@@ -3,7 +3,7 @@
 > **Status:** built and shipped; recorded 2026-09-08, extended 2026-09-17 with 18 (the balance read
 > against Just Shapes & Beats, and the dash rebuilt around a target), and 2026-09-24 with 19 (the
 > shortest-dash floor at one body, the walk at 15). The constants are decided in the
-> SDK's `Docs/PLAYER.md`, which is the source of truth; `Docs/Architecture/AVATAR_MOVEMENT.md` is the
+> public `DocsPublic/en/docs/1_game/6_avatar.md`, which is the source of truth; `Docs/Architecture/AVATAR_MOVEMENT.md` is the
 > mechanism.
 
 The design record for the avatar's movement moving into the SDK: its balance frozen as constants, its
@@ -725,7 +725,7 @@ an interpolated point, which at the launch frame sits exactly on the avatar and 
 of zero - the bot would have lost every dash it planned. Its follower now aims at the far end of a
 dashing leg for that leg's whole length.
 
-**The player-facing statement of all of this is the SDK's `Docs/PLAYER.md`, and it is the SOURCE OF
+**The player-facing statement of all of this is `DocsPublic/en/docs/1_game/6_avatar.md`, and it is the SOURCE OF
 TRUTH rather than a summary**: the values are decided there, and `AvatarRules`, `AvatarRulesTests`
 and both bots are built to match it.
 ## 19. The shortest-dash floor at one body, and the walk at 15

@@ -1,5 +1,7 @@
 # The editor's viewport overlays
 
+**What an author sees is public: `DocsPublic/en/docs/2_editor/5_workflow/3_speed-and-shortcuts.md` and `docs/2_editor/7_reference/14_editor-settings.md`** - that page is the source for behaviour, labels and defaults, and a change is not finished until it says so. This file keeps the internals.
+
 Four overlays and the gizmos, kept together because they only make sense as a set: they share the
 viewport, the reserved layer bands above `ValueRules.MaxLayer`, the rule that an overlay is built out
 of ordinary inframe render objects rather than any Unity Editor gizmo API - and one key that takes

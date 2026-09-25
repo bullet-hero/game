@@ -201,3 +201,23 @@ authors and every text written in either repo. It must be complete before that p
 - The in-game guide removal and the string table migration — `IN_GAME_DOCS_REMOVAL_PLAN.md`,
   `PUBLIC_STRINGS_PLAN.md`.
 - Committing, in either repo (rule 2).
+
+## Execution notes (2026-09-25)
+
+- **Audit:** 771 claims in 11 batches, every WRONG re-checked adversarially; about 40 facts fixed in `en` + `ru`.
+  The largest classes: the frame origin still written 0-based on three editor pages, prefab copies described as
+  written into the file (they are rebuilt on every load), audio formats beyond mp3/wav/ogg, and the UGC site
+  grades drifting from `TrustedSourceCatalog` (the author ruled: the code is right).
+- **Versions:** the pages said `gv/sv 1.0.0` while the build is `0.16.2`; they now say `0.16.2`, and the
+  `version-bump` skill makes updating `download.md` and `3_sdk/5_versioning.md` part of every bump.
+- **Server pages:** "levels are CC BY-NC" became "CC BY-NC by default, the author may pick another" (author's call).
+- **Step 2 produced two new pages** the plan did not list: `docs/1_game/12_launch-arguments.md` (no public page
+  held any argument) and `docs/2_editor/7_reference/15_panels.md` (the reference index promised one).
+- **Step 4:** `Docs/LAUNCH-ARGUMENTS.md` and the SDK `README.md` were cut to the contributor part; the SDK's
+  `IDENTIFIERS.md`, `VERSIONING.md`, `BUILD_CLIENT.md`, `Docs/Bots/README.md` and `Docs/Editor/*.md` are almost
+  entirely internals, so they got a pointer to their public page instead of cuts.
+- **Step 5.7 deviated by the author's choice:** Settings has no community links, so the privacy link sits inside
+  the existing `settings_other_made-by` string (en and ru, per-language URL) rather than under a new key.
+  `SiteLinks.Note` and `GamePrivacyPolicy` exist and are tested; the view opens the link through its existing
+  https-only link handler.
+- **Glossary:** all 32 `Terms.tsv` terms were already on the page with identical wording in both languages; 0 added.

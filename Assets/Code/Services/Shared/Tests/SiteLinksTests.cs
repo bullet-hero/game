@@ -23,6 +23,17 @@ namespace BH.Services.Shared.Tests
             Assert.AreEqual(expected, SiteLinks.Download(language));
         }
 
+        [TestCase("ru-RU", "https://bullethero.space/ru/notes/game-privacy-policy")]
+        [TestCase("en", "https://bullethero.space/en/notes/game-privacy-policy")]
+        [TestCase("uk", "https://bullethero.space/en/notes/game-privacy-policy")]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Note_GamePrivacyPolicy_IsTheNoteForAShippedLanguage(string language, string expected)
+        {
+            Assert.AreEqual(expected, SiteLinks.Note(language, SiteLinks.GamePrivacyPolicy));
+        }
+
         [TestCase("http://bullethero.space/")]
         [TestCase("file:///C:/Windows")]
         [TestCase("hint_settings_general")]

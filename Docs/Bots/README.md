@@ -3,6 +3,9 @@
 A bot plays a level in the player's place, through the player's own controls. This file is what is
 true of **every** bot; each one has a file of its own beside it.
 
+What a player and a level author are told about bots is public - `DocsPublic/en/docs/1_game/9_bots.md`
+and `DocsPublic/en/docs/2_editor/5_workflow/5_bot-playtest.md`. This file is how the code keeps it true.
+
 | Bot | File | State |
 |---|---|---|
 | Reflex Bot v1 | [REFLEX_BOT.md](REFLEX_BOT.md) | plays |
@@ -56,7 +59,7 @@ of every run and of every respawn. `MOVEMENT_HISTORY.md` §17 is the record.
 
 **Bots improve on levels the developers have never seen.** A level that beats a bot is the only
 input that teaches it anything, which is why the player-facing text asks for one: an issue on
-[bullet-hero-sdk](https://github.com/bullet-hero/sdk) naming the bot, where it lost, and
+[bullet-hero/releases](https://github.com/bullet-hero/releases/issues) naming the bot, where it lost, and
 carrying the level folder. §5 is what happens to it after that.
 
 ---
@@ -81,7 +84,7 @@ different seed, and all three sit together on the launch screen.
 | Surface | Stored in | Picked in |
 |---|---|---|
 | One run of a level | `LevelPlayerInfo.Bot` (not serialized) | the `bot-kind` dropdown on the menu's level screen and on the editor's Play tab |
-| The editor's preview player | `EditorPlayerSettings.BotControl` (`bool`, `UserSettings`, key `bot`) | a **toggle** in Settings → Game Editor → Player |
+| The editor's preview player | `EditorPlayerSettings.BotControl` (`bool`, `UserSettings`, key `bot`) | a **toggle** in Settings → Game Editor → Preview Player |
 | The menu's arena background | nothing — a constant | not picked at all; `MenuAvatarService.ActiveBot` is `Reflex` |
 
 **The menu's arena is the third place a bot plays, and it offers no choice for the editor's own

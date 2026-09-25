@@ -1,34 +1,13 @@
 # Launch arguments
 
-How a client is told what to open. The reasoning behind the rules is in root `CLAUDE.md`,
-"Launch arguments".
+How a client is told what to open. **Every argument, its values, the combinations, the examples and
+the Android command are public: `DocsPublic/en/docs/1_game/12_launch-arguments.md`** - a change to
+any of them is not finished until that page (en and ru) says it. This file keeps what a contributor
+needs: why some switches are exempt from the one-screen rule, the measuring line format, the Editor
+override and where the code lives. The reasoning behind the rules is in root `CLAUDE.md`, "Launch
+arguments".
 
-## Arguments
-
-| Argument | Value | Meaning |
-|---|---|---|
-| `--menu` | — | Main menu. Same as passing nothing. |
-| `--editor` | — | Level editor. |
-| `--game` | — | Play the level `--level` names, skipping its screen. |
-| `--settings` | tab name, optional | The menu, with the settings screen opened over it. |
-| `--level` | LevelId, or a path to a level folder | Which level. |
-| `--speed` | `(0, 2]` | Playback speed. |
-| `--lives` | `[0, 16]` | Lives. `0` = immortality. |
-| `--seed` | `0` or a positive int | Pins randomness. `0` = unpinned. |
-| `--bot` | `none`, `reflex`, `warm` | Which bot plays. |
-| `--checkpoints` / `--no-checkpoints` | — | Whether a death rewinds to a checkpoint. |
-| `--autosave` | `on`, `off` | Forces the editor's autosave for this process. Absent = the user's setting. |
-| `--suppress-game-saves` | — | The game writes none of its own saves - `settings.json`, global and per-level statistics - for this process. Level work, autosave and backups still write. |
-| `--frame-stats` | — | Log a frame-time summary per screen and per top view to the player log / logcat, with GPU and CPU time. Measuring only. |
-
-`--settings` names one of `general`, `audio`, `controls`, `keybindings`, `graphics`,
-`interface`, `game-editor`, `profile`, `other` — or nothing, which keeps the page the screen was
-last left on. A name nothing matches is dropped with a warning and the screen still opens.
-
-`--key value` and `--key=value` both work. Keys are case-insensitive. Numbers are read
-locale-independently (`--speed 1.5`, never `1,5`). Quote a value containing spaces.
-
-Exactly one screen argument. The five run options apply to `--game` only.
+## Exemptions from "run options apply to `--game` only"
 
 `--autosave` is **not** a run option and is exempt from that rule: the others override a control the
 player is standing in front of on the level screen, while this one overrides a saved setting no
@@ -55,69 +34,17 @@ Two more measuring switches existed for one investigation each and are gone: `--
 (`Docs/Issues/CAMERA_LETTERBOX_HISTORY.md`) and `--ui-clip` (`Docs/Issues/UI_FILL_HISTORY.md`).
 Those records carry what they measured; reproducing a run means reintroducing the switch.
 
-## Combinations
+## Rules that are about the code
 
-| Command | Result |
-|---|---|
-| *(nothing)* / `--menu` | The menu. |
-| `--editor` | The editor, no level open. |
-| `--settings` | The menu, settings open on the page it was last left on. |
-| `--settings graphics` | The same, opened on the Graphics page. |
-| `--level X` | The menu, on level X's screen, waiting for Play. |
-| `--level X --game` | Level X, playing. |
-| `--level X --editor` | The editor, with level X open. |
-| `--game` without `--level` | The menu + a warning. |
-| `--menu --editor` | The menu + a warning. |
-| `--speed 2` without `--game` | Ignored + a warning. |
-| `--editor --autosave off` | The editor, autosave disarmed for this process only. |
-| `--autosave maybe` | Ignored + a warning; the setting still decides. |
-| `--suppress-game-saves` | The menu; nothing the game saves of its own reaches the disk this session. |
-| `--level X --game --suppress-game-saves` | Level X, playing, and the run leaves no statistics behind. |
-| `--editor --suppress-game-saves` | The editor; level saves, autosave and backups still write, settings and statistics do not. |
-
-```
-BulletHero.exe --editor
-BulletHero.exe --level 5f2b0e6a-1c3d-4b5e-8a9f-0d1e2f3a4b5c --game --lives 1 --speed 1.5
-BulletHero.exe --level "C:\Users\me\AppData\LocalLow\BH\levels\Volcano" --editor
-```
-
-## Rules worth knowing
-
-- **Nothing here can stop the boot.** An unusable argument is dropped, logged, and the client opens
-  its usual screen.
-- **`--settings` is not a scope.** Settings is an overlay, so it boots exactly what `--menu` boots
-  and the menu opens it over whatever it has just put up — the start menu, or the browser a
-  `--level` asked for. It is spent once, so walking back into the menu later does not reopen it.
 - **A tab is named, never numbered.** The names come from `SettingsTab`'s own members, so a page
   added to the settings screen is addressable without a second list to update.
-- **Unknown arguments are ignored.** The game reads `--` only; Unity's own `-screen-width` and a
-  launcher's own tokens pass through untouched. Use Unity's arguments for resolution and fullscreen.
-- **A level is named by its LevelId or its folder, never by its title.** A target that parses as a
-  Guid is treated as an id and nothing else.
-- **No passphrase is ever an argument.** A protected level asks on screen and plays once answered.
 - **Nothing here can produce a run a player could not set up by hand.** The arguments seed the level
   screen's own controls and then press its Play, so there is one launch path and not two. A
   command-line run **is** a `LaunchSource.Menu` run and records statistics like any other.
-- **Android has no command line; the arguments ride in the intent's `bh` string extra** and are split
-  exactly like a typed line. iOS has neither, and its list is empty.
-
-## On an Android device
-
-```
-adb shell "am start -S -n com.vertoker.BulletHero/com.unity3d.player.UnityPlayerGameActivity -e bh '--frame-stats --editor'"
-adb logcat -s Unity | findstr frame-stats
-```
-
-**The whole `am start` goes in one pair of double quotes, the extra's value in single quotes.**
-`adb shell` joins its arguments into one line for the device's `sh`, so quotes cmd consumed never
-arrive: the extra would hold only the first token and the rest would reach `am` as its own options.
-A `<placeholder>` typed literally is read by that `sh` as a redirection.
-
-`-S` stops a running instance first - the arguments are read once, at boot, so an intent delivered to
-a live process changes nothing. The extra is `bh` rather than Unity's own `unity`, which is the
-engine's and carries its single-dash switches. `Specifics.Android`'s `AndroidLaunchArgsInstaller`
-reads it through `LaunchArgsResolver.PlatformArgs`; a failure to read it is logged and the boot goes
-on with no arguments.
+- **On Android the `bh` extra** rather than Unity's own `unity`, which is the engine's and carries its
+  single-dash switches. `Specifics.Android`'s `AndroidLaunchArgsInstaller` reads it through
+  `LaunchArgsResolver.PlatformArgs`; a failure to read it is logged and the boot goes on with no
+  arguments.
 
 ## In the Unity Editor
 

@@ -13,4 +13,4 @@ The **SDK is MIT** and always has been: [`Assets/Plugins/BulletHeroSDK`](https:/
 on the format.
 
 Levels are user content under their own terms (CC BY-NC by default) — see
-[`UGC-LICENSING-POLICY.md`](Assets/Plugins/BulletHeroSDK/UGC-LICENSING-POLICY.md).
+[the UGC licensing policy](DocsPublic/en/notes/ugc-licensing-policy.md).

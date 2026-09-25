@@ -199,7 +199,7 @@ shape most of the rules below share.
   about nine world units mid-turn at dash speed.
 - **A dash the bot is not going anywhere with is not pressed at all.** The bot steers in DIRECTION
   mode (`AvatarInput.FromDirection`), and the engine refuses a dash carrying no direction outright —
-  see the SDK's `PLAYER.md`, "Aiming a dash". So a press riding an empty vector does not fail, it
+  see `DocsPublic/en/docs/1_game/6_avatar.md`, "The dash". So a press riding an empty vector does not fail, it
   *vanishes*, after the diagnostics have already counted it. `ReflexDecision`'s constructor is where
   that cannot happen: `DashPressed` is false, and `DashReason` `None`, whenever `Direction` is zero,
   whatever the job or `Deflect` asked for. Inventing a bearing so the press survives was rejected —

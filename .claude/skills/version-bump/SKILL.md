@@ -45,6 +45,12 @@ is refused rather than migrated.
 The game shows all three on one line in Settings (`gv 0.6.1, sv 0.6.1, mg 1`; clicking copies it).
 `BH.Shared.Utils.VersionText` is the only place that formats it — check there after a bump.
 
+**The public docs state the current versions too, and a bump is not finished until they say the new
+one**, in every language: `DocsPublic/{en,ru}/download.md` ("Current version - gv …" and "… - sv …")
+and `DocsPublic/{en,ru}/docs/3_sdk/5_versioning.md` (the "Current versions" line and the example
+version line). Grep `DocsPublic/` for the old number afterwards — lines that name a version as a
+milestone ("after `gv 1.0.0`") or as a style example stay.
+
 ## Do not commit
 
 Only the author commits (root `CLAUDE.md`, Rule 2). Report the files changed and stop.

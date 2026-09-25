@@ -1,5 +1,7 @@
 # Saving, the dirty flag and autosave
 
+**What an author sees is public: `DocsPublic/en/docs/2_editor/5_workflow/4_not-losing-work.md`** - that page is the source for behaviour, labels and defaults, and a change is not finished until it says so. This file keeps the internals.
+
 What counts as unsaved, what the save button shows, and when the game writes without being asked.
 Straddles `Services/` and `ViewsUnmanaged/`.
 

@@ -1,5 +1,7 @@
 # Level generators in the editor
 
+**What an author sees is public: `DocsPublic/en/docs/2_editor/7_reference/8_generators.md` and `9_modifiers.md`** - that page is the source for behaviour, labels and defaults, and a change is not finished until it says so. This file keeps the internals.
+
 No UI is written per generator. Read this before adding one.
 
 ## Generators (no UI is written per generator — read this before adding one)

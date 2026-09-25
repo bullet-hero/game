@@ -1,7 +1,7 @@
 # Licensing strategy
 
 How Bullet Hero stays legal on every channel it ships through, and why the model looks the way it
-does. `Assets/Plugins/BulletHeroSDK/Docs/UGC-LICENSING-POLICY.md` is the rule book handed to level
+does. `DocsPublic/en/notes/ugc-licensing-policy.md` is the rule book handed to level
 authors; this is the operator-side document — what the game, the servers and the store builds have
 to do so that rule book means anything.
 
@@ -102,7 +102,7 @@ false unless the level file was actually inspected.
 
 ## 5. Trusted sources
 
-The site list `UGC-LICENSING-POLICY.md` writes out in prose exists as data:
+The site list `DocsPublic/en/notes/ugc-licensing-policy.md` writes out in prose exists as data:
 `TrustedSourceCatalog` (`Publishing/`), a roster of sites graded by `SourceTrust`:
 
 | Grade | Meaning | Outcome |
@@ -253,7 +253,7 @@ changing code. That is what makes it first rather than merely next.
 - **Age rating required from day one.** Follows from the gate: the Workshop flow must use a profile
   with `RequireAgeRating`, or the catalogue fills with `Unrated` levels whose authors have moved on.
 - **Permission request template** reachable from the editor — a button beside the grant list that
-  copies the template from `UGC-LICENSING-POLICY.md` with the resource name filled in.
+  copies the template from `DocsPublic/en/notes/ugc-licensing-policy.md` with the resource name filled in.
 
 ### Stage 2 — with OWS
 

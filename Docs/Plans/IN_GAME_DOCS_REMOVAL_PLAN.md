@@ -30,7 +30,7 @@ cannot give. Two changes to them:
 **The glossary tooling goes too.** It generated `guide_reference_glossary` from `Terms.tsv` and
 audited `term_*` usage (`Tools/Localization/Rebuild Glossary`, `Audit Terms`). In the author's
 words it did not prove itself. The public term list is the site's glossary page,
-`DocsPublic/<lang>/docs/2_editor/7_reference/1_glossary.md`, and `PUBLIC_DOCS_FACTS_PLAN.md`
+`DocsPublic/<lang>/docs/2_editor/7_reference/1_glossary.md`, and `PUBLIC_DOCS_FACTS_PLAN_COMPLETED.md`
 step 7 makes it complete. **That step must be done before this plan deletes `Terms.tsv`.**
 
 What exists today:
@@ -126,7 +126,7 @@ file has been renamed since this plan was written, the file name wins.
 
 ## Steps
 
-1. **Precondition.** `PUBLIC_DOCS_FACTS_PLAN.md` step 7 is done: the glossary page holds every
+1. **Precondition.** `PUBLIC_DOCS_FACTS_PLAN_COMPLETED.md` step 7 is done: the glossary page holds every
    `Terms.tsv` term, in en and ru. If it is not done, stop.
 
 2. **Remove the tab.**

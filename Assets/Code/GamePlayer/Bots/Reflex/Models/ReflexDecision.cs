@@ -58,8 +58,8 @@ namespace BH.GamePlayer.Bots.Reflex.Models
         public readonly float BestAnywhere;
 
         // A DASH WITH NOWHERE TO GO IS NOT A DASH, AND THE DECISION SAYS SO RATHER THAN THE AVATAR
-        // DISCOVERING IT. The engine refuses a dash that carries no direction outright - the SDK's
-        // PLAYER.md, "Aiming a dash": a direction player holding nothing gets no dash, no cooldown and
+        // DISCOVERING IT. The engine refuses a dash that carries no direction outright - the public
+        // DocsPublic/en/docs/1_game/6_avatar.md, "The dash": a direction player holding nothing gets no dash, no cooldown and
         // no window, and the press simply evaporates. The bot drives in direction mode
         // (AvatarInput.FromDirection), so the vector below IS what it holds, and a press riding an
         // empty one used to disappear inside AvatarMovement - silently, and after the diagnostics had

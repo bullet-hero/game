@@ -445,11 +445,11 @@ Read the row that matches the question you arrived with.
 | How is a keyboard shortcut resolved and rebound? | `Docs/Architecture/KEYBINDINGS.md` |
 | How is the avatar steered? What are the four devices and three modes? | `Assets/Code/Services/Shared/Controls/CLAUDE.md` |
 | What sound does a control make, and who decides? | `Docs/Architecture/INTERFACE_SOUND.md` |
-| **What is every avatar parameter, and what does the dash do?** | `Assets/Plugins/BulletHeroSDK/Docs/PLAYER.md` — **the source of truth**, everything else is built to match it |
+| **What is every avatar parameter, and what does the dash do?** | `DocsPublic/en/docs/1_game/6_avatar.md` (+ `7_damage.md`) — **the source of truth**, everything else is built to match it |
 | How does the avatar move? Why can't those constants be retuned? | `Docs/Architecture/AVATAR_MOVEMENT.md` |
 | What is the ring around the player? Where is the hitbox really? | `Docs/Issues/AVATAR_HUD_HISTORY.md` |
 | What does a build differ by? What are the three scripting symbols? | `Docs/Architecture/BUILD_SPECIFICATIONS.md` |
-| What can the client be told before it opens anything? | `Docs/LAUNCH-ARGUMENTS.md` |
+| What can the client be told before it opens anything? | `DocsPublic/en/docs/1_game/12_launch-arguments.md` (every argument); `Docs/LAUNCH-ARGUMENTS.md` (why, and the code) |
 | Which of the three version numbers do I raise, and how? | the `version-bump` skill → `Docs/VERSION-BUMP.md` |
 | How is the game assembled? Why is there one `PanelRenderer`? | `Docs/Architecture/COMPOSITION.md` |
 | How does undo/redo branch? What is the History tab? | `Docs/Architecture/OPERATION_GRAPH.md` |
@@ -501,7 +501,7 @@ Documents that answer nothing in the map above but exist:
 |---|---|
 | what may be sold, forked or re-used, and the enforcement plan | `Docs/LICENSING-STRATEGY.md`, `Docs/LICENSING-CLIENT.md`, `Docs/Plans/LICENSING_ENFORCEMENT_PLAN.md` |
 | how to profile this game, and with what | `Docs/PROFILING.md` |
-| the shipped privacy policy | `Docs/PRIVACY-POLICY.md` |
+| the shipped privacy policy (the game's; the site and the server each have their own) | `DocsPublic/en/notes/game-privacy-policy.md` |
 | what changed in each release | `CHANGELOG.md` for the client, `Assets/Plugins/BulletHeroSDK/CHANGELOG.md` for the SDK - each covers its own project, both are data only, the format is the `changelog` skill |
 | the running TODO triage | `Docs/TODO-TRIAGE.md` |
 | level-design guidelines borrowed from Geometry Dash | `Docs/Other/geometrydashleveldesignguidelines.md` |
