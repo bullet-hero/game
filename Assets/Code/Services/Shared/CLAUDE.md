@@ -78,9 +78,8 @@ gets its own instance:
   - Those references went in through the AssemblyBuilder asset
     (`Assets/Code/Architecture/Services/Tests/Services.Shared.Tests.asset`), per the project
     convention — never by hand-editing the asmdef's GUID list.
-  - Deliberately NOT asserted: orphan entries and retired term spellings. An entry can legitimately
-    be used from somewhere no scanner looks, and a wording call is not a defect; both stay reports
-    (`Audit Orphan Entries`, `Audit Terms`).
+  - Deliberately NOT asserted: orphan entries. An entry can legitimately be used from somewhere no
+    scanner looks, so it stays a report (`Audit Orphan Entries`).
 - Per root CLAUDE.md's Testing section, the non-Unity-touching pieces here still worth covering are
   `Utils/UIUtils.cs` (pure math) and `GameData`'s `Assert*`/`Set*`/`Clear*` triads.
 - **UniRx `Subject` vs. plain C# `event`**: `GameCycleService` follows the project-wide UniRx

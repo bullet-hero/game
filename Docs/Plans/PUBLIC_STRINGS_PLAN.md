@@ -24,7 +24,7 @@ The author's decisions:
 Measured: 3117 keys, en and ru fully filled, all three comment columns empty (nothing lost by
 dropping them). Values contain rich text (`<b>`, `<color=#…>`, `<link="…">`), smart-string braces
 `{…}`, quotes, colons and `#`. 134 values are multi-line. **This plan runs after
-`IN_GAME_DOCS_REMOVAL_PLAN.md`**, which deletes the 97 `guide_*`, 32 `term_*` and ~4 Guidelines-tab keys — expect ~2980 keys (measure).
+`IN_GAME_DOCS_REMOVAL_PLAN_COMPLETED.md`**, which deletes the 97 `guide_*`, 32 `term_*` and ~4 Guidelines-tab keys — expect ~2980 keys (measure).
 
 **Security**: `Assets/Addressables/Localization/Google Sheets Service.asset` holds an OAuth client
 secret and is tracked in git. Deleting the file does not remove it from history; the author must

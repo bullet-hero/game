@@ -19,9 +19,12 @@ split across two assemblies for one reason each:
   (registered once in `RootScope`, in the panel's `overlay-host`) show it.
 
 **The window navigates, and the body is selectable.** `HintWindowView` listens for
-`PointerUpLinkTagEvent`, so a `<link="key">` inside a body opens that key - which is what makes the
-author's guide (`Services.GameEditor`'s `GuideCatalog`) 26 cross-referenced articles rather than 26
-dead ends. The open is deferred by one frame on purpose: the click arrives while the text element is
+`PointerUpLinkTagEvent`, and a `<link="...">` inside a body goes one of two places: another hint
+(a key - it opens here, in the same window) or the public docs site (an `https://` address - it
+opens in the browser). A site link points at a `DocsPublic/<lang>/docs/2_editor` page, and
+`Services.Shared.Tests`' `HintSiteLinksTests` fails when that page is renamed or removed. **A hint
+is the in-place core** - what this panel is and what to do here - and never a copy of an article:
+what goes deeper is the page its `More:` line links to. The open is deferred by one frame on purpose: the click arrives while the text element is
 still laid out around the link that produced it. Selection is on because a hint is reference text and
 has to be copyable, and the selection colour is `HintStyle.uss`' `--unity-selection-color`
 (`--color-btn-background-focused` at a third of its strength) - UI Toolkit's stock blue swallows the

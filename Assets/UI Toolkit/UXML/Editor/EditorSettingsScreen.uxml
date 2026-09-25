@@ -45,11 +45,6 @@
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264226521092)"/>
                     </Bindings>
                 </ui:Button>
-                <ui:Button text="Guidelines" name="guidelines" icon-image="project://database/Assets/Art/Sprites/Vector/Guidelines.svg?fileID=7388822144124034973&amp;guid=591da8e31d919394a96e4097fe8e09c0&amp;type=3#Guidelines" class="btn-check1">
-                    <Bindings>
-                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264226521093)"/>
-                    </Bindings>
-                </ui:Button>
             </ui:ScrollView>
             <ui:VisualElement name="bottom-container" class="bg1" style="flex-direction: column; flex-shrink: 0;">
                 <ui:Button text="Open Game Folder" name="open-game-folder" icon-image="project://database/Assets/Art/Sprites/Vector/Folder.svg?fileID=7388822144124034973&amp;guid=7a0face4a6366f44c82ab762cdb4730c&amp;type=3#Folder" class="btn1">
@@ -171,25 +166,6 @@
                 <ui:Label text="No community links in this build." name="community-placeholder" class="text1" style="-unity-text-align: middle-center; display: none;">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24303827435384832)"/>
-                    </Bindings>
-                </ui:Label>
-            </ui:VisualElement>
-            <ui:VisualElement name="guidelines-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
-                <ui:VisualElement style="flex-direction: row;">
-                    <ui:Label text="Guidelines" class="text1" style="flex-grow: 1;">
-                        <Bindings>
-                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264234909705)"/>
-                        </Bindings>
-                    </ui:Label>
-                    <BH.Services.Shared.Elements.HintTooltipButton key="hint_editor-settings_guidelines"/>
-                </ui:VisualElement>
-                <!-- Rows are built in code (GuidelinesView) from GuideCatalog, so this stays
-                     empty: which articles exist and in which order is an editorial decision, not
-                     layout. -->
-                <ui:ScrollView horizontal-scroller-visibility="Hidden" name="guidelines-list" class="scrollview1" style="flex-grow: 1;"/>
-                <ui:Label text="The string table did not load, so the guide is empty" name="guidelines-placeholder" class="text1" style="-unity-text-align: middle-center; display: none;">
-                    <Bindings>
-                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264234909706)"/>
                     </Bindings>
                 </ui:Label>
             </ui:VisualElement>

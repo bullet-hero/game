@@ -19,37 +19,6 @@
     height: 30px;
 }
 
-/* Guidelines: a section heading and the article rows under it. The rows are full-width and
-   left-aligned because they are a table of contents, not a row of controls - a centred button label
-   makes a list of thirty of them unreadable. */
-.guidelines-area {
-    -unity-font-style: bold;
-    margin-top: 12px;
-    margin-left: 4px;
-}
-/* A row stacks its title and its summary, so the Button lays out as a column and the labels inside
-   it ignore picking - the whole row is the target, not the strip of padding around the text. Same
-   shape as .community-card one block down, for the same reason. */
-.guidelines-row {
-    flex-direction: column;
-    align-items: flex-start;
-    padding: 12px;
-}
-.guidelines-row__title {
-    -unity-font-style: bold;
-    -unity-text-align: middle-left;
-    white-space: normal;
-}
-/* One rung under the title, the same pair of numbers .community-card__description uses: those two
-   lists are the only controls in the project that stack a caption under a name. */
-.guidelines-row__summary {
-    font-size: 24px;
-    -unity-text-generator: advanced;
-    -unity-text-auto-size: best-fit 16px 24px;
-    white-space: normal;
-    -unity-text-align: middle-left;
-}
-
 /* Community: one card per link. A Button rather than a container, because every state that says
    "this is clickable" - hover, focus, the press tint - already lives on .btn1, and a hand-built row
    would have to restate all three. The labels inside it ignore picking so the whole card is the

@@ -337,7 +337,7 @@ compare key sets and the `Id` column against `Strings Shared Data.asset`.
   key `settings_editor-settings_quot-level-quot-file-format` is the fossil, since the key was derived
   from `&quot;level&quot;`. All decoded. Anything harvested from markup has to be entity-decoded
   before it lands in the table.
-- **Angle brackets in a value are eaten by rich text.** Every hint and every guide body is rich text,
+- **Angle brackets in a value are eaten by rich text.** Every hint body is rich text,
   so `<TRACK>` or `<link to the original>` in a template reads to the parser as an unknown tag and
   vanishes on screen. Use square brackets for a placeholder - `[TRACK]`.
 - **The CSV import MENU ITEM is out of reach.** `CONTEXT/StringTableCollection/Import/CSV...` needs
@@ -361,9 +361,6 @@ the **full** key:
   the sheet holds them fine.
 - `Services.Editor`'s `HintKeyValidator` (`Tools/Localization/Validate Hint Keys`) checks every
   authored key and catches a key used as both kinds.
-- The **Guidelines** tab no longer indexes them. It used to list every `hint_*_header` entry, which
-  made it a table of contents of the CONTEXTUAL hints — and a contextual hint away from its panel
-  says nothing. See `guide_` below.
 
 The design of the surfaces themselves is in `Assets/Code/Services/Root/ViewsUnmanaged/CLAUDE.md`, "Hints".
 
@@ -376,36 +373,22 @@ Two things follow for the text itself: **a shortcut never goes in the string** (
 the live binding through `TooltipShortcutRegistry`, which is why four entries lost their `(Ctrl+D)`),
 and the line stays one sentence - anything needing a paragraph is a `?` hint.
 
-### `guide_` is the hint system's opposite half
+### A hint links to another hint or to the site
 
-The author's guide (Editor Settings → Guidelines) is the text that belongs to NO panel: what a level
-is, which resources it needs, how the licensing policy works, how to work faster. A `?` button can
-never hold any of it, which is why it needs a scope of its own rather than more `hint_` entries.
+The game carries no guide of its own: what goes deeper than the panel in front of the reader lives
+on the public docs site (`DocsPublic/<lang>/docs/2_editor`, https://bullethero.space/). A window
+hint is the in-place core and ends in one `More:` / `Подробнее:` line linking the page by full
+`https://bullethero.space/<lang>/...` URL, the language matching the value's own locale.
+`Services.Shared.Tests`' `HintSiteLinksTests` maps every such link back to a DocsPublic
+file and fails on a renamed or removed page.
 
-- **Three entries per article**, not two: `<key>_header`, `<key>_summary`, `<key>_body`. The summary
-  is the line under the title in the LIST and never appears in the window — a title alone does not
-  tell an author whether the next four minutes are worth spending. `LocalizationKeyFormat.Summary`
-  derives it, beside `Header`/`Body`.
-- **A section heading is `guide_section_<name>`** and is one plain entry.
-- **The list itself is `Services.GameEditor`'s `GuideCatalog`**, hand-written in code, because the
-  ORDER is editorial: `first-level` is read after `what-is-level` and sorts before it. Every key in
-  it is therefore a key declared in code, so `Audit Keys` and `LocalizationTableTests` fail the build
-  on an article whose text was never written.
-- **The glossary is an ordinary article whose text is GENERATED**: `Rebuild Glossary` writes
-  `guide_reference_glossary`'s header and body out of `Terms.tsv` (§10), so it can never drift from
-  the terms. Only its summary is hand-written. It was `hint_editor_glossary` until the derived list
-  was replaced — no `?` button carries that key, so it had no declarer left.
 - **How every string in the table is written is `Assets/Addressables/TEXT-STYLE.md`** - the voice,
   the five labelled-paragraph kinds, the eight colours, how a technical name and a link are marked,
   and the measured list of what UI Toolkit's rich text actually supports. Read it before writing a
-  hint, a guide article or a tooltip.
+  hint or a tooltip.
   **`Services.Shared.Tests`' `LocalizationStyleTests` is its lock**: punctuation, balanced rich-text
-  tags, links that resolve to a real window, and guide summaries staying plain text. The two
-  exemptions it carries (`MixedValueUI.Dash`'s two label entries, and the two permission templates)
-  are the only ones there are.
-- `Terms.tsv` obeys the same style, because `Rebuild Glossary` writes its notes into
-  `guide_reference_glossary_body` verbatim - and `GlossaryTool.BuildBody`'s own separator is a
-  spaced hyphen for the same reason.
+  tags and links that resolve to a real window. The two exemptions it carries (`MixedValueUI.Dash`'s
+  two label entries, and the permission template) are the only ones there are.
 
 ## 9. Strings that are built in C#
 
@@ -446,9 +429,8 @@ second pair CALLS the Editor tools rather than rescanning - the rules about whic
 keys, which paths are skipped and which keys are DERIVED at runtime belong to those tools, and a
 second copy in a test would drift from the one the author actually runs.
 
-**Two checks stay reports on purpose**: `Audit Orphan Entries` (an entry can legitimately be used
-from somewhere no scanner looks) and `Audit Terms` (a wording call, not a defect). A red build on
-either would teach people to switch it off.
+**One check stays a report on purpose**: `Audit Orphan Entries` (an entry can legitimately be used
+from somewhere no scanner looks). A red build on it would teach people to switch it off.
 
 Two markers let markup opt a specific element out, and both are read as plain class-list entries,
 never matched by USS - the same shape `safe-area-bleed` has:
@@ -468,11 +450,9 @@ one line to the console - these reports run to hundreds of lines, which the Unit
 | `Audit Keys` | Which keys declared in C# have no entry, and which break the grammar. | yes |
 | `Validate Hint Keys` | The `key=` attributes on hint buttons. | yes |
 | `Audit Orphan Entries` | Which entries nothing in code or markup references. Deletes nothing. | no, by choice |
-| `Audit Terms` | Which entries still spell a term the retired way (§10). | no, by choice |
 | `Harvest UXML - Report` | Every unbound `text`/`label`/`title`/`tooltip`/`placeholder-text`, with a proposed key, as a TSV. | — |
 | `Harvest UXML - Apply Report` | Reads that TSV back, creates the entries, writes the bindings. | — |
 | `Create Missing Entries` | Creates an entry for every code-declared key that has none. | — |
-| `Rebuild Glossary` | Regenerates the term entries and the in-game glossary from `Terms.tsv` (§10). | — |
 
 The two that are also tests keep their menu item: a report naming every offending file and line is
 what you work through, while the test is what stops the defect from being merged. Both call the same
@@ -528,9 +508,9 @@ the same reason as a comment; `Docs/Issues/LOCALIZATION_HISTORY.md` §15 has the
 - **Glyphs, units, ids and type names** - `BPM`, `ms`, `MB`, `◀`, `Object 42`, `Texture 7`.
 
 **`Rect` reads «Пустой» in Russian**, which is not a translation of the word and is the point: the
-type is what an author reaches for as an empty group node. The English stays `Rect` - `Terms.tsv`,
-the key grammar and the SDK all spell it that way, and the `rect` row in `Terms.tsv` is what carries
-the pairing into the glossary. It applies to every string that names the TYPE - the content filter,
+type is what an author reaches for as an empty group node. The English stays `Rect` - the public
+glossary, the key grammar and the SDK all spell it that way, and the glossary's `Rect` entry is what
+carries the pairing. It applies to every string that names the TYPE - the content filter,
 the toolbar command, the context menu, the operation label and the object inspector's hint - and to
 none that names a RECTANGLE: a marquee, an effect's spawn volume, the grid generator's area and an
 object's own bounding rect all stay «прямоугольник», because they are the shape, not the type.
@@ -541,30 +521,13 @@ the offered values are dynamic, a parallel `List<T>` read by index) is the only 
 develops in. `BaseControlsPanelView`'s own `FillEnumChoices`/`ParseEnum` pair was deleted rather than
 left unused for exactly that reason.
 
-## 10. Terms are data, and `Terms.tsv` is the one place
+## 10. Terms live in the public glossary
 
-`Assets/Code/Services/Editor/Localization/Terms.tsv` holds one row per term the project uses: its
-English, its Russian, a line of what it means, and the spellings it must no longer be written as.
-Two menu items read it and nothing else does:
-
-- **`Tools/Localization/Rebuild Glossary`** writes every row into a `term_glossary_<id>` entry and
-  regenerates the `hint_editor_glossary` window's `_header`/`_body` pair from them, in both
-  languages. The Guidelines tab lists that window by existing (§8), so the glossary a player reads
-  is generated, never hand-edited, and cannot drift from the terms.
-- **`Tools/Localization/Audit Terms`** reports every entry in the table still carrying a retired
-  spelling, in either language.
-
-**The audit reports and never rewrites.** A term inside a sentence declines, and Russian declines it
-by case — «сегмент ритма», «сегмента ритма», «сегменту ритма». A machine substituting the nominative
-into all three would produce text no translator wrote. Fixing a term is therefore one edit in the
-file plus one report to work through.
-
-**A `wrong` entry is a STEM matched at a WORD START, tail open**, so one row catches every case form
-(«отбивк» → отбивка / отбивку / отбивкой). Matching at a word start rather than as a bare substring
-is what makes the report readable: «бит» sits inside «орбитальная», «убить», «битые» and «побиты»,
-and the first run reported four unrelated sentences for every real one. The stem must still be long
-enough that no other word begins with it — a bare «бит» is not, so `beat`'s retired spellings are
-listed as the phrases they appeared in («сегмент бита», «сетка бита»).
+The one list of terms, for the game's UI and the site alike, is
+`DocsPublic/<lang>/docs/2_editor/7_reference/1_glossary.md`. A new term is added there first, in
+every language, and a string names a thing the way that page does - the Russian term is the page's
+Russian term. There is no in-game copy and no tool that rewrites the table: a term inside a sentence
+declines («сегмент ритма», «сегмента ритма»), so fixing one is an edit a person makes.
 
 ## 11. `runtime-text`: markup that says its text is filled at runtime
 

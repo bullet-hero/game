@@ -110,13 +110,13 @@ namespace BH.Services.Shared.Tests
         {
             // KEPT IDENTICAL TO LocalizationKeyAudit.Scopes AND .IsSkipped - two copies exist
             // because this assembly cannot reference Services.Editor, and they drifted: this one
-            // was missing `guide_` (37 keys nobody grammar-checked), `editor-settings_`, the SDK
+            // was missing a whole scope of keys nobody grammar-checked, `editor-settings_`, the SDK
             // root, and it still carried the old `/Interop/` skip that swallowed the SDK's own
             // Generators/Interop. Change one, change the other.
             var scopes = new[]
             {
                 "root_", "menu_", "game_", "settings_", "editor_", "editor-settings_", "level_",
-                "hint_", "guide_", "gen_", "mod_", "op_", "cmd_", "rule_", "graph_", "publish_",
+                "hint_", "gen_", "mod_", "op_", "cmd_", "rule_", "graph_", "publish_",
                 "enum_", "field_",
             };
 

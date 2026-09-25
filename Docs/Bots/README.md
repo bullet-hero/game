@@ -16,7 +16,8 @@ and `DocsPublic/en/docs/2_editor/5_workflow/5_bot-playtest.md`. This file is how
 ## 1. The five things a player is told, and what backs each one
 
 The game says these in two places — a hint window beside the bot picker
-(`hint_menu_level-bot_*`) and a guide article for level authors (`guide_workflow_bot_*`). They are
+(`hint_menu_level-bot_*`) and the public docs page for level authors
+(`DocsPublic/<lang>/docs/2_editor/5_workflow/5_bot-playtest.md`). They are
 repeated here because each is a claim the code has to keep true.
 
 **A bot plays with your controls.** It emits an `AvatarInput` and nothing else, into the same

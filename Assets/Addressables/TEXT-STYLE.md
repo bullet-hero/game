@@ -1,6 +1,6 @@
 # TEXT-STYLE.md — how UI text in this project is written
 
-Every string in the string table follows this. Read it before writing a hint, a guide article or a
+Every string in the string table follows this. Read it before writing a hint or a
 tooltip, and read `CLAUDE.md` beside it for where the strings live and how they are synced
 
 The author's voice is `Docs/Skills/kostya-churakov-style`. This file is the part that is specific to
@@ -90,10 +90,10 @@ tag literally. Colour is the whole affordance
 `<link="target">text</link>` carries one of two things, and `Services.Root`'s `HintWindowView` tells
 them apart by the scheme:
 
-**Another window's BASE key** - it opens here, in the same window:
+**Another hint's BASE key** - it opens here, in the same window:
 
 ```
-<link="guide_craft_readability"><color=#59A6FF>Читаемость и честность</color></link>
+<link="hint_editor_timeline-local"><color=#59A6FF>Локальный таймлайн</color></link>
 ```
 
 **An http(s) address** - it opens in the player's browser:
@@ -111,11 +111,11 @@ them apart by the scheme:
   the licence pages from the SDK's `TypicalLicenseType`, the resource sites from
   the public `DocsPublic/en/notes/ugc-licensing-policy.md`, the SDK repository from the root `CLAUDE.md`. A site the policy
   names without an address stays plain text
-- **Link to the article, not to the section.** A section heading is a plain entry with no window
-  behind it, so a link to `guide_section_craft` opens a "Missing hint" window
-- **Only from a body.** A summary is one line in a list and is never rich-text-clickable there
-- **A window hint may link into the guide too**, and 66 of them do - one `More:` line at the foot,
-  pointing at the article that answers the question the panel raises
+- **A window hint ends in one `More:` line** (`Подробнее:` in ru) linking the public docs page that
+  goes deeper: `https://bullethero.space/<lang>/docs/editor/...`, the language being the value's own
+  locale and the route the DocsPublic path with every `N_` prefix stripped. The hint is the in-place
+  core - what this panel is and what to do here - and never a copy of the page.
+  `HintSiteLinksTests` fails when the page is renamed or removed
 
 ## 6. What UI Toolkit's rich text actually supports
 
@@ -136,14 +136,8 @@ against the same string plain:
   literal characters, because the binding writes the entry through unchanged. Anything harvested out
   of `.uxml` attribute text has to be entity-decoded before it lands in the table
 
-## 7. Article shape
+## 7. Hint shape
 
-A guide article is 2 to 4 minutes of reading, which in practice is 2000 to 3000 characters per
-language. Its three entries are `_header`, `_summary` and `_body` (see `CLAUDE.md`, "`guide_` is the
-hint system's opposite half")
-
-- **The summary is one line, plain text, no markup.** It is drawn in a list, where a colour would
-  fight the row's own styling and a link would not be clickable
 - **The body opens with the answer, not with a preamble.** The first paragraph says what the thing is
 - **Bold carries structure, colour carries kind.** `<b>` opens a paragraph's subject, the five
   labels say what a paragraph is for, and the technical colour marks names. Nothing else is coloured

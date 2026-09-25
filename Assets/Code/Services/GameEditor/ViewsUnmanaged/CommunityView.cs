@@ -21,7 +21,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
     // types the address into it, and a row that does nothing when clicked reads as a bug in the
     // game rather than as unfinished authoring.
     //
-    // Like GuidelinesView it does not own its visibility - EditorSettingsView's button group shows
+    // It does not own its visibility - EditorSettingsView's button group shows
     // and hides `community-view` - and it rebuilds on a language change, since every caption in it
     // is resolved text rather than a binding.
 

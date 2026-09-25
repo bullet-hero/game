@@ -25,22 +25,12 @@ namespace BH.Shared.Utils
 
         public const string HeaderSuffix = "_header";
         public const string BodySuffix = "_body";
-        public const string SummarySuffix = "_summary";
 
         /// <summary> The header entry of a window hint whose base key is <paramref name="key"/>. </summary>
         public static string Header(string key) => key + HeaderSuffix;
 
         /// <summary> The body entry of a window hint whose base key is <paramref name="key"/>. </summary>
         public static string Body(string key) => key + BodySuffix;
-
-        // Summary is the guide's own third half, and it is here rather than in the guide catalog for
-        // the same reason Header/Body are: what a derived key looks like is one rule, and a second
-        // spelling of it somewhere else is how the two drift apart. Nothing but the guide derives it
-        // today - a window hint is opened from the panel it explains and needs no list caption.
-
-        /// <summary> The one-line summary entry of a guide article whose base key is
-        /// <paramref name="key"/>. Shown on the article's own button, never in the window. </summary>
-        public static string Summary(string key) => key + SummarySuffix;
 
         /// <summary>
         /// True when <paramref name="key"/> matches the project's key grammar; otherwise

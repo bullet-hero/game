@@ -230,3 +230,27 @@ file has been renamed since this plan was written, the file name wins.
 - Rewriting hints that do not restate an article.
 - The string-table migration to YAML: `PUBLIC_STRINGS_PLAN.md`, which runs after this plan.
 - Committing (rule 2).
+
+## Execution notes (2026-09-25)
+
+Executed and verified. Where the run left the letter of the plan:
+
+- **Step 4 count.** The measured count was 88 guide links per language (176), in the 85 keys the plan
+  named; the plan's 149 was counted differently. All 30 table rows resolved to DocsPublic files; the
+  routing rule was confirmed on that day's site build (`dist/en/docs/editor/basics/...`).
+- **Step 5 scale.** The seven agents returned 94 of the 105 `hint_*_body` entries - 75 of them only
+  because `7_reference` was written from the hints. The author chose to treat all 94: 61 were
+  rewritten, 33 only had their link converted. A hint-to-hint link count therefore dropped 14 -> 13
+  (`hint_level_history_body` now ends in its site link instead of `hint_level_raw`).
+- **Facts fixed on the way** (the code decided): easing belongs to the incoming key (hint and the
+  glossary row were wrong); rule findings DO have repairs, only graph findings do not
+  (`LevelRulesService.FixOne/FixAll`; hint and `10_level-settings` were wrong); autosave does write
+  on its timer; anchors do decide what plays; `Folder (protected level)` was missing from
+  `13_export-and-protection`; colour has six variants. The pages' "the in-game hint says the
+  opposite" notes were removed with the contradiction.
+- **Beyond the Files list**, because each still described the removed code: `LocalizationKeyFormat`
+  lost `Summary`/`SummarySuffix` and its test; `LocalizationCoverageTests` lost the `guide_` scope
+  (kept identical to `LocalizationKeyAudit.Scopes`); `Assets/Addressables/CLAUDE.md` (sections 8-10),
+  `TEXT-STYLE.md` (links, section 7), `Services/Shared/CLAUDE.md`, `Docs/Bots/README.md` and the
+  `kostya-churakov-style` description were rewritten to match.
+- The Google Sheet was pushed after the export, so a later pull does not bring the guide back.

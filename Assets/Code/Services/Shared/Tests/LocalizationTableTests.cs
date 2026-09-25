@@ -25,8 +25,7 @@ namespace BH.Services.Shared.Tests
     // tools exist to prevent, and would pass while the tool that the author actually runs failed.
     //
     // What is NOT asserted, on purpose: orphan entries (an entry can legitimately be used from
-    // somewhere no scanner looks) and retired term spellings (a wording call, not a defect). Both
-    // stay reports - see `Audit Orphan Entries` and `Audit Terms`.
+    // somewhere no scanner looks). That stays a report - see `Audit Orphan Entries`.
 
     [TestFixture]
     public class LocalizationTableTests

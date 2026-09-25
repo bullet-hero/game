@@ -14,8 +14,7 @@ namespace BH.Services.Shared.Tests
     // and `sheet_sync.py diff` is what finds those.
     //
     // What is deliberately NOT asserted: wording, length, and whether a paragraph carries the right
-    // label. Those are editorial and belong to a reader, the same call `Audit Terms` makes about a
-    // retired spelling.
+    // label. Those are editorial and belong to a reader.
 
     [TestFixture]
     public class LocalizationStyleTests
@@ -29,15 +28,11 @@ namespace BH.Services.Shared.Tests
         };
 
         // A letter meant to be pasted into an email keeps ordinary sentence punctuation. The style
-        // governs the guide's own prose, not a document quoted inside it.
+        // governs the game's own prose, not a document quoted inside it.
         private static readonly HashSet<string> QuotedDocuments = new()
         {
-            "guide_licensing_permission-letter_body",
             "hint_editor-settings_artist-permission_body",
         };
-
-        private const string GuidePrefix = "guide_";
-        private const string SummarySuffix = "_summary";
 
         private static readonly Regex LinkTag = new(@"<link=""(?<key>[^""]+)""", RegexOptions.Compiled);
         private static readonly Regex Entity = new(@"&[a-zA-Z]+;", RegexOptions.Compiled);
@@ -135,30 +130,6 @@ namespace BH.Services.Shared.Tests
             offenders.Sort(System.StringComparer.Ordinal);
             CollectionAssert.IsEmpty(offenders,
                 "Rich text broken, see Assets/Addressables/TEXT-STYLE.md, sections 5 and 6.");
-        }
-
-        // A summary is drawn as one line inside a list row, where a colour fights the row's own
-        // styling and a link is not clickable. Markup there is invisible at best.
-
-        [Test]
-        [Author(Metadata.Author.Vertoker)]
-        [Category(Metadata.Category.Self)]
-        [Category(Metadata.Category.Normal)]
-        public void NoGuideSummary_CarriesMarkup()
-        {
-            var offenders = new List<string>();
-
-            foreach (var (key, locale, value) in Values())
-            {
-                if (!key.StartsWith(GuidePrefix) || !key.EndsWith(SummarySuffix)) continue;
-                if (value.IndexOf('<') < 0) continue;
-
-                offenders.Add($"{key} [{locale}]");
-            }
-
-            offenders.Sort(System.StringComparer.Ordinal);
-            CollectionAssert.IsEmpty(offenders,
-                "Guide summaries must be plain text, see Assets/Addressables/TEXT-STYLE.md, section 7.");
         }
 
         private static void AssertBalanced(List<string> offenders, string key, string locale,

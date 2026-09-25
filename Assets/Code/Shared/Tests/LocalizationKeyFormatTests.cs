@@ -94,31 +94,16 @@ namespace BH.Shared.Tests
                 bodyReason);
         }
 
-        [Test]
-        [Author(Metadata.Author.Vertoker)]
-        [Category(Metadata.Category.Self)]
-        [Category(Metadata.Category.VeryEasy)]
-        public void Summary_AppendsItsSuffixAndStaysValid()
-        {
-            const string key = "guide_start_what-is-level";
-
-            Assert.AreEqual("guide_start_what-is-level_summary", LocalizationKeyFormat.Summary(key));
-            Assert.IsTrue(LocalizationKeyFormat.IsValid(LocalizationKeyFormat.Summary(key), out var reason),
-                reason);
-        }
-
-        // The three suffixes address three different entries of one article, so any two of them
-        // colliding would make a guide row show its own body as a caption.
+        // The two suffixes address two different entries of one window hint, so colliding would make
+        // the window show its own body as a header.
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void TheThreeSuffixes_AreDistinct()
+        public void TheTwoSuffixes_AreDistinct()
         {
             Assert.AreNotEqual(LocalizationKeyFormat.HeaderSuffix, LocalizationKeyFormat.BodySuffix);
-            Assert.AreNotEqual(LocalizationKeyFormat.HeaderSuffix, LocalizationKeyFormat.SummarySuffix);
-            Assert.AreNotEqual(LocalizationKeyFormat.BodySuffix, LocalizationKeyFormat.SummarySuffix);
         }
 
         [Test]
