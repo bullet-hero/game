@@ -153,7 +153,8 @@ generations did not move.
    hold for `.blob`.
 
 **The limit, named rather than papered over:** `BlobFormat.Generation` is the byte codec's own
-version — it has already moved once, 1 → 2, and it seeds the payload hash. If it moves again there
+version — it moved once, 1 → 2, and was later reset to 1 alongside the magic's `BHBL` → `BHBO`
+move; it seeds the payload hash. If it moves again there
 is nothing to degrade toward and the file is unreadable whole. No design makes "it opens" true there;
 what the plan promises for that case is a sentence instead of a stack trace.
 
