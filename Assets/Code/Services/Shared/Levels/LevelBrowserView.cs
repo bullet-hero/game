@@ -246,7 +246,21 @@ namespace BH.Services.Shared.Levels
 
             BuildSourceChips(sourceIds);
 
+            // Every label this view writes itself - the source chips, the sort button, and the cells'
+            // source tag, confidence word and resolved level name - was read once from the table, so a
+            // language switch has to rewrite them; the uxml's bound strings follow on their own.
+            _text.LanguageChanged.Subscribe(_ => OnLanguageChanged()).AddTo(disposables);
+
             return disposables;
+        }
+
+        private void OnLanguageChanged()
+        {
+            foreach (var pair in _sourceButtons)
+                pair.Value.text = _text.GetOr(SourceKeyPrefix + pair.Key, pair.Key);
+
+            RefreshSortButton();
+            RefreshRequested?.Invoke();
         }
 
         /// <summary> Picks the layout that reads better in this orientation. The player can still

@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## gv 1.0.0 - 2026-09-27
+
+sv 1.0.0 · mg 1
+
+- The release. From here on a level, settings or statistics file opens in every later build - a
+  format change comes with a migrator - and a file written by a newer build is refused with a request
+  to update instead of being half-read
+
 ## gv 0.16.2 - 2026-09-24
 
 sv 0.16.2 · mg 1

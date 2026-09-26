@@ -53,6 +53,12 @@ migrator, and no change without a bump.** The versioning machinery - `[ModelGene
    degrading, no skipped root, no defaults: `NewerGenerationException` is thrown and the player is
    told to update. An OLDER generation still migrates.
 
+**A wholly new model that touches no existing one is not a bump** (avatar skins in their own file,
+say): a new domain, starting at the named constant `Current` points at that day - no snapshot, no
+migrator, since nothing on disk has that shape. The moment an EXISTING model gains a member, a key or
+an enum variant because of it, that existing domain bumps. `Docs/VERSION-BUMP.md`, "What does NOT need
+a bump".
+
 Declaring a new member last stays as hygiene only - it keeps a snapshot a prefix of the live class.
 Both halves are stated in full in `Assets/Plugins/BulletHeroSDK/Docs/VERSIONING.md`, "An older
 generation migrates, a newer one is refused".

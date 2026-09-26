@@ -13,6 +13,8 @@ engine for the genre** — more functionality than *Project Arrhythmia* and *Jus
 together, though still short of *Geometry Dash 2.2*. Keep that framing: prefer generic, data-driven
 solutions over hardcoded one-level tricks.
 
+- **Status**: **released** - `gv 1.0.0` / `sv 1.0.0` on 2026-09-27. Players have the game and their
+  files on disk, which is what Rule 11 protects.
 - **Platforms**: PC (Windows, Linux, Mac) and mobile (Android, iOS), **all first-class** — this is
   the project's main differentiator. Consoles and VR are possible future targets.
 - **Distribution**: every storefront reachable — Steam, Google Play, App Store, RuStore, VK Play, and
@@ -154,6 +156,11 @@ build must open. So every change to the on-disk format - a shape change, an adde
 variant - takes the next generation from the ONE global counter (`ModelGenerations.Current + 1`),
 freezes the old shape as a snapshot, and adds a migrator. Nothing is changed in place. A file carrying
 a generation newer than the build knows is refused (`NewerGenerationException`), never degraded.
+
+**A wholly new model that intersects no existing one is NOT a bump** - avatar skins in a file of their
+own, say. It is a new domain with no shape on anyone's disk to migrate from, so it takes no
+generation, no snapshot and no migrator; do not flag it. What bumps is the existing model that starts
+referring to it (a member, a key, an enum variant).
 
 The procedure is `Docs/VERSION-BUMP.md` ("After release: the full procedure"); the rule in full is
 `.claude/rules/sdk-format.md`.

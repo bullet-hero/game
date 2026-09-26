@@ -34,8 +34,8 @@ for the gv bump, and it needs no asking each time. Both numbers move in the one 
 is what makes step 2 impossible to forget:
 
 ```csharp
-UnityEditor.PlayerSettings.bundleVersion = "0.11.1";
-UnityEditor.PlayerSettings.Android.bundleVersionCode = 22;   // the OLD one plus one
+UnityEditor.PlayerSettings.bundleVersion = "1.0.1";
+UnityEditor.PlayerSettings.Android.bundleVersionCode = 39;   // the OLD one plus one
 UnityEditor.AssetDatabase.SaveAssets();
 ```
 
@@ -79,15 +79,15 @@ This step sits next to the bump because that is the only place it gets remembere
 The tag goes on the commit where the new value **first appears**, and is lightweight:
 
 ```
-git tag gv0.7.0 <sha>
+git tag gv1.0.0 <sha>
 ```
 
-Twenty historical tags already exist, `gv0.0.0` through `gv0.7.0`. Pushing them is the author's
+Twenty-four historical tags already exist, `gv0.0.0` through `gv0.10.1`; nothing after that is tagged yet. Pushing them is the author's
 call, and nothing automated pushes tags.
 
 ### 6. Verify
 
-- The Settings screen's top-right line reads `gv 0.7.0, sv …, mg …` (clicking it copies the line).
+- The Settings screen's top-right line reads `gv 1.0.0, sv …, mg …` (clicking it copies the line).
 - `Services.Shared.Tests`' `SdkVersionAgreementTests` compares `Application.version` against
   `bundleVersion` and fails when the asset was edited behind the Editor.
 - `PlayerSettings.Android.bundleVersionCode` went up. Nothing checks this for you.
@@ -136,8 +136,8 @@ produces any:
 
 ```
 cd Assets/Plugins/BulletHeroSDK
-git tag sv0.7.0 <sha>
-git push origin sv0.7.0
+git tag sv1.0.0 <sha>
+git push origin sv1.0.0
 ```
 
 The commit to tag is the one where that value first appears in `SdkVersion.cs`, the same rule `gv`
@@ -145,7 +145,7 @@ follows.
 
 **`sv` starts at 0.5.5 and there is no history before it** — `SdkVersion.cs` did not exist until the
 commit that introduced it, so the library genuinely had no version to tag. `sv0.5.5` through
-`sv0.7.0` exist.
+`sv0.11.0` exist.
 
 **Correlating the two axes is a different mechanism entirely**, and it is worth stating so it is not
 confused with tagging: what records which `sv` a given `gv` shipped against is the SUBMODULE POINTER,
@@ -236,9 +236,16 @@ run_tests(mode: "EditMode",
 
 ### What does NOT need a bump
 
-Adding a member with a constructor default. An older file simply reads that default, which is the
-behaviour the game already had — that is why every domain sat at generation 1 through dozens of
-additive changes. Removing or renaming a key is the opposite: that is a shape change.
+**A wholly new model that touches no existing one** - say, avatar skins in a file of their own. It is
+a new domain: a new `ModelDomains` constant and `[ModelGeneration]` at the named constant `Current`
+points at that day (never `Current` itself, which moves under it later). No generation is taken, no
+snapshot, no migrator - no file on anyone's disk has that shape, and a build that predates the domain
+never opens it.
+
+The line is "touches": the moment an EXISTING model gains a member pointing at it (`UserSettings`
+remembering the chosen skin), a key, or an enum variant, that existing domain bumps by the full
+procedure above. Adding a member to an existing model is never free, constructor default or not -
+before 1.0.0 it was, which is why every domain sat at generation 1 through dozens of additive changes.
 
 ---
 
@@ -252,7 +259,7 @@ Raising them by analogy is the mistake this section exists to prevent.
   `LevelStatistics` carry the same field under the same key. Today nothing writes it either - no
   editor field exposes it and it stays at the constructor's `1.0` - so a level author has no way to
   raise it yet. That is a gap in the editor, not a version to bump here.
-- **`BlobFormat.Generation`** — the `.blob` CODEC's byte layout, currently 2. Raise it when the
+- **`BlobFormat.Generation`** — the `.blob` CODEC's byte layout, currently 1. Raise it when the
   encoding itself changes shape, never because a domain moved. It seeds the payload hash, so raising
   it invalidates every `.blob` immediately, which is the intent.
 - **`ReflexRingKey.LevelVersion`** — an `int` the HOST raises whenever a level's content changed

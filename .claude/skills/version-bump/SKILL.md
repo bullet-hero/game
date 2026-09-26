@@ -14,7 +14,7 @@ nested domain than for a root one.
 ## Which axis
 
 - **`gv X.Y.Z`** — the client. `bundleVersion` / `Application.version`. Tagged `gv<X.Y.Z>` on the
-  commit where each value first appeared; fifteen historical tags exist.
+  commit where each value first appeared; twenty-four historical tags exist, up to `gv0.10.1`.
 
   **Set both through `unity-mcp`'s `execute_code`** - the author has granted standing permission
   for that one call, so it is not something to ask about; hand-editing the asset behind a live
@@ -48,7 +48,9 @@ The game shows all three on one line in Settings (`gv 0.6.1, sv 0.6.1, mg 1`; cl
 **The public docs state the current versions too, and a bump is not finished until they say the new
 one**, in every language: `DocsPublic/{en,ru}/download.md` ("Current version - gv …" and "… - sv …")
 and `DocsPublic/{en,ru}/docs/3_sdk/5_versioning.md` (the "Current versions" line and the example
-version line). Grep `DocsPublic/` for the old number afterwards — lines that name a version as a
+version line), plus `DocsPublic/{en,ru}/docs/index.md` ("Current versions" under the prefix table -
+the one line that also carries the site's `fv`, which the author raises there by hand when the site
+ships). Grep `DocsPublic/` for the old number afterwards — lines that name a version as a
 milestone ("after `gv 1.0.0`") or as a style example stay.
 
 ## Do not commit
