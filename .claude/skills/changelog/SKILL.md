@@ -191,7 +191,8 @@ The body...
   releases were left out rather than invented - do not backfill them
 - Releases up to `gv 1.0.0` are a single flat list with no blocks, and stay that way. Do not rewrite
   them into the new shape
-- There is no DocsPublic page for `gv 1.0.0` or earlier; the pages start with the next release
+- DocsPublic has a page for every `gv` tag since `gv0.0.0`, backfilled from the diffs between tags.
+  The ones up to `gv0.3.4` are short history pages rather than change lists, and stay that way
 
 ## Size
 
