@@ -10,7 +10,7 @@ distributes levels through Steam Workshop; publishing - and with it Stage 1 - ar
 
 ## Stage 0 — done (2026-08-08)
 
-Shipped in this pass, all inside `Assets/Plugins/BulletHeroSDK`:
+Shipped in this pass, all inside `Assets/Plugins/BH.SDK`:
 
 | What | Where |
 |---|---|
@@ -34,7 +34,7 @@ Timestamps on `PermissionGrant` are `DateTime`, UTC by convention with nothing a
 `default` is the unset value, meaning "open-ended" on `ExpiresAt` and "this caller has no clock" on
 the `now` an analyzer is given.
 
-Compilation verified for `BulletHeroSDK`, `BulletHeroSDK.Tests`, `Core`, `Core.Tests` and
+Compilation verified for `BH.SDK`, `BH.SDK.Tests`, `Core`, `Core.Tests` and
 `Assembly-CSharp`. The NUnit suite has **not** been executed — no Unity Editor/MCP session was
 available; run `BH.SDK` and `BH.Core` in the Test Runner before building on this.
 

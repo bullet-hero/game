@@ -23,7 +23,7 @@ namespace BH.Services.Shared.Tests
     [TestFixture]
     public class SdkVersionAgreementTests
     {
-        private const string SdkRoot = "Assets/Plugins/BulletHeroSDK";
+        private const string SdkRoot = "Assets/Plugins/BH.SDK";
         private const string ProjectSettingsPath = "ProjectSettings/ProjectSettings.asset";
 
         private static string ReadPackageVersion()

@@ -9,7 +9,7 @@ where one side has something the other does not.
 
 This is the reference a second reader needs to change the converter without re-deriving it. The
 narrative of *why* the folder is shaped the way it is lives in
-`Assets/Plugins/BulletHeroSDK/Interop/AfterBeat/README.md`; this file is the table of correspondences
+`Assets/Plugins/BH.SDK/Interop/AfterBeat/README.md`; this file is the table of correspondences
 and the ledger of what was left behind.
 
 **Source of the format description**: originally the official wiki, pages `VGD_format`,

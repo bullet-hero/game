@@ -1,6 +1,6 @@
 ﻿# TODO triage
 
-Every `// TODO` in `Assets/Code` and `Assets/Plugins/BulletHeroSDK`, plus the two free-form
+Every `// TODO` in `Assets/Code` and `Assets/Plugins/BH.SDK`, plus the two free-form
 `TODO.md` files, sorted by **how a session should approach it** rather than by where it lives.
 
 - **Auto** — local, the shape of the fix is already decided, no design question. Just do it.
@@ -18,7 +18,7 @@ Every `// TODO` in `Assets/Code` and `Assets/Plugins/BulletHeroSDK`, plus the tw
   owns the queue.
 
 Two source files stay as they are and are **not** replaced by this one: `Assets/Code/TODO.md`
-(rendering/engine notes with measurements in them) and `Assets/Plugins/BulletHeroSDK/TODO.md`
+(rendering/engine notes with measurements in them) and `Assets/Plugins/BH.SDK/TODO.md`
 (the SDK's own roadmap, shipped with the open-source repo). Their entries are mirrored here as
 queue items; the prose stays there.
 
@@ -79,7 +79,7 @@ the second item here; the author verified it on a device, 2026-09-23.)
   2026-09-06 interop run exercised it against real `FileStream`s and a `DirectoryContentStore`,
   which is the other axis; there is still no server, so its own case stays unrun.
 
-### From `Assets/Plugins/BulletHeroSDK/TODO.md`
+### From `Assets/Plugins/BH.SDK/TODO.md`
 
 - **Licensing before publishing opens** (its own group there, and the closest of these to being
   blocking - publishing arrives with the update after 1.0.0):
@@ -121,7 +121,7 @@ Recorded decisions that read like open work and are not. Do not reopen without n
   `EffectCoreState.isLocal`, in `GamePlayer`'s CLAUDE.md and in `Docs/Issues/EFFECTS_HISTORY.md` §7.
 - **Custom SRP** (`Assets/Code/TODO.md`) — rejected. Post-processing templates, VFX Graph and UniText
   integration would all need reimplementing, and fragment cost does not depend on the render path.
-- **Random access inside a package** (`Assets/Plugins/BulletHeroSDK/TODO.md`) — gone with ZIP and not
+- **Random access inside a package** (`Assets/Plugins/BH.SDK/TODO.md`) — gone with ZIP and not
   coming back; documents are packed first so a listing reads the leading entries.
 - **A pivot of a composite shape's own** — rejected in `CompositeShape.cs`'s own header while this
   file was being maintained: `RectObject.Pivot` is the one pivot, and a shape carrying a second one

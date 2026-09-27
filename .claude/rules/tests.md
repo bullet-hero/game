@@ -37,7 +37,7 @@ copy.
 
 ## Every `Tests/` folder owns a `Metadata.cs`
 
-A verbatim copy of `Assets/Plugins/BulletHeroSDK/Tests/Metadata.cs`; only two things change — the
+A verbatim copy of `Assets/Plugins/BH.SDK/Tests/Metadata.cs`; only two things change — the
 `namespace`, and `Category.Self`, which is that namespace minus the trailing `.Tests`
 (`BH.Shared.Tests` → `"BH.Shared"`, `BH.Services.GameEditor.Tests` → `"BH.Services.GameEditor"`). The
 formula is restated as a comment in the file itself; keep it there.
@@ -102,8 +102,8 @@ Where each `*.Tests.asmdef` lives:
 | `Services.Root.Tests.asmdef` | `Assets/Code/Services/Root/Tests` |
 | `Services.Menu.Tests.asmdef` | `Assets/Code/Services/Menu/Tests` |
 | `Specifics.Shared.Tests.asmdef` | `Assets/Code/Specifics/Shared/Tests` |
-| `BH.SDK.Tests.asmdef` | `Assets/Plugins/BulletHeroSDK/Tests` |
-| `BH.SDK.UnityExtensions.Tests.asmdef` | `Assets/Plugins/BulletHeroSDK/UnityExtensions/Tests` |
+| `BH.SDK.Tests.asmdef` | `Assets/Plugins/BH.SDK/Tests` |
+| `BH.SDK.UnityExtensions.Tests.asmdef` | `Assets/Plugins/BH.SDK/UnityExtensions/Tests` |
 | `Services.Game.Tests.asmdef` (PlayMode) | `Assets/Code/Services/Game/Tests` |
 
 Submodule plugins ship their own: `vertoker.UnityIntervalTree.Tests`,

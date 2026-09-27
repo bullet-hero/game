@@ -21,7 +21,7 @@ solutions over hardcoded one-level tricks.
   eventually the Chinese stores.
 - **Open SDK**: the level/save data model is deliberately open-sourced at
   [bullet-hero-sdk](https://github.com/bullet-hero/sdk) (vendored as
-  `Assets/Plugins/BulletHeroSDK`) — for player-data longevity, integrations with other rhythm games,
+  `Assets/Plugins/BH.SDK`) — for player-data longevity, integrations with other rhythm games,
   faster security/bug turnaround, and third-party modding tools.
 - **Public docs**: `DocsPublic/` (submodule,
   [bullet-hero-docs](https://github.com/bullet-hero/docs), MIT) is the **single public source
@@ -34,7 +34,7 @@ solutions over hardcoded one-level tricks.
   it, in every language.
 - **Competitor interop**: *Afterbeat* (formerly *Project Arrhythmia*) is implemented **both
   directions** — `.vgd`/`.vgm`/`.vgt`/`.vgp` in and out, covering levels, metadata, themes and
-  prefabs. It lives in `Assets/Plugins/BulletHeroSDK/Interop/AfterBeat`; import is the
+  prefabs. It lives in `Assets/Plugins/BH.SDK/Interop/AfterBeat`; import is the
   `gen_level_afterbeat` generator, export is a folder write from the editor. *Just Shapes & Beats* is
   a goal, not code. *Geometry Dash* import needs a more flexible engine first.
 - **In-game level editor**: built on UI Toolkit like a flexible web page, purpose-built to fix what
@@ -106,10 +106,10 @@ explanations, questions — **always respond in Russian**. This is mandatory, no
   must stay in lockstep. Anything smaller belongs inside the `<summary>` itself, or as a short
   trailing `//`. Don't narrate what the code already says.
 
-### 4. BulletHeroSDK is a full part of the project
+### 4. BH.SDK is a full part of the project
 
 A separate library designed for open source, but treat it as a full part of this project that happens
-to live elsewhere (`Assets/Plugins/BulletHeroSDK`, its own submodule). Working inside it is governed
+to live elsewhere (`Assets/Plugins/BH.SDK`, its own submodule). Working inside it is governed
 by `.claude/rules/sdk-format.md`.
 
 ### 5. Only the author creates assembly files
@@ -172,7 +172,7 @@ The procedure is `Docs/VERSION-BUMP.md` ("After release: the full procedure"); t
 | `.claude/rules/unity-assets.md` | `.asset` `.prefab` `.unity` `.meta` `.mat` | what may change without asking, and what may not |
 | `.claude/rules/ui-toolkit.md` | `.uxml` `.uss` | where a declaration lands; the radius scale; four traps |
 | `.claude/rules/tests.md` | `**/Tests/**/*.cs` | the three mandatory attributes, `Metadata.cs`, the difficulty scale, where a test goes |
-| `.claude/rules/sdk-format.md` | `Assets/Plugins/BulletHeroSDK/**` | JSON key naming, bump-and-migrate since 1.0.0, the generated model contract |
+| `.claude/rules/sdk-format.md` | `Assets/Plugins/BH.SDK/**` | JSON key naming, bump-and-migrate since 1.0.0, the generated model contract |
 | `.claude/rules/mcp-usage.md` | *always* | read/test freely, mutate only with permission |
 | `.claude/rules/dependencies.md` | `Packages/manifest.json` `packages.config` `.gitmodules` `.asmdef` | the four arrangements, which one a new dependency takes, and the traps |
 
@@ -471,7 +471,7 @@ Read the row that matches the question you arrived with.
 | Where does a lost run come back to? | `Assets/Code/Services/Game/CLAUDE.md` |
 | What does the menu draw behind its buttons? | `Assets/Code/Services/Menu/CLAUDE.md` |
 | What has a player done, and where is it kept? | `Assets/Code/Services/Shared/Statistics/CLAUDE.md` |
-| How does a prefab placement diverge from its template? | `Assets/Plugins/BulletHeroSDK/Models/Resources/CLAUDE.md` |
+| How does a prefab placement diverge from its template? | `Assets/Plugins/BH.SDK/Models/Resources/CLAUDE.md` |
 
 ### Layers
 
@@ -487,7 +487,7 @@ Read the row that matches the question you arrived with.
 | checkpoints, the HUD, the bot corpus | `Assets/Code/Services/Game/CLAUDE.md` |
 | the menu and its background arena | `Assets/Code/Services/Menu/CLAUDE.md` |
 | Steam, Android SAF, per-channel integrations | `Assets/Code/Specifics/CLAUDE.md` |
-| the level format, models, serialization, validation, generators | `Assets/Plugins/BulletHeroSDK/CLAUDE.md` — **per-subfolder**, that file is the index |
+| the level format, models, serialization, validation, generators | `Assets/Plugins/BH.SDK/CLAUDE.md` — **per-subfolder**, that file is the index |
 | **any UI string, key, the string table or `DocsPublic/game/*.yaml`** | `Assets/Addressables/CLAUDE.md` — **read it first, every time** |
 
 ### Design records and everything else
@@ -509,7 +509,7 @@ Documents that answer nothing in the map above but exist:
 | what may be sold, forked or re-used, and the enforcement plan | `Docs/LICENSING-STRATEGY.md`, `Docs/LICENSING-CLIENT.md`, `Docs/Plans/LICENSING_ENFORCEMENT_PLAN.md` |
 | how to profile this game, and with what | `Docs/PROFILING.md` |
 | the shipped privacy policy (the game's; the site and the server each have their own) | `DocsPublic/en/notes/game-privacy-policy.md` |
-| what changed in each release | `CHANGELOG.md` for the client, `Assets/Plugins/BulletHeroSDK/CHANGELOG.md` for the SDK - each covers its own project, both are data only, the format is the `changelog` skill |
+| what changed in each release | `CHANGELOG.md` for the client, `Assets/Plugins/BH.SDK/CHANGELOG.md` for the SDK - each covers its own project, both are data only, the format is the `changelog` skill |
 | the running TODO triage | `Docs/TODO-TRIAGE.md` |
 | level-design guidelines borrowed from Geometry Dash | `Docs/Other/geometrydashleveldesignguidelines.md` |
 | why the glyph atlas warm-up stays | `Docs/Other/GLYPH_WARM_JUSTIFICATION.md` |

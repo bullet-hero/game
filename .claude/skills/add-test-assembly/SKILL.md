@@ -24,7 +24,7 @@ left sitting in a folder that has no asmdef and no pending request.
    Unity Editor menu tool, never by hand-editing generated `.asmdef` GUID lists, so the two stay in
    sync.
 3. **`Metadata.cs`** in the new `Tests/` folder — a verbatim copy of
-   `Assets/Plugins/BulletHeroSDK/Tests/Metadata.cs` with the `namespace` changed and `Category.Self`
+   `Assets/Plugins/BH.SDK/Tests/Metadata.cs` with the `namespace` changed and `Category.Self`
    set to that namespace minus the trailing `.Tests`. See `.claude/rules/tests.md`.
 4. **Register the folder in `AsyncDisciplineTests.TestRoots`** — otherwise the project-wide async
    discipline check silently does not cover the new assembly.

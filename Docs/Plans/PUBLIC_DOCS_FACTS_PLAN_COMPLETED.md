@@ -19,7 +19,7 @@ The pages were written from the repo's docs, not re-checked against the code, an
 drift (memory: comments drift, assets don't). The author's decisions:
 
 - **Every fact is verified, and through subagents** — there are ~90 pages and thousands of claims.
-- **`Assets/Plugins/BulletHeroSDK/Docs/PLAYER.md` moves into DocsPublic.** The avatar numbers are
+- **`Assets/Plugins/BH.SDK/Docs/PLAYER.md` moves into DocsPublic.** The avatar numbers are
   too important to have two copies; DocsPublic becomes their source of truth.
 - **Three privacy policies, three subjects**: the game, the site, the server. The site's is
   `notes/privacy-policy` and stays. The game's is `Docs/PRIVACY-POLICY.md`, which has no public URL
@@ -41,22 +41,22 @@ Modified:
 - `DocsPublic/{en,ru}/docs/1_game/6_avatar.md`, `7_damage.md` — PLAYER.md content
 - `DocsPublic/{en,ru}/docs/4_server/1_connecting.md` — server privacy sentence
 - `DocsPublic/CLAUDE.md` — rule 5 source list
-- `Assets/Plugins/BulletHeroSDK/README.md`, `Docs/IDENTIFIERS.md`, `Docs/VERSIONING.md`,
+- `Assets/Plugins/BH.SDK/README.md`, `Docs/IDENTIFIERS.md`, `Docs/VERSIONING.md`,
   `Docs/BUILD_CLIENT.md` — cut to the contributor contract + links
 - `Docs/Bots/README.md`, `Docs/LAUNCH-ARGUMENTS.md`, `Docs/Editor/*.md` — only if the audit finds
   restated public text
 - `Assets/Code/Services/Shared/Build/SiteLinks.cs`, `Assets/Code/Services/Shared/Tests/SiteLinksTests.cs`
 - Settings view that shows community links (find it: `grep -rn "SiteLinks\|OpenURL" Assets/Code/Services/Root/Views/SettingsView.cs`) and its UXML
 - References to PLAYER.md: `CLAUDE.md` (map row "What is every avatar parameter"),
-  `Assets/Plugins/BulletHeroSDK/Tests/AvatarRulesTests.cs`,
+  `Assets/Plugins/BH.SDK/Tests/AvatarRulesTests.cs`,
   `Assets/Code/GamePlayer/Bots/Reflex/Models/ReflexDecision.cs`,
   `Assets/Code/GamePlayer/Tests/ReflexSteeringTests.cs`, `Docs/Architecture/AVATAR_MOVEMENT.md`,
   `Docs/Bots/REFLEX_BOT.md`, `Docs/Issues/MOVEMENT_HISTORY.md`
 - Root `CLAUDE.md` row "the shipped privacy policy"
 
 Deleted:
-- `Assets/Plugins/BulletHeroSDK/Docs/PLAYER.md` + `.meta`
-- `Assets/Plugins/BulletHeroSDK/Docs/UGC-LICENSING-POLICY.md` + `.meta` (replaced by a README link)
+- `Assets/Plugins/BH.SDK/Docs/PLAYER.md` + `.meta`
+- `Assets/Plugins/BH.SDK/Docs/UGC-LICENSING-POLICY.md` + `.meta` (replaced by a README link)
 - `Docs/PRIVACY-POLICY.md`
 
 ## Steps
@@ -74,7 +74,7 @@ Deleted:
    - "Extract every checkable claim: a number, default, limit, range, field or key name, file name,
      extension, menu path, button label, shortcut, URL, version, behaviour statement. For each,
      find the code or asset that decides it in `C:\Projects\Unity\Bullet Hero` (the SDK is
-     `Assets/Plugins/BulletHeroSDK`, UI labels are in `Assets/Addressables/Strings/Strings.csv`,
+     `Assets/Plugins/BH.SDK`, UI labels are in `Assets/Addressables/Strings/Strings.csv`,
      presets are `.asset` YAML — measure the asset, never trust a comment).
      Return a table: page, line, claim, verdict CONFIRMED / WRONG / UNVERIFIABLE, real value,
      evidence file:line. Read-only.";
@@ -89,7 +89,7 @@ Deleted:
 
 ### 2. Reverse direction, internal docs → DocsPublic
 
-1. One agent per source document: `Assets/Plugins/BulletHeroSDK/{README.md,Docs/IDENTIFIERS.md,Docs/VERSIONING.md,Docs/UGC-LICENSING-POLICY.md,Docs/BUILD_CLIENT.md}`,
+1. One agent per source document: `Assets/Plugins/BH.SDK/{README.md,Docs/IDENTIFIERS.md,Docs/VERSIONING.md,Docs/UGC-LICENSING-POLICY.md,Docs/BUILD_CLIENT.md}`,
    `Docs/LAUNCH-ARGUMENTS.md`, `Docs/Bots/README.md`, `Docs/Editor/*.md`,
    `Docs/Other/geometrydashleveldesignguidelines.md`.
    Prompt: "List every fact a player, level author or SDK user would need that is NOT on any
@@ -99,7 +99,7 @@ Deleted:
 
 ### 3. PLAYER.md moves
 
-1. Take a token baseline of `Assets/Plugins/BulletHeroSDK/Docs/PLAYER.md` before touching it
+1. Take a token baseline of `Assets/Plugins/BH.SDK/Docs/PLAYER.md` before touching it
    (memory `pointer-replacing-section-loses-facts`): every number, name and unit in one list.
 2. Merge every item into `DocsPublic/en/docs/1_game/6_avatar.md` (movement, dash, hitbox, spawn,
    scaling) and `7_damage.md` (hits, invulnerability, lives). Tables are fine. `ru` via

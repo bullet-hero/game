@@ -9,7 +9,7 @@ namespace BH.Core.Editor.Shapes
     // runtime reference to the thing that produces them is a runtime reference to a code emitter.
     //
     // The output path is a SETTING rather than a constant because the file it writes lands inside a
-    // git submodule (Assets/Plugins/BulletHeroSDK, its own repository - see the project's Rule 4).
+    // git submodule (Assets/Plugins/BH.SDK, its own repository - see the project's Rule 4).
     // Writing into somebody else's repo from a hardcoded string is exactly the kind of thing that
     // should be visible in an asset an author can look at, change, or point somewhere else while
     // they review the diff.
@@ -23,7 +23,7 @@ namespace BH.Core.Editor.Shapes
 
         [Tooltip("Project-relative path of the generated ShapeId constants file.")]
         [SerializeField] private string _shapeIdOutputPath =
-            "Assets/Plugins/BulletHeroSDK/Models/Primitives/ShapeId.g.cs";
+            "Assets/Plugins/BH.SDK/Models/Primitives/ShapeId.g.cs";
 
         [Tooltip("Write the constants file as well as the shape library.")]
         [SerializeField] private bool _emitShapeIds = true;

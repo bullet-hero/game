@@ -91,7 +91,7 @@ byte it saves: **an underscore in a key means "a human is meant to read this one
   `.json` trade. Two constraints come with it, and the second is what lets a `.blob` from a newer
   build open at all: **never reorder a member while renaming it**, and **a new member is written
   LAST** - inserting one in the middle makes every trailing byte mean something else.
-  `Assets/Plugins/BulletHeroSDK/Docs/VERSIONING.md` carries that rule and its sibling in full.
+  `Assets/Plugins/BH.SDK/Docs/VERSIONING.md` carries that rule and its sibling in full.
 
 ## Null: when a key is not written at all
 
@@ -132,7 +132,7 @@ here").
 
 Until 1.0.0 a key was changed in place. Since the release that is inverted completely (root
 `CLAUDE.md` Rule 11): a rename now needs the full snapshot and migrator that
-`Assets/Plugins/BulletHeroSDK/Versions/README.md` describes, and a rename that only saves bytes stops
+`Assets/Plugins/BH.SDK/Versions/README.md` describes, and a rename that only saves bytes stops
 being worth it at all.
 
 **The permission above is unqualified, and it was not always.** A prefab override used to be

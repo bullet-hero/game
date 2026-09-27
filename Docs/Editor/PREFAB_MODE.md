@@ -3,7 +3,7 @@
 **What an author sees is public: `DocsPublic/en/docs/2_editor/7_reference/12_prefab-mode.md`** - that page is the source for behaviour, labels and defaults, and a change is not finished until it says so. This file keeps the internals.
 
 The editor half of the prefab system. The data model is in
-`Assets/Plugins/BulletHeroSDK/Models/Resources/CLAUDE.md`; the operation layer is in
+`Assets/Plugins/BH.SDK/Models/Resources/CLAUDE.md`; the operation layer is in
 `Assets/Code/GameEditor/Base/CLAUDE.md`.
 
 ## `PrefabModeService`

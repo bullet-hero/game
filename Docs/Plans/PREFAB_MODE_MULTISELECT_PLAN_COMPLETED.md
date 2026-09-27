@@ -32,7 +32,7 @@ exclusion is pinned by `TimelineToolShortcutsTests`.
 
 ### The one fact that shapes the whole plan
 
-**`ObjectId` is unique only inside its own object scope** — `Assets/Plugins/BulletHeroSDK/Models/
+**`ObjectId` is unique only inside its own object scope** — `Assets/Plugins/BH.SDK/Models/
 Primitives/ObjectId.cs`, the comment block under the constructor: *"Unique only inside each object
 scope. Can be referred (as pid) only in scope."* A template's inner id can therefore numerically
 equal an unrelated level object's id.
@@ -349,7 +349,7 @@ Every one of these states the decision this plan reverses. A stale one is worse 
 6. `Utils/TimelineToolShortcuts.cs`'s header comment (done in Step 5, listed here so the sweep is
    complete).
 7. `CHANGELOG.md` — one client entry. The `changelog` skill carries the format; the SDK changelog is
-   not touched, nothing in `Assets/Plugins/BulletHeroSDK` changes.
+   not touched, nothing in `Assets/Plugins/BH.SDK` changes.
 8. `Docs/FIXES_3.md` — tick the item and note what it did NOT cover (viewport, packing/flattening
    inside a template), so the next reader does not assume those landed.
 

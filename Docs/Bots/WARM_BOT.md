@@ -44,7 +44,7 @@ Assets/Code/GamePlayer/Bots/Warm/
     Models/                     WarmRuntimeSettings, WarmBakeContext, WarmBakeKey, WarmSlot,
                                 WarmWaypoint, WarmRoute, WarmBakeReport
     Jobs/                       PropagateWarmLayerJob
-Assets/Plugins/BulletHeroSDK/UnityExtensions/Avatars/AvatarMovement.cs
+Assets/Plugins/BH.SDK/UnityExtensions/Avatars/AvatarMovement.cs
                                 the movement model AND the state around it, shared with the real avatar
 Assets/Code/GamePlayer/Models/AvatarStep*.cs          its three value types
 Assets/Code/Services/Root/Services/Bots/WarmBotDriver.cs
@@ -52,7 +52,7 @@ Assets/Code/Services/Root/Services/Bots/IBotPrebake.cs
 Assets/Code/Services/Game/Services/LoadingBotPrebakeHost.cs
 ```
 
-Tests: `BulletHeroSDK.UnityExtensions.Tests`' `AvatarMovementTests`/`AvatarMovementStateTests`,
+Tests: `BH.SDK.UnityExtensions.Tests`' `AvatarMovementTests`/`AvatarMovementStateTests`,
 `GamePlayer.Tests`' `WarmMathTests`, `WarmRouteTests`,
 `WarmLayerPropagationTests`; `Services.Shared.Tests`' `LoadingScreenServiceTests` for the new stage.
 

@@ -1,7 +1,7 @@
 # Client licensing — where "all rights reserved" leads
 
 The client is closed (`LICENSE`, at the repository root) and the SDK is MIT
-(`Assets/Plugins/BulletHeroSDK/LICENSE`). This document is the other half of that decision: the
+(`Assets/Plugins/BH.SDK/LICENSE`). This document is the other half of that decision: the
 client is meant to end up **as open as it can be while still shipping on every storefront**, and
 almost everything that makes that possible has to be true *before* the day it happens rather than
 on it.
@@ -125,7 +125,7 @@ questions.
 ## 6. Status
 
 - **Now**: `LICENSE` at the repository root, proprietary, contributions relicensable. `README.md`
-  states it. `Assets/Plugins/BulletHeroSDK/LICENSE` unchanged (MIT).
+  states it. `Assets/Plugins/BH.SDK/LICENSE` unchanged (MIT).
 - **Continuously**: items 1 and 2 of the table above.
 - **Before opening**: items 3–8.
 - **Then**: replace `LICENSE` with Apache-2.0, add the `NOTICE` file it expects, and update this

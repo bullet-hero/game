@@ -5,7 +5,7 @@
 
 The design record for build profile generation and the Editor's build-spec resolution. What shipped
 is described in the root `CLAUDE.md` under "Build specifications" and in
-`Assets/Plugins/BulletHeroSDK/Docs/BUILD_CLIENT.md`; this file is why it has the shape it has,
+`Assets/Plugins/BH.SDK/Docs/BUILD_CLIENT.md`; this file is why it has the shape it has,
 including what was measured in Unity's own API and what was rejected.
 
 ## The problem it was built for

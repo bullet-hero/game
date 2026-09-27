@@ -46,7 +46,7 @@ killed the `BHENC` design recorded below.
 ### The layers, bottom up
 
 ```
-BulletHeroSDK                 noEngineReferences, BCL + 2 NuGet archives
+BH.SDK                        noEngineReferences, BCL + 2 NuGet archives
   Services/Content/           IContentStore + Directory/Memory implementations, ContentPath
   Services/Archive/           TarGzService, ArchivePolicy, ArchiveLimits, ArchiveEntrySource
   Services/Crypto/            PgpSymmetricService, PgpEncryptOptions, PgpOpenOutcome
@@ -58,7 +58,7 @@ Services.Root                 LevelProtectionService (the session's passphrases)
 Services.GameEditor           LevelPackageService, the export row, the import control
 ```
 
-`BulletHeroSDK.UnityExtensions` and `UnityIntegration` are untouched: the SDK's asynchrony is plain
+`BH.SDK.UnityExtensions` and `UnityIntegration` are untouched: the SDK's asynchrony is plain
 BCL, no engine.
 
 ### Decisions taken by the author, recorded so they are not re-opened
@@ -536,6 +536,6 @@ if it scanned nothing.
   is open; anyone with the file and the passphrase can always decrypt. Not a DRM claim.
 - **Exporting the device-wide resource library** (themes, effects, shapes, prefabs under
   `resources/`) is out of scope: those are materialized into a level rather than referenced outward.
-- `Assets/Plugins/BulletHeroSDK/Docs/BUILD_CLIENT.md` carries the export-compliance note: the App Store, Google Play and the
+- `Assets/Plugins/BH.SDK/Docs/BUILD_CLIENT.md` carries the export-compliance note: the App Store, Google Play and the
   console platforms all ask an encryption questionnaire. AES is nearly always a formality, but it has
   to be declared.

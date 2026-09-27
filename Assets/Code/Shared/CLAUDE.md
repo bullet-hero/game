@@ -78,9 +78,9 @@ directly (files are lowercase to mirror `Unity.Mathematics` naming, e.g. `float2
 ## `Transforms/` — GONE, and where it went
 
 `Transform2D` and `RectTransform2D` are `BH.SDK.Transforms` now
-(`Assets/Plugins/BulletHeroSDK/UnityExtensions/Transforms/`). Nothing about either struct changed -
+(`Assets/Plugins/BH.SDK/UnityExtensions/Transforms/`). Nothing about either struct changed -
 same fields, same `Apply` composition, same `ApplyTo` overloads - only which assembly owns them, so
-every call site took one `using` and nothing else. `Shared` references `BulletHeroSDK.UnityExtensions`
+every call site took one `using` and nothing else. `Shared` references `BH.SDK.UnityExtensions`
 for them.
 
 Two things stayed behind and now DELEGATE, so there is still one source of truth for each:

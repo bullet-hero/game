@@ -1,11 +1,11 @@
 ---
 paths:
-  - "Assets/Plugins/BulletHeroSDK/**"
+  - "Assets/Plugins/BH.SDK/**"
 ---
 
 # Working inside the SDK
 
-`Assets/Plugins/BulletHeroSDK` is a separate library, deliberately designed for open source, but it
+`Assets/Plugins/BH.SDK` is a separate library, deliberately designed for open source, but it
 is **a full part of this project** — treat it as such, just living in a different place (its own git
 submodule/repo, `bullet-hero/sdk`).
 
@@ -60,7 +60,7 @@ an enum variant because of it, that existing domain bumps. `Docs/VERSION-BUMP.md
 a bump".
 
 Declaring a new member last stays as hygiene only - it keeps a snapshot a prefix of the live class.
-Both halves are stated in full in `Assets/Plugins/BulletHeroSDK/Docs/VERSIONING.md`, "An older
+Both halves are stated in full in `Assets/Plugins/BH.SDK/Docs/VERSIONING.md`, "An older
 generation migrates, a newer one is refused".
 
 ## The model contract is generated
@@ -86,8 +86,8 @@ one of seven bodies is the defect it exists to end.
 ## Rebuilding the Roslyn assembly is mandatory and unprompted
 
 Analyzers and source generators are a **precompiled `.dll`**. Editing a `.cs` under
-`Assets/Plugins/BulletHeroSDK/Roslyn/` changes NOTHING until that assembly is rebuilt, and Unity goes
+`Assets/Plugins/BH.SDK/Roslyn/` changes NOTHING until that assembly is rebuilt, and Unity goes
 on running the previous one while every source file on disk says otherwise.
 
-Run the `roslyn-rebuild` skill after any change there. `Assets/Plugins/BulletHeroSDK/Roslyn/README.md`
+Run the `roslyn-rebuild` skill after any change there. `Assets/Plugins/BH.SDK/Roslyn/README.md`
 is the record.

@@ -184,7 +184,7 @@ Names.Version    = "vrs"  // остаётся авторской версии у
 ## Часть 2. `ModelGenerations` — именованные поколения
 
 Раз величина стала обычным `int`, поколения получают имена, а не остаются голыми цифрами по коду.
-`Assets/Plugins/BulletHeroSDK/Versions/ModelGenerations.cs`:
+`Assets/Plugins/BH.SDK/Versions/ModelGenerations.cs`:
 
 ```csharp
 public static class ModelGenerations
@@ -213,7 +213,7 @@ public static class ModelGenerations
 
 ## Часть 3. `sv` — версия SDK как пакета
 
-**Источник истины — новый `Assets/Plugins/BulletHeroSDK/package.json`** (UPM-совместимый, он же
+**Источник истины — новый `Assets/Plugins/BH.SDK/package.json`** (UPM-совместимый, он же
 заготовка под «импорт как unity package»):
 
 ```json
@@ -228,7 +228,7 @@ public static class ModelGenerations
 
 Две проверяемые копии:
 
-- **`Assets/Plugins/BulletHeroSDK/SdkVersion.cs`** — корень SDK, рядом с `AssemblyInfo.cs`,
+- **`Assets/Plugins/BH.SDK/SdkVersion.cs`** — корень SDK, рядом с `AssemblyInfo.cs`,
   `package.json` и `BH.SDK.csproj`. **Не в `Versions/`** — там живёт `mv`.
   `public static readonly string Value = "0.5.5";` — **`readonly`, не `const`**: SDK шиппится
   отдельной DLL, а `const` инлайнится в консюмера и застревает на старом значении.
@@ -282,7 +282,7 @@ GUID в `Shared.asmdef`) и видит `Application.version` — единств�
 
 ## Часть 5. Документ
 
-**`Assets/Plugins/BulletHeroSDK/Docs/VERSIONING.md`** — три оси, что каждая означает, где записана,
+**`Assets/Plugins/BH.SDK/Docs/VERSIONING.md`** — три оси, что каждая означает, где записана,
 кто и когда бампает; правило «поколение назначается вперёд и не переиспользуется»; известная дыра
 из §1.6.
 
@@ -328,7 +328,7 @@ SDK `CLAUDE.md:1140` про ссылку в `TODO.md` — её там нет.
 `GLYPH_WARM_JUSTIFICATION.md:35,192`, `NAMING_HISTORY.md:23`, `MODEL_CODEGEN_HISTORY.md:32`
 станут неточными после пересохранения корпуса — это отмечается, а не подгоняется.
 
-Стиль — как `Assets/Plugins/BulletHeroSDK/Docs/BUILD_CLIENT.md`: без H1, вводные абзацы «что это и чем это не является», далее
+Стиль — как `Assets/Plugins/BH.SDK/Docs/BUILD_CLIENT.md`: без H1, вводные абзацы «что это и чем это не является», далее
 `###`, таблица для осей, названные отвергнутые варианты.
 
 ---
@@ -349,7 +349,7 @@ SDK `CLAUDE.md:1140` про ссылку в `TODO.md` — её там нет.
 - **Локальные данные автора** (`AppData/LocalLow/LiMiDyFy/Bullet Hero/Levels`, `settings.json`) —
   пересоздаются игрой; `settings.json` там и так старого вида (без конверта вовсе).
 - **`Assets/StreamingAssets` не существует**, `.blob` на диске нет, фикстур-файлов в
-  `BulletHeroSDK/Tests/` нет вовсе — V0-фикстура генерируется в памяти из самих снапшот-классов
+  `BH.SDK/Tests/` нет вовсе — V0-фикстура генерируется в памяти из самих снапшот-классов
   (`MockData.CreateTestLevelV0_0Json`), поэтому золотого JSON, который пришлось бы перезаписывать,
   не существует.
 - **Единственный рукописный JSON-литерал конверта во всём репо** — `Tests/CheckpointTests.cs:49`:
@@ -391,9 +391,9 @@ SDK `CLAUDE.md:1140` про ссылку в `TODO.md` — её там нет.
 
 | Фикстура | Куда | Что | Кат. |
 |---|---|---|---|
-| `ModelGenerationsTests` | `Assets/Plugins/BulletHeroSDK/Tests/` | `Current` = максимум поколений живых доменов (фильтр: namespace не начинается с `BH.SDK.Versions.V`); живых ровно 20 и они 1:1 с `ModelDomains`; нет двух типов с одной парой (домен, поколение); заморозки читают `Test`; ни одного голого числа в атрибутах | `2_easy` |
-| `VersionedTypeRegistryTests` | `Assets/Plugins/BulletHeroSDK/Tests/` | `Resolve` по поколению; отказ на неизвестном домене и неизвестном поколении; `UpgradeToLatest` проходит цепочку `V0 → V1`. Фикстуры для реестра сегодня нет вовсе | `3_normal` |
-| `EnvelopeShapeTests` | `Assets/Plugins/BulletHeroSDK/Tests/` | Конверт пишется как `{"g":<int>,"v":{...}}`; поколение `0` читается как значение, а не как «версии нет» (ловушка §1.3) | `3_normal` |
+| `ModelGenerationsTests` | `Assets/Plugins/BH.SDK/Tests/` | `Current` = максимум поколений живых доменов (фильтр: namespace не начинается с `BH.SDK.Versions.V`); живых ровно 20 и они 1:1 с `ModelDomains`; нет двух типов с одной парой (домен, поколение); заморозки читают `Test`; ни одного голого числа в атрибутах | `2_easy` |
+| `VersionedTypeRegistryTests` | `Assets/Plugins/BH.SDK/Tests/` | `Resolve` по поколению; отказ на неизвестном домене и неизвестном поколении; `UpgradeToLatest` проходит цепочку `V0 → V1`. Фикстуры для реестра сегодня нет вовсе | `3_normal` |
+| `EnvelopeShapeTests` | `Assets/Plugins/BH.SDK/Tests/` | Конверт пишется как `{"g":<int>,"v":{...}}`; поколение `0` читается как значение, а не как «версии нет» (ловушка §1.3) | `3_normal` |
 | `VersionTextTests` | `Assets/Code/Shared/Tests/` | `Build(gv, sv, mg, buildType)` → `gv X, sv Y, mg Z, <тип>`, без точки; пустой тип не оставляет висящей запятой | `1_very_easy` |
 | `BuildTypeTextTests` | `Assets/Code/Services/Shared/Tests/` | `Of` → `Platform, Channel, Debug\|Release` в этом порядке, включая ненастроенную сборку | `1_very_easy` |
 | `SdkVersionAgreementTests` | `Assets/Code/Services/Shared/Tests/` | `package.json.version` == `SdkVersion.Value` == `<Version>` в csproj; `Application.version` == `bundleVersion` | `2_easy` |
@@ -419,7 +419,7 @@ envelope.Version)` — сравнение сменит тип) и `TestLevelV0_0
 `ValidationParityTests`, `LevelCopyServiceTests`, `LevelsCacheKeyTests`,
 `LevelPackageRoundTripTests`, `StatisticsSerializationTests`.
 
-Комментарии-упоминания — 10 фикстур в `BulletHeroSDK/Tests/`.
+Комментарии-упоминания — 10 фикстур в `BH.SDK/Tests/`.
 
 Плюс Roslyn-харнесс (§1.8).
 
@@ -452,7 +452,7 @@ envelope.Version)` — сравнение сменит тип) и `TestLevelV0_0
    уровней (`BuiltinLevelBaker`).
 9. **`sv`**: `SdkVersion.cs`, `package.json`, `<Version>`, `SdkVersionAgreementTests`.
 10. **UI**: `VersionText.cs` + тест, uxml + uss + `SettingsView` + ключ в `Strings.csv` и импорт.
-11. **Док** `Assets/Plugins/BulletHeroSDK/Docs/VERSIONING.md` + перенаправление 14 ссылок + правки `Versions/README.md`, SDK
+11. **Док** `Assets/Plugins/BH.SDK/Docs/VERSIONING.md` + перенаправление 14 ссылок + правки `Versions/README.md`, SDK
     `CLAUDE.md`, корневого `CLAUDE.md`, `Docs/NAMING.md`, 12 комментариев в моделях.
 12. **Теги `gv`** (15) + удаление `v0.1`; `push --delete origin v0.1` — с подтверждением.
 13. **`sv`-теги** — после восстановления submodule, вне этой задачи.

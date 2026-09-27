@@ -53,8 +53,8 @@ move into it:
 
 | Now | After |
 |---|---|
-| `Assets/Plugins/BulletHeroSDK/Services/Archive/` | stays the format layer: `ArchivePolicy`, `ArchiveLimits`, `ArchiveEntrySource`, `TarGzService`, **`ZipService`**, **`ArchiveFormat`**, **`ArchiveFormatSniffer`**, **`ArchiveProtection`**, **`NonSeekableWrite`** |
-| `Assets/Plugins/BulletHeroSDK/Services/Package/` | **`Assets/Plugins/BulletHeroSDK/Services/LevelArchive/`**, namespace `BH.SDK.Services.LevelArchive` |
+| `Assets/Plugins/BH.SDK/Services/Archive/` | stays the format layer: `ArchivePolicy`, `ArchiveLimits`, `ArchiveEntrySource`, `TarGzService`, **`ZipService`**, **`ArchiveFormat`**, **`ArchiveFormatSniffer`**, **`ArchiveProtection`**, **`NonSeekableWrite`** |
+| `Assets/Plugins/BH.SDK/Services/Package/` | **`Assets/Plugins/BH.SDK/Services/LevelArchive/`**, namespace `BH.SDK.Services.LevelArchive` |
 
 The format layer knows nothing about levels — that is the claim `ArchiveEntrySource` is shaped
 around ("how to open it", never "the bytes"). Nesting the level layer inside it would end that.
@@ -125,7 +125,7 @@ as `Damaged` — a property of the format, and it belongs in the document.
 
 ## Files
 
-**Created** (`Assets/Plugins/BulletHeroSDK/Services/Archive/`): `ZipService.cs`, `ArchiveFormat.cs`,
+**Created** (`Assets/Plugins/BH.SDK/Services/Archive/`): `ZipService.cs`, `ArchiveFormat.cs`,
 `ArchiveFormatSniffer.cs`, `ArchiveProtection.cs`, `NonSeekableWrite.cs`.
 
 **Renamed** (`git mv`, `.meta` alongside): `Services/Package/` → `Services/LevelArchive/`;
@@ -274,7 +274,7 @@ rows of `SafMimeTypesTests`.
 
 Unity MCP does not come up right now (`ConnectionRefused`), so:
 
-1. `dotnet test Assets/Plugins/BulletHeroSDK/Tests/BH.SDK.Tests.csproj` — the whole SDK headless
+1. `dotnet test Assets/Plugins/BH.SDK/Tests/BH.SDK.Tests.csproj` — the whole SDK headless
    (2076 tests as a baseline). When the Editor is back, the run modes are `Docs/TESTING.md`; at
    minimum Pinpoint assemblies over `BH.SDK.Tests`, `Core.Tests`, `Services.GameEditor.Tests`,
    `Services.Shared.Tests`, `Specifics.Shared.Tests`.
@@ -297,7 +297,7 @@ format and the level.
 ## Documents
 
 - `Docs/Issues/ARCHIVE_HISTORY.md` → **`Docs/Issues/ARCHIVE_HISTORY.md`** (`git mv`), with the two
-  links updated: the root `CLAUDE.md` map row and `Assets/Plugins/BulletHeroSDK/Services/CLAUDE.md`.
+  links updated: the root `CLAUDE.md` map row and `Assets/Plugins/BH.SDK/Services/CLAUDE.md`.
   Inside: add the status line the file is missing (`Docs/Issues/README.md` requires it); a `.zip`
   section beside the `.tar.gz` one; **rewrite "What ZIP bought that we gave up"** — random access is
   no longer given up, it is a property of one of the two formats, and the consumer has a name;
@@ -307,14 +307,14 @@ format and the level.
   SharpCompress, the SevenZipSharp wrappers and LZMA-SDK to the rejected list; add
   `## The 7z plan, deferred`; and fix the stale "no import or export on mobile" (SAF exists now).
 - `.claude/rules/dependencies.md` — SharpZipLib is now "tar and zip".
-- `Assets/Plugins/BulletHeroSDK/Services/CLAUDE.md` — the line *"tar.gz — and its unpack refuses a
+- `Assets/Plugins/BH.SDK/Services/CLAUDE.md` — the line *"tar.gz — and its unpack refuses a
   link entry, which is the one attack surface tar has that ZIP did not"* becomes **false**: zip has
   its own symlink surface plus two tar does not have (a lying declared size, duplicate names).
   Rewrite the whole entry.
-- `Assets/Plugins/BulletHeroSDK/CLAUDE.md` (folder index), the root `CLAUDE.md` (map row),
+- `Assets/Plugins/BH.SDK/CLAUDE.md` (folder index), the root `CLAUDE.md` (map row),
   `Assets/Code/Services/GameEditor/**/CLAUDE.md` (the `LevelPackageService` mention),
   `Docs/Architecture/ANDROID_STORAGE.md` (MIME list and picker filter),
-  `Assets/Plugins/BulletHeroSDK/Docs/BUILD_CLIENT.md` (export compliance — a second AES to declare).
+  `Assets/Plugins/BH.SDK/Docs/BUILD_CLIENT.md` (export compliance — a second AES to declare).
 - Versions (`version-bump` skill): `sv` yes, and it is a breaking library change (public types
   renamed). `mg` no — no model is touched. `gv` by the usual rules.
 

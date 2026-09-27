@@ -26,7 +26,7 @@ hold while it stays true.
   under Apache-2.0, without leaving any storefront — which is what rules copyleft out and what makes
   the relicensing grant on contributions load-bearing today. `LICENSING-CLIENT.md` is that decision;
   "partly open source" above means the SDK, not the client.
-- **The SDK is MIT** (`Assets/Plugins/BulletHeroSDK/LICENSE`), and so are the server tools. Anything
+- **The SDK is MIT** (`Assets/Plugins/BH.SDK/LICENSE`), and so are the server tools. Anything
   that ends up inside an iOS build must stay MIT/Apache-shaped: GPL-family code cannot be
   redistributed through the App Store without colliding with Apple's own terms. This is why
   GPL/AGPL/LGPL are absent from the standard publish profile's allow-list even though they are
@@ -40,7 +40,7 @@ the editor imposes no licensing conditions on it.
 
 Everything in this document applies at exactly one moment: **when a level is offered to a service.**
 That is the only boundary, and it is expressed in code as `PublishProfile` + `PublishReadinessAnalyzer`
-(`Assets/Plugins/BulletHeroSDK/Publishing/`), never as validation on load or on save.
+(`Assets/Plugins/BH.SDK/Publishing/`), never as validation on load or on save.
 
 | Channel | Who operates it | Policy |
 |---|---|---|

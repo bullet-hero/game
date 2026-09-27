@@ -11,7 +11,7 @@ static math/helpers consumed by the Jobs (`FrameMath`, `LevelPlayerMath`,
   per effect, theme-aware for Bloom/Vignette/LiftGammaGain/ShadowsMidtonesHighlights,
   `CollisionUtils`, `NameUtils`).
   - **The avatar's movement is NOT here any more** — it is the SDK's `BH.SDK.Avatars.AvatarMovement`
-    (`Assets/Plugins/BulletHeroSDK/UnityExtensions/Avatars/`). It used to be `AvatarStepMath` plus
+    (`Assets/Plugins/BH.SDK/UnityExtensions/Avatars/`). It used to be `AvatarStepMath` plus
     three value types in `Models/`, placed in this assembly because `Services.Shared` references it
     and not the reverse, so the bake — native, jobs-bound, therefore this assembly's — could reach it
     while `AvatarController` could not have been reached the other way. Moving it into the SDK put it

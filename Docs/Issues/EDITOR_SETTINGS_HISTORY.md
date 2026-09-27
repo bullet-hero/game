@@ -79,7 +79,7 @@ Both were asked for at once, and they are not the same problem.
   domain is back at `(1,0)` (root `CLAUDE.md` Rule 11 — pre-release, the format changes in place), so
   a `settings.json` predating the restructure reads its editor group back as defaults.
   (A generation is one integer since 2026-09-09, so that bump would read "generation 1 → 2" today —
-  see `Assets/Plugins/BulletHeroSDK/Docs/VERSIONING.md`. What happened is unchanged.)
+  see `Assets/Plugins/BH.SDK/Docs/VERSIONING.md`. What happened is unchanged.)
 - **`EditorSettings` (the ScriptableObject)** became nested `[Serializable]` groups. Unity serializes
   by path, so this reset every value in `EditorSettings.asset` — the asset's YAML was transformed
   field by field rather than re-authored by hand, because several values in it differ from the code

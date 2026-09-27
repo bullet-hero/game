@@ -8,7 +8,7 @@ alternatives were rejected on the way. The data model has not changed; this is a
 editor.
 
 Read `Assets/Code/Services/GameEditor/Timelines/CLAUDE.md`'s "The Beat window" section for what shipped, and
-`Assets/Plugins/BulletHeroSDK/Models/Game/CLAUDE.md` and `BeatMath` (SDK `Utils/`) for the model.
+`Assets/Plugins/BH.SDK/Models/Game/CLAUDE.md` and `BeatMath` (SDK `Utils/`) for the model.
 
 ---
 

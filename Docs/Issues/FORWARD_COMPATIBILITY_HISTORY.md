@@ -9,7 +9,7 @@ taken, with one section added at the end — "Four things the build changed" —
 writing it against the real code moved the answer.
 
 The short version of what the format does now lives in
-`Assets/Plugins/BulletHeroSDK/Docs/VERSIONING.md`, which is where a reader looking for the rule
+`Assets/Plugins/BH.SDK/Docs/VERSIONING.md`, which is where a reader looking for the rule
 should go; this file is why the rule is what it is.
 
 ## The guarantee, stated once
@@ -27,7 +27,7 @@ guarantees, rather than refuse. `DataVersion` is the same marker as §5's `min_g
 
 **It reverses a past decision, and the reversal is narrower than it looks.** Refusing an unknown
 generation replaced a read that `Skip()`ed the tag and let the payload arrive as defaults **in
-silence** — measured in `Assets/Plugins/BulletHeroSDK/Docs/VERSIONING.md`: a nested `LevelSettings`
+silence** — measured in `Assets/Plugins/BH.SDK/Docs/VERSIONING.md`: a nested `LevelSettings`
 written at generation 0 read back `fps=60` through the generated codec and `fps=61` through the
 reflective one, the same file answering twice, and the quiet answer was the default path. What comes
 back is the tolerant read. What does **not** come back is the silence, and what must not come back is
@@ -546,7 +546,7 @@ its domain. Everything above about older generations, gaps in the ladder, unknow
 What this file built for a newer file - read it by property name in JSON, skip the whole root in
 `.blob`, skip appended trailing bytes, report each substitution - is gone, replaced by
 `NewerGenerationException` thrown at every site that reads a generation, before any fallback
-(`Assets/Plugins/BulletHeroSDK/Docs/VERSIONING.md`, "An older generation migrates, a newer one is refused").
+(`Assets/Plugins/BH.SDK/Docs/VERSIONING.md`, "An older generation migrates, a newer one is refused").
 
 Why, in one line each:
 

@@ -35,7 +35,7 @@ nested domain than for a root one.
 
 ## What each axis MEANS
 
-As opposed to how to raise it: `Assets/Plugins/BulletHeroSDK/Docs/VERSIONING.md` — including the
+As opposed to how to raise it: `Assets/Plugins/BH.SDK/Docs/VERSIONING.md` — including the
 three other numbers here that look like versions and are not (`LevelMeta.LevelVersion`,
 `BlobFormat.Generation`, `ReflexRingKey.LevelVersion`), and why a nested domain at another generation
 is refused rather than migrated.

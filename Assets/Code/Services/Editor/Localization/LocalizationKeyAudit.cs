@@ -32,7 +32,7 @@ namespace BH.Services.Editor.Localization
         private static readonly string[] SourceRoots =
         {
             "Assets/Code",
-            "Assets/Plugins/BulletHeroSDK",
+            "Assets/Plugins/BH.SDK",
         };
 
         private const string UxmlRoot = "Assets/UI Toolkit";
@@ -267,7 +267,7 @@ namespace BH.Services.Editor.Localization
                    // segment anywhere in the path, which also swallowed `Generators/Interop/` - so
                    // `gen_level_afterbeat`, an ordinary generator name of ours, was invisible to this
                    // audit and shipped with no entry at all while every sibling generator had one.
-                   || path.Contains("/BulletHeroSDK/Interop/")
+                   || path.Contains("/BH.SDK/Interop/")
                    // OUR OWN wire names, from a format generation that has passed. A historical
                    // snapshot must quote its json keys as literals rather than read Names.cs - that
                    // is the Versions README's own rule, since Names tracks CURRENT naming and a
@@ -275,7 +275,7 @@ namespace BH.Services.Editor.Localization
                    // read. Some of those keys are shaped exactly like a localization key and start
                    // with a real scope word (`level_serialize_mode`), so without this every
                    // generation added here would report keys nobody can translate.
-                   || path.Contains("/BulletHeroSDK/Versions/")
+                   || path.Contains("/BH.SDK/Versions/")
                    // A TILDE FOLDER IS NOT SOURCE, and System.IO does not know that. Unity hides
                    // `obj~`/`Tests~` from its importer, so 441 files here are never compiled - among
                    // them the generated models under `obj~/generated/`, whose JSON WIRE NAMES

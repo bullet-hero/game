@@ -1,6 +1,6 @@
 ---
 name: changelog
-description: Write or close an entry in this project's changelogs - CHANGELOG.md in the repo root for the client and Assets/Plugins/BulletHeroSDK/CHANGELOG.md for the SDK. Use when a change is worth recording, when a version is being bumped or tagged, when asked what changed in a release, or when an entry has to be reconstructed from the code. The files are data only, so every rule about scope, headings, length and voice lives here.
+description: Write or close an entry in this project's changelogs - CHANGELOG.md in the repo root for the client and Assets/Plugins/BH.SDK/CHANGELOG.md for the SDK. Use when a change is worth recording, when a version is being bumped or tagged, when asked what changed in a release, or when an entry has to be reconstructed from the code. The files are data only, so every rule about scope, headings, length and voice lives here.
 ---
 
 # Writing a changelog entry
@@ -14,7 +14,7 @@ a file that starts explaining itself has been written wrong.
 | File | Covers | Read by |
 |---|---|---|
 | `CHANGELOG.md` (repo root) | the client: the game and its editor | the author, and whoever wants to know what shipped |
-| `Assets/Plugins/BulletHeroSDK/CHANGELOG.md` | `BH.SDK` - the library's public API | modders, external tools, the future server |
+| `Assets/Plugins/BH.SDK/CHANGELOG.md` | `BH.SDK` - the library's public API | modders, external tools, the future server |
 | the server's own, when it exists | the back alone, same rules | - |
 
 **Nothing is copied between them.** An SDK change is written in the SDK's file and never repeated in

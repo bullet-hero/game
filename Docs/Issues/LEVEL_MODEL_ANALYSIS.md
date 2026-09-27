@@ -111,7 +111,7 @@ members (`Grantor`, `GrantedAt`, `ExpiresAt`, `ProofText`, `ProofUrl`) are refer
 one non-test consumer: `Publishing/PublishReadinessAnalyzer`, which **reads** them. Nothing writes
 one — not the editor, not the importer, not a generator.
 
-This is the licensing half of the pre-release blockers (`Assets/Plugins/BulletHeroSDK/TODO.md`,
+This is the licensing half of the pre-release blockers (`Assets/Plugins/BH.SDK/TODO.md`,
 `Docs/LICENSING-STRATEGY.md`), and the model is not where it is blocked: the shape is already
 there and is the right shape. What is missing is the authoring surface, and the SDK's own
 *"I confirm I have rights to all external resources at this level"* checkbox is the first half of

@@ -3,7 +3,7 @@
 This file is scoped to `Core` (asmdef), the engine-agnostic domain layer: level runtime state,
 resource loading, and math/data helpers shared by `GamePlayer` and every `Services.*` assembly.
 Depends only on `Shared` (no dependents below it in the layer stack besides `Shared` itself, and
-the `BulletHeroSDK` submodule for save-format models). `GamePlayer`, `GameEditor`, and all
+the `BH.SDK` submodule for save-format models). `GamePlayer`, `GameEditor`, and all
 `Services.*` assemblies depend on `Core` — nothing in `Core` may depend upward on them.
 
 Read root `CLAUDE.md` first for project-wide rules (code/text first, Unity assets only in small
@@ -44,7 +44,7 @@ describes it; each loads only when you touch a file in that folder.
 
 Almost everything in `Core` exists to convert between two shapes of the same data:
 
-1. **SDK model** (`BH.SDK.Models.*`, from the `BulletHeroSDK` submodule) — the serialized,
+1. **SDK model** (`BH.SDK.Models.*`, from the `BH.SDK` submodule) — the serialized,
    managed-class, human-editable level format (`Level`, `RectObject`/`ShapeObject`/`EffectObject`/
    `TextObject`, `LevelTrack`, keyframe/value types like `FloatKey`, `Vector2Value`, `FloatMinMax`).
    Values can be constants, `RandomMinMax[Step]`, or `RandomCircle` (see `IFloat`/`IInt`/`IVector2`

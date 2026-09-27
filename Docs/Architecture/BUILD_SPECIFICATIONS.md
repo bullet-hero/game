@@ -2,7 +2,7 @@
 
 Split out of the project's root `CLAUDE.md`, which keeps the summary and links here.
 
-`Assets/Plugins/BulletHeroSDK/Docs/BUILD_CLIENT.md` is the specification: five platforms, six
+`Assets/Plugins/BH.SDK/Docs/BUILD_CLIENT.md` is the specification: five platforms, six
 distribution channels, and **three scripting symbols per build** — `BH_BUILD_<PLATFORM>`,
 `BH_BUILD_<CHANNEL>`, `BH_BUILD_<PLATFORM>_<CHANNEL>`, set by the Unity 6 Build Profile that produces
 the binary. There is no all-in-one build, so nothing here may assume one.

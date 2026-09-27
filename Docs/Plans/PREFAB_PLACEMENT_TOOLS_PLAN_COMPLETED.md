@@ -62,7 +62,7 @@ template's content later than the placement itself, which is a legal empty head.
 ## Files
 
 Created:
-`Assets/Plugins/BulletHeroSDK/Models/Objects/PrefabObject.cs` (modified — the two new members),
+`Assets/Plugins/BH.SDK/Models/Objects/PrefabObject.cs` (modified — the two new members),
 `Assets/Code/GameEditor/Operations/Objects/OpLevelObjectPlacementOffset.cs`,
 `Assets/Code/Core/Utils/PlacementTrimMath.cs`,
 `Assets/Art/Sprites/Vector/Edges.svg`,

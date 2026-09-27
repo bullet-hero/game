@@ -1,5 +1,5 @@
-[submodule "Assets/Plugins/BulletHeroSDK"]
-	path = Assets/Plugins/BulletHeroSDK
+[submodule "Assets/Plugins/BH.SDK"]
+	path = Assets/Plugins/BH.SDK
 	url = https://github.com/bullet-hero/sdk.git
 [submodule "Assets/Plugins/UnityIntervalTree"]
 	path = Assets/Plugins/UnityIntervalTree

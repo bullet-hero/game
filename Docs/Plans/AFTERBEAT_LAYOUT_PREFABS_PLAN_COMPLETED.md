@@ -55,7 +55,7 @@ Why export turns into mush (code):
 (Rule 11). Old `ABLayerImport` modes stay selectable (`OnlyDepth` must stay the exact inverse of
 export for `ABRoundTripTests`). The SDK must stay Unity-free (`.claude/rules/sdk-format.md`).
 
-All paths below are relative to `Assets/Plugins/BulletHeroSDK/` unless they start with `Assets/` or
+All paths below are relative to `Assets/Plugins/BH.SDK/` unless they start with `Assets/` or
 `Docs/`. `AB/` = `Interop/AfterBeat/`.
 
 ## Files
@@ -90,7 +90,7 @@ Created:
 - `ABLevelGenerator`: expose all four + keep `LayerImport`. Remove `PlacementLayerOffset` from the
   generator's surface when mode is `Packed` (placements get packed rows; the offset only applies to
   legacy modes).
-- Check: SDK compiles headless — `dotnet build Assets/Plugins/BulletHeroSDK/BH.SDK.csproj`.
+- Check: SDK compiles headless — `dotnet build Assets/Plugins/BH.SDK/BH.SDK.csproj`.
 
 ### 2. Prefab structure on import (runs BEFORE layering — layering needs the final entry set)
 In `ABPrefabExtractor`, operating on the parsed `.vgd` model (`VgdObject`, `VgpPrefab`,
@@ -233,7 +233,7 @@ g. **Output.** Own `Layer` per entry: root unit → `L` (or `L − parentEffecti
   monotonic `d` within 0..60.
 
 ### 7. Corpus and real-level verification
-- SDK headless: `dotnet test Assets/Plugins/BulletHeroSDK/Tests/BH.SDK.Tests.csproj` (memory
+- SDK headless: `dotnet test Assets/Plugins/BH.SDK/Tests/BH.SDK.Tests.csproj` (memory
   `sdk-tests-run-headless-via-dotnet`) — expect the current count + new tests, 0 failures.
 - Corpus: set `BH_AFTERBEAT_CORPUS=C:\Program Files (x86)\Steam\steamapps\workshop\content\440310`
   and run `ABCorpusTests` (unset = passes having checked nothing).

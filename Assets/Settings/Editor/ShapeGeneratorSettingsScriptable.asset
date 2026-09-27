@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: ShapeGeneratorSettingsScriptable
   m_EditorClassIdentifier: Core.Editor::BH.Core.Editor.Shapes.ShapeGeneratorSettingsScriptable
   _library: {fileID: 11400000, guid: ff0d592d50a2e074593b7166225bc9b8, type: 2}
-  _shapeIdOutputPath: Assets/Plugins/BulletHeroSDK/Models/Primitives/ShapeId.g.cs
+  _shapeIdOutputPath: Assets/Plugins/BH.SDK/Models/Primitives/ShapeId.g.cs
   _emitShapeIds: 1

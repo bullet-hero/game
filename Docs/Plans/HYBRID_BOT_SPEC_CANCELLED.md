@@ -67,7 +67,7 @@ That placement is the entire safety argument, and it should be stated wherever t
 
 ### 3.1 `BotKind.Hybrid = 3` (SDK)
 
-`Assets/Plugins/BulletHeroSDK/Models/Enums/Settings/BotKind.cs`. Additive, `byte`, and the version
+`Assets/Plugins/BH.SDK/Models/Enums/Settings/BotKind.cs`. Additive, `byte`, and the version
 stays out of the member name for the reason that file already gives.
 
 **Two things break on adding it**, both trivial and both worth knowing in advance:

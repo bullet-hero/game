@@ -122,8 +122,8 @@ are read correctly by the fixed reader and normalise on the next ordinary save. 
 
 | Run | Result |
 |---|---|
-| `dotnet test Assets/Plugins/BulletHeroSDK/Tests/BH.SDK.Tests.csproj` | **2198 passed, 0 failed** |
-| `dotnet test Assets/Plugins/BulletHeroSDK/Roslyn/Tests~/BH.SDK.Roslyn.Tests.csproj` | **46 passed, 0 failed** |
+| `dotnet test Assets/Plugins/BH.SDK/Tests/BH.SDK.Tests.csproj` | **2198 passed, 0 failed** |
+| `dotnet test Assets/Plugins/BH.SDK/Roslyn/Tests~/BH.SDK.Roslyn.Tests.csproj` | **46 passed, 0 failed** |
 | Unity EditMode, `Core.Tests` + `GameEditor.Tests` + `Services.GameEditor.Tests` | **2108 passed, 0 failed** |
 | Unity EditMode, every project assembly minus `5_extreme` | **7645 passed, 0 failed** |
 | The hand-built level, deserialized and round-tripped against this build | counts unchanged, `Equals` true |

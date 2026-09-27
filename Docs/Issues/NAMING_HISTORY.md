@@ -54,7 +54,7 @@ in development, nothing on anyone's disk is worth preserving, so the format chan
 `[DataVersion]` moves. Every domain stays exactly where it was (`UserSettings` 2.0,
 `PostProcessingEvents` 1.1, everything else 1.0). Those two-part numbers are what the format used at
 the time; a generation is one integer now (`[ModelGeneration]`,
-`Assets/Plugins/BulletHeroSDK/Docs/VERSIONING.md`), and every domain reads generation 1.
+`Assets/Plugins/BH.SDK/Docs/VERSIONING.md`), and every domain reads generation 1.
 
 That decision is worth recording with its alternative, because the alternative was built and then
 thrown away. **A versioned snapshot cannot express a rename below a root**: a snapshot restates

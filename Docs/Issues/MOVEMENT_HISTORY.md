@@ -80,7 +80,7 @@ mechanism BELOW both of them is what removes the reason.
 
 ## 4. `AvatarMovement`, and why it is a value
 
-One `readonly struct` in `BulletHeroSDK/UnityExtensions/Avatars/`, owning the position, both timers,
+One `readonly struct` in `BH.SDK/UnityExtensions/Avatars/`, owning the position, both timers,
 both directions and the launch flag, with `Step` on it. `AvatarStepState` and `WarmReplayCheckpoint`
 both dissolved into it; `AvatarStepSpeeds` and `AvatarStepResult` moved across unchanged.
 
@@ -145,18 +145,18 @@ Two dependencies blocked the move, since `Shared` references the SDK and never t
 
 ## 7. Assemblies
 
-`BulletHeroSDK.UnityExtensions` gained `Unity.Mathematics` and `Unity.Collections` (the latter for
+`BH.SDK.UnityExtensions` gained `Unity.Mathematics` and `Unity.Collections` (the latter for
 `RectTransform2D.GetCorners` alone). Its charter widened from "Unity-type conversion glue" to
 "everything that genuinely needs Unity", which the transforms' `ApplyTo` overloads fit exactly and
 `AvatarMovement` fits only in the weak sense of needing `float2`.
 
-A **second SDK test assembly** was unavoidable: `BulletHeroSDK.Tests` is `noEngineReferences: true`
-and cannot reference `UnityExtensions` at any price. `BulletHeroSDK.UnityExtensions.Tests` holds the
+A **second SDK test assembly** was unavoidable: `BH.SDK.Tests` is `noEngineReferences: true`
+and cannot reference `UnityExtensions` at any price. `BH.SDK.UnityExtensions.Tests` holds the
 moved fixtures plus `Approx.cs`, a helper that delegates to `BHSDKMath.Approximately` so the tolerance
 still lives in one place.
 
 References were propagated through `Assets/Code/Architecture/` rather than by hand: the
-`BulletHeroSDK.UnityExtensions` builder asset was `_readonly: 1` (which makes `Build()` return without
+`BH.SDK.UnityExtensions` builder asset was `_readonly: 1` (which makes `Build()` return without
 writing anything at all) and is now a real node with its own parents, `Shared` gained it as a parent,
 and `Tools/AssemblyBuilder/Build All` pushed the reference into every assembly that transitively needs
 it. The builder rewrites `references` only — platforms, define constraints and precompiled references

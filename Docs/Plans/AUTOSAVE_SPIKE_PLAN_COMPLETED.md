@@ -32,7 +32,7 @@ Measured numbers, two sources, both in the repo already:
   snapshot 31 ms small / **124 ms large** (13.8 MB `level.json`), hint sweeps 11 + 23 ms, serialize
   2796 ms small / **9627 ms large** on the pool.
 - .NET 8, headless over `TestLevels/BotCorpus` (this session, scratch bench over
-  `Assets/Plugins/BulletHeroSDK/BH.SDK.csproj`; the ratio to Mono is ~4×):
+  `Assets/Plugins/BH.SDK/BH.SDK.csproj`; the ratio to Mono is ~4×):
 
   | level | level.json | objects | `Copy()` | alloc by `Copy()` | `GetPeakUsage` | `FontCharacterService.Apply` | serialize (json) |
   |---|---|---|---|---|---|---|---|
@@ -230,7 +230,7 @@ graph and buy nothing. Keep it short; the numbers belong here, not there.
 
 ## Verification
 
-- `dotnet build "Assets/Plugins/BulletHeroSDK/BH.SDK.csproj"` — the SDK is untouched by this plan, so
+- `dotnet build "Assets/Plugins/BH.SDK/BH.SDK.csproj"` — the SDK is untouched by this plan, so
   this is only a guard against an accidental edit crossing the line.
 - Unity, EditMode, Pinpoint assemblies (`Docs/TESTING.md`): `Core.Tests`, `GameEditor.Tests`,
   `Services.GameEditor.Tests`, minus `5_extreme`. Report the real numbers.

@@ -97,7 +97,7 @@ does not care. Bare `MULTIPLAYER_PLAN.md` mentions (two, in
 `LICENSING_ENFORCEMENT_PLAN.md` is cited from `CLAUDE.md:490`, `LICENSING-STRATEGY.md:221` and
 `VERSIONS_HISTORY.md:318` and changes name as well as folder, so those three take the new spelling.
 
-One of the 22 `.cs` files is `Assets/Plugins/BulletHeroSDK/Tests/Rules/RuleContainerCoverageTests.cs`,
+One of the 22 `.cs` files is `Assets/Plugins/BH.SDK/Tests/Rules/RuleContainerCoverageTests.cs`,
 inside the SDK submodule — it is edited like any other file (rule 4), and it lands in that
 submodule's own working tree.
 

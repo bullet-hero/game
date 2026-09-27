@@ -4,7 +4,7 @@ This file is scoped to `Services.Root` (asmdef), the **persistent root compositi
 `LifetimeScope` that lives for the whole app session, app-wide singletons (resource/level loading,
 the frame-simulation driver, logging, screen switching), and the shared base classes every other
 `Services.*` scope's "inframe" per-frame services derive from. It depends on `Core`, `GamePlayer`,
-`Services.Shared`, `Shared`, plus `BulletHeroSDK` (`BH.SDK.*`) for serialization/level models.
+`Services.Shared`, `Shared`, plus `BH.SDK` (`BH.SDK.*`) for serialization/level models.
 
 Read root `CLAUDE.md` first for project-wide rules (code/text first, Unity assets only in small
 reported edits, no `.asmdef` creation, English-only comments, UIToolkit `.uxml` and `.uss` both editable (placement decided by scope, root Rule 6),

@@ -120,7 +120,7 @@ namespace BH.Services.Shared.Tests
                 "enum_", "field_",
             };
 
-            var roots = new[] { "Assets/Code", "Assets/Plugins/BulletHeroSDK" };
+            var roots = new[] { "Assets/Code", "Assets/Plugins/BH.SDK" };
 
             var literal = new Regex(@"""(?<key>[a-z][a-z0-9\-]*(?:_[a-z0-9\-]+){1,6})""", RegexOptions.Compiled);
             var broken = new List<string>();
@@ -139,8 +139,8 @@ namespace BH.Services.Shared.Tests
                 // its importer and System.IO does not, so the generated models' json names would be
                 // read as malformed keys of ours.
                 if (shown.Contains("/Tests/") || shown.Contains("/Services/Editor/Localization/")) continue;
-                if (shown.Contains("/BulletHeroSDK/Interop/")) continue;
-                if (shown.Contains("/BulletHeroSDK/Versions/")) continue;
+                if (shown.Contains("/BH.SDK/Interop/")) continue;
+                if (shown.Contains("/BH.SDK/Versions/")) continue;
                 if (shown.Contains("~/")) continue;
 
                 foreach (var line in File.ReadAllLines(file))

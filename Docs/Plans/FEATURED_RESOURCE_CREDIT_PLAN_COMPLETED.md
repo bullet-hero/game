@@ -8,7 +8,7 @@ resource.
 Every step landed as written. Tests: **3110 passed, 0 failed, 98.8 s** (EditMode, `BH.SDK.Tests` +
 `Core.Tests`, `1_very_easy` … `4_hard`), of which the 14 new cases are
 `ResourceMetaFeaturedTests` (4) and `ResourceCreditUtilsTests` (10). The SDK half also runs headless:
-`dotnet test Assets/Plugins/BulletHeroSDK/Tests/BH.SDK.Tests.csproj --filter
+`dotnet test Assets/Plugins/BH.SDK/Tests/BH.SDK.Tests.csproj --filter
 FullyQualifiedName~ResourceMetaFeaturedTests` reported 4 passed with no Unity involved.
 
 Two notes on how it landed:
@@ -54,21 +54,21 @@ snapshot, no migrator, **no `[ModelGeneration]` bump**. Its stated cost holds to
 `metadata.json` written before this reads back with `featured = false`, silently. The single-audio
 fallback in step 4 is what keeps those levels showing the line anyway.
 
-**Do NOT run the `roslyn-rebuild` skill.** Nothing under `BulletHeroSDK/Roslyn/` is touched; the
+**Do NOT run the `roslyn-rebuild` skill.** Nothing under `BH.SDK/Roslyn/` is touched; the
 model contract regenerates on an ordinary compile.
 
 ## Files
 
 Created:
 
-- `Assets/Plugins/BulletHeroSDK/Tests/ResourceMetaFeaturedTests.cs`
+- `Assets/Plugins/BH.SDK/Tests/ResourceMetaFeaturedTests.cs`
 - `Assets/Code/Core/Utils/ResourceCreditUtils.cs`
 - `Assets/Code/Core/Tests/ResourceCreditUtilsTests.cs`
 
 Modified:
 
-- `Assets/Plugins/BulletHeroSDK/Models/Names.cs`
-- `Assets/Plugins/BulletHeroSDK/Models/Meta/ResourceMeta.cs`
+- `Assets/Plugins/BH.SDK/Models/Names.cs`
+- `Assets/Plugins/BH.SDK/Models/Meta/ResourceMeta.cs`
 - `Assets/Code/Core/Utils/CLAUDE.md`
 - `Assets/Code/Services/Menu/Views/LevelView.cs`
 - `Assets/Code/Services/Menu/CLAUDE.md`
@@ -122,7 +122,7 @@ Both constructors: the default one leaves it `false` explicitly (`ResourceFeatur
 
 ### 3. SDK tests
 
-New `Assets/Plugins/BulletHeroSDK/Tests/ResourceMetaFeaturedTests.cs`, modelled on the neighbouring
+New `Assets/Plugins/BH.SDK/Tests/ResourceMetaFeaturedTests.cs`, modelled on the neighbouring
 `AuthorTests.cs` — which exists for the same reason (a field added after the model shipped) and
 carries the same shape of case. Rule 8: `[Author(Metadata.Author.Vertoker)]`, `[Category(
 Metadata.Category.Self)]` and a difficulty category on every method; `Metadata.cs` already exists in
@@ -282,7 +282,7 @@ Unity, wait for the domain reload, run again. A total that FELL means a `Write` 
 file; check `git status` for `M` where `??` was expected.
 
 With no Editor connected, the SDK half runs headless: `dotnet test` on
-`Assets/Plugins/BulletHeroSDK/BH.SDK.csproj`. The `Core.Tests` half needs Unity.
+`Assets/Plugins/BH.SDK/BH.SDK.csproj`. The `Core.Tests` half needs Unity.
 
 By hand, in this order:
 

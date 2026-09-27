@@ -17,7 +17,7 @@ arrangements it would take, and wait.
 
 See `.gitmodules`. All separate repos, all owned by the same author:
 
-- `Assets/Plugins/BulletHeroSDK`
+- `Assets/Plugins/BH.SDK`
 - `Assets/Plugins/UnityIntervalTree`
 - `Assets/Plugins/UnityCollisionDetection2D`
 

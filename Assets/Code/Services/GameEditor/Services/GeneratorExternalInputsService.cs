@@ -169,7 +169,7 @@ namespace BH.Services.GameEditor.Services
             }
         }
 
-        // BulletHeroSDK.UnityExtensions already has a Texture2D->PixelTexture conversion
+        // BH.SDK.UnityExtensions already has a Texture2D->PixelTexture conversion
         // (ResourceExtensions.ToPixelTexture), but this assembly does not reference that asmdef and
         // only the author adds assembly references (project Rule 5) - and it would not do the atlas
         // cropping or the unreadable-source path anyway.

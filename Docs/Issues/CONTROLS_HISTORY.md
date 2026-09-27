@@ -355,7 +355,7 @@ used to carry - its touchpad and its gyro - are gone; see §0 and §12.)
 
 ## 5. Settings tree
 
-Lives in `Assets/Plugins/BulletHeroSDK` (its own submodule, Rule 4 — edit it there).
+Lives in `Assets/Plugins/BH.SDK` (its own submodule, Rule 4 — edit it there).
 
 ```
 UserSettings.Controls : ControlsSettings
@@ -591,7 +591,7 @@ in `Dispose`.
 ## 9. New files
 
 ```
-Assets/Plugins/BulletHeroSDK/  (submodule, Rule 4)
+Assets/Plugins/BH.SDK/  (submodule, Rule 4)
   Models/SettingGroups/Controls/{ControlsSettings, CommonControlsSettings,
       BaseDeviceControlsSettings, GamepadSharedControlsSettings,
       KeyboardMouseControlsSettings, TouchscreenControlsSettings, GamepadControlsSettings,
@@ -665,7 +665,7 @@ Every test carries the three attributes and every `Tests/` folder owns its `Meta
 | `Core/Tests/CameraMathTests.cs` | viewport-aware overloads agree with the old ones on a full-screen camera | `Easy` |
 | `Services.Shared/Tests/ControlDeviceResolverTests.cs` | Auto and Manual, empty candidate set, the at-least-one-active invariant, corrupt-file fallback | `Normal` |
 | `Services.Shared/Tests/AvatarControllerTests.cs` | chase without overshoot, dash ignoring the clamp, dash on a zero vector using `avatarAngle`, cooldown | `Normal` |
-| `BulletHeroSDK/Tests/` | round trip of every new group, `Reset`/`Copy`/`Pull`/`Equals`, `[RuleEnumValid]` on each mode enum | `Hard` |
+| `BH.SDK/Tests/` | round trip of every new group, `Reset`/`Copy`/`Pull`/`Equals`, `[RuleEnumValid]` on each mode enum | `Hard` |
 
 `Assets/Code/Services/Shared/Tests/` does not exist and has **no `.asmdef`**. Per Rule 5 create the
 folder and the tests anyway, and ask the author to add `Services.Shared.Tests.asmdef` separately —

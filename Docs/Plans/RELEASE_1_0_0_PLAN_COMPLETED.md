@@ -59,7 +59,7 @@ The table says a nested domain (`LevelSettings`, `GameLevel`, `AudioLevel`, `Lev
 **refused** by the generated codec and needs "nested-migration work done first".
 
 The code says otherwise. `ReadEnveloped`
-(`Assets/Plugins/BulletHeroSDK/Serialization/Json/IJsonModel.cs:103`) migrates a nested generation
+(`Assets/Plugins/BH.SDK/Serialization/Json/IJsonModel.cs:103`) migrates a nested generation
 that resolves, through the snapshot's own generated codec (`ReadOtherGeneration`, ~:171-191).
 `VERSIONING.md` says the same ("A snapshot carries `[GenerateModel]` now, which is what made the
 nested half possible"). Every nested domain carries its own `[ModelGeneration]` and its own `g`.
@@ -343,10 +343,10 @@ EditMode, in the assemblies that own the code; the three attributes on each:
 The author will publish the DLL as a release form, and on NuGet if possible. This step proves both
 work. It publishes nothing.
 
-1. **Build.** `dotnet build -c Release Assets/Plugins/BulletHeroSDK/BH.SDK.csproj` produces
+1. **Build.** `dotnet build -c Release Assets/Plugins/BH.SDK/BH.SDK.csproj` produces
    `BH.SDK.dll` under `bin~`. Zero errors; report the warning count.
 2. **A console smoke app**, in a tilde folder so Unity never imports it:
-   `Assets/Plugins/BulletHeroSDK/Samples~/ConsoleSmoke/` (a `net8.0` console `.csproj` + `Program.cs`).
+   `Assets/Plugins/BH.SDK/Samples~/ConsoleSmoke/` (a `net8.0` console `.csproj` + `Program.cs`).
    - It references the **built DLL** (a `<Reference HintPath=...>`, or the local `.nupkg` from item
      3), NOT the `.csproj`. The point is to prove the artifact, not the sources.
    - It takes a level folder path as an argument. It loads `level.json` + `metadata.json`, prints the
@@ -368,7 +368,7 @@ work. It publishes nothing.
      that with `dotnet nuget` / unzip.
    - `Directory.Build.props` redirects output to `bin~`/`obj~`; keep it so.
 4. **Do not push** to nuget.org. The author does it.
-5. Record in `Assets/Plugins/BulletHeroSDK/Docs/VERSIONING.md` → `sv`: 1.0.0 does **not** promise API
+5. Record in `Assets/Plugins/BH.SDK/Docs/VERSIONING.md` → `sv`: 1.0.0 does **not** promise API
    stability yet, because the SDK moves with the game. Semver majors will mean breaking changes once
    the author says so.
 
@@ -376,7 +376,7 @@ work. It publishes nothing.
 
 - `Docs/Plans/FIXES_5_PLAN_COMPLETED.md`: the status line still says the three Hard items are open.
   The author closed them. Say so.
-- `Docs/TODO-TRIAGE.md` → "Platform verification", and `Assets/Plugins/BulletHeroSDK/TODO.md` →
+- `Docs/TODO-TRIAGE.md` → "Platform verification", and `Assets/Plugins/BH.SDK/TODO.md` →
   "Level packages": remove the BouncyCastle item. The author verified it on a device.
 
 ## Step 7. Mark the game as released — ONLY after the author's explicit go-ahead
@@ -396,9 +396,9 @@ work. It publishes nothing.
   - `Docs/VERSION-BUMP.md` ("Before release: DO NOT raise it" shrinks to one historical line);
   - `Docs/Plans/README.md` (its last paragraph: "a step proposing a migrator is a step to delete");
   - `Docs/NAMING.md`, `Docs/Architecture/TEXTURE_LOADING.md`, `Docs/TODO-TRIAGE.md`;
-  - `Assets/Plugins/BulletHeroSDK/Docs/VERSIONING.md` ("Before release — which is now");
-  - `Assets/Plugins/BulletHeroSDK/Versions/README.md`;
-  - `Assets/Plugins/BulletHeroSDK/{Models/Resources,Models/SettingGroups,Serialization,Utils}/CLAUDE.md`.
+  - `Assets/Plugins/BH.SDK/Docs/VERSIONING.md` ("Before release — which is now");
+  - `Assets/Plugins/BH.SDK/Versions/README.md`;
+  - `Assets/Plugins/BH.SDK/{Models/Resources,Models/SettingGroups,Serialization,Utils}/CLAUDE.md`.
 - **Everywhere else that says the game is unreleased.** Grep for "in development", "no players",
   "unreleased", "before the Steam alpha", "Steam alpha now", "pre-alpha", "post-alpha". The main
   places are `CLAUDE.md` (Rule 11's "The game is in development and has no players"),
@@ -411,7 +411,7 @@ work. It publishes nothing.
 
 ## Verification
 
-- `dotnet test Assets/Plugins/BulletHeroSDK/Tests/BH.SDK.Tests.csproj`, then a Broad Unity run
+- `dotnet test Assets/Plugins/BH.SDK/Tests/BH.SDK.Tests.csproj`, then a Broad Unity run
   (`Docs/TESTING.md`) after Steps 2–3. Report the real numbers; nothing red that was not red before.
 - Step 5: the build, pack and console-app outputs, quoted.
 - After Step 7: the grep finds no forward-facing file outside `Docs/Issues/` that still says the

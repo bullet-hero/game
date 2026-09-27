@@ -46,7 +46,7 @@ order is append-only, so every new property is declared **last** and every all-m
 gains its parameters **at the end**.
 
 **Created**
-- `Assets/Plugins/BulletHeroSDK/Models/Enums/Settings/ExpansionMode.cs` — the enum body moved out of
+- `Assets/Plugins/BH.SDK/Models/Enums/Settings/ExpansionMode.cs` — the enum body moved out of
   `Assets/Code/Services/GameEditor/Models/ExpansionMode.cs` (same members and values:
   `Expanded = 0`, `Partial = 1`, `Collapsed = 2`, `: byte`), namespace
   `BH.SDK.Models.Enums.Settings`, beside `TimelineTimeFormat`. Carry the header comment across.
@@ -56,25 +56,25 @@ gains its parameters **at the end**.
   `ExpansionModeExtensions.Next`; it is editor behaviour, not format. Add the `using` and fix every
   reference across `Services.GameEditor` (`HierarchyExpansion`, `ExpansionService`,
   `ExpansionButtonClasses`, `FrameHierarchyView`, `BaseTimelineView`, their tests).
-- `Assets/Plugins/BulletHeroSDK/Models/Names.cs` — new keys, composed from word fragments the way
+- `Assets/Plugins/BH.SDK/Models/Names.cs` — new keys, composed from word fragments the way
   every neighbour is (one instance per file → full words, `Docs/NAMING.md`):
   `HierarchyExpansion`, `TimelineExpansion`, `ToolReset`, `EditorGame`. Add any missing fragment
   (`Hierarchy`, `Tool`) beside its alphabetical neighbours.
-- `Assets/Plugins/BulletHeroSDK/Models/SettingGroups/GameEditor/EditorInterfaceSettings.cs` — append
+- `Assets/Plugins/BH.SDK/Models/SettingGroups/GameEditor/EditorInterfaceSettings.cs` — append
   `[RuleEnumValid] ExpansionMode HierarchyExpansion` (default **`Collapsed`**) and
   `[RuleEnumValid] ExpansionMode TimelineExpansion` (default **`Expanded`**). The defaults are the
   rungs the two surfaces open at today, so nothing changes until the author moves them. Doc comment
   states why the two disagree (a fold closes a row in a tree and *removes* one in a timeline) —
   the reasoning already sits above `SyncTimelineExpansion`, so cross-reference rather than restate.
-- `Assets/Plugins/BulletHeroSDK/Models/SettingGroups/GameEditor/EditorTimelineSettings.cs` — append
+- `Assets/Plugins/BH.SDK/Models/SettingGroups/GameEditor/EditorTimelineSettings.cs` — append
   `bool ToolResetOnTabChange`, default **`true`**.
-- `Assets/Plugins/BulletHeroSDK/Models/SettingGroups/AudioSettings.cs` — append
+- `Assets/Plugins/BH.SDK/Models/SettingGroups/AudioSettings.cs` — append
   `[RuleInRange(0f, 1f)] float EditorGame`, default **`1f`** (the same value `Game` opens at).
   Doc comment: the editor plays the level it is editing for hours, so its playback is its own fader;
   it covers level music and level audio tracks only, never the resource previews or the editor's own
   interface sounds (`EditorUI`).
 
-**Tests** — `Assets/Plugins/BulletHeroSDK/Tests/GameEditorSettingsTests.cs` and whichever fixture
+**Tests** — `Assets/Plugins/BH.SDK/Tests/GameEditorSettingsTests.cs` and whichever fixture
 pins `AudioSettings` defaults: add the new members. Three attributes per test (rule 8).
 
 No `roslyn-rebuild`: nothing under `Roslyn/` changes, and the prebuilt analyzer regenerates the model
@@ -392,7 +392,7 @@ answers the opposite direction and only for `PrefabObject.PrefabId`; `SearchTag.
 and set by nothing.
 
 **Created**
-- `Assets/Plugins/BulletHeroSDK/Utils/ResourceReferenceUtils.cs` — engine-free (the SDK is a future
+- `Assets/Plugins/BH.SDK/Utils/ResourceReferenceUtils.cs` — engine-free (the SDK is a future
   server DLL), one entry point per resource kind, each answering a **count** over `level.Game` plus
   every `Prefab` in `Resources.Prefabs` (its `Root` included, since the root is a field):
   textures (`ShapeObject.TextureId`, `EffectData`'s own texture), fonts (`TextObject.FontId`),
@@ -414,7 +414,7 @@ button), `LevelThemesView`, `LevelEffectsView`, `LevelPrefabsView`, `LevelShapes
 
 **Localization** — `editor_resource-delete_confirm` / `-body`, naming the resource and the count.
 
-**Tests** — `Assets/Plugins/BulletHeroSDK/Tests/` : a fixture per resource kind, including the
+**Tests** — `Assets/Plugins/BH.SDK/Tests/` : a fixture per resource kind, including the
 template-inner and root cases, and a zero-reference case.
 
 ---
@@ -426,7 +426,7 @@ template-inner and root cases, and a zero-reference case.
 | `Assets/Code/Services/GameEditor/Timelines/CLAUDE.md` | the tool mode is per-tab now, with the reset setting; the marquee clearing ladder is two rungs; edge autoscroll; the click-through walk |
 | `Assets/Code/Services/GameEditor/Services/CLAUDE.md` | `ExpansionService`'s initial rungs come from settings; `EditorPanelsService`'s loop range is resolved, not authored |
 | `Assets/Code/Services/GameEditor/ViewsUnmanaged/CLAUDE.md` | `ExpansionMaskView` is adopted by `EditorView`, and why an unadopted unmanaged view opens inert |
-| `Assets/Plugins/BulletHeroSDK/Models/SettingGroups/CLAUDE.md` | the four new settings and why each belongs there |
+| `Assets/Plugins/BH.SDK/Models/SettingGroups/CLAUDE.md` | the four new settings and why each belongs there |
 | `Assets/Code/Core/Utils/CLAUDE.md` | `FindFirstFreeLayer`'s ignore set; `Collect`'s reserved-parent rule |
 | `Docs/Editor/CLIPBOARD_AND_MULTISELECT.md` | a paste keeps a reserved parent |
 | `CHANGELOG.md` | one entry, through the `changelog` skill |
@@ -441,7 +441,7 @@ it. Pinpoint-assemblies mode (`Docs/TESTING.md`), minus `5_extreme`:
 `BH.SDK.Tests`, `Core.Tests`, `GameEditor.Tests`, `Services.GameEditor.Tests`, `Services.Shared.Tests`,
 `Services.Root.Tests`. Report the real numbers; a total that did not move means the assembly never
 compiled (`Library/Bee/tundra.log.json` holds the `error CS` lines, not the console).
-SDK-only fallback with no Editor: `dotnet test Assets/Plugins/BulletHeroSDK/Tests/BH.SDK.Tests.csproj`.
+SDK-only fallback with no Editor: `dotnet test Assets/Plugins/BH.SDK/Tests/BH.SDK.Tests.csproj`.
 
 **By hand**, in the in-game editor (open a level, bottom panel up):
 

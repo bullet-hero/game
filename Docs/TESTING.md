@@ -68,7 +68,7 @@ write the tests in the corresponding assembly.
 one. The SDK does not need it: `BH.SDK.csproj` builds and tests headless.
 
 ```sh
-dotnet test Assets/Plugins/BulletHeroSDK/Tests/BH.SDK.Tests.csproj
+dotnet test Assets/Plugins/BH.SDK/Tests/BH.SDK.Tests.csproj
 ```
 
 **The TEST project, not the library one.** `dotnet test BH.SDK.csproj` restores, prints nothing else

@@ -182,7 +182,7 @@ equality. `ShortcutBinding.TryParse`/`ToString` is the only place the grammar ex
 
 ### Phase 0 — SDK: the group and the primitive
 
-`Assets/Plugins/BulletHeroSDK`:
+`Assets/Plugins/BH.SDK`:
 
 - `Models/Primitives/ShortcutBinding.cs` — readonly struct: `KeyToken Key`, `ModifierMask Modifiers`.
   `TryParse`/`ToString`/`Equals`/`GetHashCode`. No `UnityEngine` reference.
@@ -198,7 +198,7 @@ equality. `ShortcutBinding.TryParse`/`ToString` is the only place the grammar ex
   key and Newtonsoft leaves the constructor default in place.
 - `Rules/KeybindingsRules.cs` + a `RuleShortcutBinding` attribute — every value parses, every id is
   known to the catalog, no more than `MaxBindingsPerAction` alternates.
-- Tests in `BulletHeroSDK.Tests`: parse/format round trip over every `KeyToken`, normalization,
+- Tests in `BH.SDK.Tests`: parse/format round trip over every `KeyToken`, normalization,
   rejection of garbage, `Copy`/`Pull`/`Equals`/`Reset`, a `UserSettings` round trip with and without
   the `keys` key present.
 
@@ -285,7 +285,7 @@ changing its wire values would break existing `settings.json` files for no gain.
 
 ### Phase 7 — verification
 
-- New/updated tests in `BulletHeroSDK.Tests`, `Core.Tests`, `Services.Shared.Tests`,
+- New/updated tests in `BH.SDK.Tests`, `Core.Tests`, `Services.Shared.Tests`,
   `Services.GameEditor.Tests`, each carrying its three attributes (Rule 8).
 - Run the `BH.*` categories over MCP and report real numbers.
 - Manual: rebind Duplicate to `Ctrl+Shift+D` in Settings → Keybindings, confirm the command palette

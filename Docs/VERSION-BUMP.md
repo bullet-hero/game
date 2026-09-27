@@ -2,7 +2,7 @@
 a library (`sv`) and the model format's generation (`mg`). This file is the procedure for each — every
 file to touch, in order, and how to know it worked.
 
-It is not the design record. `Assets/Plugins/BulletHeroSDK/Docs/VERSIONING.md` says what each axis
+It is not the design record. `Assets/Plugins/BH.SDK/Docs/VERSIONING.md` says what each axis
 means, why `mg` is one integer, and which three OTHER numbers in this codebase look like versions and
 are not. Read that if the question is "which number is this"; read this one if the question is "I want
 to raise it, what do I do".
@@ -105,9 +105,9 @@ None of the three can see the others, so all three move together:
 
 | File | What it feeds |
 |---|---|
-| `Assets/Plugins/BulletHeroSDK/SdkVersion.cs` | `SdkVersion.Value`, read at runtime |
-| `Assets/Plugins/BulletHeroSDK/package.json` | a package manager |
-| `Assets/Plugins/BulletHeroSDK/BH.SDK.csproj` — `<Version>` | the DLL a `dotnet build` stamps |
+| `Assets/Plugins/BH.SDK/SdkVersion.cs` | `SdkVersion.Value`, read at runtime |
+| `Assets/Plugins/BH.SDK/package.json` | a package manager |
+| `Assets/Plugins/BH.SDK/BH.SDK.csproj` — `<Version>` | the DLL a `dotnet build` stamps |
 
 `SdkVersion.Value` stays **`static readonly`, never `const`** — a `const` is inlined into each
 consumer at its own compile time, so a tool built against the old number would keep reporting it
@@ -115,7 +115,7 @@ after being handed a newer DLL.
 
 ### 2. Close the changelog entry
 
-`Assets/Plugins/BulletHeroSDK/CHANGELOG.md`, the same rename `gv` does. That file carries the SDK's
+`Assets/Plugins/BH.SDK/CHANGELOG.md`, the same rename `gv` does. That file carries the SDK's
 own changes and only those - nothing is copied into the main repo's `CHANGELOG.md`, which covers the
 client. Format and voice are the `changelog` skill
 
@@ -130,12 +130,12 @@ run_tests(mode: "EditMode", test_names: ["BH.Services.Shared.Tests.SdkVersionAgr
 ### 4. Tags — in the SDK's OWN repository
 
 The SDK is its own git repository (`github.com/bullet-hero/sdk`) checked out at
-`Assets/Plugins/BulletHeroSDK`. Its tags live there and are pushed from there — the main repo's own
+`Assets/Plugins/BH.SDK`. Its tags live there and are pushed from there — the main repo's own
 `gv*` tags have nothing to do with them, which is why "push all tags" from the project root never
 produces any:
 
 ```
-cd Assets/Plugins/BulletHeroSDK
+cd Assets/Plugins/BH.SDK
 git tag sv1.0.0 <sha>
 git push origin sv1.0.0
 ```
@@ -153,19 +153,19 @@ not any tag. The main repo pins one SDK commit per commit of its own, so `gv0.6.
 SDK" by itself.
 
 That pointer is easy to destroy by accident, and has been once: staging a file that lives INSIDE
-`Assets/Plugins/BulletHeroSDK` from the outer repo replaces the pointer with loose files, because a
+`Assets/Plugins/BH.SDK` from the outer repo replaces the pointer with loose files, because a
 gitlink cannot coexist with tracked files under its own path. The symptom is that GitHub renders the
 folder as an ordinary directory while `.gitmodules` still lists it, and the other two submodules
 still resolve. The repair, from the project root:
 
 ```
-git rm --cached -r Assets/Plugins/BulletHeroSDK   # index only, the disk is untouched
-git add Assets/Plugins/BulletHeroSDK              # writes the 160000 gitlink back
+git rm --cached -r Assets/Plugins/BH.SDK   # index only, the disk is untouched
+git add Assets/Plugins/BH.SDK              # writes the 160000 gitlink back
 ```
 
 Commit the SDK and push it FIRST — the pointer records whatever commit is checked out, and a commit
 that is not on the SDK's origin makes the link unclonable. Verify with
-`git ls-files -s Assets/Plugins/BulletHeroSDK`, which must print one line starting `160000`.
+`git ls-files -s Assets/Plugins/BH.SDK`, which must print one line starting `160000`.
 
 ---
 
@@ -199,7 +199,7 @@ Then, for the domain that is moving:
    (`ObjectType`, `FloatType`, `VectorType`, a licence form) alike - a file carrying a generation
    newer than a build knows is refused by that build (`NewerGenerationException`), so a change that
    did not bump would be read by an older build as a shape it does not have.
-2. **Name it** in `Assets/Plugins/BulletHeroSDK/Versions/ModelGenerations.cs` — a new constant, and
+2. **Name it** in `Assets/Plugins/BH.SDK/Versions/ModelGenerations.cs` — a new constant, and
    move `Current` onto it. No attribute may carry a bare digit.
 3. **Freeze the old shape** as `Versions/V<old>/<Domain>V<old>.cs`, carrying
    `[ModelGeneration(ModelDomains.X, <old>)]` — its own old number, not the new one. Read
