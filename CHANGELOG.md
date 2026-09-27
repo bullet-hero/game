@@ -1,7 +1,5 @@
 ﻿# Changelog
 
-## [Unreleased]
-
 ## gv 1.0.0 - 2026-09-27
 
 sv 1.0.0 · mg 1

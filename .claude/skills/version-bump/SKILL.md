@@ -1,6 +1,6 @@
 ---
 name: version-bump
-description: Raise one of this project's three version axes — gv (the client, bundleVersion/Application.version), sv (BH.SDK as a library) or mg (a model format generation). Use whenever the user asks to bump, raise, tag or release a version, mentions gv/sv/mg, asks what version the game is on, or asks whether a change needs a version bump. The steps are not guessable and getting the Android version code wrong makes a build unpublishable.
+description: Raise one of this project's three version axes — gv (the client, bundleVersion/Application.version), sv (BH.SDK as a library) or mg (a model format generation). Use whenever the user asks to bump, raise, tag or release a version, mentions gv/sv/mg, asks what version the game is on, or asks whether a change needs a version bump. The steps are not guessable and getting the Android version code wrong makes a build unpublishable. Also the entry point of a release - bump, texts, commit, tags, push.
 ---
 
 # Raising a version
@@ -53,6 +53,13 @@ the one line that also carries the site's `fv`, which the author raises there by
 ships). Grep `DocsPublic/` for the old number afterwards — lines that name a version as a
 milestone ("after `gv 1.0.0`") or as a style example stay.
 
-## Do not commit
+## A release is five stages
 
-Only the author commits (root `CLAUDE.md`, Rule 2). Report the files changed and stop.
+Bump, texts, commit, tags, push - `Docs/VERSION-BUMP.md`, "A release: five stages". Claude does the
+bump (1), writes the texts through the `changelog` skill (2) and sets the tags (4); the commit (3) and
+the push (5) are the author's (root `CLAUDE.md`, Rule 2).
+
+So after stage 2, report the files changed and stop. When the author says the commit is in, set
+`sv<X.Y.Z>` in `Assets/Plugins/BH.SDK` (only if `sv` moved) and `gv<X.Y.Z>` in the main repo, each on
+the commit where its value first appears - and never push either one. Pushing an `sv*` tag publishes
+the SDK to NuGet and GitHub.

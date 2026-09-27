@@ -20,6 +20,31 @@ moves on its own schedule: once per model change, never for a release on its own
 
 ---
 
+## A release: five stages
+
+A release is five stages, and they alternate between Claude and the author, because only the author
+commits and pushes (root `CLAUDE.md`, Rule 2):
+
+| # | Who | Stage |
+|---|---|---|
+| 1 | Claude | **Bump** - `gv` and `bundleVersionCode` (below), `sv` if the SDK moved, and the version lines in `DocsPublic` |
+| 2 | Claude | **Texts** - every client block in `CHANGELOG.md`, the SDK's section in its own `CHANGELOG.md`, the version's page in `DocsPublic/<lang>/changelog/`. All written from the diff since the previous `gv` tag - the `changelog` skill |
+| 3 | author | **Commit** - the SDK first, then `DocsPublic`, then the main repo, so both submodule pointers land on commits that exist |
+| 4 | Claude | **Tags** - `sv<X.Y.Z>` in the SDK's repository, `gv<X.Y.Z>` in the main one, each on the commit where its value first appears |
+| 5 | author | **Push** - the SDK with its tag, then the main repo with its tag, then `DocsPublic` |
+
+The push order is not cosmetic:
+
+- **An `sv*` tag reaching the SDK's origin IS the SDK release.** Its `release.yml` checks the three
+  version copies, runs the tests, publishes to NuGet and creates the GitHub Release with the DLL and
+  that version's `CHANGELOG.md` section. Nothing further is done by hand; check that the run is green
+- **The SDK goes before the main repo** - a main commit whose submodule pointer names an SDK commit
+  that is not on the SDK's origin cannot be cloned
+- **`DocsPublic` goes last.** The site deploys on every push, so the version's page goes public the
+  moment it is pushed - push it once the stores have approved the builds, not before
+
+---
+
 ## `gv` — the client
 
 ### 1. Raise it in the Editor, not in the file
@@ -65,25 +90,28 @@ WITHIN one version string — a new `gv` may start over from the same number. So
 upload is actually being prepared, not on every bump. Steam, VK Play and the independent builds need
 none of these.
 
-### 4. Close the changelog entry
+### 4. Write the release texts
 
-`CHANGELOG.md` in the repo root has an `[Unreleased]` section that was filled while the work was
-happening: rename it to the version and the date, open a fresh empty one above it. The `changelog`
-skill is the format - what goes on the heading line, what earns a line at all and how one is written.
-That file covers the CLIENT; the SDK keeps its own and nothing crosses over
+Stage 2. One section in `CHANGELOG.md` in the repo root carries every text the client's release
+needs - the technical list for GitHub Releases, Steam news, Google Play in each language, the itch.io
+devlog - plus the version's own page in `DocsPublic/<lang>/changelog/`. All of them are written from
+the diff since the previous `gv` tag, never from commit messages and never ahead of time. The
+`changelog` skill is the format: the blocks, their limits, and which voice each one takes. That file
+covers the CLIENT; the SDK keeps its own and nothing crosses over
 
-This step sits next to the bump because that is the only place it gets remembered
+Then stop: the commit is the author's.
 
-### 5. Commit, then tag
+### 5. Tag, after the author's commit
 
-The tag goes on the commit where the new value **first appears**, and is lightweight:
+Stage 4. The tag goes on the commit where the new value **first appears**, and is lightweight:
 
 ```
 git tag gv1.0.0 <sha>
 ```
 
-Many historical tags already exist, `gv0.0.0` through `gv1.0.0` (there was never a `gv0.11.0` - the value went from 0.10.1 straight to 0.11.1). Pushing them is the author's
-call, and nothing automated pushes tags.
+Many historical tags already exist, `gv0.0.0` through `gv1.0.0` (there was never a `gv0.11.0` - the
+value went from 0.10.1 straight to 0.11.1). Claude sets the tag; pushing it is the author's, and
+nothing automated pushes tags.
 
 ### 6. Verify
 
@@ -113,11 +141,12 @@ None of the three can see the others, so all three move together:
 consumer at its own compile time, so a tool built against the old number would keep reporting it
 after being handed a newer DLL.
 
-### 2. Close the changelog entry
+### 2. Write the SDK's section
 
-`Assets/Plugins/BH.SDK/CHANGELOG.md`, the same rename `gv` does. That file carries the SDK's
-own changes and only those - nothing is copied into the main repo's `CHANGELOG.md`, which covers the
-client. Format and voice are the `changelog` skill
+Stage 2, from the diff of the SDK's own range - the submodule pointer at the previous `gv` tag to
+today's. `Assets/Plugins/BH.SDK/CHANGELOG.md` carries the SDK's own changes and only those - nothing
+is copied into the main repo's `CHANGELOG.md`, which covers the client. That section is also the body
+of the SDK's GitHub Release, word for word. Format and voice are the `changelog` skill
 
 ### 3. Verify
 
@@ -141,7 +170,12 @@ git push origin sv1.0.0
 ```
 
 The commit to tag is the one where that value first appears in `SdkVersion.cs`, the same rule `gv`
-follows.
+follows. Claude sets it (stage 4); the push is the author's (stage 5), and **the push is the
+release**: `.github/workflows/release.yml` runs on every `sv*` tag, publishes `BulletHero.SDK` to
+NuGet and creates the GitHub Release with `BH.SDK.dll` and this version's `CHANGELOG.md` section. A
+tag whose commit has no `## sv X.Y.Z` section fails before anything is published; write it, commit,
+and move the tag onto the new commit (`git tag -f`, `git push -f origin sv<X.Y.Z>`) - only safe
+because nothing was released from the old one.
 
 **`sv` starts at 0.5.5 and there is no history before it** — `SdkVersion.cs` did not exist until the
 commit that introduced it, so the library genuinely had no version to tag. `sv0.5.5` through
