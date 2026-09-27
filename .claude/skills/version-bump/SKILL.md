@@ -14,7 +14,7 @@ nested domain than for a root one.
 ## Which axis
 
 - **`gv X.Y.Z`** — the client. `bundleVersion` / `Application.version`. Tagged `gv<X.Y.Z>` on the
-  commit where each value first appeared; twenty-four historical tags exist, up to `gv0.10.1`.
+  commit where each value first appeared; many historical tags exist, up to `gv1.0.0`.
 
   **Set both through `unity-mcp`'s `execute_code`** - the author has granted standing permission
   for that one call, so it is not something to ask about; hand-editing the asset behind a live

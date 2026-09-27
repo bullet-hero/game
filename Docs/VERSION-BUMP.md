@@ -82,7 +82,7 @@ The tag goes on the commit where the new value **first appears**, and is lightwe
 git tag gv1.0.0 <sha>
 ```
 
-Twenty-four historical tags already exist, `gv0.0.0` through `gv0.10.1`; nothing after that is tagged yet. Pushing them is the author's
+Many historical tags already exist, `gv0.0.0` through `gv1.0.0` (there was never a `gv0.11.0` - the value went from 0.10.1 straight to 0.11.1). Pushing them is the author's
 call, and nothing automated pushes tags.
 
 ### 6. Verify
@@ -145,7 +145,7 @@ follows.
 
 **`sv` starts at 0.5.5 and there is no history before it** — `SdkVersion.cs` did not exist until the
 commit that introduced it, so the library genuinely had no version to tag. `sv0.5.5` through
-`sv0.11.0` exist.
+`sv1.0.0` exist.
 
 **Correlating the two axes is a different mechanism entirely**, and it is worth stating so it is not
 confused with tagging: what records which `sv` a given `gv` shipped against is the SUBMODULE POINTER,
