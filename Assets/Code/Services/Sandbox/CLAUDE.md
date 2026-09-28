@@ -42,6 +42,11 @@ Read root `CLAUDE.md` first. This file only adds folder-local context.
   not views. A mode is written for `ControlService.ActiveDevice()` - the device the player is feeling -
   and saved the way the settings screen saves one. The tutorial level is found by its builtin id
   (`cf371660-…`, kept stable by `BuiltinLevelsSettingsScriptable`) and launched as a Menu run.
+  **While the tutorial runs the panel folds away** and the step is shown by `sandbox-tutorial-card`,
+  top centre, `picking-mode` Ignore throughout so steering and second-finger dashes go through it.
+  On every step change `FoldForTutorial` closes the panel, or opens it on the Tutorial page for the
+  steps answered there (`StepNeedsPanel`: Choose-mode and Done, i.e. the tutorial level's button).
+  The handle still opens it by hand at any time.
 
 ## Things that will look like mistakes
 

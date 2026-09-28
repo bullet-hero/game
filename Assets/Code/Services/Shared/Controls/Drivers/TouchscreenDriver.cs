@@ -33,6 +33,12 @@ namespace BH.Services.Shared.Controls.Drivers
     {
         private int _moveFingerId = -1;
         private int _stickFingerId = -1;
+        private int _stickTouchId = -1;
+
+        // The touch the UI answer below belongs to, by touchId rather than finger index: a finger index
+        // is a slot the next finger down reuses, a touchId is one gesture.
+        private int _uiCheckedTouchId = -1;
+        private bool _moveBeganOverUi;
         private float2 _stickOrigin;
         private bool _hasStickOrigin;
 
@@ -51,6 +57,9 @@ namespace BH.Services.Shared.Controls.Drivers
         {
             _moveFingerId = -1;
             _stickFingerId = -1;
+            _stickTouchId = -1;
+            _uiCheckedTouchId = -1;
+            _moveBeganOverUi = false;
             _hasStickOrigin = false;
             _lastTapTime = 0f;
             _lastTapPosition = default;
@@ -95,8 +104,8 @@ namespace BH.Services.Shared.Controls.Drivers
             if (!TryGetMoveTouch(touches, out var touch)) return ControlSample.Idle(ControlMode.Absolute, dash);
 
             // A finger that came down on a button belongs to that button - same rule the mouse follows,
-            // see ControlPointerGuard.
-            if (context.IsOverUi((float2)touch.screenPosition))
+            // see ControlPointerGuard and MoveBeganOverUi.
+            if (MoveBeganOverUi(touch, context))
                 return ControlSample.Idle(ControlMode.Absolute, dash);
 
             var normalized = ControlInputMath.ScreenToNormalized((float2)touch.screenPosition);
@@ -111,7 +120,7 @@ namespace BH.Services.Shared.Controls.Drivers
         {
             if (!TryGetMoveTouch(touches, out var touch)) return ControlSample.Idle(ControlMode.Relative, dash);
 
-            if (context.IsOverUi((float2)touch.screenPosition))
+            if (MoveBeganOverUi(touch, context))
                 return ControlSample.Idle(ControlMode.Relative, dash);
 
             var delta = ControlInputMath.PixelDeltaToNormalized((float2)touch.delta);
@@ -157,6 +166,47 @@ namespace BH.Services.Shared.Controls.Drivers
             direction = CursorResolver.ApplyInvert(direction, settings.InvertX, settings.InvertY);
 
             return ControlSample.FromDirection(direction, dash);
+        }
+
+        // THE UI IS ASKED ONCE PER GESTURE, at the point the finger came down, and the answer holds until
+        // it lifts - KeyboardMouseDriver.IsSteering's rule for a held mouse button, for the same reason.
+        // Asking at the finger's CURRENT position every frame made a drag that crossed the pause button
+        // drop steering for as long as the finger sat on it: mid-level, with the avatar parked, and in
+        // Relative mode the whole stretch of the drag over the glyph lost. A finger that began on the
+        // game stays a steer wherever it goes; one that began on the UI stays the UI's, even once it is
+        // dragged off onto the game.
+        private bool MoveBeganOverUi(Touch touch, in ControlContextData context)
+        {
+            if (touch.touchId == _uiCheckedTouchId) return _moveBeganOverUi;
+
+            _uiCheckedTouchId = touch.touchId;
+            _moveBeganOverUi = context.IsOverUi((float2)touch.startScreenPosition);
+            return _moveBeganOverUi;
+        }
+
+        // Asked live of the touches still on the glass, by touchId, rather than read off the two finger
+        // ids: those are only cleared on the next sample, and a finger index is a slot the next finger
+        // reuses - a stale id would make a menu tap look like a steer.
+
+        /// <summary> Whether a finger that came down on the GAME is steering right now: the move finger
+        /// of a gesture that did not begin on the UI, or the stick finger. What makes another finger a
+        /// second-finger dash rather than a press on the UI (ControlService). </summary>
+        public bool HoldsSteeringFinger()
+        {
+            if (!EnhancedTouchSupport.enabled) return false;
+
+            foreach (var touch in Touch.activeTouches)
+            {
+                if (touch.finger == null) continue;
+                if (touch.phase is UnityEngine.InputSystem.TouchPhase.Ended
+                    or UnityEngine.InputSystem.TouchPhase.Canceled) continue;
+
+                if (touch.touchId == _stickTouchId) return true;
+                if (touch.touchId == _uiCheckedTouchId && touch.finger.index == _moveFingerId
+                                                       && !_moveBeganOverUi) return true;
+            }
+
+            return false;
         }
 
         // The move finger is the FIRST one that is not on an on-screen control, and it is remembered by
@@ -228,11 +278,13 @@ namespace BH.Services.Shared.Controls.Drivers
                 if (!accepted) continue;
 
                 _stickFingerId = touch.finger.index;
+                _stickTouchId = touch.touchId;
                 result = touch;
                 return true;
             }
 
             _stickFingerId = -1;
+            _stickTouchId = -1;
             return false;
         }
 

@@ -59,6 +59,20 @@ matters to more than the settings screen.
   button. A deny-list has to name what counts as interactive and is wrong somewhere (the editor's
   timelines take drags without being focusable); an allow-list is told once per screen where the
   game is, and everything laid on top blocks by being on top. The surface is marked in UXML.
+  **A held gesture asks it ONCE, where the press began**, and keeps the answer until release -
+  `KeyboardMouseDriver.IsSteering` for a held button, `TouchscreenDriver.MoveBeganOverUi` for the
+  move finger (keyed by `touchId`). Asking every frame dropped steering while a drag crossed the
+  pause button, and the pause glyph sits in a corner of both the game and the sandbox.
+- **A second finger while the first one steers belongs to the dash, not to the UI.** The touch driver
+  dashes on it regardless of what it lands on (it reads below UI Toolkit); the other half is
+  `ControlService`'s trickle-down handlers on the screen root, which swallow every OTHER touch
+  pointer's whole gesture (down, move, up, click) while `TouchscreenDriver.HoldsSteeringFinger` is
+  true. Without it a thumb reaching for a dash over the sandbox's open panel pressed a chip instead.
+  Gated like the mouse's dash button - not while a hold-button override is set (the editor) - and
+  on `_steeredFrame`, so a paused game's window still takes a tap from a second finger.
+- **What letting go does is per pointer device**: `CursorReturn` on the mouse (default on - release
+  stops) and on the touchscreen (default off - the cursor stays and the avatar walks on to it; only a
+  hit moves it). `ControlService.RestCursor`; a stick or a tilt always stops.
 - **`CursorDamageGate` answers all three damage stages** (see `AvatarController`'s header), because
   the one thing a player cannot do during the knockback is steer, and a cursor left drawn there is a
   target the avatar is visibly refusing to chase. A cursor the player is HOLDING is left alone; one

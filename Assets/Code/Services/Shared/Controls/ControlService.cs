@@ -62,6 +62,7 @@ namespace BH.Services.Shared.Controls
 
         private VisualElement _uiRoot;
         private VisualElement _uiSurface;
+        private readonly HashSet<int> _swallowedPointers = new();
         private KeyBindingMask _claimedKeys;
         private MouseButton? _holdButtonOverride;
         private int _sampledFrame = -1;
@@ -170,8 +171,12 @@ namespace BH.Services.Shared.Controls
         /// - the tree is built before this runs, and a screen never grows a second surface. </summary>
         public void SetUiRoot(VisualElement root)
         {
+            if (_uiRoot != null) UnhookSecondFinger(_uiRoot);
+
             _uiRoot = root;
             _uiSurface = ControlPointerGuard.FindSurface(root);
+
+            if (root != null) HookSecondFinger(root);
         }
 
         /// <summary> Drops the root again, if it is still the one that was set. </summary>
@@ -179,8 +184,86 @@ namespace BH.Services.Shared.Controls
         {
             if (!ReferenceEquals(_uiRoot, root)) return;
 
+            UnhookSecondFinger(root);
             _uiRoot = null;
             _uiSurface = null;
+        }
+
+        // A SECOND FINGER WHILE THE FIRST ONE STEERS IS A DASH, WHEREVER IT LANDS - over the sandbox's
+        // side panel, the tutorial card, the game's pause glyph. The touch driver already dashes on it,
+        // since it reads the Input System one layer below UI Toolkit; what went wrong was the UI ALSO
+        // taking the press: a thumb reaching for a dash while the panel was open pressed a chip or a tab
+        // instead, and the tutorial could not be closed to make room. So while a steering finger is
+        // down, every other finger's pointer events are swallowed at the root, in the trickle-down
+        // phase, before any element sees them - a whole gesture, down to its up, so no click or swipe
+        // is ever half-delivered.
+        //
+        // In-game only, the same gate the mouse's dash button uses: a screen that overrode the hold
+        // button (the level editor) owns the pointer. And only while an avatar is actually asking for
+        // input (_steeredFrame), so a paused game - whose window a player may tap with a thumb still
+        // resting on the glass - gets its presses.
+
+        private void HookSecondFinger(VisualElement root)
+        {
+            root.RegisterCallback<PointerDownEvent>(OnUiPointerDown, TrickleDown.TrickleDown);
+            root.RegisterCallback<PointerMoveEvent>(OnUiPointerMove, TrickleDown.TrickleDown);
+            root.RegisterCallback<PointerUpEvent>(OnUiPointerUp, TrickleDown.TrickleDown);
+            root.RegisterCallback<PointerCancelEvent>(OnUiPointerCancel, TrickleDown.TrickleDown);
+            root.RegisterCallback<ClickEvent>(OnUiClick, TrickleDown.TrickleDown);
+        }
+
+        private void UnhookSecondFinger(VisualElement root)
+        {
+            root.UnregisterCallback<PointerDownEvent>(OnUiPointerDown, TrickleDown.TrickleDown);
+            root.UnregisterCallback<PointerMoveEvent>(OnUiPointerMove, TrickleDown.TrickleDown);
+            root.UnregisterCallback<PointerUpEvent>(OnUiPointerUp, TrickleDown.TrickleDown);
+            root.UnregisterCallback<PointerCancelEvent>(OnUiPointerCancel, TrickleDown.TrickleDown);
+            root.UnregisterCallback<ClickEvent>(OnUiClick, TrickleDown.TrickleDown);
+            _swallowedPointers.Clear();
+        }
+
+        private void OnUiPointerDown(PointerDownEvent evt)
+        {
+            if (evt.pointerType != UnityEngine.UIElements.PointerType.touch || !SecondFingerDashes()) return;
+
+            _swallowedPointers.Add(evt.pointerId);
+            evt.StopImmediatePropagation();
+        }
+
+        private void OnUiPointerMove(PointerMoveEvent evt)
+        {
+            if (_swallowedPointers.Contains(evt.pointerId)) evt.StopImmediatePropagation();
+        }
+
+        private void OnUiPointerUp(PointerUpEvent evt)
+        {
+            if (_swallowedPointers.Remove(evt.pointerId)) evt.StopImmediatePropagation();
+        }
+
+        private void OnUiPointerCancel(PointerCancelEvent evt)
+        {
+            if (_swallowedPointers.Remove(evt.pointerId)) evt.StopImmediatePropagation();
+        }
+
+        private void OnUiClick(ClickEvent evt)
+        {
+            if (_swallowedPointers.Contains(evt.pointerId)) evt.StopImmediatePropagation();
+        }
+
+        /// <summary> Whether a touch landing now is a second-finger dash rather than a press on the UI:
+        /// the touchscreen dashes on a second finger, an avatar is steering this frame, and a finger
+        /// that came down on the game is holding it. </summary>
+        private bool SecondFingerDashes()
+        {
+            if (_holdButtonOverride.HasValue) return false;
+            if (Time.frameCount - _steeredFrame > 1) return false;
+
+            var touch = Settings?.Touchscreen;
+            if (touch == null || !touch.Active || !touch.DashOnSecondFinger) return false;
+
+            return _drivers.TryGetValue(ControlDevice.Touchscreen, out var driver)
+                   && driver is TouchscreenDriver touchscreen
+                   && touchscreen.HoldsSteeringFinger();
         }
 
         // A screen that owns a key owns it outright: the level editor's Space is play/pause, and a Space
@@ -356,15 +439,15 @@ namespace BH.Services.Shared.Controls
             _lastView = view;
             _lastViewKnown = true;
 
-            // Asked BEFORE the idle branch below, which is not an ordering detail: RestCursor parks
-            // the cursor on the avatar and reports one as existing, so a gate
+            // Asked BEFORE the idle branch below, which is not an ordering detail: RestCursor may park
+            // the cursor on the avatar and report one as existing, so a gate
             // consulted after it would hide a cursor that has already been announced this frame.
             var stage = _damageGate.Step(inDamage, sample.Mode, IsPointer(device.Value), sample.HasPayload);
             if (stage != CursorDamageStage.Pass) return DamagedCursor(device.Value, stage, sample);
 
-            if (!sample.HasPayload) return RestCursor(device.Value, sample);
-
             var group = settings.GetDevice(device.Value);
+
+            if (!sample.HasPayload) return RestCursor(device.Value, group, sample);
 
             return sample.Mode switch
             {
@@ -515,27 +598,54 @@ namespace BH.Services.Shared.Controls
         // lifted finger, an untouched stick. What it must NOT mean is the sample's own zero: resolving
         // that puts the cursor at the centre of the camera and drags the avatar there.
         //
-        // LETTING GO IS A HARD STOP, and it is no longer a choice. The cursor snaps back onto the
-        // avatar, exactly as it does after a hit (DamagedCursor). There used to be a second answer
-        // behind Common.CursorReturn, off by default: the cursor stayed where it was left and the
-        // avatar went on walking to it after the button was up. Playtests read that default as a bug -
-        // the player lets go to stop and the avatar does not - so user-settings generation 2 removed
-        // the switch rather than flipping it (Docs/Issues/CONTROLS_HISTORY.md).
+        // What letting go does is the pointer group's own CursorReturn, and the two answers are both
+        // real control schemes. On, the cursor snaps back onto the avatar exactly as it does after a
+        // hit (DamagedCursor), so releasing is a hard stop - the mouse default, since a mouse player
+        // lets go TO stop. Off, the cursor stays where it was left and the avatar walks on to it, and
+        // only a hit moves it - the touchscreen default, since a finger lifts to reposition far more
+        // often than to stop. Generation 1 had one shared switch, off for everyone, which playtests
+        // read as a bug on a mouse (Docs/Issues/CONTROLS_HISTORY.md).
 
         /// <summary> This frame's input for a device that reported no payload: nothing but the dash, and
-        /// a cursor returned onto the avatar, so the avatar stops where it stands. </summary>
-        private AvatarInput RestCursor(ControlDevice device, in ControlSample sample)
+        /// either a cursor returned onto the avatar (the avatar stops) or the one left where it was
+        /// (the avatar walks on to it) - see <c>CursorReturn</c> on the pointer groups. </summary>
+        private AvatarInput RestCursor(ControlDevice device, BaseDeviceControlsSettings group,
+            in ControlSample sample)
         {
             // A Direction-mode device has no cursor at all, idle or not.
             if (sample.Mode == ControlMode.Direction) return ResolveDirection(sample);
 
-            _cursorTarget = _avatarPosition;
-            _hasCursor = true;
-            _cursorKnown = true;
-            _cursorOwner = device;
+            if (ReturnsCursor(group))
+            {
+                _cursorTarget = _avatarPosition;
+                _hasCursor = true;
+                _cursorKnown = true;
+                _cursorOwner = device;
 
-            return AvatarInput.FromDirection(float2.zero, sample.DashPressed);
+                return AvatarInput.FromDirection(float2.zero, sample.DashPressed);
+            }
+
+            if (!_hasCursor || _cursorOwner != device)
+                return AvatarInput.FromDirection(float2.zero, sample.DashPressed);
+
+            // Re-clamped rather than replayed: the level camera moves and the avatar's own radius is
+            // animated, so a target that was inside the allowed region when the gesture ended can be
+            // outside it a second later - and then the avatar walks to it, the service's own clamp
+            // pushes it back, and the two fight frame by frame.
+            _cursorTarget = CollisionUtils.ClampCircleInRect(_cursorTarget, _cursorRadius, ClampRect);
+
+            return AvatarInput.FromTarget(_cursorTarget, sample.DashPressed);
         }
+
+        /// <summary> Whether releasing this device's pointer returns the cursor onto the avatar. Only
+        /// the two pointer groups carry the switch; a stick or a tilt has no gesture to let go of in
+        /// cursor mode, and keeps the hard stop. </summary>
+        private static bool ReturnsCursor(BaseDeviceControlsSettings group) => group switch
+        {
+            KeyboardMouseControlsSettings mouse => mouse.CursorReturn,
+            TouchscreenControlsSettings touch => touch.CursorReturn,
+            _ => true,
+        };
 
         // The target is PINNED to the avatar for as long as the cursor is suppressed, rather than frozen
         // where the hit found it, and that one line is what makes both ways out of the window land under

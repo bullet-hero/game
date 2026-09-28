@@ -14,6 +14,11 @@
                 <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24198263179046913)"/>
             </Bindings>
         </ui:DropdownField>
+        <ui:Toggle label="Stop On Release" name="controls-km-cursor-return" class="toggle1">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37385253432582144)"/>
+            </Bindings>
+        </ui:Toggle>
         <ui:DropdownField label="Dash Button" name="controls-km-dash-button" class="dropdown2">
             <Bindings>
                 <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(32995389203275776)"/>

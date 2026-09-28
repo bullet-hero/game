@@ -72,6 +72,13 @@ supersedes what is written further down:
    `UserSettingsV1ToV2` drops the key): an idle pointer frame now always returns the cursor onto the
    avatar, which is what a hit already did. Flipping only the default would have left every 1.0.0
    file that wrote `false` drifting.
+   **Reversed the same day, still inside the unreleased generation 2:** the hard stop was right for a
+   mouse and wrong for a finger, which lifts to reposition far more often than to stop. The switch
+   came back PER DEVICE - `KeyboardMouseControlsSettings.CursorReturn` (default on) and
+   `TouchscreenControlsSettings.CursorReturn` (default off); off is the generation-1 behaviour, where
+   only a hit moves the cursor. `UserSettingsV1ToV2` carries a 1.0.0 `true` into both and lets a
+   `false` (the old default) take each device's own default; both pointer groups are frozen as
+   `V1` snapshots for it. A stick or a tilt keeps the hard stop.
 2. **The cursor is clamped by the AVATAR's radius, not by zero** (§8's `ResolveCursor` said no
    radius). The avatar's own camera clamp keeps it one radius inside the edge, so a cursor allowed all
    the way to the edge is a target it can never reach - it presses into its own clamp for as long as

@@ -14,6 +14,11 @@
                 <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24198263191629825)"/>
             </Bindings>
         </ui:Slider>
+        <ui:Toggle label="Stop On Lift" name="controls-touch-cursor-return" class="toggle1">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37385253474525184)"/>
+            </Bindings>
+        </ui:Toggle>
         <ui:Toggle label="Dash On Second Finger" name="controls-touch-dash-second-finger" class="toggle1">
             <Bindings>
                 <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24198263195824128)"/>

@@ -280,10 +280,22 @@
             </ui:Button>
         </ui:VisualElement>
     </ui:VisualElement>
+    <!-- The running tutorial step while the panel is folded away: the panel's own title, text and
+         bar, small, at the top of the screen. picking-mode Ignore on every element - it is a caption,
+         and the arena under it stays the game surface, so a steer or a second-finger dash goes
+         straight through it. Filled by SandboxView. -->
+    <ui:VisualElement name="sandbox-tutorial-card" picking-mode="Ignore" class="bg1 sandbox-tutorial-card">
+        <ui:Label text="Step" name="sandbox-tutorial-card-title" picking-mode="Ignore" class="text1 runtime-text sandbox-step-title"/>
+        <ui:Label text="What to do" name="sandbox-tutorial-card-body" picking-mode="Ignore" class="text1 runtime-text sandbox-body"/>
+        <ui:VisualElement name="sandbox-tutorial-card-bar" picking-mode="Ignore" class="sandbox-bar">
+            <ui:VisualElement name="sandbox-tutorial-card-bar-fill" picking-mode="Ignore" class="sandbox-bar-fill"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
     <ui:Button text="" name="sandbox-panel-handle" class="btn1 sandbox-handle" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Right.svg?fileID=7388822144124034973&amp;guid=87097554ba6f8d3479d48f829c0e062f&amp;type=3#Right&quot;);"/>
-    <!-- The pause button rides the panel's right edge at the top, as the handle does at mid-height:
-         the top left of the ARENA, whichever width the panel has. SandboxView writes its left. -->
-    <ui:Button text="" name="sandbox-pause" class="btn1 sandbox-pause" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Pause.svg?fileID=7388822144124034973&amp;guid=4e12ea401890f1e4da25727269706409&amp;type=3#Pause&quot;);"/>
+    <!-- The pause button is the game screen's own (GameScreen.uxml, hud-pause): a bare glyph in the
+         top right corner of the SCREEN, no button class and no background, belonging to no panel.
+         A direct child of the screen, drawn after the panel, so an open panel never covers it. -->
+    <ui:Button icon-image="project://database/Assets/Art/Sprites/Vector/Pause.svg?fileID=7388822144124034973&amp;guid=4e12ea401890f1e4da25727269706409&amp;type=3#Pause" name="sandbox-pause" class="sandbox-pause"/>
     <!-- The pause window, the game's own shape: a dim backdrop that resumes when pressed, and the
          window as its sibling so a press on the window never reaches the backdrop. Drawn last, over
          everything on this screen. -->

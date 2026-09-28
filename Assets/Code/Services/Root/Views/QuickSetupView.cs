@@ -36,6 +36,12 @@ namespace BH.Services.Root.Views
     //
     // A modal (ManagedMode.View) rather than a screen: what it was opened over stays visible around
     // it, which is what says "this is a shortcut", not a second settings screen.
+    //
+    // ONLY A BUTTON CLOSES IT - the cross, or Done on the last page. On a first launch closing it is
+    // what hands over to the tutorial offer, so a stray tap on the backdrop or an accidental Back (an
+    // Android edge swipe) must not skip the questionnaire: the backdrop has no close handler, and Back
+    // is claimed as the topmost window and swallowed - leaving it unclaimed would hand the press to
+    // the Settings screen or whatever else lies underneath.
 
     /// <summary> The Quick Setup questionnaire: language, volume, performance, effects, and the way
     /// to the tutorial. </summary>
@@ -180,7 +186,6 @@ namespace BH.Services.Root.Views
             _back.SubscribeCallback<ClickEvent>(_ => SelectPage(_page - 1)).AddTo(_disposables);
             _next.SubscribeCallback<ClickEvent>(_ => Next()).AddTo(_disposables);
             _openTutorial.SubscribeCallback<ClickEvent>(_ => OpenTutorial()).AddTo(_disposables);
-            Root.SubscribeBackdropClose(Close).AddTo(_disposables);
 
             for (var i = 0; i < _steps.Length; i++)
             {
@@ -215,7 +220,7 @@ namespace BH.Services.Root.Views
             base.ShowImpl();
             SelectPage(0);
             Push();
-            _cancelDisposable = _keybindings.SubscribeCancelWindow(Close);
+            _cancelDisposable = _keybindings.SubscribeCancelWindow(static () => { }); // swallowed, see header
         }
 
         protected override void HideImpl()

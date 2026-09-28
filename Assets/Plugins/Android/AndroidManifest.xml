@@ -4,16 +4,15 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <!--
-        Vulkan is the ONLY graphics API this player is built with (Player Settings, Auto Graphics
-        API off, Vulkan alone), so the requirement is declared here rather than left implicit.
-        Without it Google Play reports "OpenGL ES 0.0+" and offers the build to devices with no
-        Vulkan driver, which reach a black screen instead of a store filter. 0x00400000 is Vulkan
-        1.0.0, the floor Unity itself targets on API 26.
+        No graphics feature is declared here, deliberately. The player is built with Vulkan first
+        and OpenGLES3 as the fallback (Player Settings, Auto Graphics API off), and Unity itself
+        declares the GLES floor for that list (3.1 since Unity 6.6). A required
+        android.hardware.vulkan.version here would hide the build from every device the GLES
+        fallback exists for. It was required while Vulkan was the only API: a Vulkan-only build
+        offered to a device with no Vulkan driver reached a black screen instead of a store filter.
+        If GLES ever leaves the API list (Entities Graphics has deprecated it), the requirement comes
+        back with it. Docs/Issues/ANDROID_GRAPHICS_API_HISTORY.md.
     -->
-    <uses-feature
-        android:name="android.hardware.vulkan.version"
-        android:version="0x00400000"
-        android:required="true" />
 
     <application>
         <!-- Application Entry is GameActivity; the UnityPlayerActivity block of Unity's stock template is deliberately absent. -->

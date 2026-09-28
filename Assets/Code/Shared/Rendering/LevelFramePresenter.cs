@@ -40,7 +40,6 @@ namespace BH.Shared.Rendering
             camera.allowHDR = false;
             camera.allowDynamicResolution = false;
             camera.depthTextureMode = DepthTextureMode.None;
-            camera.stereoTargetEye = StereoTargetEyeMask.None;
 
             var data = camera.GetUniversalAdditionalCameraData();
 

@@ -13,8 +13,13 @@ namespace BH.Services.Shared.Tutorial
     // ASKED ONCE, and the flag is the CALLER's (Services.Menu's MenuEntryPoint writes
     // UserSettings.TutorialCompleted), exactly like StorageConsentView: a view that remembered whether
     // it had been shown would be persistence in a UI class. Declining is an answer, not a dismissal -
-    // the backdrop, the cross and Escape all mean "not now", and the caller records it the same way,
+    // the cross and the Cancel button both mean "not now", and the caller records it the same way,
     // since the sandbox stays one button away in the menu.
+    //
+    // ONLY A BUTTON ANSWERS. A No is written to settings.json and the offer is never asked again, so a
+    // stray tap on the backdrop or an accidental Back (an Android edge swipe) must not be one: the
+    // backdrop has no close handler, and Back is claimed as the topmost window and swallowed - leaving
+    // it unclaimed would hand the press to whatever screen lies underneath.
     //
     // `AskAsync` rather than `Open(callback)`, the shape StorageConsentView and UnsavedChangesView use.
 
@@ -61,7 +66,6 @@ namespace BH.Services.Shared.Tutorial
             _confirm.SubscribeCallback<ClickEvent>(_ => Answer(true)).AddTo(_disposables);
             _cancel.SubscribeCallback<ClickEvent>(_ => Answer(false)).AddTo(_disposables);
             _close.SubscribeCallback<ClickEvent>(_ => Answer(false)).AddTo(_disposables);
-            Root.SubscribeBackdropClose(() => Answer(false)).AddTo(_disposables);
 
             _text.LanguageChanged.Subscribe(_ => RefreshLabels()).AddTo(_disposables);
 
@@ -71,7 +75,7 @@ namespace BH.Services.Shared.Tutorial
         protected override void ShowImpl()
         {
             base.ShowImpl();
-            _cancelDisposable = _keybindings?.SubscribeCancelWindow(() => Answer(false));
+            _cancelDisposable = _keybindings?.SubscribeCancelWindow(static () => { }); // swallowed, see header
         }
 
         protected override void HideImpl()

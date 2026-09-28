@@ -17,6 +17,7 @@ namespace BH.Services.Root.Views.Controls
     {
         private readonly Toggle _requireHold;
         private readonly DropdownField _holdButton;
+        private readonly Toggle _cursorReturn;
         private readonly DropdownField _dashButton;
         private readonly Toggle _dashDoubleClick;
         private readonly Slider _doubleClickTime;
@@ -35,6 +36,7 @@ namespace BH.Services.Root.Views.Controls
         {
             _requireHold = Root.Q<Toggle>("controls-km-require-hold");
             _holdButton = Root.Q<DropdownField>("controls-km-hold-button");
+            _cursorReturn = Root.Q<Toggle>("controls-km-cursor-return");
             _dashButton = Root.Q<DropdownField>("controls-km-dash-button");
             _dashDoubleClick = Root.Q<Toggle>("controls-km-dash-double-click");
             _doubleClickTime = Root.Q<Slider>("controls-km-double-click-time");
@@ -52,6 +54,8 @@ namespace BH.Services.Root.Views.Controls
 
             _requireHold.SubscribeCallbackValue(_ => Write(() =>
                 Settings.KeyboardMouse.RequireHold = _requireHold.value)).AddTo(Disposables);
+            _cursorReturn.SubscribeCallbackValue(_ => Write(() =>
+                Settings.KeyboardMouse.CursorReturn = _cursorReturn.value)).AddTo(Disposables);
             _dashDoubleClick.SubscribeCallbackValue(_ => Write(() =>
                 Settings.KeyboardMouse.DashOnDoubleClick = _dashDoubleClick.value)).AddTo(Disposables);
             _doubleClickTime.SubscribeCallbackValue(_ => Write(() =>
@@ -71,6 +75,7 @@ namespace BH.Services.Root.Views.Controls
 
             _requireHold.SetValueWithoutNotify(settings.RequireHold);
             _holdButtonChoices.SetValueWithoutNotify(settings.HoldButton);
+            _cursorReturn.SetValueWithoutNotify(settings.CursorReturn);
             _dashButtonChoices.SetValueWithoutNotify(settings.DashButton);
             _dashDoubleClick.SetValueWithoutNotify(settings.DashOnDoubleClick);
             _doubleClickTime.SetValueWithoutNotify(settings.DoubleClickTime);
@@ -84,6 +89,7 @@ namespace BH.Services.Root.Views.Controls
 
             Display(_requireHold, cursorMode);
             Display(_holdButton, cursorMode);
+            Display(_cursorReturn, cursorMode);
 
             // One row per mode rather than one shared row: the two default apart on purpose (see the
             // settings' own comment), so a player switching modes must not carry the other's answer over.

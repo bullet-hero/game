@@ -40,6 +40,14 @@ namespace BH.Services.Sandbox.Views
     // handle toggles it animated, a swipe drags it. It opens on the Tutorial page while the tutorial
     // runs and on the home page otherwise, at its narrowest open width.
     //
+    // WHILE THE TUTORIAL RUNS THE PANEL FOLDS AWAY and the step shows as a small card at the top of
+    // the screen instead. Even at its narrowest the panel takes 38% of a phone held sideways - exactly
+    // where a second finger lands to dash - and a tutorial cannot ask for a dash while covering the
+    // place to do it. The card passes every touch through (see the UXML). The panel opens again by
+    // itself for the steps that are answered ON it (StepNeedsPanel), and the handle still opens it
+    // at any time; a second finger dashes over it all the same (ControlService's second-finger
+    // guard).
+    //
     // THE PAUSE IS THE RUN'S PAUSE (SandboxArenaService.SetPaused) with the game's window over it, and
     // Back opens it rather than leaving - leaving is the window's own button, or the panel's Exit.
     //
@@ -88,6 +96,10 @@ namespace BH.Services.Sandbox.Views
         private readonly Label _stepTitle;
         private readonly Label _stepBody;
         private readonly VisualElement _stepBarFill;
+        private readonly VisualElement _card;
+        private readonly Label _cardTitle;
+        private readonly Label _cardBody;
+        private readonly VisualElement _cardBarFill;
         private readonly VisualElement _stepList;
         private readonly Button _confirmMode;
         private readonly Button _playLevel;
@@ -169,6 +181,10 @@ namespace BH.Services.Sandbox.Views
             _stepTitle = Root.Q<Label>("sandbox-tutorial-title");
             _stepBody = Root.Q<Label>("sandbox-tutorial-body");
             _stepBarFill = Root.Q("sandbox-tutorial-bar-fill");
+            _card = Root.Q("sandbox-tutorial-card");
+            _cardTitle = Root.Q<Label>("sandbox-tutorial-card-title");
+            _cardBody = Root.Q<Label>("sandbox-tutorial-card-body");
+            _cardBarFill = Root.Q("sandbox-tutorial-card-bar-fill");
             _stepList = Root.Q("sandbox-tutorial-steps");
             _confirmMode = Root.Q<Button>("sandbox-tutorial-confirm-mode");
             _playLevel = Root.Q<Button>("sandbox-tutorial-play-level");
@@ -315,7 +331,11 @@ namespace BH.Services.Sandbox.Views
             _pauseMenu.clicked += Exit;
             _pauseBackdrop = _pauseOverlay.SubscribeBackdropClose(() => SetPaused(false));
 
-            _tutorial.StepChanged.Subscribe(_ => RefreshTutorial()).AddTo(_disposables);
+            _tutorial.StepChanged.Subscribe(step =>
+            {
+                RefreshTutorial();
+                FoldForTutorial(step, animated: true);
+            }).AddTo(_disposables);
             _tutorial.StepFailed.Subscribe(_ => RefreshTutorial()).AddTo(_disposables);
             _text.LanguageChanged.Subscribe(_ =>
             {
@@ -340,6 +360,7 @@ namespace BH.Services.Sandbox.Views
 
             SelectPage(_tutorial.Running ? _tabTutorial : _tabHome);
             SetPanelOpen(true, animated: false);
+            if (_tutorial.Running) FoldForTutorial(_tutorial.Step, animated: false);
             RefreshTutorial();
             RefreshControls();
             RefreshLives();
@@ -374,7 +395,13 @@ namespace BH.Services.Sandbox.Views
             ApplyPanelWidth();
 
             if (_tutorial.Running)
-                _stepBarFill.style.width = Length.Percent(_tutorial.StepFraction * 100f);
+            {
+                var fill = Length.Percent(_tutorial.StepFraction * 100f);
+                _stepBarFill.style.width = fill;
+                _cardBarFill.style.width = fill;
+            }
+
+            RefreshCard();
 
             // The steering device changes the moment the player picks up another one, and the
             // Controls page answers for THAT device, so it follows it.
@@ -387,12 +414,39 @@ namespace BH.Services.Sandbox.Views
         {
             _tutorial.Begin();
             SelectPage(_tabTutorial);
+            FoldForTutorial(_tutorial.Step, animated: true);
         }
 
         private void SelectStep(TutorialStep step)
         {
             _tutorial.Select(step);
             SelectPage(_tabTutorial);
+            FoldForTutorial(_tutorial.Step, animated: true);
+        }
+
+        /// <summary> Closes the panel for a step played in the arena, opens it on the Tutorial page for
+        /// one answered on the panel - reaching the end included, so the tutorial level's button is in
+        /// front of the player the moment the last step passes. Asked on a step change only, so a
+        /// player who opened the panel by hand keeps it open until the next step. </summary>
+        private void FoldForTutorial(TutorialStep step, bool animated)
+        {
+            if (!_tutorial.Running && step != TutorialStep.Done) return;
+
+            var open = StepNeedsPanel(step);
+            if (open) SelectPage(_tabTutorial);
+            SetPanelOpen(open, animated);
+            RefreshCard();
+        }
+
+        /// <summary> Choosing a mode is done with the panel's buttons, and the finished step offers
+        /// the tutorial level there. </summary>
+        private static bool StepNeedsPanel(TutorialStep step)
+            => step is TutorialStep.ChooseMode or TutorialStep.Done;
+
+        private void RefreshCard()
+        {
+            var show = _tutorial.Running && !StepNeedsPanel(_tutorial.Step) && _state.Percent <= 0f;
+            _card.EnableInClassList("sandbox-tutorial-card--open", show);
         }
 
         #region Pause
@@ -465,8 +519,6 @@ namespace BH.Services.Sandbox.Views
             _handle.style.left = Length.Percent(percent);
             _handle.EnableInClassList("sandbox-handle--inset", percent > 0f);
             _handle.style.rotate = new Rotate(Angle.Degrees(PanelSwipeMath.Rotation(percent, PanelWidth.Min)));
-            _pause.style.left = Length.Percent(percent);
-            _pause.EnableInClassList("sandbox-handle--inset", percent > 0f);
         }
 
         private void SelectPage(Button tab)
@@ -501,6 +553,9 @@ namespace BH.Services.Sandbox.Views
             }
 
             _stepBarFill.style.width = Length.Percent(done ? 100f : 0f);
+            _cardTitle.text = _stepTitle.text;
+            _cardBody.text = _stepBody.text;
+            _cardBarFill.style.width = _stepBarFill.style.width;
             var choosing = running && step == TutorialStep.ChooseMode;
             _confirmMode.style.display = choosing ? DisplayStyle.Flex : DisplayStyle.None;
             _tutorialModeRow.style.display = choosing ? DisplayStyle.Flex : DisplayStyle.None;

@@ -13256,6 +13256,14 @@ MonoBehaviour:
     m_Localized: Last completed
     m_Metadata:
       m_Items: []
+  - m_Id: 37385253432582144
+    m_Localized: Stop On Release
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37385253474525184
+    m_Localized: Stop On Lift
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

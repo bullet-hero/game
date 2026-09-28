@@ -27,7 +27,11 @@ asks nothing: it points at the tutorial, a scope swap offered only from the menu
 (`ScopeManager.ActiveKey`) and asked for through `GameData.TutorialRequested`. Saves exactly like
 `SettingsView` (one debounced write, then `GameData.SettingsChanged`). `ShowAndWaitAsync` is for the
 first-launch caller, which offers the tutorial only after it closes - and not at all when the
-Controls page already opened it.
+Controls page already opened it. **Only its buttons close it** (the cross, Done), and the same holds
+for `Services.Shared`'s `TutorialOfferView`: neither subscribes `SubscribeBackdropClose`, and each
+claims Back with a no-op `SubscribeCancelWindow` so the press is swallowed instead of reaching the
+screen underneath. An accidental close skipped the questionnaire, and an accidental No on the offer
+is stored for good.
 
 **Second faces over existing fields** - segments over short dropdowns (`SegmentedDropdown`), chips
 under the frame-rate caps (`ValueChips`), a pad for the stats anchor and the finger offset (`XYPad`),

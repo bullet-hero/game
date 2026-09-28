@@ -453,6 +453,7 @@ Read the row that matches the question you arrived with.
 | Unity, MCP or a scripted edit is behaving strangely | `Docs/TROUBLESHOOTING.md` |
 | How does a file get in or out on Android? Why is there no storage permission? | `Docs/Architecture/ANDROID_STORAGE.md` |
 | Why does every screen have a margin? What are `safe-area-bleed` and the radius rungs? | `Docs/Architecture/UI_LAYOUT.md` |
+| Why does Android ship Vulkan plus a GLES3 fallback? Where did the black screen come from? | `Docs/Issues/ANDROID_GRAPHICS_API_HISTORY.md` |
 | Can the player turn the phone over? Who decides the axis? | `Docs/Architecture/SCREEN_ORIENTATION.md` |
 | How is a keyboard shortcut resolved and rebound? | `Docs/Architecture/KEYBINDINGS.md` |
 | How is the avatar steered? What are the four devices and three modes? | `Assets/Code/Services/Shared/Controls/CLAUDE.md` |

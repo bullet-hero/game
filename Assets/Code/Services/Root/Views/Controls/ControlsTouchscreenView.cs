@@ -20,6 +20,7 @@ namespace BH.Services.Root.Views.Controls
     {
         private readonly Slider _offsetX;
         private readonly Slider _offsetY;
+        private readonly Toggle _cursorReturn;
         private readonly Toggle _dashSecondFinger;
         private readonly Toggle _dashDoubleTap;
         private readonly Slider _doubleTapTime;
@@ -56,6 +57,7 @@ namespace BH.Services.Root.Views.Controls
         {
             _offsetX = Root.Q<Slider>("controls-touch-finger-offset-x");
             _offsetY = Root.Q<Slider>("controls-touch-finger-offset-y");
+            _cursorReturn = Root.Q<Toggle>("controls-touch-cursor-return");
             _dashSecondFinger = Root.Q<Toggle>("controls-touch-dash-second-finger");
             _dashDoubleTap = Root.Q<Toggle>("controls-touch-dash-double-tap");
             _doubleTapTime = Root.Q<Slider>("controls-touch-double-tap-time");
@@ -94,6 +96,8 @@ namespace BH.Services.Root.Views.Controls
                 Settings.Touchscreen.FingerOffsetX = _offsetX.value)).AddTo(Disposables);
             _offsetY.SubscribeCallbackValue(_ => Write(() =>
                 Settings.Touchscreen.FingerOffsetY = _offsetY.value)).AddTo(Disposables);
+            _cursorReturn.SubscribeCallbackValue(_ => Write(() =>
+                Settings.Touchscreen.CursorReturn = _cursorReturn.value)).AddTo(Disposables);
             _dashSecondFinger.SubscribeCallbackValue(_ => Write(() =>
                 Settings.Touchscreen.DashOnSecondFinger = _dashSecondFinger.value)).AddTo(Disposables);
             _dashDoubleTap.SubscribeCallbackValue(_ => Write(() =>
@@ -137,6 +141,7 @@ namespace BH.Services.Root.Views.Controls
 
             _offsetX.SetValueWithoutNotify(settings.FingerOffsetX);
             _offsetY.SetValueWithoutNotify(settings.FingerOffsetY);
+            _cursorReturn.SetValueWithoutNotify(settings.CursorReturn);
             _dashSecondFinger.SetValueWithoutNotify(settings.DashOnSecondFinger);
             _dashDoubleTap.SetValueWithoutNotify(settings.DashOnDoubleTap);
             _doubleTapTime.SetValueWithoutNotify(settings.DoubleTapTime);
@@ -152,6 +157,8 @@ namespace BH.Services.Root.Views.Controls
 
             // The offset keeps the thumb off the avatar, which only matters when the finger IS the cursor;
             // the on-screen layout only exists where there is one to draw.
+            // A cursor-mode question: Direction mode has no cursor to return.
+            Display(_cursorReturn, Mode != ControlMode.Direction);
             Display(_offsetX, Mode == ControlMode.Absolute);
             Display(_offsetY, Mode == ControlMode.Absolute);
             Display(_offsetPad, Mode == ControlMode.Absolute);

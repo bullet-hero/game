@@ -12351,6 +12351,14 @@ MonoBehaviour:
     m_Key: settings_profile_tutorial-last
     m_Metadata:
       m_Items: []
+  - m_Id: 37385253432582144
+    m_Key: settings_controls-keyboard-mouse_km-cursor-return
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37385253474525184
+    m_Key: settings_controls-touchscreen_touch-cursor-return
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

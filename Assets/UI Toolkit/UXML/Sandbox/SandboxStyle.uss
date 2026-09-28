@@ -95,6 +95,29 @@
     background-color: var(--color-toggle-on-background);
 }
 
+/* The folded tutorial: centred at the top, clear of the handle on the left and the pause glyph on the
+   right, translucent so the arena under it still reads. Shown by SandboxView only while a step runs
+   and the panel is closed. */
+.sandbox-tutorial-card {
+    position: absolute;
+    display: none;
+    top: 5px;
+    left: 50%;
+    translate: -50% 0;
+    width: 50%;
+    padding: 12px 16px 4px 16px;
+    border-radius: var(--radius-panel);
+    opacity: 0.85;
+}
+
+.portrait .sandbox-tutorial-card {
+    width: 70%;
+}
+
+.sandbox-tutorial-card.sandbox-tutorial-card--open {
+    display: flex;
+}
+
 .sandbox-steps {
     margin-bottom: 8px;
 }
@@ -176,12 +199,18 @@
 }
 
 /* Top right, clear of the panel on the left and of the thumbs at the bottom; shown only while the
-   free camera is on. */
+   free camera is on. It sits UNDER the pause button, which owns the corner itself: `top` is the
+   pause's own top plus its size (5 + 56, portrait 5 + 72) plus the 12px this button keeps from
+   everything else. */
 .sandbox-camera-back {
     position: absolute;
     display: none;
-    top: 12px;
+    top: 73px;
     right: 12px;
+}
+
+.portrait .sandbox-camera-back {
+    top: 89px;
 }
 
 /* A control with its "?" at the end of the row - the settings screen's arrangement: the control
@@ -241,22 +270,36 @@
     margin-left: 4px;
 }
 
-/* The pause button: the handle's size and the same colours-only transition (see `.sandbox-handle`),
-   pinned to the top instead of mid-height. Its `left` follows the panel's width. */
+/* The pause button is GameStyle.uss' `.hud-pause`, restated here because that sheet belongs to the
+   game screen: a bare glyph in the top right corner of the screen, attached to no panel, at a resting
+   opacity, 56px landscape and 72 portrait. It wears no button class, so it takes the built-in
+   theme's Button rule - hence the cleared background AND border (the border alone boxed the tap
+   area). The width is what sizes its `icon-image` child, see `Style.uss`' "The icon of an icon-only
+   button".
+
+   `:hover` and `:active` are cleared as well: the built-in theme paints a background on both, and a
+   finger or a steering drag passing over the corner would flash a box there. */
 .sandbox-pause {
     position: absolute;
-    top: 0;
-    left: 0;
-    width: 75px;
-    height: 75px;
+    top: 5px;
+    right: 5px;
+    width: 56px;
+    aspect-ratio: 1;
     margin: 0;
     padding: 0;
-    -unity-background-scale-mode: scale-to-fit;
-    transition-property: color, background-color, border-color;
+    background-color: var(--color-transparent);
+    border-width: 0;
+    opacity: 0.25;
 }
 
-.sandbox-pause.sandbox-handle--inset {
-    margin-left: 4px;
+.sandbox-pause:hover,
+.sandbox-pause:active {
+    background-color: var(--color-transparent);
+}
+
+.portrait .sandbox-pause {
+    width: 72px;
+    opacity: 0.35;
 }
 
 /* The pause window - GameStyle.uss' `.pause-window` family, restated here because that sheet belongs
