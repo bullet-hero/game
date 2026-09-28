@@ -64,6 +64,11 @@
                     <BH.Services.Shared.Elements.HintWindowButton key="hint_settings_graphics" class="settings-tab-action"/>
                 </ui:VisualElement>
                 <ui:VisualElement name="tab-actions-interface" class="settings-tab-actions-group">
+                    <ui:Button name="interface-collapse-all" tooltip="Fold every section / unfold everything" class="btn-icon1 btn-icon--collapse settings-tab-action">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(33290963257384960)"/>
+                        </Bindings>
+                    </ui:Button>
                     <ui:Button name="interface-reset" tooltip="Reset Interface" class="btn-icon1 btn-icon--reset settings-tab-action">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30050946179919873)"/>
@@ -94,31 +99,7 @@
         </ui:VisualElement>
         <ui:TabView name="" class="tabview1 settings-tabs">
             <ui:Tab label="General">
-                <ui:ScrollView name="" horizontal-scroller-visibility="Hidden" class="scrollview1">
-                    <ui:VisualElement style="flex-direction: row;">
-                        <ui:Toggle style="flex-grow: 1;" label="Show All Found Content" name="general-show-all-found-content" value="false" class="toggle1">
-                            <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(29430026234486784)"/>
-                            </Bindings>
-                        </ui:Toggle>
-                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_general-show-all-found-content" class="hint-btn--field"/>
-                    </ui:VisualElement>
-                    <ui:VisualElement style="flex-direction: row;">
-                        <ui:IntegerField style="flex-grow: 1;" label="Resource Parallel Load Count" value="2" name="general-resource-parallel-load-count" class="field1">
-                            <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(71510642913280)"/>
-                            </Bindings>
-                        </ui:IntegerField>
-                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_general-resource-parallel-load-count" class="hint-btn--field"/>
-                    </ui:VisualElement>
-                    <ui:VisualElement style="flex-direction: row;">
-                        <ui:FloatField style="flex-grow: 1;" label="Resource Web Timeout" value="5" name="general-resource-web-timeout" class="field1">
-                            <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(71607652970496)"/>
-                            </Bindings>
-                        </ui:FloatField>
-                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_general-resource-web-timeout" class="hint-btn--field"/>
-                    </ui:VisualElement>
+                <ui:ScrollView name="general-sections" horizontal-scroller-visibility="Hidden" class="scrollview1">
                     <ui:VisualElement style="flex-direction: row;">
                         <ui:DropdownField label="Language" name="general-language" class="dropdown2" style="flex-grow: 1; width: 100%;">
                             <Bindings>
@@ -127,11 +108,40 @@
                         </ui:DropdownField>
                         <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_general-language" class="hint-btn--field"/>
                     </ui:VisualElement>
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:Toggle style="flex-grow: 1;" label="Show All Found Content" name="general-show-all-found-content" value="false" class="toggle1">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(29430026234486784)"/>
+                            </Bindings>
+                        </ui:Toggle>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_general-show-all-found-content" class="hint-btn--field"/>
+                    </ui:VisualElement>
                     <ui:Button text="Open Game Folder" name="general-open-folder" icon-image="project://database/Assets/Art/Sprites/Vector/Folder.svg?fileID=7388822144124034973&amp;guid=7a0face4a6366f44c82ab762cdb4730c&amp;type=3#Folder" class="btn1" style="width: 100%;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264729837569)"/>
                         </Bindings>
                     </ui:Button>
+                    <ui:Foldout text="Advanced" name="general-advanced" value="false" class="foldout1 settings-section">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37247041208836096)"/>
+                        </Bindings>
+                        <ui:VisualElement style="flex-direction: row;">
+                            <ui:IntegerField style="flex-grow: 1;" label="Resource Parallel Load Count" value="2" name="general-resource-parallel-load-count" class="field1">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(71510642913280)"/>
+                                </Bindings>
+                            </ui:IntegerField>
+                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_general-resource-parallel-load-count" class="hint-btn--field"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement style="flex-direction: row;">
+                            <ui:FloatField style="flex-grow: 1;" label="Resource Web Timeout" value="5" name="general-resource-web-timeout" class="field1">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(71607652970496)"/>
+                                </Bindings>
+                            </ui:FloatField>
+                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_general-resource-web-timeout" class="hint-btn--field"/>
+                        </ui:VisualElement>
+                    </ui:Foldout>
                 </ui:ScrollView>
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(82159204823040)"/>
@@ -296,7 +306,7 @@
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-vsync" class="hint-btn--field"/>
                         </ui:VisualElement>
                     </ui:Foldout>
-                    <ui:Foldout text="Anti Aliasing" value="true" class="foldout1 settings-section">
+                    <ui:Foldout text="Anti Aliasing" value="false" class="foldout1 settings-section">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264738226176)"/>
                         </Bindings>
@@ -328,7 +338,7 @@
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-antialiasing-hdr" class="hint-btn--field"/>
                         </ui:VisualElement>
                     </ui:Foldout>
-                    <ui:Foldout text="Textures" value="true" class="foldout1 settings-section">
+                    <ui:Foldout text="Textures" value="false" class="foldout1 settings-section">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24527283518693376)"/>
                         </Bindings>
@@ -378,7 +388,7 @@
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-textures-compression-quality" class="hint-btn--field"/>
                         </ui:VisualElement>
                     </ui:Foldout>
-                    <ui:Foldout text="Audio" value="true" class="foldout1 settings-section">
+                    <ui:Foldout text="Audio" value="false" class="foldout1 settings-section">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(85869465169920)"/>
                         </Bindings>
@@ -439,7 +449,7 @@
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-audio-pitch-correction" class="hint-btn--field"/>
                         </ui:VisualElement>
                     </ui:Foldout>
-                    <ui:Foldout text="Avatar" value="true" class="foldout1 settings-section">
+                    <ui:Foldout text="Avatar" value="false" class="foldout1 settings-section">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(31144323088113664)"/>
                         </Bindings>
@@ -452,7 +462,7 @@
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-avatar-render" class="hint-btn--field"/>
                         </ui:VisualElement>
                     </ui:Foldout>
-                    <ui:Foldout text="Effects" value="true" class="foldout1 settings-section">
+                    <ui:Foldout text="Effects" value="false" class="foldout1 settings-section">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(85935756144640)"/>
                         </Bindings>
@@ -505,7 +515,7 @@
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-effects-frame-step-budget" class="hint-btn--field"/>
                         </ui:VisualElement>
                     </ui:Foldout>
-                    <ui:Foldout text="Post Processing" value="true" class="foldout1 settings-section">
+                    <ui:Foldout text="Post Processing" value="false" class="foldout1 settings-section">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(73112971898880)"/>
                         </Bindings>
@@ -517,101 +527,103 @@
                             </ui:Toggle>
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-postprocessing-render" class="hint-btn--field"/>
                         </ui:VisualElement>
-                        <ui:VisualElement class="settings-child" style="flex-direction: row;">
-                            <ui:Toggle style="flex-grow: 1;" label="Render Bloom" name="graphics-postprocessing-render-bloom" value="true" class="toggle1">
-                                <Bindings>
-                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(73354559614976)"/>
-                                </Bindings>
-                            </ui:Toggle>
-                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-postprocessing-render-bloom" class="hint-btn--field"/>
-                        </ui:VisualElement>
-                        <ui:VisualElement class="settings-child" style="flex-direction: row;">
-                            <ui:Toggle style="flex-grow: 1;" label="Render Chroma" name="graphics-postprocessing-render-chroma" value="true" class="toggle1">
-                                <Bindings>
-                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(73387291963392)"/>
-                                </Bindings>
-                            </ui:Toggle>
-                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-postprocessing-render-chroma" class="hint-btn--field"/>
-                        </ui:VisualElement>
-                        <ui:VisualElement class="settings-child" style="flex-direction: row;">
-                            <ui:Toggle style="flex-grow: 1;" label="Render Vignette" name="graphics-postprocessing-render-vignette" value="true" class="toggle1">
-                                <Bindings>
-                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(73438542163968)"/>
-                                </Bindings>
-                            </ui:Toggle>
-                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-postprocessing-render-vignette" class="hint-btn--field"/>
-                        </ui:VisualElement>
-                        <ui:VisualElement class="settings-child" style="flex-direction: row;">
-                            <ui:Toggle style="flex-grow: 1;" label="Render Lens" name="graphics-postprocessing-render-lens" value="true" class="toggle1">
-                                <Bindings>
-                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(73508016615424)"/>
-                                </Bindings>
-                            </ui:Toggle>
-                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-postprocessing-render-lens" class="hint-btn--field"/>
-                        </ui:VisualElement>
-                        <ui:VisualElement class="settings-child" style="flex-direction: row;">
-                            <ui:Toggle style="flex-grow: 1;" label="Render Grain" name="graphics-postprocessing-render-grain" value="true" class="toggle1">
-                                <Bindings>
-                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(73576610263040)"/>
-                                </Bindings>
-                            </ui:Toggle>
-                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-postprocessing-render-grain" class="hint-btn--field"/>
-                        </ui:VisualElement>
-                        <ui:VisualElement class="settings-child" style="flex-direction: row;">
-                            <ui:Toggle style="flex-grow: 1;" label="Render Motion Blur" name="graphics-postprocessing-render-motion-blur" value="true" class="toggle1">
-                                <Bindings>
-                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(73618263896064)"/>
-                                </Bindings>
-                            </ui:Toggle>
-                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-postprocessing-render-motion-blur" class="hint-btn--field"/>
-                        </ui:VisualElement>
-                        <ui:VisualElement class="settings-child" style="flex-direction: row;">
-                            <ui:Toggle style="flex-grow: 1;" label="Render Color Curves" name="graphics-postprocessing-render-color-curves" value="true" class="toggle1">
-                                <Bindings>
-                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(73688199720960)"/>
-                                </Bindings>
-                            </ui:Toggle>
-                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-postprocessing-render-color-curves" class="hint-btn--field"/>
-                        </ui:VisualElement>
-                        <ui:VisualElement class="settings-child" style="flex-direction: row;">
-                            <ui:Toggle style="flex-grow: 1;" label="Render Lift Gamma Gain" name="graphics-postprocessing-render-lift-gamma-gain" value="true" class="toggle1">
-                                <Bindings>
-                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(73747914027008)"/>
-                                </Bindings>
-                            </ui:Toggle>
-                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-postprocessing-render-lift-gamma-gain" class="hint-btn--field"/>
-                        </ui:VisualElement>
-                        <ui:VisualElement class="settings-child" style="flex-direction: row;">
-                            <ui:Toggle style="flex-grow: 1;" label="Render Shadows Midtones Highlights" name="graphics-postprocessing-render-shadows-midtones-highlights" value="true" class="toggle1">
-                                <Bindings>
-                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(73819837952000)"/>
-                                </Bindings>
-                            </ui:Toggle>
-                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-postprocessing-render-shadows-midtones-highlights" class="hint-btn--field"/>
-                        </ui:VisualElement>
-                        <ui:VisualElement class="settings-child" style="flex-direction: row;">
-                            <ui:Toggle style="flex-grow: 1;" label="Render White Balance" name="graphics-postprocessing-render-white-balance" value="true" class="toggle1">
-                                <Bindings>
-                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(73941619568640)"/>
-                                </Bindings>
-                            </ui:Toggle>
-                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-postprocessing-render-white-balance" class="hint-btn--field"/>
-                        </ui:VisualElement>
-                        <ui:VisualElement class="settings-child" style="flex-direction: row;">
-                            <ui:Toggle style="flex-grow: 1;" label="Render Analog Glitch" name="graphics-postprocessing-render-analog-glitch" value="true" class="toggle1">
-                                <Bindings>
-                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(73994664931328)"/>
-                                </Bindings>
-                            </ui:Toggle>
-                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-postprocessing-render-analog-glitch" class="hint-btn--field"/>
-                        </ui:VisualElement>
-                        <ui:VisualElement class="settings-child" style="flex-direction: row;">
-                            <ui:Toggle style="flex-grow: 1;" label="Render Digital Glitch" name="graphics-postprocessing-render-digital-glitch" value="true" class="toggle1">
-                                <Bindings>
-                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(74043113336832)"/>
-                                </Bindings>
-                            </ui:Toggle>
-                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-postprocessing-render-digital-glitch" class="hint-btn--field"/>
+                        <ui:VisualElement name="graphics-postprocessing-effects" class="settings-child settings-tile-grid">
+                            <ui:VisualElement class="settings-tile">
+                                <ui:Toggle style="flex-grow: 1;" label="Render Bloom" name="graphics-postprocessing-render-bloom" value="true" class="toggle1">
+                                    <Bindings>
+                                        <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(73354559614976)"/>
+                                    </Bindings>
+                                </ui:Toggle>
+                                <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-postprocessing-render-bloom" class="hint-btn--field"/>
+                            </ui:VisualElement>
+                            <ui:VisualElement class="settings-tile">
+                                <ui:Toggle style="flex-grow: 1;" label="Render Chroma" name="graphics-postprocessing-render-chroma" value="true" class="toggle1">
+                                    <Bindings>
+                                        <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(73387291963392)"/>
+                                    </Bindings>
+                                </ui:Toggle>
+                                <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-postprocessing-render-chroma" class="hint-btn--field"/>
+                            </ui:VisualElement>
+                            <ui:VisualElement class="settings-tile">
+                                <ui:Toggle style="flex-grow: 1;" label="Render Vignette" name="graphics-postprocessing-render-vignette" value="true" class="toggle1">
+                                    <Bindings>
+                                        <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(73438542163968)"/>
+                                    </Bindings>
+                                </ui:Toggle>
+                                <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-postprocessing-render-vignette" class="hint-btn--field"/>
+                            </ui:VisualElement>
+                            <ui:VisualElement class="settings-tile">
+                                <ui:Toggle style="flex-grow: 1;" label="Render Lens" name="graphics-postprocessing-render-lens" value="true" class="toggle1">
+                                    <Bindings>
+                                        <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(73508016615424)"/>
+                                    </Bindings>
+                                </ui:Toggle>
+                                <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-postprocessing-render-lens" class="hint-btn--field"/>
+                            </ui:VisualElement>
+                            <ui:VisualElement class="settings-tile">
+                                <ui:Toggle style="flex-grow: 1;" label="Render Grain" name="graphics-postprocessing-render-grain" value="true" class="toggle1">
+                                    <Bindings>
+                                        <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(73576610263040)"/>
+                                    </Bindings>
+                                </ui:Toggle>
+                                <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-postprocessing-render-grain" class="hint-btn--field"/>
+                            </ui:VisualElement>
+                            <ui:VisualElement class="settings-tile">
+                                <ui:Toggle style="flex-grow: 1;" label="Render Motion Blur" name="graphics-postprocessing-render-motion-blur" value="true" class="toggle1">
+                                    <Bindings>
+                                        <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(73618263896064)"/>
+                                    </Bindings>
+                                </ui:Toggle>
+                                <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-postprocessing-render-motion-blur" class="hint-btn--field"/>
+                            </ui:VisualElement>
+                            <ui:VisualElement class="settings-tile">
+                                <ui:Toggle style="flex-grow: 1;" label="Render Color Curves" name="graphics-postprocessing-render-color-curves" value="true" class="toggle1">
+                                    <Bindings>
+                                        <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(73688199720960)"/>
+                                    </Bindings>
+                                </ui:Toggle>
+                                <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-postprocessing-render-color-curves" class="hint-btn--field"/>
+                            </ui:VisualElement>
+                            <ui:VisualElement class="settings-tile">
+                                <ui:Toggle style="flex-grow: 1;" label="Render Lift Gamma Gain" name="graphics-postprocessing-render-lift-gamma-gain" value="true" class="toggle1">
+                                    <Bindings>
+                                        <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(73747914027008)"/>
+                                    </Bindings>
+                                </ui:Toggle>
+                                <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-postprocessing-render-lift-gamma-gain" class="hint-btn--field"/>
+                            </ui:VisualElement>
+                            <ui:VisualElement class="settings-tile">
+                                <ui:Toggle style="flex-grow: 1;" label="Render Shadows Midtones Highlights" name="graphics-postprocessing-render-shadows-midtones-highlights" value="true" class="toggle1">
+                                    <Bindings>
+                                        <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(73819837952000)"/>
+                                    </Bindings>
+                                </ui:Toggle>
+                                <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-postprocessing-render-shadows-midtones-highlights" class="hint-btn--field"/>
+                            </ui:VisualElement>
+                            <ui:VisualElement class="settings-tile">
+                                <ui:Toggle style="flex-grow: 1;" label="Render White Balance" name="graphics-postprocessing-render-white-balance" value="true" class="toggle1">
+                                    <Bindings>
+                                        <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(73941619568640)"/>
+                                    </Bindings>
+                                </ui:Toggle>
+                                <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-postprocessing-render-white-balance" class="hint-btn--field"/>
+                            </ui:VisualElement>
+                            <ui:VisualElement class="settings-tile">
+                                <ui:Toggle style="flex-grow: 1;" label="Render Analog Glitch" name="graphics-postprocessing-render-analog-glitch" value="true" class="toggle1">
+                                    <Bindings>
+                                        <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(73994664931328)"/>
+                                    </Bindings>
+                                </ui:Toggle>
+                                <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-postprocessing-render-analog-glitch" class="hint-btn--field"/>
+                            </ui:VisualElement>
+                            <ui:VisualElement class="settings-tile">
+                                <ui:Toggle style="flex-grow: 1;" label="Render Digital Glitch" name="graphics-postprocessing-render-digital-glitch" value="true" class="toggle1">
+                                    <Bindings>
+                                        <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(74043113336832)"/>
+                                    </Bindings>
+                                </ui:Toggle>
+                                <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-postprocessing-render-digital-glitch" class="hint-btn--field"/>
+                            </ui:VisualElement>
                         </ui:VisualElement>
                     </ui:Foldout>
                 </ui:ScrollView>
@@ -623,179 +635,174 @@
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264742420483)"/>
                 </Bindings>
-                <ui:ScrollView horizontal-scroller-visibility="Hidden" class="scrollview1">
-                    <ui:Label text="Gameplay" class="header text1">
-                        <Bindings>
-                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(25830499770425344)"/>
-                        </Bindings>
-                    </ui:Label>
-                    <ui:VisualElement style="flex-direction: row;">
-                        <ui:Toggle style="flex-grow: 1;" label="Open Menu on Lose" name="interface-open-menu-on-lose" tooltip="Off, a lost run rewinds itself to the last checkpoint it reached. On, playback stops and the result window opens instead" class="toggle1">
+                <ui:ScrollView name="interface-sections" horizontal-scroller-visibility="Hidden" class="scrollview1">
+                    <ui:Foldout text="Gameplay" value="true" class="foldout1 settings-section">
                             <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(25830499770425345)"/>
-                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(25830499770425346)"/>
+                                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(25830499770425344)"/>
                             </Bindings>
-                        </ui:Toggle>
-                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_interface-open-menu-on-lose" class="hint-btn--field"/>
-                    </ui:VisualElement>
-                    <ui:VisualElement style="flex-direction: row;">
-                        <ui:DropdownField style="flex-grow: 1;" label="Menu Background" name="interface-menu-background" choices="None,Shapes,Bot" index="2" tooltip="What the main menu draws behind its buttons. Bot is a live arena the reflex bot plays, Shapes is a field of rotating shapes, None draws nothing" class="dropdown2">
+                        <ui:VisualElement style="flex-direction: row;">
+                            <ui:Toggle style="flex-grow: 1;" label="Open Menu on Lose" name="interface-open-menu-on-lose" tooltip="Off, a lost run rewinds itself to the last checkpoint it reached. On, playback stops and the result window opens instead" class="toggle1">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(25830499770425345)"/>
+                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(25830499770425346)"/>
+                                </Bindings>
+                            </ui:Toggle>
+                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_interface-open-menu-on-lose" class="hint-btn--field"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement style="flex-direction: row;">
+                            <ui:DropdownField style="flex-grow: 1;" label="Menu Background" name="interface-menu-background" choices="None,Shapes,Bot" index="2" tooltip="What the main menu draws behind its buttons. Bot is a live arena the reflex bot plays, Shapes is a field of rotating shapes, None draws nothing" class="dropdown2">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(25993156339163136)"/>
+                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(25993156385300480)"/>
+                                </Bindings>
+                            </ui:DropdownField>
+                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_interface-menu-background" class="hint-btn--field"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement style="flex-direction: row;">
+                            <ui:DropdownField style="flex-grow: 1;" label="Screen Orientation" name="interface-screen-orientation" choices="Auto-Rotate,Horizontal,Vertical" index="1" tooltip="Which way round the device is held. Horizontal and Vertical lock an axis rather than a side, so turning the device over keeps playing. On desktop this reports the shape of the window instead" class="dropdown2">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26083461486862338)"/>
+                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26083461486862342)"/>
+                                </Bindings>
+                            </ui:DropdownField>
+                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_interface-screen-orientation" class="hint-btn--field"/>
+                        </ui:VisualElement>
+                    </ui:Foldout>
+                    <ui:Foldout text="Game Interface" value="true" class="foldout1 settings-section">
                             <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(25993156339163136)"/>
-                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(25993156385300480)"/>
+                                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26136138832928768)"/>
                             </Bindings>
-                        </ui:DropdownField>
-                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_interface-menu-background" class="hint-btn--field"/>
-                    </ui:VisualElement>
-                    <ui:VisualElement style="flex-direction: row;">
-                        <ui:DropdownField style="flex-grow: 1;" label="Screen Orientation" name="interface-screen-orientation" choices="Auto-Rotate,Horizontal,Vertical" index="1" tooltip="Which way round the device is held. Horizontal and Vertical lock an axis rather than a side, so turning the device over keeps playing. On desktop this reports the shape of the window instead" class="dropdown2">
+                        <ui:VisualElement style="flex-direction: row;">
+                            <ui:Toggle style="flex-grow: 1;" label="Show Progress Bar" name="interface-show-game-progress" tooltip="The bar along the bottom of the game screen, with a notch for every checkpoint the run can come back to" class="toggle1">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26136138866483200)"/>
+                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26136138866483201)"/>
+                                </Bindings>
+                            </ui:Toggle>
+                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_interface-show-game-progress" class="hint-btn--field"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement style="flex-direction: row;">
+                            <ui:Toggle style="flex-grow: 1;" label="Show Pause Button" name="interface-show-game-pause" tooltip="The pause glyph in the corner of the game screen. Hidden it still takes a press in the same place" class="toggle1">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26136138866483203)"/>
+                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26136138866483204)"/>
+                                </Bindings>
+                            </ui:Toggle>
+                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_interface-show-game-pause" class="hint-btn--field"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement style="flex-direction: row;">
+                            <ui:Toggle style="flex-grow: 1;" label="Show Game Interface" name="interface-show-game-interface" tooltip="The master switch over the two above, and over the on-screen controls with them" class="toggle1">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26136138866483206)"/>
+                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26136138866483207)"/>
+                                </Bindings>
+                            </ui:Toggle>
+                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_interface-show-game-interface" class="hint-btn--field"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement style="flex-direction: row;">
+                            <ui:Slider style="flex-grow: 1;" label="Hitbox Ring Opacity" name="interface-hitbox-ring-opacity" value="0.6" high-value="1" class="slider1">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(31125399994884096)"/>
+                                </Bindings>
+                            </ui:Slider>
+                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_interface-hitbox-ring-opacity" class="hint-btn--field"/>
+                        </ui:VisualElement>
+                    </ui:Foldout>
+                    <ui:Foldout text="Statistics Overlay" value="false" class="foldout1 settings-section">
                             <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26083461486862338)"/>
-                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26083461486862342)"/>
+                                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264742420484)"/>
                             </Bindings>
-                        </ui:DropdownField>
-                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_interface-screen-orientation" class="hint-btn--field"/>
-                    </ui:VisualElement>
-                    <ui:Label text="Game Interface" class="header text1">
-                        <Bindings>
-                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26136138832928768)"/>
-                        </Bindings>
-                    </ui:Label>
-                    <ui:VisualElement style="flex-direction: row;">
-                        <ui:Toggle style="flex-grow: 1;" label="Show Progress Bar" name="interface-show-game-progress" tooltip="The bar along the bottom of the game screen, with a notch for every checkpoint the run can come back to" class="toggle1">
+                        <ui:VisualElement style="flex-direction: row;">
+                            <ui:Toggle style="flex-grow: 1;" label="Show Statistics" name="interface-stats-active" tooltip="Draws a diagnostics readout over every screen: frame timings, per-frame buffer usage, level size and process memory. Never interactive - clicks pass through it." class="toggle1">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264746614784)"/>
+                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264746614785)"/>
+                                </Bindings>
+                            </ui:Toggle>
+                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_interface-stats-active" class="hint-btn--field"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement class="settings-child" style="flex-direction: row;">
+                            <ui:Toggle style="flex-grow: 1;" label="Show Frame Objects" name="interface-stats-frame-objects" tooltip="Adds the per-frame buffer block: how many instances, shapes, effects, texts and audio tracks this frame used, needed and had room for." class="toggle1">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30469882268610560)"/>
+                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30469882453159936)"/>
+                                </Bindings>
+                            </ui:Toggle>
+                        </ui:VisualElement>
+                        <ui:VisualElement class="settings-child" style="flex-direction: row;">
+                            <ui:Toggle style="flex-grow: 1;" label="Show Level Objects" name="interface-stats-level-objects" tooltip="Adds the loaded level's own size: objects by kind, keys, audio tracks and resources. It is counted once a second, and not counted at all while this is off." class="toggle1">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30469882453159937)"/>
+                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30469882453159938)"/>
+                                </Bindings>
+                            </ui:Toggle>
+                        </ui:VisualElement>
+                        <ui:VisualElement class="settings-child" style="flex-direction: row;">
+                            <ui:Toggle style="flex-grow: 1;" label="Show Memory" name="interface-stats-memory" tooltip="Adds the process memory block: the managed heap, and how much Unity has allocated of what it reserved. Both are the process' own totals, not this level's." class="toggle1">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30522658747052032)"/>
+                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30522658860298240)"/>
+                                </Bindings>
+                            </ui:Toggle>
+                        </ui:VisualElement>
+                        <ui:VisualElement class="settings-child" style="flex-direction: row;">
+                            <ui:Toggle style="flex-grow: 1;" label="Show Profiling" name="interface-stats-profiling" tooltip="Adds the profiling block: how long each simulation stage took, and how many elements the UI panel holds. Present in the Editor and in development builds only - a release build carries no profiler markers at all" class="toggle1">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30772174469459968)"/>
+                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30772174469459969)"/>
+                                </Bindings>
+                            </ui:Toggle>
+                        </ui:VisualElement>
+                        <ui:VisualElement name="interface-stats-presets" class="settings-child" style="flex-direction: column; align-self: flex-start;">
+                        <ui:VisualElement style="flex-direction: row;">
+                            <ui:Button name="interface-stats-preset-lt" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Anchor_1%20Left_Top.svg?fileID=7388822144124034973&amp;guid=339b7624626a54848a35988e2c3c0669&amp;type=3#Anchor_1%20Left_Top&quot;); aspect-ratio: 1;"/>
+                            <ui:Button name="interface-stats-preset-ct" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Anchor_2%20Center_Top.svg?fileID=7388822144124034973&amp;guid=414d185287ef2cc4b85a59fba33ff26b&amp;type=3#Anchor_2%20Center_Top&quot;); aspect-ratio: 1;"/>
+                            <ui:Button name="interface-stats-preset-rt" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Anchor_3%20Right_Top.svg?fileID=7388822144124034973&amp;guid=5871b7b22f870fc43ad0c5b5e64c56fe&amp;type=3#Anchor_3%20Right_Top&quot;); aspect-ratio: 1;"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement style="flex-direction: row;">
+                            <ui:Button name="interface-stats-preset-lm" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Anchor_4%20Left_Middle.svg?fileID=7388822144124034973&amp;guid=4915a45427334334c9f9a8846475f40d&amp;type=3#Anchor_4%20Left_Middle&quot;); aspect-ratio: 1;"/>
+                            <ui:Button name="interface-stats-preset-cm" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Anchor_5%20Center_Middle.svg?fileID=7388822144124034973&amp;guid=2afd88e2b10346d44b041ed00698f3c6&amp;type=3#Anchor_5%20Center_Middle&quot;); aspect-ratio: 1;"/>
+                            <ui:Button name="interface-stats-preset-rm" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Anchor_6%20Right_Middle.svg?fileID=7388822144124034973&amp;guid=2825387ff2537704d8ab3848f65749d0&amp;type=3#Anchor_6%20Right_Middle&quot;); aspect-ratio: 1;"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement style="flex-direction: row;">
+                            <ui:Button name="interface-stats-preset-lb" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Anchor_7%20Left_Bottom.svg?fileID=7388822144124034973&amp;guid=5116c7d31c893db44bd45c10c04a3f7c&amp;type=3#Anchor_7%20Left_Bottom&quot;); aspect-ratio: 1;"/>
+                            <ui:Button name="interface-stats-preset-cb" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Anchor_8%20Center_Bottom.svg?fileID=7388822144124034973&amp;guid=5982a2b89b85dca4ba8b303d531aa95d&amp;type=3#Anchor_8%20Center_Bottom&quot;); aspect-ratio: 1;"/>
+                            <ui:Button name="interface-stats-preset-rb" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Anchor_9%20Right_Bottom.svg?fileID=7388822144124034973&amp;guid=f8515472a84f7ef43b244816a5cbef00&amp;type=3#Anchor_9%20Right_Bottom&quot;); aspect-ratio: 1;"/>
+                        </ui:VisualElement>
+                        </ui:VisualElement>
+                        <ui:VisualElement class="settings-child" style="flex-direction: row;">
+                            <ui:FloatField style="flex-grow: 1;" label="Alignment X" value="0" name="interface-stats-alignment-x" tooltip="0 is the left screen edge, 1 the right one." class="field1">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264746614787)"/>
+                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264746614788)"/>
+                                </Bindings>
+                            </ui:FloatField>
+                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_interface-stats-alignment-x" class="hint-btn--field"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement class="settings-child" style="flex-direction: row;">
+                            <ui:FloatField style="flex-grow: 1;" label="Alignment Y" value="1" name="interface-stats-alignment-y" tooltip="0 is the bottom screen edge, 1 the top one - the same convention level content is authored in." class="field1">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264750809088)"/>
+                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264750809089)"/>
+                                </Bindings>
+                            </ui:FloatField>
+                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_interface-stats-alignment-y" class="hint-btn--field"/>
+                        </ui:VisualElement>
+                    </ui:Foldout>
+                    <ui:Foldout text="Errors" value="false" class="foldout1 settings-section">
                             <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26136138866483200)"/>
-                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26136138866483201)"/>
+                                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30315626374885376)"/>
                             </Bindings>
-                        </ui:Toggle>
-                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_interface-show-game-progress" class="hint-btn--field"/>
-                    </ui:VisualElement>
-                    <ui:VisualElement style="flex-direction: row;">
-                        <ui:Toggle style="flex-grow: 1;" label="Show Pause Button" name="interface-show-game-pause" tooltip="The pause glyph in the corner of the game screen. Hidden it still takes a press in the same place" class="toggle1">
-                            <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26136138866483203)"/>
-                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26136138866483204)"/>
-                            </Bindings>
-                        </ui:Toggle>
-                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_interface-show-game-pause" class="hint-btn--field"/>
-                    </ui:VisualElement>
-                    <ui:VisualElement style="flex-direction: row;">
-                        <ui:Toggle style="flex-grow: 1;" label="Show Game Interface" name="interface-show-game-interface" tooltip="The master switch over the two above, and over the on-screen controls with them" class="toggle1">
-                            <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26136138866483206)"/>
-                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26136138866483207)"/>
-                            </Bindings>
-                        </ui:Toggle>
-                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_interface-show-game-interface" class="hint-btn--field"/>
-                    </ui:VisualElement>
-                    <ui:VisualElement style="flex-direction: row;">
-                        <ui:Slider style="flex-grow: 1;" label="Hitbox Ring Opacity" name="interface-hitbox-ring-opacity" value="0.6" high-value="1" class="slider1">
-                            <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(31125399994884096)"/>
-                            </Bindings>
-                        </ui:Slider>
-                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_interface-hitbox-ring-opacity" class="hint-btn--field"/>
-                    </ui:VisualElement>
-                    <ui:Label text="Statistics Overlay" class="header text1">
-                        <Bindings>
-                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264742420484)"/>
-                        </Bindings>
-                    </ui:Label>
-                    <ui:VisualElement style="flex-direction: row;">
-                        <ui:Toggle style="flex-grow: 1;" label="Show Statistics" name="interface-stats-active" tooltip="Draws a diagnostics readout over every screen: frame timings, per-frame buffer usage, level size and process memory. Never interactive - clicks pass through it." class="toggle1">
-                            <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264746614784)"/>
-                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264746614785)"/>
-                            </Bindings>
-                        </ui:Toggle>
-                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_interface-stats-active" class="hint-btn--field"/>
-                    </ui:VisualElement>
-                    <ui:VisualElement class="settings-child" style="flex-direction: row;">
-                        <ui:Toggle style="flex-grow: 1;" label="Show Frame Objects" name="interface-stats-frame-objects" tooltip="Adds the per-frame buffer block: how many instances, shapes, effects, texts and audio tracks this frame used, needed and had room for." class="toggle1">
-                            <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30469882268610560)"/>
-                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30469882453159936)"/>
-                            </Bindings>
-                        </ui:Toggle>
-                    </ui:VisualElement>
-                    <ui:VisualElement class="settings-child" style="flex-direction: row;">
-                        <ui:Toggle style="flex-grow: 1;" label="Show Level Objects" name="interface-stats-level-objects" tooltip="Adds the loaded level's own size: objects by kind, keys, audio tracks and resources. It is counted once a second, and not counted at all while this is off." class="toggle1">
-                            <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30469882453159937)"/>
-                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30469882453159938)"/>
-                            </Bindings>
-                        </ui:Toggle>
-                    </ui:VisualElement>
-                    <ui:VisualElement class="settings-child" style="flex-direction: row;">
-                        <ui:Toggle style="flex-grow: 1;" label="Show Memory" name="interface-stats-memory" tooltip="Adds the process memory block: the managed heap, and how much Unity has allocated of what it reserved. Both are the process' own totals, not this level's." class="toggle1">
-                            <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30522658747052032)"/>
-                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30522658860298240)"/>
-                            </Bindings>
-                        </ui:Toggle>
-                    </ui:VisualElement>
-                    <ui:VisualElement class="settings-child" style="flex-direction: row;">
-                        <ui:Toggle style="flex-grow: 1;" label="Show Profiling" name="interface-stats-profiling" tooltip="Adds the profiling block: how long each simulation stage took, and how many elements the UI panel holds. Present in the Editor and in development builds only - a release build carries no profiler markers at all" class="toggle1">
-                            <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30772174469459968)"/>
-                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30772174469459969)"/>
-                            </Bindings>
-                        </ui:Toggle>
-                    </ui:VisualElement>
-                    <ui:Label text="Alignment" class="header text1 settings-child">
-                        <Bindings>
-                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264746614786)"/>
-                        </Bindings>
-                    </ui:Label>
-                    <ui:VisualElement name="interface-stats-presets" class="settings-child" style="flex-direction: column; align-self: flex-start;">
-                    <ui:VisualElement style="flex-direction: row;">
-                        <ui:Button name="interface-stats-preset-lt" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Anchor_1%20Left_Top.svg?fileID=7388822144124034973&amp;guid=339b7624626a54848a35988e2c3c0669&amp;type=3#Anchor_1%20Left_Top&quot;); aspect-ratio: 1;"/>
-                        <ui:Button name="interface-stats-preset-ct" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Anchor_2%20Center_Top.svg?fileID=7388822144124034973&amp;guid=414d185287ef2cc4b85a59fba33ff26b&amp;type=3#Anchor_2%20Center_Top&quot;); aspect-ratio: 1;"/>
-                        <ui:Button name="interface-stats-preset-rt" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Anchor_3%20Right_Top.svg?fileID=7388822144124034973&amp;guid=5871b7b22f870fc43ad0c5b5e64c56fe&amp;type=3#Anchor_3%20Right_Top&quot;); aspect-ratio: 1;"/>
-                    </ui:VisualElement>
-                    <ui:VisualElement style="flex-direction: row;">
-                        <ui:Button name="interface-stats-preset-lm" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Anchor_4%20Left_Middle.svg?fileID=7388822144124034973&amp;guid=4915a45427334334c9f9a8846475f40d&amp;type=3#Anchor_4%20Left_Middle&quot;); aspect-ratio: 1;"/>
-                        <ui:Button name="interface-stats-preset-cm" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Anchor_5%20Center_Middle.svg?fileID=7388822144124034973&amp;guid=2afd88e2b10346d44b041ed00698f3c6&amp;type=3#Anchor_5%20Center_Middle&quot;); aspect-ratio: 1;"/>
-                        <ui:Button name="interface-stats-preset-rm" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Anchor_6%20Right_Middle.svg?fileID=7388822144124034973&amp;guid=2825387ff2537704d8ab3848f65749d0&amp;type=3#Anchor_6%20Right_Middle&quot;); aspect-ratio: 1;"/>
-                    </ui:VisualElement>
-                    <ui:VisualElement style="flex-direction: row;">
-                        <ui:Button name="interface-stats-preset-lb" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Anchor_7%20Left_Bottom.svg?fileID=7388822144124034973&amp;guid=5116c7d31c893db44bd45c10c04a3f7c&amp;type=3#Anchor_7%20Left_Bottom&quot;); aspect-ratio: 1;"/>
-                        <ui:Button name="interface-stats-preset-cb" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Anchor_8%20Center_Bottom.svg?fileID=7388822144124034973&amp;guid=5982a2b89b85dca4ba8b303d531aa95d&amp;type=3#Anchor_8%20Center_Bottom&quot;); aspect-ratio: 1;"/>
-                        <ui:Button name="interface-stats-preset-rb" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Anchor_9%20Right_Bottom.svg?fileID=7388822144124034973&amp;guid=f8515472a84f7ef43b244816a5cbef00&amp;type=3#Anchor_9%20Right_Bottom&quot;); aspect-ratio: 1;"/>
-                    </ui:VisualElement>
-                    </ui:VisualElement>
-                    <ui:VisualElement class="settings-child" style="flex-direction: row;">
-                        <ui:FloatField style="flex-grow: 1;" label="Alignment X" value="0" name="interface-stats-alignment-x" tooltip="0 is the left screen edge, 1 the right one." class="field1">
-                            <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264746614787)"/>
-                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264746614788)"/>
-                            </Bindings>
-                        </ui:FloatField>
-                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_interface-stats-alignment-x" class="hint-btn--field"/>
-                    </ui:VisualElement>
-                    <ui:VisualElement class="settings-child" style="flex-direction: row;">
-                        <ui:FloatField style="flex-grow: 1;" label="Alignment Y" value="1" name="interface-stats-alignment-y" tooltip="0 is the bottom screen edge, 1 the top one - the same convention level content is authored in." class="field1">
-                            <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264750809088)"/>
-                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264750809089)"/>
-                            </Bindings>
-                        </ui:FloatField>
-                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_interface-stats-alignment-y" class="hint-btn--field"/>
-                    </ui:VisualElement>
-                    <ui:Label text="Errors" class="header text1">
-                        <Bindings>
-                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30315626374885376)"/>
-                        </Bindings>
-                    </ui:Label>
-                    <ui:VisualElement style="flex-direction: row;">
-                        <ui:Toggle style="flex-grow: 1;" label="Alert on Exception" name="interface-alert-on-exception" value="true" tooltip="On, an uncaught error opens the report window over whatever is on screen. Off, it is only written to the log - the report itself is built either way" class="toggle1">
-                            <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30315626517491712)"/>
-                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30315626525880320)"/>
-                            </Bindings>
-                        </ui:Toggle>
-                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_interface-alert-on-exception" class="hint-btn--field"/>
-                    </ui:VisualElement>
+                        <ui:VisualElement style="flex-direction: row;">
+                            <ui:Toggle style="flex-grow: 1;" label="Alert on Exception" name="interface-alert-on-exception" value="true" tooltip="On, an uncaught error opens the report window over whatever is on screen. Off, it is only written to the log - the report itself is built either way" class="toggle1">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30315626517491712)"/>
+                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30315626525880320)"/>
+                                </Bindings>
+                            </ui:Toggle>
+                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_interface-alert-on-exception" class="hint-btn--field"/>
+                        </ui:VisualElement>
+                    </ui:Foldout>
                 </ui:ScrollView>
             </ui:Tab>
             <ui:Tab label="Game Editor">
@@ -906,7 +913,7 @@
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-camera-zoom-to-mouse" class="hint-btn--field"/>
                         </ui:VisualElement>
                     </ui:Foldout>
-                    <ui:Foldout text="Preview Player" value="true" class="foldout1 settings-section">
+                    <ui:Foldout text="Preview Player" value="false" class="foldout1 settings-section">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24985948633686016)"/>
                         </Bindings>
@@ -998,7 +1005,7 @@
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-grid-opacity" class="hint-btn--field"/>
                         </ui:VisualElement>
                     </ui:Foldout>
-                    <ui:Foldout text="Effects" value="true" class="foldout1 settings-section">
+                    <ui:Foldout text="Effects" value="false" class="foldout1 settings-section">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(28684054957121536)"/>
                         </Bindings>
@@ -1011,7 +1018,7 @@
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-effects-active-default" class="hint-btn--field"/>
                         </ui:VisualElement>
                     </ui:Foldout>
-                    <ui:Foldout text="Selection" value="true" class="foldout1 settings-section">
+                    <ui:Foldout text="Selection" value="false" class="foldout1 settings-section">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24985948633686018)"/>
                         </Bindings>
@@ -1075,7 +1082,7 @@
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-selection-collider-opacity-view" class="hint-btn--field"/>
                         </ui:VisualElement>
                     </ui:Foldout>
-                    <ui:Foldout text="Gizmos" value="true" class="foldout1 settings-section">
+                    <ui:Foldout text="Gizmos" value="false" class="foldout1 settings-section">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24985948633686019)"/>
                         </Bindings>
@@ -1088,7 +1095,7 @@
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-gizmos-scale" class="hint-btn--field"/>
                         </ui:VisualElement>
                     </ui:Foldout>
-                    <ui:Foldout text="Creation" value="true" class="foldout1 settings-section">
+                    <ui:Foldout text="Creation" value="false" class="foldout1 settings-section">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(31521500543574016)"/>
                         </Bindings>
@@ -1125,7 +1132,7 @@
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-create-text-size-y" class="hint-btn--field"/>
                         </ui:VisualElement>
                     </ui:Foldout>
-                    <ui:Foldout text="Timeline" value="true" class="foldout1 settings-section">
+                    <ui:Foldout text="Timeline" value="false" class="foldout1 settings-section">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24985948633686020)"/>
                         </Bindings>
@@ -1178,7 +1185,7 @@
                             </ui:Toggle>
                         </ui:VisualElement>
                     </ui:Foldout>
-                    <ui:Foldout text="Interface" value="true" class="foldout1 settings-section">
+                    <ui:Foldout text="Interface" value="false" class="foldout1 settings-section">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24985948633686021)"/>
                         </Bindings>
@@ -1274,7 +1281,7 @@
                             </ui:VisualElement>
                         </ui:VisualElement>
                     </ui:Foldout>
-                    <ui:Foldout text="File Format" value="true" class="foldout1 settings-section">
+                    <ui:Foldout text="File Format" value="false" class="foldout1 settings-section">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24985948633686022)"/>
                         </Bindings>

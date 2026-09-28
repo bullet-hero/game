@@ -202,5 +202,15 @@ namespace BH.Services.Shared
 
         /// <summary> Whether the tutorial offer was already shown this session. </summary>
         public bool TutorialOfferShown { get; set; }
+
+        // A FIRST LAUNCH IS "THERE WAS NO settings.json", read once at boot and kept for the session,
+        // rather than a flag in the file: a stored flag would be a new UserSettings member, i.e. a
+        // generation bump (root Rule 11), to record something the file's own absence already says.
+
+        /// <summary> True when this session started without a settings file and wrote the defaults. </summary>
+        public bool FirstLaunch { get; set; }
+
+        /// <summary> Whether the first-launch Quick Setup was already shown this session. </summary>
+        public bool QuickSetupShown { get; set; }
     }
 }

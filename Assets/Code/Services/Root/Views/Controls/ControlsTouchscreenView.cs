@@ -2,9 +2,12 @@ using BH.SDK.Models.Enums.Controls;
 using BH.SDK.Models.Enums.Controls.Modes;
 using BH.Services.Shared;
 using BH.Services.Shared.Controls;
+using BH.Services.Shared.Elements;
+using BH.Services.Shared.UI;
 using BH.Shared.Localization;
 using BH.Shared.Extensions;
 using UniRx;
+using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace BH.Services.Root.Views.Controls
@@ -31,6 +34,16 @@ namespace BH.Services.Root.Views.Controls
         private readonly DropdownField _dashAnchor;
         private readonly Slider _dashSize;
 
+        // THE PHONE AND THE PAD ARE FACES, the model stays the fields'. The picker replaces the two
+        // anchor dropdowns on screen (they stay in the tree, hidden, as the anchors' only other writer
+        // - nothing is removed), and the pad sits above the two offset sliders it drives.
+        private readonly ScreenAnchorPicker _anchorPicker;
+        private readonly XYPad _offsetPad;
+        private readonly SegmentedDropdown _handednessSegments;
+
+        private const string LayoutJoystickKey = "settings_controls_touch-layout-joystick";
+        private const string LayoutDashKey = "settings_controls_touch-layout-dash";
+
         private LocalizedEnumDropdown<Handedness> _handednessChoices;
         private LocalizedEnumDropdown<ScreenAnchor> _joystickAnchorChoices;
         private LocalizedEnumDropdown<ScreenAnchor> _dashAnchorChoices;
@@ -56,6 +69,16 @@ namespace BH.Services.Root.Views.Controls
             _joystickDynamic = Root.Q<Toggle>("controls-touch-joystick-dynamic");
             _dashAnchor = Root.Q<DropdownField>("controls-touch-dash-anchor");
             _dashSize = Root.Q<Slider>("controls-touch-dash-size");
+
+            _anchorPicker = new ScreenAnchorPicker();
+            _directionGroup.Insert(0, _anchorPicker);
+            Display(_joystickAnchor, false);
+            Display(_dashAnchor, false);
+
+            _offsetPad = new XYPad { Min = new Vector2(-1f, -1f), Max = new Vector2(1f, 1f) };
+            _offsetX.parent.Insert(_offsetX.parent.IndexOf(_offsetX), _offsetPad);
+
+            _handednessSegments = new SegmentedDropdown(_handedness);
         }
 
         protected override void RegisterOwn()
@@ -88,6 +111,24 @@ namespace BH.Services.Root.Views.Controls
                 Settings.Touchscreen.JoystickDynamicOrigin = _joystickDynamic.value)).AddTo(Disposables);
             _dashSize.SubscribeCallbackValue(_ => Write(() =>
                 Settings.Touchscreen.DashButtonSize = _dashSize.value)).AddTo(Disposables);
+
+            _anchorPicker.Picked.Subscribe(pick => Write(() =>
+            {
+                if (pick.target == ScreenAnchorTarget.Joystick) Settings.Touchscreen.JoystickAnchor = pick.anchor;
+                else Settings.Touchscreen.DashButtonAnchor = pick.anchor;
+            })).AddTo(Disposables);
+
+            // Every write above lands in the model before these run - the pickers re-read it rather
+            // than trusting their own last pick, so a mirrored hand or a push is always what they show.
+            OnAnyChanged.Subscribe(_ => PushFaces()).AddTo(Disposables);
+
+            _offsetPad.Changed.Subscribe(point =>
+            {
+                _offsetX.value = point.x;
+                _offsetY.value = point.y;
+            }).AddTo(Disposables);
+
+            _handednessSegments.AddTo(Disposables);
         }
 
         protected override void PushOwn()
@@ -113,7 +154,19 @@ namespace BH.Services.Root.Views.Controls
             // the on-screen layout only exists where there is one to draw.
             Display(_offsetX, Mode == ControlMode.Absolute);
             Display(_offsetY, Mode == ControlMode.Absolute);
+            Display(_offsetPad, Mode == ControlMode.Absolute);
             Display(_directionGroup, Mode == ControlMode.Direction);
+
+            _anchorPicker.SetCaptions(Text.Get(LayoutJoystickKey), Text.Get(LayoutDashKey));
+            PushFaces();
+        }
+
+        private void PushFaces()
+        {
+            var settings = Settings.Touchscreen;
+            _anchorPicker.SetLayout(settings.JoystickAnchor, settings.DashButtonAnchor, settings.Handedness);
+            _offsetPad.SetValueWithoutNotify(new Vector2(settings.FingerOffsetX, settings.FingerOffsetY));
+            _handednessSegments.Refresh();
         }
     }
 }

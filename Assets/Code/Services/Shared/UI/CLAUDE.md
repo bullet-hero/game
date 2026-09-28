@@ -54,3 +54,12 @@ layer-wide conventions. This file is folder-local.
   is the convention — both take their nine points from `BH.Shared.alignment`. It **emits** the
   picked point and owns no value, which is what lets one grid drive a model field, a pair of numeric
   fields, or both.
+
+- **`UI/SegmentedDropdown.cs` + `UI/ValueChips.cs`** — faces over a field that is already bound.
+  `SegmentedDropdown` hides a short `DropdownField`'s popup input and draws its choices as a
+  `ToggleButtonGroup` (`.btngroup1`) in that slot; a press sets the dropdown's INDEX, so its own
+  ChangeEvent reaches whichever binder owns it (`SettingsValues`, `LocalizedEnumDropdown`, a Controls
+  panel). It stops PointerDown and NavigationSubmit at the group - both would otherwise bubble into the
+  field and open its menu. `ValueChips` does the same for an `IntegerField` (one press per common
+  number) and copies the field's enabled state on `Refresh`. Neither hears a silent push, so the owner
+  calls `Refresh` after every push.

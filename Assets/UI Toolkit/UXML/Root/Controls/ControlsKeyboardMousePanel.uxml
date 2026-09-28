@@ -2,7 +2,7 @@
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss"/>
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Root/ControlsStyle.uss"/>
     <ui:Template name="ControlsDeviceCommon" src="project://database/Assets/UI%20Toolkit/UXML/Root/Controls/ControlsDeviceCommon.uxml"/>
-    <ui:Foldout name="controls-device-foldout" value="true" class="foldout1 controls-section controls-foldout">
+    <ui:Foldout name="controls-device-foldout" value="false" class="foldout1 controls-section controls-foldout">
         <ui:Instance template="ControlsDeviceCommon" name="controls-device-common"/>
         <ui:Toggle label="Follow Only While Held" name="controls-km-require-hold" class="toggle1">
             <Bindings>

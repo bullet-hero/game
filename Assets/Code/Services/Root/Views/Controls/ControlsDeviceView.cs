@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using BH.SDK.Models.Enums.Controls;
 using BH.Services.Shared;
 using BH.Services.Shared.Controls;
 using BH.Shared.Localization;
@@ -46,6 +47,17 @@ namespace BH.Services.Root.Views.Controls
 
                 return Observable.Merge(streams);
             }
+        }
+
+        // ONE DEVICE OPEN, the one a player is holding. Four foldouts of twelve rows each is the tab
+        // testers called the hardest, and three of the four describe a device that is not in their
+        // hands - still one click away, but no longer between them and the device they came for.
+
+        /// <summary> Opens the section of <paramref name="device"/> and folds the other three. </summary>
+        public void ExpandOnly(ControlDevice device)
+        {
+            foreach (var panel in _panels)
+                panel.SetExpanded(panel.Device == device);
         }
 
         protected override void RegisterImpl()

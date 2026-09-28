@@ -878,9 +878,12 @@
 /* A settings row. The size is written out rather than taken as `height: 100%` because a percentage
    height needs a parent whose height is DEFINITE, and these rows are sized by the field inside them
    - so the percentage would resolve against nothing and collapse. `--size-field-min-height` is that
-   field's own height, which is what makes the button fill the row it sits in. */
+   field's own height, which is what makes the button fill the row it sits in.
+
+   It never shrinks: whatever overflows a row is the field's to give up, never the button's. */
 .hint-btn--field {
     width: var(--size-field-min-height);
+    flex-shrink: 0;
     margin: 0 4px;
 }
 .hint-btn:enabled:hover {

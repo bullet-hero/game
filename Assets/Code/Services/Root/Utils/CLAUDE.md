@@ -63,3 +63,10 @@ assuming a non-empty slice.
   `TimeData` (+ optional `ref LevelState` for level-scoped framerate/settings lookup). Both clamp
   `playData.timeLevel` to `>= 0`. This is the only place `FrameData` gets constructed from
   `PlayData` — `PlayerService.Tick()` is the main caller.
+
+- **`QuickSetupPresets`** — the Quick Setup rows (Performance, Comfort, Controls) as patches over
+  existing `UserSettings` fields, per platform. The three axes write disjoint fields, the platform
+  default is always one preset (built from the same seed a fresh install writes, never restated as
+  numbers), and a fixed number is compared only while its target is Fixed. `Services.Root.Tests`'
+  `QuickSetupPresetsTests` pins all three properties. Lives here rather than in `Services.Shared`
+  because the default it must match comes from `GameSavesFlow.ApplyPlatformGraphics`.

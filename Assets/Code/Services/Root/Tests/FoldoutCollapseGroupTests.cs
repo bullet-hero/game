@@ -114,6 +114,29 @@ namespace BH.Services.Root.Tests
             foreach (var section in sections) Assert.IsFalse(group.IsExpanded(section));
         }
 
+        // A page that authors its advanced sections folded must open that way AND read that way: the
+        // folded ones are exceptions to "everything open", so the first press folds the rest rather
+        // than being read as a page that was already folded.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void SectionsAuthoredFolded_AreRecordedOnRegister()
+        {
+            var group = Build(out var sections, out _);
+            sections[1].value = false;
+
+            group.Register();
+
+            Assert.IsTrue(group.DefaultExpanded);
+            Assert.AreEqual(1, group.Exceptions.Count);
+            Assert.IsFalse(group.IsExpanded(sections[1]));
+            Assert.IsTrue(sections[0].value);
+
+            group.Toggle();
+            foreach (var section in sections) Assert.IsFalse(section.value);
+        }
+
         // Both halves are optional for the reason BaseTimelineView's own Collapse All guards them:
         // a page may author no sections, and a group built for it must be inert rather than fatal.
         [Test]

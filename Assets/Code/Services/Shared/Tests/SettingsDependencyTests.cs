@@ -106,16 +106,17 @@ namespace BH.Services.Shared.Tests
             CollectionAssert.Contains(classes, "settings-slider-value");
         }
 
-        // THE TWO LONG TABS ARE SECTIONED, and the test is the shape rather than the count: a new
+        // THE THREE LONG TABS ARE SECTIONED, and the test is the shape rather than the count: a new
         // setting is added to one of these tabs every few weeks, and the way to add it is inside a
         // section. A plain `.header` label appearing here again is that habit coming back - it reads
         // identically in the markup and turns the tab back into a forty-row flat scroll.
-        [TestCase("Graphics")]
-        [TestCase("Game Editor")]
+        [TestCase("Graphics", "Framerate", "Display")]
+        [TestCase("Interface", "Gameplay", "Game Interface")]
+        [TestCase("Game Editor", "Saving", "Camera", "Grid")]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Easy)]
-        public void LongTab_IsBuiltOutOfCollapsibleSections(string tabLabel)
+        public void LongTab_IsBuiltOutOfCollapsibleSections(string tabLabel, params string[] openSections)
         {
             var tab = XDocument.Load(Uxml).Descendants()
                 .FirstOrDefault(e => e.Name.LocalName == "Tab" && e.Attribute("label")?.Value == tabLabel);
@@ -146,18 +147,18 @@ namespace BH.Services.Shared.Tests
                     $"section '{section.Attribute("text")?.Value}' has no localized title.");
             }
 
-            // EVERY SECTION OPENS, and this is the reverse of what it used to assert. The fear was
-            // the flat scroll coming back, and that is not what a Foldout answers: what the sections
-            // buy is the ability to COLLAPSE what you are not looking at, plus a title over each
-            // group, and both survive the tab opening expanded. What starting collapsed actually
-            // cost was every visit to these two tabs beginning with a hunt through nine or ten
-            // closed rows for the one holding the setting - the arrangement being invisible is a
-            // worse failure than the scroll being long.
-            var closed = sections.Where(s => s.Attribute("value")?.Value != "true")
+            // WHAT A PLAYER TOUCHES OPENS, WHAT TUNES THE ENGINE IS FOLDED - exactly the listed
+            // sections, and this has flipped twice. It once asserted every section open, because
+            // starting everything collapsed made each visit a hunt through closed captions; testers
+            // then reported the fully open screen as the hard part, and nothing on it may be
+            // removed. The answer both times is the SAME split rather than all-or-nothing: the
+            // everyday sections stay open so the tab never reads as a menu of captions, and only
+            // the tuning is folded (Docs/Plans/SETTINGS_UX_PLAN.md).
+            var open = sections.Where(s => s.Attribute("value")?.Value == "true")
                 .Select(s => s.Attribute("text")?.Value).ToArray();
 
-            Assert.IsEmpty(closed,
-                "every section opens by default; closed here: " + string.Join(", ", closed));
+            CollectionAssert.AreEquivalent(openSections, open,
+                $"'{tabLabel}' opens these sections: " + string.Join(", ", open));
         }
 
         // FIVE CORNER ICONS AND THREE RED BUTTONS, and which a reset is depends on what a press

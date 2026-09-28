@@ -7,6 +7,8 @@ using BH.SDK.Models.SettingGroups.Controls;
 using BH.SDK.Services.Controls;
 using BH.Services.Shared;
 using BH.Services.Shared.Controls;
+using BH.Services.Shared.Elements;
+using BH.Services.Shared.UI;
 using BH.Shared.Extensions;
 using BH.Shared.Localization;
 using UniRx;
@@ -45,6 +47,12 @@ namespace BH.Services.Root.Views.Controls
         private readonly Toggle _invertX;
         private readonly Toggle _invertY;
 
+        // The mode as segments (two or three of them per device) and the dead zone drawn under its
+        // slider - see SegmentedDropdown and StickCurvePreview for why each is a face rather than a
+        // second control.
+        private readonly SegmentedDropdown _modeSegments;
+        private readonly StickCurvePreview _curvePreview;
+
         // WHICH MODES A DEVICE OFFERS IS NOT THE ENUM, so this cannot be a LocalizedEnumDropdown: the
         // list comes from ControlDeviceCatalog (the motion sensor has no Relative). The row is written
         // from a key and read back by INDEX into this list, never by parsing the translated text.
@@ -75,9 +83,27 @@ namespace BH.Services.Root.Views.Controls
             _headerIcon = new VisualElement { pickingMode = PickingMode.Ignore };
             _headerIcon.AddToClassList("controls-foldout-icon");
             _foldout?.Q(className: Foldout.inputUssClassName)?.Insert(1, _headerIcon);
+
+            _modeSegments = new SegmentedDropdown(_mode);
+
+            _curvePreview = new StickCurvePreview();
+            _deadZone.parent.Insert(_deadZone.parent.IndexOf(_deadZone) + 1, _curvePreview);
         }
 
+        /// <summary> The response curve this device shapes its deflection with; 1 is linear. Only the
+        /// gamepad has one. </summary>
+        protected virtual float PreviewCurve => 1f;
+
+        /// <summary> Redraws the curve preview from the model. </summary>
+        protected void PushCurvePreview() => _curvePreview.Set(Group.DeadZone, PreviewCurve);
+
         protected BaseDeviceControlsSettings Group => Settings.GetDevice(Device);
+
+        /// <summary> Opens or folds this device's section. View state only - nothing is saved. </summary>
+        public void SetExpanded(bool expanded)
+        {
+            if (_foldout != null) _foldout.value = expanded;
+        }
 
         protected sealed override void RegisterImpl()
         {
@@ -100,6 +126,8 @@ namespace BH.Services.Root.Views.Controls
             _sensitivity.SubscribeCallbackValue(_ => Write(() => Group.Sensitivity = _sensitivity.value))
                 .AddTo(Disposables);
             _deadZone.SubscribeCallbackValue(_ => Write(() => Group.DeadZone = _deadZone.value)).AddTo(Disposables);
+            _deadZone.SubscribeCallbackValue(_ => PushCurvePreview()).AddTo(Disposables);
+            _modeSegments.AddTo(Disposables);
             _smoothing.SubscribeCallbackValue(_ => Write(() => Group.Smoothing = _smoothing.value)).AddTo(Disposables);
             _invertX.SubscribeCallbackValue(_ => Write(() => Group.InvertX = _invertX.value)).AddTo(Disposables);
             _invertY.SubscribeCallbackValue(_ => Write(() => Group.InvertY = _invertY.value)).AddTo(Disposables);
@@ -149,6 +177,9 @@ namespace BH.Services.Root.Views.Controls
             // how far a tilt reaches, in every mode it has.
             Display(_sensitivity, Mode == ControlMode.Relative || Device == ControlDevice.DeviceGyro);
             Display(_deadZone, Mode != ControlMode.Relative);
+            Display(_curvePreview, Mode != ControlMode.Relative);
+            _modeSegments.Refresh();
+            PushCurvePreview();
 
             PushOwn();
         }

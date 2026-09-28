@@ -1,6 +1,7 @@
 using BH.SDK.Models.Enums.Controls;
 using BH.Services.Shared;
 using BH.Services.Shared.Controls;
+using BH.Services.Shared.UI;
 using BH.Shared.Localization;
 using BH.Shared.Extensions;
 using UniRx;
@@ -17,9 +18,12 @@ namespace BH.Services.Root.Views.Controls
         private readonly DropdownField _stick;
         private readonly Slider _responseCurve;
 
+        private readonly SegmentedDropdown _stickSegments;
         private LocalizedEnumDropdown<MotionStick> _stickChoices;
 
         public override ControlDevice Device => ControlDevice.Gamepad;
+
+        protected override float PreviewCurve => Settings.Gamepad.ResponseCurve;
 
         public ControlsGamepadView(GameData gameData, ControlService controls, ILocalizedText text,
             VisualElement root)
@@ -27,6 +31,7 @@ namespace BH.Services.Root.Views.Controls
         {
             _stick = Root.Q<DropdownField>("controls-pad-stick");
             _responseCurve = Root.Q<Slider>("controls-pad-response-curve");
+            _stickSegments = new SegmentedDropdown(_stick);
         }
 
         protected override void RegisterOwn()
@@ -35,12 +40,15 @@ namespace BH.Services.Root.Views.Controls
                 value => Settings.Gamepad.MotionStick = value);
             _responseCurve.SubscribeCallbackValue(_ => Write(() =>
                 Settings.Gamepad.ResponseCurve = _responseCurve.value)).AddTo(Disposables);
+            _responseCurve.SubscribeCallbackValue(_ => PushCurvePreview()).AddTo(Disposables);
+            _stickSegments.AddTo(Disposables);
         }
 
         protected override void PushOwn()
         {
             _stickChoices.SetValueWithoutNotify(Settings.Gamepad.MotionStick);
             _responseCurve.SetValueWithoutNotify(Settings.Gamepad.ResponseCurve);
+            _stickSegments.Refresh();
         }
     }
 }

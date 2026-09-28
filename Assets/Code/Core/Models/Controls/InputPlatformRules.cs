@@ -177,7 +177,9 @@ namespace BH.Core.Models.Controls
         // values line up at 0/1/2 by design (see ControlMode), so this is a cast per group rather than
         // six switches - but it is a cast that must stay in ONE place, since a device that later drops a
         // mode makes exactly this call illegal for that device and nowhere else.
-        private static void SetMode(BaseDeviceControlsSettings group, ControlMode mode)
+
+        /// <summary> Writes a shared mode into one device group's own mode enum. </summary>
+        public static void SetMode(BaseDeviceControlsSettings group, ControlMode mode)
         {
             switch (group)
             {

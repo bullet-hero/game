@@ -25,10 +25,11 @@ namespace BH.Services.Menu
         private readonly FileLoaderService _fileLoader;
         private readonly ScopeManager _scopeManager;
         private readonly TutorialOfferView _tutorialOffer;
+        private readonly QuickSetupView _quickSetup;
 
         public MenuEntryPoint(ViewManager viewManager, Camera camera, LoadingScreenService loading,
             LaunchArgsService launchArgs, GameData gameData, FileLoaderService fileLoader,
-            ScopeManager scopeManager, TutorialOfferView tutorialOffer)
+            ScopeManager scopeManager, TutorialOfferView tutorialOffer, QuickSetupView quickSetup)
         {
             _viewManager = viewManager;
             _camera = camera;
@@ -38,6 +39,7 @@ namespace BH.Services.Menu
             _fileLoader = fileLoader;
             _scopeManager = scopeManager;
             _tutorialOffer = tutorialOffer;
+            _quickSetup = quickSetup;
         }
 
         public void Start()
@@ -67,14 +69,29 @@ namespace BH.Services.Menu
             _loading.EndScreenLoad();
 
             // A launch that already said where to go is not interrupted with a question.
-            if (!launchedSomewhere) OfferTutorialAsync().Forget();
+            if (!launchedSomewhere) FirstLaunchAsync().Forget();
+        }
+
+        // QUICK SETUP FIRST, THEN THE TUTORIAL, and never both at once: two modals stacked on a first
+        // launch is a wall, and the order is the order a player needs them in - how the game runs
+        // and steers decides what the tutorial feels like. Quick Setup is shown once, on the session
+        // that wrote the settings file; the tutorial offer keeps its own rule below.
+        private async UniTaskVoid FirstLaunchAsync()
+        {
+            if (_gameData.FirstLaunch && !_gameData.QuickSetupShown)
+            {
+                _gameData.QuickSetupShown = true;
+                await _quickSetup.ShowAndWaitAsync();
+            }
+
+            await OfferTutorialAsync();
         }
 
         // THE OFFER IS ASKED ONCE A SESSION and remembered only when ANSWERED NO or when the tutorial is
         // finished (the sandbox writes that half). A yes leaves the flag unset on purpose: a player who
         // leaves the sandbox before the last step is offered it again on the next launch, and the
         // sandbox opens on its Tutorial tab for exactly as long as the flag is unset.
-        private async UniTaskVoid OfferTutorialAsync()
+        private async UniTask OfferTutorialAsync()
         {
             if (_gameData.Settings.TutorialCompleted || _gameData.TutorialOfferShown) return;
             _gameData.TutorialOfferShown = true;

@@ -189,3 +189,98 @@
     width: 28px;
     height: 28px;
 }
+
+/* ============================================================
+   touch layout picker
+   ============================================================ */
+
+/* A LANDSCAPE PHONE, drawn at the aspect the game is played at, with its nine anchor cells as
+   buttons. The markers inside are the stick (large ring) and the dash button (small disc), in the
+   cell they will actually occupy - after handedness, see ScreenAnchorPicker. */
+.anchor-picker {
+    margin: 8px 0 12px 0;
+}
+
+.anchor-picker .btngroup1 {
+    margin: 0 0 8px 0;
+}
+
+.anchor-picker .btngroup1 .unity-button-group__button {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-height: var(--size-field-min-height);
+    font-size: 26px;
+}
+
+.anchor-picker__screen {
+    width: 480px;
+    height: 270px;
+    align-self: center;
+    padding: 6px;
+    background-color: var(--color-background2);
+    border-width: 6px;
+    border-color: var(--color-foreground1);
+    border-radius: var(--radius-window);
+}
+
+.anchor-picker__cell {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+    min-height: 0;
+    margin: 2px;
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--color-background3);
+    border-width: 0;
+    border-radius: var(--radius-small);
+}
+
+.anchor-picker__cell:hover {
+    background-color: var(--color-btn-background-hovered);
+}
+
+.anchor-picker__marker {
+    position: absolute;
+}
+
+.anchor-picker__marker--joystick {
+    width: 56px;
+    height: 56px;
+    border-radius: 28px;
+    border-width: 5px;
+    border-color: var(--color-field-foreground);
+}
+
+.anchor-picker__marker--dash {
+    width: 30px;
+    height: 30px;
+    border-radius: 15px;
+    background-color: var(--color-warning);
+}
+
+/* In portrait the fixed 16:9 box would overflow the row, so it takes the row and keeps the shape. */
+.portrait .anchor-picker__screen {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1.78;
+}
+
+/* ============================================================
+   stick curve preview
+   ============================================================ */
+
+/* `color` is the curve, `border-color` the dim diagonal and the dead-zone band - StickCurvePreview
+   reads both from the resolved style, so the picture follows the theme like any text would. */
+.stick-curve-preview {
+    width: 200px;
+    height: 140px;
+    align-self: center;
+    margin: 4px 0 10px 0;
+    padding: 6px;
+    color: var(--color-field-foreground);
+    border-color: var(--color-foreground1);
+    background-color: var(--color-background3);
+    border-radius: var(--radius-control);
+}

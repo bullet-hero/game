@@ -45,9 +45,9 @@ namespace BH.Services.Root.Utils
             _sections = sections ?? Array.Empty<Foldout>();
         }
 
-        /// <summary> What a section nobody has touched since the last press answers. Settings pages
-        /// open showing everything: a page whose captions are all a reader has is a page that
-        /// answers nothing. </summary>
+        /// <summary> What a section nobody has touched since the last press answers. A section the
+        /// UXML authors folded is recorded as an exception on <see cref="Register"/>, so the page
+        /// opens exactly as authored and the first press still reads the page correctly. </summary>
         public bool DefaultExpanded { get; private set; } = true;
 
         /// <summary> The sections that disagree with <see cref="DefaultExpanded"/> - every one of
@@ -63,7 +63,10 @@ namespace BH.Services.Root.Utils
             if (_sections.Count == 0) return;
 
             for (var i = 0; i < _sections.Count; i++)
+            {
+                NoteSectionChanged(_sections[i], _sections[i].value);
                 _sections[i].SubscribeCallbackValue(OnSectionChanged).AddTo(_disposables);
+            }
 
             if (_button == null) return;
 

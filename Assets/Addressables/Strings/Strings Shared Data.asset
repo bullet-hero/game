@@ -12203,6 +12203,162 @@ MonoBehaviour:
     m_Key: sandbox_tab_home
     m_Metadata:
       m_Items: []
+  - m_Id: 37247041158504448
+    m_Key: menu_main_quick-setup-btn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041208836096
+    m_Key: settings_general_advanced
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030400
+    m_Key: settings_quick-setup_all-settings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030401
+    m_Key: settings_quick-setup_comfort
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030402
+    m_Key: settings_quick-setup_comfort-full
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030403
+    m_Key: settings_quick-setup_comfort-full-note
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030404
+    m_Key: settings_quick-setup_comfort-minimal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030405
+    m_Key: settings_quick-setup_comfort-minimal-note
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030406
+    m_Key: settings_quick-setup_comfort-soft
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030407
+    m_Key: settings_quick-setup_comfort-soft-note
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030408
+    m_Key: settings_quick-setup_controls
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030409
+    m_Key: settings_quick-setup_controls-keys
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030410
+    m_Key: settings_quick-setup_controls-keys-note
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030411
+    m_Key: settings_quick-setup_controls-mouse-drag
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030412
+    m_Key: settings_quick-setup_controls-mouse-drag-note
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030413
+    m_Key: settings_quick-setup_controls-mouse-follow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030414
+    m_Key: settings_quick-setup_controls-mouse-follow-note
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030415
+    m_Key: settings_quick-setup_controls-tilt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030416
+    m_Key: settings_quick-setup_controls-tilt-note
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030417
+    m_Key: settings_quick-setup_controls-touch-drag
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030418
+    m_Key: settings_quick-setup_controls-touch-drag-note
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030419
+    m_Key: settings_quick-setup_controls-touch-finger
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030420
+    m_Key: settings_quick-setup_controls-touch-finger-note
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030421
+    m_Key: settings_quick-setup_controls-touch-joystick
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030422
+    m_Key: settings_quick-setup_controls-touch-joystick-note
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030423
+    m_Key: settings_quick-setup_custom-note
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030424
+    m_Key: settings_quick-setup_done
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030425
+    m_Key: settings_quick-setup_handedness
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030426
+    m_Key: settings_quick-setup_performance
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030427
+    m_Key: settings_quick-setup_performance-economy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030428
+    m_Key: settings_quick-setup_performance-economy-note
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030429
+    m_Key: settings_quick-setup_performance-max
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030430
+    m_Key: settings_quick-setup_performance-max-note
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030431
+    m_Key: settings_quick-setup_performance-recommended
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030432
+    m_Key: settings_quick-setup_performance-recommended-note
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030433
+    m_Key: settings_quick-setup_subtitle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030434
+    m_Key: settings_quick-setup_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37249720559591424
+    m_Key: settings_controls_touch-layout-dash
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37249720605728768
+    m_Key: settings_controls_touch-layout-joystick
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

@@ -56,9 +56,11 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
+  pointerRoutingProfile:
+    id: 
   text: 
   font: {fileID: 0}
-  fontStack: {fileID: 0}
+  fontStack: {fileID: 11400000, guid: e9373dddc19576d4b949692b8c4c32a8, type: 2}
   fontSize: 1
   wordWrap: 1
   padding: {x: 0, y: 0, z: 0, w: 0}

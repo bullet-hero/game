@@ -2,7 +2,7 @@
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss"/>
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Root/ControlsStyle.uss"/>
     <ui:Template name="ControlsDeviceCommon" src="project://database/Assets/UI%20Toolkit/UXML/Root/Controls/ControlsDeviceCommon.uxml"/>
-    <ui:Foldout name="controls-device-foldout" value="true" class="foldout1 controls-section controls-foldout">
+    <ui:Foldout name="controls-device-foldout" value="false" class="foldout1 controls-section controls-foldout">
         <ui:Instance template="ControlsDeviceCommon" name="controls-device-common"/>
         <ui:Slider label="Finger Offset X" name="controls-touch-finger-offset-x" low-value="-1" high-value="1" show-input-field="true" class="slider1">
             <Bindings>

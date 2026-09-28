@@ -1,0 +1,140 @@
+/* QUICK SETUP IS A CARD OVER THE MENU, NOT A SCREEN, and every number here follows from that. The
+   menu stays visible around it (ManagedMode.View), so the backdrop dims rather than replaces, and the
+   card is as wide as a row of four segmented buttons needs and no wider - a full-width card would
+   read as a second Settings screen, which is exactly the impression this screen exists to avoid.
+
+   The rows are the one place the layout differs by orientation: in landscape a row is caption,
+   buttons and note stacked with room to breathe; in portrait the card takes almost the whole width
+   and the note wraps under the buttons. */
+
+.quick-setup-backdrop {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--color-background-modal);
+}
+
+.quick-setup-window {
+    width: 64%;
+    max-width: 1100px;
+    max-height: 94%;
+    flex-shrink: 1;
+    padding: 20px 28px 24px 28px;
+    border-radius: var(--radius-window);
+}
+
+.portrait .quick-setup-window {
+    width: 94%;
+    padding: 16px 16px 20px 16px;
+}
+
+/* The cross is absolute (`.btn-icon--close`), so the title keeps clear of it with padding rather
+   than sharing a row with it. */
+.quick-setup-header {
+    flex-direction: row;
+    align-items: center;
+    padding-right: calc(var(--size-btn-close) + 8px);
+    flex-shrink: 0;
+}
+
+.quick-setup-title {
+    flex-grow: 1;
+    font-size: 48px;
+    -unity-font-style: bold;
+    color: var(--color-foreground3);
+}
+
+.quick-setup-subtitle {
+    flex-shrink: 0;
+    white-space: normal;
+    color: var(--color-foreground1);
+    margin-bottom: 12px;
+}
+
+.quick-setup-rows {
+    flex-shrink: 1;
+}
+
+/* A ROW IS A QUESTION: its caption above, the answers as one segmented group, and a dimmed line under
+   them saying what the lit answer changes. The note is the part that makes a preset honest - a player
+   choosing Economy should read what they are giving up before the frame rate tells them. */
+.quick-setup-row {
+    margin-top: 14px;
+    flex-shrink: 0;
+}
+
+.quick-setup-row-title {
+    font-size: 34px;
+    -unity-font-style: bold;
+    color: var(--color-foreground2);
+    margin-bottom: 2px;
+}
+
+.quick-setup-options {
+    margin: 0;
+}
+
+/* Taller than the shared segment: these are the screen's main targets, pressed with a thumb on a
+   phone, while `.btngroup1` is sized for the level options' compact row. */
+.quick-setup-options .unity-button-group__button {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-height: var(--size-field-min-height);
+    font-size: var(--size-text-min);
+    padding: 0 8px;
+    white-space: normal;
+    -unity-text-generator: advanced;
+    /* The --size-text-autofit-min and --size-text-min rungs, written as literals the way every
+       -unity-text-auto-size in this project is. */
+    -unity-text-auto-size: best-fit 18px 30px;
+}
+
+.quick-setup-row-note {
+    white-space: normal;
+    font-size: 26px;
+    color: var(--color-foreground1);
+    margin-top: 4px;
+    min-height: 34px;
+}
+
+.portrait .quick-setup-row-note {
+    font-size: 24px;
+}
+
+.quick-setup-volume-line {
+    flex-direction: row;
+    align-items: center;
+}
+
+.quick-setup-volume-slider {
+    flex-grow: 1;
+    margin: 0;
+}
+
+/* Monospaced, so "100%" and "  5%" occupy the same width and the track does not twitch. */
+.quick-setup-volume-value {
+    width: auto;
+    flex-shrink: 0;
+    margin-left: 12px;
+    color: var(--color-foreground2);
+}
+
+.quick-setup-footer {
+    flex-direction: row;
+    flex-shrink: 0;
+    margin-top: 20px;
+}
+
+.quick-setup-footer-btn {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-height: 80px;
+    margin: 0 6px;
+    font-size: 36px;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit 22px 36px;
+}

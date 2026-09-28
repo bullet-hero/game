@@ -103,6 +103,14 @@
     font-size: 30px;
 }
 
+/* A DROPDOWN ROW KEEPS ITS `?`. `.dropdown2` is `width: 100%` and a field does not shrink by default,
+   so the hint button beside it was laid out past the end of the row and clipped - every dropdown on
+   this screen had lost its `?` while every slider and toggle kept one. The dropdown gives way; the
+   button (`.hint-btn--field`, flex-shrink 0) does not. */
+.settings-screen .dropdown2 {
+    flex-shrink: 1;
+}
+
 .portrait .field1 .unity-base-text-field__label,
 .portrait .dropdown2 .unity-base-popup-field__label,
 .portrait .slider1 .unity-base-slider__label,
@@ -158,7 +166,7 @@
 }
 
 /* ============================================================
-   collapsible sections (Graphics, Editor)
+   collapsible sections (General, Graphics, Interface, Editor)
    ============================================================ */
 
 /* TWO TABS HOLD HALF THE SCREEN'S CONTROLS - Graphics 40 in six sections, Editor 43 in ten - and a
@@ -172,15 +180,16 @@
    `.settings-section` adds is only the header's own weight, which has to match the plain `.header`
    labels the shorter tabs still use.
 
-   The other seven tabs keep those plain headers on purpose: General has four controls and Audio
-   three, and a foldout over three rows hides them behind a click to save nothing.
+   Audio keeps plain rows on purpose: five sliders a player adjusts together, and a foldout over them
+   hides the whole tab behind a click to save nothing. General folds only its Advanced section.
 
-   THE FIRST SECTION OF EACH TAB SHIPS OPEN (`value="true"`), every other one closed. A tab of
-   nothing but closed rows reads as a menu rather than as settings, and it says nothing about what is
-   inside them; one open section shows the shape of a row - caption, control, `?` - so the rest are
-   obviously the same thing folded up. The state is the panel's, so it survives closing and reopening
-   Settings within a session and resets on the next launch - a player who opened Textures once should
-   not have to close it again tomorrow. */
+   WHAT A PLAYER TOUCHES SHIPS OPEN, WHAT TUNES THE ENGINE SHIPS FOLDED - testers reported the screen
+   as hard, and nothing on it may be removed, so the answer is order rather than subtraction. Graphics
+   opens Framerate and Display; Interface opens Gameplay and Game Interface; the editor opens Saving,
+   Camera and Grid; everything else is one click away under its caption. A tab of nothing but closed
+   rows would read as a menu rather than as settings, which is why every tab keeps at least one open.
+   The state is the panel's, so it survives closing and reopening Settings within a session and resets
+   on the next launch - a player who opened Textures once should not have to close it again tomorrow. */
 .settings-section {
     margin-top: 8px;
 }
@@ -234,13 +243,6 @@
     padding-left: 16px;
     border-left-width: 2px;
     border-left-color: var(--color-background3);
-}
-
-/* A header can be the dependent thing too - Interface's `Alignment` block is meaningless with the
-   statistics overlay off - and it must not then draw its own rule across the indent bar. */
-.text1.header.settings-child {
-    margin-left: 16px;
-    padding-left: 16px;
 }
 
 /* ============================================================
@@ -453,4 +455,150 @@
     margin-bottom: 8px;
     -unity-text-align: middle-center;
     opacity: 0.5;
+}
+
+/* ============================================================
+   segmented faces over short dropdowns
+   ============================================================ */
+
+/* A DROPDOWN OF THREE WORDS SHOWS ALL THREE. SegmentedDropdown (Services.Shared) hides the popup
+   input and puts a `.btngroup1` in its slot, so the row keeps the dropdown's own caption column and
+   the segments take exactly the space the popup had. They are sized up from the shared group, which
+   is drawn for the level options' compact row: here a segment is a row's whole control, pressed with
+   a thumb on a phone. */
+.segmented-dropdown {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin: 4px 0;
+}
+
+.segmented-dropdown .unity-button-group__button {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-height: var(--size-field-min-height);
+    padding: 0 6px;
+    font-size: 26px;
+    white-space: normal;
+    -unity-text-align: middle-center;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit 16px 26px;
+}
+
+.portrait .segmented-dropdown .unity-button-group__button {
+    font-size: 22px;
+}
+
+/* ============================================================
+   value chips
+   ============================================================ */
+
+/* Under the field they set, lined up with its INPUT column - the same 50% / 38% split the label
+   column above takes - so the chips read as answers to that field, not as a row of their own. */
+.value-chips {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-left: 50%;
+    margin-right: calc(var(--size-field-min-height) + 8px);
+    margin-bottom: 4px;
+}
+
+.value-chips__chip {
+    flex-grow: 1;
+    min-width: 72px;
+    min-height: 44px;
+    padding: 4px 8px;
+    font-size: 24px;
+    border-radius: var(--radius-small);
+}
+
+.portrait .value-chips {
+    margin-left: 38%;
+}
+
+/* ============================================================
+   xy pad
+   ============================================================ */
+
+/* A square the height of three rows: large enough to aim at with a thumb, small enough that it never
+   pushes the fields it mirrors off the screen. The knob is centred on its point by the negative
+   margins, since `left`/`top` place its corner. */
+.xy-pad {
+    width: 220px;
+    height: 220px;
+    align-self: center;
+    margin: 8px 0 12px 0;
+    background-color: var(--color-background3);
+    border-width: 2px;
+    border-color: var(--color-field-border);
+    border-radius: var(--radius-control);
+}
+
+.xy-pad__knob {
+    position: absolute;
+    width: 36px;
+    height: 36px;
+    margin-left: -18px;
+    margin-top: -18px;
+    border-radius: 18px;
+    background-color: var(--color-field-foreground);
+    border-width: 3px;
+    border-color: var(--color-foreground3);
+}
+
+/* ============================================================
+   post-processing tiles
+   ============================================================ */
+
+/* TWELVE SWITCHES OF THE SAME KIND READ AS A PALETTE, NOT AS A LIST. As rows they were the longest
+   run of identical controls on the screen, each spending half its width on a caption column; as tiles
+   three or four of them share a line and the whole set fits the height of four rows. The master
+   `Render` switch stays a full row above them, since it is a different kind of control - it gates the
+   tiles, and `.settings-child` on the grid is what says so. */
+.settings-tile-grid {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.settings-tile {
+    flex-direction: row;
+    align-items: center;
+    width: 33.33%;
+    padding: 2px;
+}
+
+.portrait .settings-tile {
+    width: 50%;
+}
+
+.settings-tile .toggle1 {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin: 2px;
+    padding: 4px 8px;
+    background-color: var(--color-background3);
+    border-radius: var(--radius-control);
+}
+
+/* In a tile the caption is the tile, so it takes whatever the checkbox leaves rather than the half
+   of the row every other toggle's label column takes. */
+.settings-tile .toggle1 .unity-toggle__label {
+    width: auto;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-width: 0;
+    white-space: normal;
+    font-size: 24px;
+}
+
+/* The caption wraps, the checkbox never gives way to it - a two-line Russian caption otherwise
+   squeezed it to a sliver. */
+.settings-tile .toggle1 .unity-toggle__input {
+    flex-shrink: 0;
+    min-width: var(--size-checkmark);
+}
+
+.portrait .settings-tile .toggle1 .unity-toggle__label {
+    width: auto;
+    font-size: 22px;
 }

@@ -13105,6 +13105,162 @@ MonoBehaviour:
     m_Localized: Sandbox
     m_Metadata:
       m_Items: []
+  - m_Id: 37247041158504448
+    m_Localized: Quick Setup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041208836096
+    m_Localized: Advanced
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030400
+    m_Localized: All settings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030401
+    m_Localized: Effects
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030402
+    m_Localized: Full
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030403
+    m_Localized: Every screen effect the level's author placed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030404
+    m_Localized: Minimal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030405
+    m_Localized: No post-processing at all, and the avatar is one square instead of 64
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030406
+    m_Localized: Soft
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030407
+    m_Localized: No glitches, grain, blur, lens distortion or colour fringing - for sensitive eyes and motion sickness
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030408
+    m_Localized: Controls
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030409
+    m_Localized: Keyboard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030410
+    m_Localized: The movement keys steer the avatar and the mouse is left alone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030411
+    m_Localized: Mouse drag
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030412
+    m_Localized: Moving the mouse moves the avatar by as much, wherever the cursor is
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030413
+    m_Localized: Mouse
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030414
+    m_Localized: The avatar follows the cursor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030415
+    m_Localized: Tilt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030416
+    m_Localized: Tilt the device to steer, tap the screen to dash
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030417
+    m_Localized: Swipe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030418
+    m_Localized: Slide a finger anywhere and the avatar moves as far as it does - your thumb never covers it
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030419
+    m_Localized: Finger
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030420
+    m_Localized: The avatar stands where your finger is
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030421
+    m_Localized: Joystick
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030422
+    m_Localized: An on-screen stick and a dash button
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030423
+    m_Localized: Your own settings - pick an option to replace them
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030424
+    m_Localized: Done
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030425
+    m_Localized: Hand
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030426
+    m_Localized: Performance
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030427
+    m_Localized: Economy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030428
+    m_Localized: A lower frame rate cap, smaller textures and no anti-aliasing - for a weak device or a longer battery
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030429
+    m_Localized: Maximum
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030430
+    m_Localized: The frame rate follows the screen and anti-aliasing is stronger. On a phone it costs battery and heat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030431
+    m_Localized: Recommended
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030432
+    m_Localized: What the game is set to on this kind of device out of the box
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030433
+    m_Localized: The few choices that decide how the game runs and feels. Everything else is in Settings, and what you pick here shows up there too
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37247041213030434
+    m_Localized: Quick Setup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37249720559591424
+    m_Localized: Dash button
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37249720605728768
+    m_Localized: Stick
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

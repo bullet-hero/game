@@ -1,0 +1,111 @@
+using System;
+using System.Collections.Generic;
+using BH.Shared.Extensions;
+using SimpleUITK.Extensions;
+using UniRx;
+using UnityEngine.UIElements;
+
+namespace BH.Services.Shared.UI
+{
+    // A FACE, NOT A CONTROL. The dropdown stays exactly what it was - the one element its binding code
+    // reads and writes, the one its localized label and tooltip are bound to - and this only hides
+    // its popup input and draws the same choices as a row of segments in that slot. A press sets the
+    // dropdown's INDEX, which raises the dropdown's own ChangeEvent, so every binder in the project
+    // (SettingsValues, LocalizedEnumDropdown, the Controls panels) goes on working without knowing
+    // this exists.
+    //
+    // For an enum of two to four short members: every option visible at once is one press instead
+    // of two, and a player reads the whole range without opening anything. A longer list (texture
+    // size, window mode) stays a dropdown - seven segments do not fit a phone's row.
+    //
+    // WHAT IT CANNOT HEAR is a push: SetValueWithoutNotify moves the dropdown silently, and a choices
+    // list rebuilt on a language change raises nothing either. So the owner calls Refresh after every
+    // push - SettingsView does it wherever it pushes - rather than this polling the dropdown.
+    //
+    // The popup would still open from inside the field: a pointer or a submit on a segment bubbles
+    // up to the DropdownField, whose own handlers open its menu. Both are stopped at the group.
+
+    /// <summary> Draws a short DropdownField's choices as a segmented row in place of its popup. </summary>
+    public sealed class SegmentedDropdown : IDisposable
+    {
+        public const string UssClassName = "segmented-dropdown";
+
+        private readonly DropdownField _dropdown;
+        private readonly ToggleButtonGroup _group;
+        private readonly VisualElement _input;
+        private readonly List<string> _shown = new();
+        private readonly CompositeDisposable _disposables = new(4);
+
+        public SegmentedDropdown(DropdownField dropdown)
+        {
+            _dropdown = dropdown ?? throw new ArgumentNullException(nameof(dropdown));
+
+            _input = dropdown.Q(className: BasePopupField<string, string>.inputUssClassName);
+            if (_input != null) _input.style.display = DisplayStyle.None;
+
+            _group = new ToggleButtonGroup { allowEmptySelection = false, isMultipleSelection = false };
+            _group.AddToClassList("btngroup1");
+            _group.AddToClassList(UssClassName);
+            _dropdown.Add(_group);
+
+            _group.RegisterValueChangedCallback(OnPicked);
+            _group.RegisterCallback<PointerDownEvent>(StopAtGroup);
+            _group.RegisterCallback<NavigationSubmitEvent>(StopAtGroup);
+            _dropdown.SubscribeCallbackValue<string>(_ => Refresh()).AddTo(_disposables);
+
+            Refresh();
+        }
+
+        /// <summary> Re-reads the dropdown's choices and selection. Call after every push. </summary>
+        public void Refresh()
+        {
+            var choices = _dropdown.choices;
+            if (choices == null) return;
+
+            if (!SameAsShown(choices))
+            {
+                _group.Clear();
+                _shown.Clear();
+                foreach (var choice in choices)
+                {
+                    _shown.Add(choice);
+                    _group.Add(new Button { text = choice, focusable = true });
+                }
+            }
+
+            var index = _dropdown.index;
+            if (index >= 0 && index < _shown.Count)
+                _group.SetSingleValueWithoutNotify(index, _shown.Count);
+            else if (_shown.Count > 0)
+                _group.SetValueWithoutNotify(new ToggleButtonGroupState(0UL, _shown.Count));
+        }
+
+        public void Dispose()
+        {
+            _group.UnregisterValueChangedCallback(OnPicked);
+            _group.UnregisterCallback<PointerDownEvent>(StopAtGroup);
+            _group.UnregisterCallback<NavigationSubmitEvent>(StopAtGroup);
+            _disposables.Dispose();
+        }
+
+        private bool SameAsShown(List<string> choices)
+        {
+            if (choices.Count != _shown.Count) return false;
+            for (var i = 0; i < choices.Count; i++)
+                if (!string.Equals(choices[i], _shown[i], StringComparison.Ordinal)) return false;
+            return true;
+        }
+
+        private void OnPicked(ChangeEvent<ToggleButtonGroupState> e)
+        {
+            e.StopPropagation();
+
+            var index = e.newValue.GetFirstActiveValue();
+            if (index < 0 || index == _dropdown.index) return;
+
+            _dropdown.index = index;
+        }
+
+        private static void StopAtGroup(EventBase e) => e.StopPropagation();
+    }
+}

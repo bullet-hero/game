@@ -12,11 +12,15 @@
     <ui:Template name="LevelDeleteWindow" src="project://database/Assets/UI%20Toolkit/UXML/Root/LevelDeleteWindow.uxml"/>
     <ui:Template name="StorageConsent" src="project://database/Assets/UI%20Toolkit/UXML/Root/StorageConsent.uxml"/>
     <ui:Template name="TutorialOffer" src="project://database/Assets/UI%20Toolkit/UXML/Root/TutorialOffer.uxml"/>
+    <ui:Template name="QuickSetup" src="project://database/Assets/UI%20Toolkit/UXML/Root/QuickSetup.uxml"/>
     <ui:Template name="UpdateRequired" src="project://database/Assets/UI%20Toolkit/UXML/Root/UpdateRequired.uxml"/>
     <ui:VisualElement name="screen-host" class="safe-area-bleed" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;">
     </ui:VisualElement>
     <ui:VisualElement name="overlay-host" picking-mode="Ignore" class="safe-area-bleed" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;">
         <ui:Instance class="safe-area-bleed nav-layer covers-world" template="SettingsScreen" name="settings-screen" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;"/>
+        <!-- A card over the menu, so it is NOT covers-world: the menu around it stays drawn. Right
+             after Settings because it opens Settings and hides itself first. -->
+        <ui:Instance template="QuickSetup" name="quick-setup-container" picking-mode="Ignore" class="safe-area-bleed" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
         <!-- Above every screen and above Settings, below the hints - a `?` inside this modal has to
              draw over it. It lived in EditorScreen.uxml until the level browser needed it, and there
              it was unreachable from the two settings screens drawn on top of that one. -->

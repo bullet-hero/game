@@ -57,19 +57,25 @@ namespace BH.GamePlayer.Providers
         private readonly FontRegistry _fontRegistry;
         private readonly LocalizationService _localization;
         private readonly UniTextRenderMode _renderMode;
+        private readonly UniTextFontStack _fontStack;
         private UniText[] _texts;
         private NativeArray<FontResourceId> _resourceIds;
 
         private readonly Transform _root;
         private int _currentCount;
         private bool _disposed;
-        
+
         public TextCharacterCache(ResourceSettings resourceSettings, GameResources gameResources,
             FontRegistry fontRegistry, LocalizationService localization)
         {
             _fontRegistry = fontRegistry;
             _localization = localization;
             _renderMode = gameResources.TextPrefab.RenderMode;
+
+            // The prefab's stack is the CJK fallback every level font draws through (the provider only
+            // ever sets .Font). A slot without it would warm an ideograph into the OS font's atlas,
+            // which is not the atlas the level then draws from.
+            _fontStack = gameResources.TextPrefab.FontStack;
 
             // Deliberately NOT under a Canvas - see the header. Nothing else parents to this root.
             _root = new GameObject("TextCaches").transform;
@@ -104,6 +110,7 @@ namespace BH.GamePlayer.Providers
                 Disable(textIndex);
             }
         }
+
         // Everything here is about rasterizing, nothing about drawing: the component has no canvas to
         // draw into, so colour and size would change nothing either way. RaycastTarget is off because
         // a Graphic defaults it on and an invisible one still answers a pointer under some modules.
@@ -114,6 +121,7 @@ namespace BH.GamePlayer.Providers
 
             var text = go.AddComponent<UniText>();
             text.RenderMode = _renderMode;
+            text.FontStack = _fontStack;
             text.raycastTarget = false;
             return text;
         }
@@ -167,8 +175,10 @@ namespace BH.GamePlayer.Providers
                 SetFont(textIndex, fontResourceId);
                 _texts[textIndex].SetText(characters);
             }
+
             return count;
         }
+
         public void ClearCache()
         {
             if (_disposed) return;
@@ -200,6 +210,7 @@ namespace BH.GamePlayer.Providers
                     Disable(textIndex);
                 }
             }
+
             _currentCount = count;
         }
 
@@ -212,6 +223,7 @@ namespace BH.GamePlayer.Providers
             _fontRegistry.TryGetFont(fontResourceId, out var font);
             text.Font = font;
         }
+
         private void ResetFont(int textIndex)
         {
             _resourceIds[textIndex] = FontResourceId.Null;
@@ -224,6 +236,7 @@ namespace BH.GamePlayer.Providers
             var text = _texts[textIndex];
             text.enabled = true;
         }
+
         private void Disable(int textIndex)
         {
             var text = _texts[textIndex];

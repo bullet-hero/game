@@ -1,7 +1,7 @@
 <ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss"/>
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Root/ControlsStyle.uss"/>
-    <ui:Foldout text="Common" name="controls-common-foldout" value="true" class="foldout1 controls-section controls-foldout">
+    <ui:Foldout text="Common" name="controls-common-foldout" value="false" class="foldout1 controls-section controls-foldout">
         <Bindings>
             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24198263137103872)"/>
         </Bindings>

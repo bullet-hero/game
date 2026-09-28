@@ -17,11 +17,16 @@ namespace BH.Services.Shared.Tests
     // stripped (`2_editor/1_basics/1_what-is-a-level.md` -> `docs/editor/basics/what-is-a-level`). A
     // route ending on a directory is that directory's `index.md`. If the frontend ever changes the
     // rule, this is the copy to change with it.
+    //
+    // A UI language can ship before the site has a single page in it (`zh` did): with no
+    // `DocsPublic/<lang>/` folder there is no route to link into, so such a value links to the
+    // English page. Once the folder exists the value's own language is required again.
 
     [TestFixture]
     public class HintSiteLinksTests
     {
         private const string DocsRoot = "DocsPublic";
+        private const string FallbackSiteLanguage = "en";
 
         private static readonly Regex SiteLink = new(
             @"<link=""" + Regex.Escape(SiteLinks.Base) + @"(?<route>[^""]*)""", RegexOptions.Compiled);
@@ -68,9 +73,12 @@ namespace BH.Services.Shared.Tests
         }
 
         /// <summary> Maps a route (the part after the site's base) to a file under DocsPublic,
-        /// and checks its language segment is the value's own locale. </summary>
+        /// and checks its language segment is the value's own locale - or English, for a locale the
+        /// site has no folder for. </summary>
         private static bool TryResolve(string route, string locale, out string reason)
         {
+            var siteLanguage = Directory.Exists(Path.Combine(DocsRoot, locale)) ? locale : FallbackSiteLanguage;
+
             var end = route.IndexOfAny(new[] { '#', '?' });
             if (end >= 0) route = route[..end];
 
@@ -81,9 +89,9 @@ namespace BH.Services.Shared.Tests
                 return false;
             }
 
-            if (segments[0] != locale)
+            if (segments[0] != siteLanguage)
             {
-                reason = $"language segment '{segments[0]}' in a '{locale}' value";
+                reason = $"language segment '{segments[0]}' in a '{locale}' value, expected '{siteLanguage}'";
                 return false;
             }
 

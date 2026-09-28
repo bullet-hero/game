@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Threading;
 using BH.Core.Models.Controls;
 using BH.Core.Services;
@@ -16,6 +17,7 @@ using BH.Services.Shared;
 using BH.Shared.Localization;
 using BH.Services.Shared.Build;
 using BH.Services.Shared.Controls;
+using BH.Services.Shared.Elements;
 using BH.Services.Shared.UI;
 using BH.Services.Shared.Utils;
 using BH.Services.Shared.ViewsUnmanaged;
@@ -98,6 +100,26 @@ namespace BH.Services.Root.Views
 
         private readonly SettingsValues _values;
 
+        // SECOND FACES OVER FIELDS SettingsValues ALREADY BINDS - segments for the short enums, chips
+        // for the two frame-rate caps, a pad for the overlay's anchor. None of them writes the model:
+        // each sets its field, whose own ChangeEvent reaches the binder, so SettingsValues stays the
+        // one writer. What they cannot hear is a silent push, which is why RefreshFaces follows every
+        // push on this screen.
+        private static readonly string[] SegmentedDropdownNames =
+        {
+            "graphics-framerate-target", "graphics-vsync", "graphics-antialiasing-type",
+            "graphics-antialiasing-msaa", "graphics-textures-compression", "graphics-textures-mipmaps",
+            "graphics-textures-filtering", "graphics-textures-compression-quality",
+            "graphics-effects-framerate-target", "interface-menu-background", "interface-screen-orientation",
+            "game-editor-timeline-time-format", "game-editor-interface-rotation-unit",
+            "game-editor-interface-hierarchy-expansion", "game-editor-interface-timeline-expansion",
+            "game-editor-level-serialize-mode", "game-editor-resources-serialize-mode",
+        };
+
+        private readonly List<SegmentedDropdown> _segments = new();
+        private readonly List<ValueChips> _chips = new();
+        private readonly XYPad _statsAlignmentPad;
+
         // SuppressGameSaves. The toggle reads and writes the SERVICE, never UserSettings - the mode is
         // not persisted - and leaving it goes through GameSavesFlow, which may refuse (the launch
         // argument) or ask first (newer files). So the toggle is re-read from the service after every
@@ -127,11 +149,13 @@ namespace BH.Services.Root.Views
         private readonly TabView _tabs;
         private readonly VisualElement[] _tabActions;
 
-        // ONE PER PAGE THAT HAS SECTIONS, and only two of the nine do. The state is per page rather
-        // than per screen because the button is: folding Graphics to find one row is not a statement
-        // about the editor's eleven sections, and a single shared default would make it one. See
-        // FoldoutCollapseGroup for what a press writes and why the button reads as it does.
+        // ONE PER PAGE WITH SEVERAL SECTIONS - Graphics, Interface and Game Editor. The state is per
+        // page rather than per screen because the button is: folding Graphics to find one row is not
+        // a statement about the editor's eleven sections, and a single shared default would make it
+        // one. See FoldoutCollapseGroup for what a press writes and why the button reads as it does.
+        // General's one Advanced section has no button: one fold needs no "fold everything".
         private readonly FoldoutCollapseGroup _graphicsSections;
+        private readonly FoldoutCollapseGroup _interfaceSections;
         private readonly FoldoutCollapseGroup _gameEditorSections;
 
         // ONE PER AUDIO CHANNEL, and they are built here rather than authored into
@@ -199,6 +223,16 @@ namespace BH.Services.Root.Views
             _values = new SettingsValues(gameData, _loc, Root);
             _values.AutosaveOverride = launchArgs.Args.Autosave;
 
+            foreach (var name in SegmentedDropdownNames)
+            {
+                var dropdown = Root.Q<DropdownField>(name);
+                if (dropdown != null) _segments.Add(new SegmentedDropdown(dropdown));
+            }
+
+            _chips.Add(InsertChips(_values.Graphics_FixedFramerate, 30, 60, 90, 120, 144, 240));
+            _chips.Add(InsertChips(_values.Graphics_Effects_FixedFramerate, 24, 30, 50, 60));
+            _statsAlignmentPad = InsertPad(_values.Interface_StatsAlignmentY, 0f, 1f);
+
             _suppressSaves = Root.Q<Toggle>("suppress-game-saves");
             _savesSuppressedIcon = Root.Q<VisualElement>("saves-suppressed-icon");
 
@@ -214,6 +248,7 @@ namespace BH.Services.Root.Views
                 _tabActions[i] = Root.Q<VisualElement>(TabActionNames[i]);
 
             _graphicsSections = BuildSectionGroup("graphics");
+            _interfaceSections = BuildSectionGroup("interface");
             _gameEditorSections = BuildSectionGroup("game-editor");
 
             _controlsActive = controlsActive;
@@ -294,8 +329,10 @@ namespace BH.Services.Root.Views
             // AFTER the fields are bound and before anything is pushed into them: registering only
             // reads what the UXML authors, and the first press is what writes.
             _graphicsSections.Register();
+            _interfaceSections.Register();
             _gameEditorSections.Register();
             _graphicsSections.AddTo(_disposables);
+            _interfaceSections.AddTo(_disposables);
             _gameEditorSections.AddTo(_disposables);
 
             PushTabActions();
@@ -303,8 +340,23 @@ namespace BH.Services.Root.Views
             {
                 _values.PushEnabled();
                 PushFramerateEnabled();
+                RefreshFaces();
                 _anyChangedRunner.CallAsync();
             }).AddTo(_disposables);
+
+            // AFTER SettingsValues' own language handler, which rebuilds the choices these read.
+            _loc.LanguageChanged.Subscribe(_ => RefreshFaces()).AddTo(_disposables);
+
+            // The pad writes through the two fields, so an overlay placed by dragging is saved by the
+            // same callbacks a typed number is.
+            _statsAlignmentPad?.Changed.Subscribe(point =>
+            {
+                _values.Interface_StatsAlignmentX.value = point.x;
+                _values.Interface_StatsAlignmentY.value = point.y;
+            }).AddTo(_disposables);
+
+            foreach (var segment in _segments) segment.AddTo(_disposables);
+            foreach (var chips in _chips) chips.AddTo(_disposables);
 
             _controlsActive.OnAnyChanged.Subscribe(_ => _anyChangedRunner.CallAsync()).AddTo(_disposables);
             _controlsCommon.OnAnyChanged.Subscribe(_ => _anyChangedRunner.CallAsync()).AddTo(_disposables);
@@ -366,6 +418,7 @@ namespace BH.Services.Root.Views
             base.ShowImpl();
 
             PushAll();
+            _controlsDevice.ExpandOnly(ExpandedDevice());
 
             // Tick only runs while this screen is visible, so a confirmation left standing when it
             // closed would still be there on the way back in.
@@ -543,11 +596,13 @@ namespace BH.Services.Root.Views
         // does not, and it is left alone here rather than fixed in passing.
         private void ResetGeneral(ClickEvent e) => ResetGroup(() => _gameData.Settings.General.Reset());
         private void ResetAudio(ClickEvent e) => ResetGroup(() => _gameData.Settings.Audio.Reset());
+
         private void ResetGraphics(ClickEvent e) => ResetGroup(() =>
         {
             _gameData.Settings.Graphics.Reset();
             GameSavesFlow.ApplyPlatformGraphics(_gameData.Settings.Graphics, _controls.Platform);
         });
+
         private void ResetInterface(ClickEvent e) => ResetGroup(() => _gameData.Settings.Interface.Reset());
         private void ResetGameEditor(ClickEvent e) => ResetGroup(() => _gameData.Settings.GameEditor.Reset());
 
@@ -606,8 +661,8 @@ namespace BH.Services.Root.Views
         }
 
         // BY THE PAGE'S OWN SCROLL VIEW, not by a class over the whole screen: `.settings-section`
-        // is authored on two pages and a Query from the root would hand both groups all nineteen
-        // sections, so each button would fold the other page as well. The name on the ScrollView is
+        // is authored on four pages and a Query from the root would hand every group every section,
+        // so each button would fold the other pages as well. The name on the ScrollView is
         // the only thing that separates them - `ui:Tab` carries no name at all.
         private FoldoutCollapseGroup BuildSectionGroup(string tab)
         {
@@ -617,12 +672,53 @@ namespace BH.Services.Root.Views
             return new FoldoutCollapseGroup(Root.Q<Button>(tab + "-collapse-all"), sections);
         }
 
+        private void RefreshFaces()
+        {
+            foreach (var segment in _segments) segment.Refresh();
+            foreach (var chips in _chips) chips.Refresh();
+
+            if (_statsAlignmentPad == null) return;
+            var ui = _gameData.Settings.Interface;
+            _statsAlignmentPad.SetValueWithoutNotify(new Vector2(ui.StatsAlignmentX, ui.StatsAlignmentY));
+            _statsAlignmentPad.SetEnabled(_values.Interface_StatsAlignmentX.enabledSelf);
+        }
+
+        // A chip row goes UNDER the field's own row and takes its indent, so it reads as part of the
+        // dependent block the field belongs to (`.settings-child`, `.settings-child2`).
+        private static ValueChips InsertChips(IntegerField field, params int[] values)
+        {
+            var chips = new ValueChips(field, values);
+            InsertAfterRowOf(field, chips.Root);
+            return chips;
+        }
+
+        private static XYPad InsertPad(VisualElement lastField, float min, float max)
+        {
+            var pad = new XYPad { Min = new Vector2(min, min), Max = new Vector2(max, max) };
+            InsertAfterRowOf(lastField, pad);
+            return pad;
+        }
+
+        private static void InsertAfterRowOf(VisualElement field, VisualElement element)
+        {
+            var row = field?.parent;
+            var host = row?.parent;
+            if (host == null) return;
+
+            foreach (var name in row.GetClasses())
+                if (name.StartsWith("settings-child", StringComparison.Ordinal))
+                    element.AddToClassList(name);
+
+            host.Insert(host.IndexOf(row) + 1, element);
+        }
+
         private void PushAll()
         {
             _values.Push();
             PushTabActions();
             PushOrientation();
             PushFramerateEnabled();
+            RefreshFaces();
             PushControls();
             _keybindingsView.Push();
 
@@ -662,6 +758,25 @@ namespace BH.Services.Root.Views
             _values.ShowScreenOrientation(
                 OrientationMath.ResolveDisplayed(_controls.Platform,
                     _gameData.Settings.Interface.ScreenOrientation, _orientation.IsPortrait));
+
+            foreach (var segment in _segments) segment.Refresh();
+        }
+
+        // The device steering right now, else the first active device in the platform's own order -
+        // with no level loaded nothing has resolved yet, and a phone should still open on the
+        // touchscreen rather than on nothing.
+        private ControlDevice ExpandedDevice()
+        {
+            var active = _controls.ActiveDevice();
+            if (active.HasValue) return active.Value;
+
+            var platform = _controls.Platform;
+            foreach (var device in InputPlatformRules.GetDefaultPriority(platform))
+                if (InputPlatformRules.IsPermitted(platform, device) &&
+                    _gameData.Settings.Controls.GetDevice(device).Active)
+                    return device;
+
+            return InputPlatformRules.GetDefaultPriority(platform)[0];
         }
 
         private void PushControls()

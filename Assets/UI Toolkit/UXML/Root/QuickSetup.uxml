@@ -1,0 +1,59 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <!-- Style.uss is imported HERE and not in Root.uxml - see ContextMenu.uxml for why. -->
+    <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
+    <Style src="project://database/Assets/UI%20Toolkit/UXML/Root/QuickSetupStyle.uss"/>
+
+    <!-- QUICK SETUP: the handful of choices that decide how the game runs and feels, on one screen.
+         Opened from the main menu and once by itself on a first launch (Services.Menu's
+         MenuEntryPoint). Every row writes existing settings and nothing of its own, and which button
+         is lit is recomputed from the settings each time - see Services.Root's QuickSetupPresets.
+
+         The preset buttons are built in C# because their number is the PLATFORM's (tilt exists only
+         on a phone with the sensor), so every label here is filled from code and carries
+         `runtime-text` - Assets/Addressables/CLAUDE.md, section 11. -->
+    <ui:VisualElement name="quick-setup-view" class="safe-area-bleed nav-layer quick-setup-backdrop" style="display: none;">
+        <ui:VisualElement name="window" class="bg1 quick-setup-window">
+            <ui:VisualElement class="quick-setup-header">
+                <ui:Label text="Quick Setup" name="quick-setup-title" class="text1 runtime-text quick-setup-title"/>
+                <ui:Button text="" name="close" class="btn-icon1 btn-icon--close quick-setup-close" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;);"/>
+            </ui:VisualElement>
+            <ui:Label text="" name="quick-setup-subtitle" class="text1 runtime-text quick-setup-subtitle"/>
+            <ui:ScrollView name="quick-setup-rows" horizontal-scroller-visibility="Hidden" class="scrollview1 quick-setup-rows">
+                <ui:VisualElement name="quick-setup-performance" class="quick-setup-row">
+                    <ui:Label text="Performance" name="quick-setup-row-title" class="text1 runtime-text quick-setup-row-title"/>
+                    <ui:ToggleButtonGroup name="quick-setup-row-options" class="btngroup1 quick-setup-options"/>
+                    <ui:Label text="" name="quick-setup-row-note" class="text1 runtime-text quick-setup-row-note"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="quick-setup-comfort" class="quick-setup-row">
+                    <ui:Label text="Effects" name="quick-setup-row-title" class="text1 runtime-text quick-setup-row-title"/>
+                    <ui:ToggleButtonGroup name="quick-setup-row-options" class="btngroup1 quick-setup-options"/>
+                    <ui:Label text="" name="quick-setup-row-note" class="text1 runtime-text quick-setup-row-note"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="quick-setup-controls" class="quick-setup-row">
+                    <ui:Label text="Controls" name="quick-setup-row-title" class="text1 runtime-text quick-setup-row-title"/>
+                    <ui:ToggleButtonGroup name="quick-setup-row-options" class="btngroup1 quick-setup-options"/>
+                    <ui:Label text="" name="quick-setup-row-note" class="text1 runtime-text quick-setup-row-note"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="quick-setup-handedness" class="quick-setup-row">
+                    <ui:Label text="Hand" name="quick-setup-row-title" class="text1 runtime-text quick-setup-row-title"/>
+                    <ui:ToggleButtonGroup name="quick-setup-row-options" class="btngroup1 quick-setup-options"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="quick-setup-language" class="quick-setup-row">
+                    <ui:Label text="Language" name="quick-setup-row-title" class="text1 runtime-text quick-setup-row-title"/>
+                    <ui:ToggleButtonGroup name="quick-setup-row-options" class="btngroup1 quick-setup-options"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="quick-setup-volume" class="quick-setup-row">
+                    <ui:Label text="Volume" name="quick-setup-row-title" class="text1 runtime-text quick-setup-row-title"/>
+                    <ui:VisualElement class="quick-setup-volume-line">
+                        <ui:Slider name="quick-setup-volume-slider" low-value="0" high-value="1" value="1" class="slider1 quick-setup-volume-slider"/>
+                        <ui:Label text="100%" name="quick-setup-volume-value" class="text1 runtime-text quick-setup-volume-value"/>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:ScrollView>
+            <ui:VisualElement class="quick-setup-footer">
+                <ui:Button text="All settings" name="quick-setup-all" class="btn1 runtime-text quick-setup-footer-btn"/>
+                <ui:Button text="Done" name="quick-setup-done" class="btn-safe1 runtime-text nav-first quick-setup-footer-btn"/>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

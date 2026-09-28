@@ -531,6 +531,10 @@ namespace BH.Services.Root
             builder.RegisterViewUnmanaged<StorageAccessView>(root, "storage-access-panel");
 
             builder.RegisterView<SettingsView>(root, "settings-screen");
+
+            // Beside Settings for the same reason Settings is here: the menu opens it, and so does
+            // the first launch before any screen of its own exists.
+            builder.RegisterView<QuickSetupView>(root, "quick-setup-view");
             builder.RegisterView<ErrorView>(root, "error-screen");
 
             // A diagnostics readout, a loading indicator and a help affordance missing from the one

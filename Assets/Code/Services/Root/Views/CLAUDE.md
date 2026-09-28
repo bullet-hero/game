@@ -6,8 +6,30 @@ layer-wide conventions. This file is folder-local.
 
 ## Views/
 
-`Views/Controls/` is **one foldout per panel, all open by default** — Settings > Controls shows the
-common panel and every device at once, not a single device picked from a list.
+`Views/Controls/` is **one foldout per panel**, and on every show only the device steering right now
+is open (`ControlsDeviceView.ExpandOnly`, else the platform's first active device) — every device is
+still listed and one click away, not a single device picked from a list.
+
+**The settings screen folds what tunes the engine and opens what a player touches** (Graphics:
+Framerate, Display; Interface: Gameplay, Game Interface; Game Editor: Saving, Camera, Grid; General's
+two resource rows under Advanced). Authored in the `.uxml` `value`s, pinned by `Services.Shared.Tests`'
+`SettingsDependencyTests`, recorded by `FoldoutCollapseGroup` on `Register` so the collapse button
+reads the page right. It flipped twice - see that test's comment before flipping it again.
+
+**`QuickSetupView`** — the one-screen setup opened from the main menu and once on a first launch
+(`GameData.FirstLaunch`: there was no `settings.json` at boot). A card over the menu
+(`ManagedMode.View`), registered beside `SettingsView`. It owns no setting: every row is a
+`Utils/QuickSetupPresets` preset, a patch over existing fields, and which button is lit is derived by
+comparison on every push - no stored choice, so no generation bump. Saves exactly like `SettingsView`
+(one debounced write, then `GameData.SettingsChanged`). `ShowAndWaitAsync` is for the first-launch
+caller, which offers the tutorial only after it closes.
+
+**Second faces over existing fields** — segments over short dropdowns (`SegmentedDropdown`), chips
+under the frame-rate caps (`ValueChips`), a pad for the stats anchor and the finger offset (`XYPad`),
+the touch layout picker (`ScreenAnchorPicker`, which hides the two anchor dropdowns it replaces on
+screen) and the stick curve (`StickCurvePreview`). None writes the model: each writes its field, whose
+own binder stays the one writer, and each is refreshed after every push because a silent push is the
+one change it cannot hear.
 
 New folder, `Assets/Code/Services/Root/Views/` — two screens shared by every `Services.*` scope,
 moved here from `Services.Shared` (`SettingsView`) or introduced fresh (`ErrorView`):

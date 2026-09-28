@@ -7,7 +7,7 @@ string files.
 ## Source files
 
 ```
-Edited text   - DocsPublic/game/<code>.yaml   (public, MIT, one file per locale: en, ru)
+Edited text   - DocsPublic/game/<code>.yaml   (public, MIT, one file per locale: en, ru, zh)
 Sync          - Tools/Localization/Import Strings / Export Strings   (Services.Editor's StringsSync)
 Runtime       - Assets/Addressables/Strings/Strings*.asset           (the table, and the ids)
 ```
@@ -40,15 +40,22 @@ level folder and never appears in the table.
 ```
 Assets/Addressables/Strings/
     Strings.asset                 StringTableCollection
-    Strings Shared Data.asset     the KEY LIST (2985 keys) - key <-> numeric id
+    Strings Shared Data.asset     the KEY LIST (3086 keys) - key <-> numeric id
     Strings_en.asset              English values, by id
     Strings_ru.asset              Russian values, by id
+    Strings_zh.asset              Chinese (Simplified) values, by id
 Assets/Addressables/Localization/
     Localization Settings.asset   project locale, available locales
-    English (en).asset / Russian (ru).asset
+    English (en).asset / Russian (ru).asset / Chinese (zh).asset
 ```
 
-Table collection GUID: `e8e08775e57045841a1ff26de2b75100`. Only **en** and **ru** ship.
+Table collection GUID: `e8e08775e57045841a1ff26de2b75100`. **en**, **ru** and **zh** ship.
+
+**A partially translated locale reads English, not an error.** The string database has `UseFallback`
+on, and a locale that is still being translated carries `FallbackLocale` metadata pointing at
+`English (en)` - `zh` does. Without it an untranslated key shows Unity's
+`No translation found for '…'` (see §7). `ru` is complete and carries no fallback, so a key missing
+there still shows the message rather than hiding behind English.
 
 **UXML binds by NUMERIC ID, never by key name:**
 
@@ -173,6 +180,8 @@ every UXML binding - behind as an orphan.
 
 **Add a locale.** Add it in `Localization Settings.asset` and a table for it, then `Export` to
 create its file - and add the language to the docs too (`DocsPublic/CLAUDE.md`, "Translations").
+Give it `FallbackLocale` metadata pointing at `English (en)` while it is not fully translated.
+The table must exist BEFORE its YAML file: Import refuses every file whose code has no table.
 
 ## 7. Traps — every one of these has already happened here
 

@@ -40,3 +40,12 @@ layer-wide conventions. This file is folder-local.
   them, and an element that had absorbed those rules would have grown a flag per caller. `Refresh()`
   pushes model to UI with `SetValueWithoutNotify` throughout, so a push is never read back as an
   author's edit.
+
+- **`XYPad`, `StickCurvePreview`, `ScreenAnchorPicker`** — the settings screen's bespoke faces
+  (`[UxmlElement]`, built from code by their owners). All three OWN NO VALUE, the rule
+  `AlignmentPresetGridWrapper` already follows: the pad and the picker emit (`Changed`, `Picked`) and
+  the owner writes the fields; the curve only draws, sampling the drivers' own
+  `CursorResolver.ApplyDeadZone` + `ControlInputMath.ApplyResponseCurve` so it cannot drift from what a
+  stick does. The picker draws the layout AFTER handedness and mirrors a tap back, so what is stored
+  stays the right-handed anchor (`OnScreenLayout.Mirror` is its own inverse). Colours come from the
+  resolved style (`color`, `border-color`), set in `SettingsStyle.uss` / `ControlsStyle.uss`.

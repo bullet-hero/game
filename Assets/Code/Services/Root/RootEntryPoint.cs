@@ -150,6 +150,7 @@ namespace BH.Services.Root
             {
                 settings = GameSavesFlow.CreateDefaultSettings();
                 await _fileLoader.Save(BasePathType.PersistentData, FileNames.SettingsFileName, settings);
+                _gameData.FirstLaunch = true;
             }
             else if (settings.Controls == null || !settings.Controls.HasActiveDevice())
             {

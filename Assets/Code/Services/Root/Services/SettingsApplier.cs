@@ -1,4 +1,6 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Linq;
 using BH.Core.Services;
 using BH.GamePlayer;
 using BH.SDK;
@@ -11,6 +13,8 @@ using BH.Shared.Logging;
 using UnityEngine;
 using UnityEngine.Localization;
 using UnityEngine.Localization.Settings;
+using UnityEngine.TextCore.Text;
+using UnityEngine.UIElements;
 using VContainer.Unity;
 
 namespace BH.Services.Root.Services
@@ -25,10 +29,21 @@ namespace BH.Services.Root.Services
         private readonly AudioApplier _audio;
         private readonly ControlService _controls;
         private readonly LocalizationTextService _localizedText;
+        private readonly PanelSettings _panelSettings;
+
+        /// <summary> The panel's fallback list as the asset authored it, captured on the first
+        /// reorder so <see cref="Dispose"/> can hand the shared asset back unchanged. </summary>
+        private List<FontAsset> _authoredFallbacks;
+
+        /// <summary> <c>UniTextSettings.Language</c> as the asset authored it, captured on the first
+        /// write for the same reason. </summary>
+        private string _authoredUniTextLanguage;
+
+        private bool _uniTextLanguageCaptured;
 
         public SettingsApplier(GameData gameData, LocalizationService localization, LevelPlayer player,
             AntiAliasingApplier antiAliasing, DisplayApplier display, AudioApplier audio,
-            ControlService controls, LocalizationTextService localizedText)
+            ControlService controls, LocalizationTextService localizedText, PanelSettings panelSettings)
         {
             _gameData = gameData;
             _localization = localization;
@@ -38,6 +53,7 @@ namespace BH.Services.Root.Services
             _audio = audio;
             _controls = controls;
             _localizedText = localizedText;
+            _panelSettings = panelSettings;
         }
 
         public void Initialize()
@@ -71,6 +87,7 @@ namespace BH.Services.Root.Services
             // CHANGED, and at boot it usually has not - it was resolved to the same code by
             // LocalizationService's own constructor. Unity Localization still starts on whichever
             // locale its settings asset defaults to, so the two only agree once this has run.
+            ApplyHanFallbackOrder();
             ApplyUnityLocale();
         }
 
@@ -80,6 +97,7 @@ namespace BH.Services.Root.Services
             _display.Restore();
             _antiAliasing.Restore();
             _audio.Restore();
+            RestoreHanFallbackOrder();
         }
 
         // CALLED ON CHANGE ONLY, never at boot, and that is the whole of a bug that made an
@@ -125,6 +143,9 @@ namespace BH.Services.Root.Services
             if (_gameData.ValidLevel)
                 _gameData.LevelState.Texts.RefreshLanguage();
 
+            // Before the locale, so the text every binding repaints with the new strings is already
+            // shaped against the new fallback order.
+            ApplyHanFallbackOrder();
             ApplyUnityLocale();
 
             // Last, and that ordering is the contract: everything listening re-resolves keys, and a
@@ -183,6 +204,128 @@ namespace BH.Services.Root.Services
 
             LocalizationSettings.SelectedLocale = locale;
             BHLogger.Log<SettingsApplier>($"Set UI locale: {locale.Identifier.Code}");
+        }
+
+        // Han unification: Simplified and Traditional Chinese share most code points, and the FONT
+        // decides which regional form a shared ideograph is drawn in. The panel's fallback list
+        // (Assets/UI Toolkit/Text/PanelTextSettings.asset) is authored Simplified-first, and Noto Sans
+        // SC covers most Traditional characters itself, so without this a Traditional reader gets
+        // Simplified forms for nearly everything. The READER's language decides, not the locale the
+        // UI table resolved to: a zh-Hant player still reads Traditional forms when only zh ships.
+        //
+        // Level text is UniText, which answers the same question differently: its CJK fallback stack
+        // (GameText.prefab's fontStack) tags the SC family zh-Hans and the TC family zh-Hant, and the
+        // project-wide UniTextSettings.Language picks between them, so that is what is written for a
+        // Chinese reader. Everyone else gets the authored value back and the stack's own order.
+        //
+        // The list lives on a shared project asset, and a write to it in the Editor survives Play
+        // mode, hence the captured authored values and RestoreHanFallbackOrder in Dispose - the same
+        // contract AntiAliasingApplier keeps for the URP asset. UniTextSettings is an asset too.
+
+        /// <summary> Family of the Traditional Han fallback moved to the front for a Traditional
+        /// reader. </summary>
+        private const string TraditionalHanFamily = "Noto Sans TC";
+
+        /// <summary> Puts the Traditional Han fallback first for a Traditional-Chinese reader, and
+        /// the authored order back for everyone else, in both text engines. Writes only when
+        /// something moves. </summary>
+        private void ApplyHanFallbackOrder()
+        {
+            ApplyHanLanguage();
+
+            var textSettings = _panelSettings == null ? null : _panelSettings.textSettings;
+            if (textSettings == null || textSettings.fallbackFontAssets == null) return;
+
+            _authoredFallbacks ??= new List<FontAsset>(textSettings.fallbackFontAssets);
+
+            var order = new List<FontAsset>(_authoredFallbacks);
+            if (IsTraditionalChinese(_localization.Current))
+            {
+                var index = order.FindIndex(font => font != null && font.faceInfo.familyName == TraditionalHanFamily);
+                if (index > 0)
+                {
+                    var font = order[index];
+                    order.RemoveAt(index);
+                    order.Insert(0, font);
+                }
+            }
+
+            if (order.SequenceEqual(textSettings.fallbackFontAssets)) return;
+
+            textSettings.fallbackFontAssets = order;
+            BHLogger.Log<SettingsApplier>(
+                $"Set Han fallback order: {string.Join(", ", order.Select(font => font == null ? "null" : font.name))}");
+        }
+
+        /// <summary> Points UniText's project-wide language at the reader's Han script, or back at
+        /// the authored value for a reader who is not Chinese. </summary>
+        private void ApplyHanLanguage()
+        {
+            if (!_uniTextLanguageCaptured)
+            {
+                _authoredUniTextLanguage = LightSide.UniTextSettings.Language;
+                _uniTextLanguageCaptured = true;
+            }
+
+            var language = HanLanguageTag(_localization.Current) ?? _authoredUniTextLanguage;
+            if (string.Equals(language ?? string.Empty, LightSide.UniTextSettings.Language ?? string.Empty,
+                    StringComparison.Ordinal)) return;
+
+            LightSide.UniTextSettings.Language = language;
+            BHLogger.Log<SettingsApplier>($"Set UniText language: '{language}'");
+        }
+
+        /// <summary> Hands the shared text settings assets back as they were authored. </summary>
+        private void RestoreHanFallbackOrder()
+        {
+            if (_uniTextLanguageCaptured)
+            {
+                LightSide.UniTextSettings.Language = _authoredUniTextLanguage;
+                _uniTextLanguageCaptured = false;
+            }
+
+            var textSettings = _panelSettings == null ? null : _panelSettings.textSettings;
+            if (textSettings == null || _authoredFallbacks == null) return;
+
+            textSettings.fallbackFontAssets = _authoredFallbacks;
+            _authoredFallbacks = null;
+        }
+
+        /// <summary> The BCP 47 tag UniText's CJK stack is keyed by for a reader of
+        /// <paramref name="code"/>: <c>zh-Hant</c> for Traditional, <c>zh-Hans</c> for any other
+        /// Chinese, null for a reader who is not Chinese. </summary>
+        internal static string HanLanguageTag(string code)
+        {
+            if (string.IsNullOrEmpty(code)) return null;
+            if (IsTraditionalChinese(code)) return "zh-Hant";
+
+            var primary = code.Split('-', '_')[0];
+            return string.Equals(primary, "zh", StringComparison.OrdinalIgnoreCase) ? "zh-Hans" : null;
+        }
+
+        /// <summary> Whether a BCP 47 tag names Chinese written in Traditional characters: an explicit
+        /// <c>Hant</c> script, or no script and a region that writes Traditional (TW, HK, MO). An
+        /// explicit <c>Hans</c> wins over any region; a bare <c>zh</c> is Simplified. </summary>
+        internal static bool IsTraditionalChinese(string code)
+        {
+            if (string.IsNullOrEmpty(code)) return false;
+
+            var parts = code.Split('-', '_');
+            if (!string.Equals(parts[0], "zh", StringComparison.OrdinalIgnoreCase)) return false;
+
+            var traditionalRegion = false;
+            for (var i = 1; i < parts.Length; i++)
+            {
+                var part = parts[i];
+                if (string.Equals(part, "Hant", StringComparison.OrdinalIgnoreCase)) return true;
+                if (string.Equals(part, "Hans", StringComparison.OrdinalIgnoreCase)) return false;
+                if (string.Equals(part, "TW", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(part, "HK", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(part, "MO", StringComparison.OrdinalIgnoreCase))
+                    traditionalRegion = true;
+            }
+
+            return traditionalRegion;
         }
 
         private void UpdateGraphics(GraphicsSettings graphicsSettings)
