@@ -322,11 +322,6 @@ namespace BH.Services.GameEditor.Services
 
             Controller.UpdateAvatar(input);
         }
-
-        protected override void InteractOnPerformedImpl(InputAction.CallbackContext ctx)
-        {
-            Controller.Blink();
-        }
         // Space is NOT a dash here: it toggles play/pause in the editor (EditorView.OnSpacePerformed),
         // which is why dash never went through that binding on this screen. Each device now carries its
         // own dash source, so a keyboard player dashes on whatever KeyboardMouse.DashKeys says - Shift by

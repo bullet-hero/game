@@ -23,6 +23,7 @@ that folder.
 
 | Folder | File | Size |
 |---|---|---|
+| `Arena/` | `Arena/CLAUDE.md` | 900 tok |
 | `Audio/` | `Audio/CLAUDE.md` | 334 tok |
 | `Avatars/` | `Avatars/CLAUDE.md` | 566 tok |
 | `Build/` | `Build/CLAUDE.md` | 350 tok |
@@ -183,10 +184,10 @@ gets its own instance:
     that removed the handler from an internal `CompositeDisposable` and never detached it, so every
     `Show()` of a modal added another live Escape handler and `Hide()`'s `Dispose()` did nothing. A
     `Subject`'s `Subscribe` returns a real unsubscribe by construction.
-  - **Two things stay `InputAction`s** because `Keyboard.current` cannot express them, and neither is
-    in the rebindable catalog: `Cancel` (bound to the `*/{Cancel}` USAGE, so it resolves per device —
-    Esc, a pad's East button, an XR menu button) and `Interact` (gameplay input belonging to the
-    avatar, see `ControlService`'s device tree).
+  - **One thing stays an `InputAction`** because `Keyboard.current` cannot express it, and it is
+    not in the rebindable catalog: `Cancel` (bound to the `*/{Cancel}` USAGE, so it resolves per
+    device — Esc, a pad's East button, an XR menu button; `CancelFromGamepad` tells the two apart
+    during a dispatch). `Interact`, the avatar's manual blink, is deleted.
   - **CANCEL HAS TWO KINDS OF SUBSCRIBER, and collapsing them was a real defect.** A WINDOW
     (`SubscribeCancelWindow`) is something Back CLOSES — a screen, a modal, a tool window, the
     context menu — and only the TOPMOST one runs: the level screen and the credits modal drawn over

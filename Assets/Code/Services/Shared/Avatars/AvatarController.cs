@@ -76,6 +76,12 @@ namespace BH.Services.Shared.Avatars
         // cell reads the same wholeness, so nothing can tear unevenly in time.
         private float _wholeness = 1f;
 
+        // The target the current animation is heading for, and the rate that lands it in exactly
+        // BreakTime or RepairTime - recomputed only when the target moves, so every change of
+        // health takes the same time whatever its size.
+        private float _wholenessTarget = 1f;
+        private float _wholenessRate;
+
         // DRAWN, NOT ADDRESSED, and this is the one place in the project where that is right: the
         // tear pattern changes nothing about where the avatar is or what it collides with, so the
         // level's seed would only buy a body that breaks identically on every attempt. It is rerolled
@@ -177,20 +183,26 @@ namespace BH.Services.Shared.Avatars
         public bool CanDash => !_presenceRamp.IsRunning
                                && _movement.CanDash(_gameData.PlayerTime.Time);
 
-        // WHAT IS LEFT OF THE BODY AT ZERO HEALTH. Not nothing: an avatar a player cannot see is
-        // not a difficulty setting, it is a lost run - and the hitbox ring underneath is what the
-        // shell is supposed to be revealing, which needs something left around it to read against.
+        // WHAT IS LEFT OF THE BODY AT ZERO HEALTH: ONE CELL. Not nothing - an avatar a player cannot
+        // see is not a difficulty setting, it is a lost run - but not the handful of cells 0.15 used
+        // to leave either, which read as health still in hand. With ghost cells the square is always
+        // drawn, so one lit cell (the last in the tear order, which ShatterGridMath keeps fully lit
+        // while anything is left) is enough to say "this is the last of it".
         // A skin's own minimum takes over the moment the skin format exists to carry one.
 
-        /// <summary> How whole a body at zero health still is. </summary>
-        public const float MinWholeness = 0.15f;
+        /// <summary> How whole a body at zero health still is - one cell's worth. </summary>
+        public const float MinWholeness = 1f / ShatterGridMath.CellCount;
 
-        /// <summary> How fast the shell comes apart: a full body in a fifth of a second. </summary>
-        public const float BreakSpeed = 5f;
+        // FIXED DURATIONS RATHER THAN SPEEDS (2026-09-28). At a speed, a hit on a three-life run moved
+        // a third of the body in 0.06 s and a one-life heal crawled no slower than a full respawn, so
+        // small changes were over before anyone saw them. Every change now takes the same time: a hit
+        // a little longer than its own knockback, a rebuild long enough to watch.
 
-        /// <summary> How fast it rebuilds - slower, because that is the half worth watching, but
-        /// twice what it first shipped at. A whole body takes about a third of a second. </summary>
-        public const float RepairSpeed = 3f;
+        /// <summary> How long any loss of health takes to show, in seconds. </summary>
+        public const float BreakTime = 0.25f;
+
+        /// <summary> How long any gain of health takes to rebuild, in seconds. </summary>
+        public const float RepairTime = 0.6f;
 
         /// <summary> How long a dash keeps the avatar untouchable, in seconds. 0 means never. </summary>
         public float DashInvulnerabilityTime => AvatarRules.DashInvulnerabilityTime;
@@ -270,6 +282,8 @@ namespace BH.Services.Shared.Avatars
             _pingTime = TimePoint.Invalid;
             _shatterSeed = (uint)Random.Range(int.MinValue, int.MaxValue);
             _wholeness = 1f;
+            _wholenessTarget = 1f;
+            _wholenessRate = 0f;
 
             // EVERY WAY BACK INTO A RUN COMES THROUGH HERE - a level starting, the pause menu's
             // Restart, a checkpoint respawn - so putting the spawn on Reset is what makes the
@@ -374,12 +388,6 @@ namespace BH.Services.Shared.Avatars
                 RunData.avatarPosition - collisionResult.CollisionPoint);
         }
 
-        public void Blink()
-        {
-            _blinkTime = new TimePoint(_gameData.PlayerTime.Time);
-            // BHLogger.Log<AvatarService>($"Manual blink, time: {_blinkTime}");
-        }
-
         // NOTHING CALLS THIS YET, and that is the whole of its current job: the ping answers "which
         // of these avatars is me", which is not a question a single-player screen can ask. It is
         // built now because the ring it drives is the shield ring run backwards - the two are one
@@ -419,7 +427,7 @@ namespace BH.Services.Shared.Avatars
         // the same dash scaled down - travel, i-frames and cooldown together
         // (AvatarMovement.DashFraction). Both are refused the same way when there is nothing to dash
         // towards: no direction at all, or a target too near to be worth a dash
-        // (AvatarRules.MinDashFraction, one avatar body). A refusal is silent and costs nothing - no cooldown, no
+        // (AvatarRules.MinDashFraction, the arrival radius). A refusal is silent and costs nothing - no cooldown, no
         // window, no statistic - because the press was never a dash.
         //
         // THE REACH IS THIS FRAME'S, not the constant: the level's Player Size and Speed tracks scale
@@ -654,6 +662,18 @@ namespace BH.Services.Shared.Avatars
             RunData.renderDamageEffect = TimePoint.IsActive(deltaDamageTime, _settings.damageEffectTime);
             RunData.renderDashEffect = TimePoint.IsActive(deltaDashTime, _settings.dashEffectTime);
 
+            // A DASH LOOKS AS LONG AS IT IS. Its planned length is DashFraction, so the trail's launch
+            // speed and the tint follow it - from a floor, not from zero, or the shortest dash of
+            // all would be a dash nobody can see happen.
+            var dashStrength = GetDashEffectStrength(_movement.DashFraction, _settings.dashEffectMinStrength);
+
+            // FULL FOR THE DASH, THEN A FADE. Measured from the launch like the trail beside it, so
+            // it needs no state of its own; SinceDash reads enormous before the first dash of a run,
+            // which lands on zero without a case.
+            RunData.dashTint = dashStrength * (inDash ? 1f
+                : 1f - math.saturate((deltaDashTime - _movement.DashDuration)
+                                     / math.max(_settings.dashTintFadeTime, math.EPSILON)));
+
             var squish = inDash ? _settings.dashSquish : _settings.moveSquish;
             var targetAngle = ResolveHeading(step.TargetDirection, RunData.avatarAngle,
                 targetIdleAngle, nextMove);
@@ -730,9 +750,9 @@ namespace BH.Services.Shared.Avatars
             if (RunData.renderDashEffect)
             {
                 RunData.dashEffectStartVelocityMin =
-                    _settings.dashEffectStartVelocityMin.RotateVector(RunData.avatarAngle);
+                    (_settings.dashEffectStartVelocityMin * dashStrength).RotateVector(RunData.avatarAngle);
                 RunData.dashEffectStartVelocityMax =
-                    _settings.dashEffectStartVelocityMax.RotateVector(RunData.avatarAngle);
+                    (_settings.dashEffectStartVelocityMax * dashStrength).RotateVector(RunData.avatarAngle);
             }
             else
             {
@@ -857,10 +877,17 @@ namespace BH.Services.Shared.Avatars
             // end. MoveTowards has no such tail and arrives in a time the constants below state
             // outright.
             //
-            // Two speeds, and the slower one is still the way back: a shell rebuilding itself is the
-            // thing worth looking at, and it only ever happens on a respawn or a restart.
-            var speed = target < _wholeness ? BreakSpeed : RepairSpeed;
-            _wholeness = BHMath.MoveTowards(_wholeness, target, speed * time.DeltaTime);
+            // Two durations, and the longer one is the way back: a shell rebuilding itself is the
+            // thing worth looking at. The rate is fixed when the target moves, so the whole change -
+            // one life or all of them - lands in exactly that time.
+            if (target != _wholenessTarget)
+            {
+                _wholenessTarget = target;
+                var duration = target < _wholeness ? BreakTime : RepairTime;
+                _wholenessRate = math.abs(target - _wholeness) / duration;
+            }
+
+            _wholeness = BHMath.MoveTowards(_wholeness, target, _wholenessRate * time.DeltaTime);
 
             RunData.wholeness = _wholeness;
             RunData.shatterEffect = ShatterEffect;
@@ -896,6 +923,12 @@ namespace BH.Services.Shared.Avatars
         private static float GetSquishSpring(float x, float decay, float freq) =>
             math.exp(-decay * x) * math.cos(freq * x);
 
+        /// <summary> How strong a dash's trail and tint are for a dash of <paramref name="dashFraction"/>
+        /// of a full one: <paramref name="minStrength"/> at the shortest dash, 1 at a full one. </summary>
+        public static float GetDashEffectStrength(float dashFraction, float minStrength)
+            => math.lerp(math.saturate(minStrength), 1f,
+                math.saturate(math.unlerp(AvatarRules.MinDashFraction, 1f, dashFraction)));
+
         // EVERYTHING HERE IS COSMETIC, and that is now the membership test. The avatar's balance - its
         // speeds, its dash and knockback windows, its scale and its hitbox - moved to AvatarRules in the
         // SDK as constants, because two answers for one number is exactly what this class had: the asset
@@ -929,6 +962,14 @@ namespace BH.Services.Shared.Avatars
             [Header("Effects")] public float2 moveEffectStartVelocityMin = new(-2f, 2f);
             public float2 moveEffectStartVelocityMax = new(-4f, -2f);
             public float dashEffectTime = 0.4f;
+
+            /// <summary> How long the body takes to lose the dash tint once the dash ends. </summary>
+            public float dashTintFadeTime = 0.15f;
+
+            /// <summary> How strong the dash trail and tint are for the shortest dash there is, as a
+            /// fraction of a full dash's. A full dash is 1; everything between is linear in
+            /// <see cref="AvatarMovement.DashFraction"/>. </summary>
+            public float dashEffectMinStrength = 0.3f;
 
             // THE ASSET'S VALUES, AND 1.8x THE ONES THEY STARTED AT (x1.5, then x1.2). A dash
             // covers five times a walk's ground and its trail was leaving at barely more than the

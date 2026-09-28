@@ -194,7 +194,11 @@ namespace BH.Services.Root.Tests
         private byte[] WriteNewer<T>(string path, T value)
         {
             var text = _serialization.SerializeData(value);
-            var current = "{\"" + Names.Generation + "\":" + ModelGenerations.Current + ",";
+
+            // The DOMAIN's own generation, not ModelGenerations.Current: one global counter means a
+            // domain that has not moved sits below Current the moment any other one bumps.
+            var own = VersionedTypeRegistry.GetLatestAttribute(VersionedTypeRegistry.GetDomain(typeof(T))).Generation;
+            var current = "{\"" + Names.Generation + "\":" + own + ",";
             Assert.IsTrue(text.StartsWith(current), "the envelope's generation is expected first");
 
             text = "{\"" + Names.Generation + "\":" + Newer + "," + text.Substring(current.Length);

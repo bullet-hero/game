@@ -33,11 +33,11 @@ namespace BH.Services.Shared
     // A Subject's Subscribe returns a real unsubscribe by construction, which is the only reason
     // that bug class cannot come back.
     //
-    // Two things deliberately stay InputActions, because Keyboard.current cannot express them:
-    // Cancel is bound to the */{Cancel} USAGE and therefore resolves per device (Esc, a pad's East
-    // button, an XR menu button), and Interact is gameplay input belonging to the avatar. Neither is
-    // in the rebindable catalog: "rebind Back" is not a request anyone makes, and the avatar's own
-    // bindings live in ControlService's device tree.
+    // One thing deliberately stays an InputAction, because Keyboard.current cannot express it: Cancel
+    // is bound to the */{Cancel} USAGE and therefore resolves per device (Esc, a pad's East button, an
+    // XR menu button). It is not in the rebindable catalog - "rebind Back" is not a request anyone
+    // makes. Interact (the avatar's manual blink) used to be the second, and is gone: its pad button
+    // is a dash now, like every pad button but Start and Select.
 
     /// <summary>
     /// Resolves the player's shortcuts and dispatches them: a UniRx stream per shortcut id, a
@@ -53,7 +53,6 @@ namespace BH.Services.Shared
         private ShortcutContext _context;
 
         private readonly InputAction _cancelAction;
-        private readonly InputAction _interactAction;
 
         private readonly Dictionary<string, Subject<Unit>> _subjects = new(8);
         private readonly List<ShortcutEntry> _pressEntries = new(32);
@@ -84,12 +83,11 @@ namespace BH.Services.Shared
             // MultiSelectModeService out of reach of EditMode entirely.
             var actions = InputSystem.actions;
             _cancelAction = actions != null ? actions.FindAction("Cancel") : null;
-            _interactAction = actions != null ? actions.FindAction("Interact") : null;
 
             // ONE subscription for every Back handler in the game, rather than one per subscriber:
             // which of them answers is decided here (see DispatchCancel), and it cannot be decided
             // by handlers that do not know about each other.
-            _cancelSubscription = _cancelAction?.SubscribePerformed(_ => DispatchCancel());
+            _cancelSubscription = _cancelAction?.SubscribePerformed(OnCancelPerformed);
 
             Rebuild();
 
@@ -254,6 +252,11 @@ namespace BH.Services.Shared
         /// <summary> Whether anything is currently claiming Back as the thing it closes. </summary>
         public bool HasCancelWindow => _cancelWindows.Count > 0;
 
+        /// <summary> Whether the Back press being dispatched right now came from a gamepad - its East
+        /// button. False outside a dispatch. The game screen asks, because in play East is a dash and
+        /// pausing is Start's job. </summary>
+        public bool CancelFromGamepad { get; private set; }
+
         private IDisposable AddCancel(List<Action> handlers, Action handler)
         {
             if (handler == null) throw new ArgumentNullException(nameof(handler));
@@ -264,6 +267,19 @@ namespace BH.Services.Shared
             // answer false with a modal open - and put the dispatch out of reach of any test.
             handlers.Add(handler);
             return Disposable.Create(() => handlers.Remove(handler));
+        }
+
+        private void OnCancelPerformed(InputAction.CallbackContext context)
+        {
+            CancelFromGamepad = context.control?.device is Gamepad;
+            try
+            {
+                DispatchCancel();
+            }
+            finally
+            {
+                CancelFromGamepad = false;
+            }
         }
 
         // Snapshot first, invoke after: a handler closing its own view disposes its subscription
@@ -278,16 +294,6 @@ namespace BH.Services.Shared
 
             foreach (var handler in _cancelDispatch) handler();
             _cancelDispatch.Clear();
-        }
-
-        /// <summary> The avatar's blink. Gameplay input, so it keeps its device bindings and its
-        /// context. </summary>
-        public IDisposable SubscribeInteract(Action<InputAction.CallbackContext> handler)
-        {
-            if (handler == null) throw new ArgumentNullException(nameof(handler));
-            if (_interactAction == null) return Disposable.Empty;
-
-            return _interactAction.SubscribePerformed(handler);
         }
 
         #endregion

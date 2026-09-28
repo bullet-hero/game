@@ -4,6 +4,12 @@ Read `Assets/Code/Services/Shared/CLAUDE.md` first — it carries the mental mod
 layer-wide conventions. This file is folder-local.
 
 
+- **`Utils/PanelSwipeHandle.cs` / `PanelSwipeMath.cs` / `PanelSwipeState.cs`** — the collapsible
+  side panel: a width rather than a bool, clicked or swiped by its handle. Moved here from
+  `Services.GameEditor` when the sandbox screen needed the same panel; the design record is still
+  `Docs/Editor/PANELS.md`. `PanelSwipeMathTests` stayed in `Services.GameEditor.Tests`, because it
+  pins the numbers of the editor's own `EditorSettings.asset`.
+
 - **`Utils/UIFocusUtils.cs`** — moved here from `Services.GameEditor` when the shortcut service did,
   since a service in this assembly cannot reach up into that one. `IsEditingText(root)` is what every
   polled shortcut handler guards on.

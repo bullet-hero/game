@@ -32,9 +32,8 @@ preview — see those two folders' own `CLAUDE.md`s for that side.
   `GameResultView`→`game-result-screen`), then `GameEntryPoint` last. **The settings screen is not
   one view but a dozen**, all of them defined in `Services.Root.Views` and all registered here
   verbatim the way `MenuScope`/`EditorScope` register them: `SettingsView`→`settings-screen`,
-  `ErrorView`→`error-screen`, `KeybindingsView`→`keybindings-panel`, and the eight
-  `Controls*View`s (active summary, common, priority, one group per device, unsupported, device
-  panel). A view added to that screen has to be added to all three scopes — there is no shared
+  `ErrorView`→`error-screen`, `KeybindingsView`→`keybindings-panel`, and the seven
+  `Controls*View`s (active summary, common, one foldout per device, device host). A view added to that screen has to be added to all three scopes — there is no shared
   registration helper.
 - `GameEntryPoint.cs` — `IAsyncStartable`. Wires the two cross-cutting lifecycle links
   (`PlayerService.LevelStarted → GameCycleService.Start()`, `GameCycleService.GameDeath →
@@ -96,7 +95,8 @@ preview — see those two folders' own `CLAUDE.md`s for that side.
   plain `View`, only so it can adopt `OnScreenControlsView` below), `GamePauseView`/`GameResultView` (modal-style `View`s with
   continue/restart/settings + a **three-way exit** — see Conventions below), and
   `OnScreenControlsView`.
-- **`OnScreenControlsView` owns nothing, and that is the whole difference** from the
+- **`OnScreenControlsView` owns nothing, and that is the whole difference** (it lives in
+  `Services.Shared/Controls/` now, since the sandbox draws the same stick and button) from the
   `TouchControlsView`/`TouchJoystickView` pair it replaced. Those two OWNED the input: they wrote
   into `KeybindingsService`'s temporary "virtual input" layer, so touch existed as a special case
   inside a service every screen shares. This one only DRAWS — where `Services.Shared`'s
@@ -183,8 +183,9 @@ where the avatar comes back.
 ## Health left this screen entirely
 
 There is no health widget here any more — no rail, no pips, no `RefreshHealth`. How many lives a run
-has left is drawn **on the avatar**, twice over: the body is a grid of 64 cells that comes apart from
-the rim inwards as health falls (`ShatterGridMath`), and under it sits the dashed hitbox ring the
+has left is drawn **on the avatar**, twice over: the body is a grid of 25 cells that goes dark from
+the rim inwards as health falls - a lost cell stays as a dim ghost, so the lit ones read as an amount
+(`ShatterGridMath`), and under it sits the dashed hitbox ring the
 shell was hiding, where a lit dot is a life in hand (`HitboxRingMath`). `Services.Shared.Avatars`'
 own `CLAUDE.md` carries the reasoning for both.
 

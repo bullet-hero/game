@@ -66,6 +66,12 @@ supersedes what is written further down:
    `Common.CursorReturn` (default **off**): the cursor holds its place and the avatar finishes walking
    to it (steering by pointing), or it snaps back onto the avatar so letting go stops it dead (steering
    by dragging).
+   **Superseded 2026-09-28, after 1.0.0:** playtesting read the default as a bug - a player lets go
+   of the button or lifts the finger to stop, and the avatar kept walking. The switch was removed
+   rather than flipped (user-settings generation 2, `ControlsSettingsV1` is the frozen shape and
+   `UserSettingsV1ToV2` drops the key): an idle pointer frame now always returns the cursor onto the
+   avatar, which is what a hit already did. Flipping only the default would have left every 1.0.0
+   file that wrote `false` drifting.
 2. **The cursor is clamped by the AVATAR's radius, not by zero** (§8's `ResolveCursor` said no
    radius). The avatar's own camera clamp keeps it one radius inside the edge, so a cursor allowed all
    the way to the edge is a target it can never reach - it presses into its own clamp for as long as
@@ -736,3 +742,33 @@ answer:
    gameplay-only methods (gyro, touchpad) never activate there at all. Leave the editor and check the
    game screen still steers on the authored button (LMB by default).
 9. **Menu.** Mouse and touch always work. Gyro and touchpad have no effect on navigation.
+
+## 14. The 2026-09-28 rework: fewer settings, a gyro with no locality
+
+Driven by player feedback after 1.0.0, planned in `Docs/Plans/CONTROLS_REWORK_PLAN.md`, and landed
+in user-settings generation 2 together with that generation's other changes (one bump, not two).
+Three decisions reverse parts of the design above; each is scoped to what it replaced.
+
+- **The priority list and the manual pin are gone** (§5 `Priority`, `Common.Selection`,
+  `Common.ManualDevice`; §7's manual branch). Players found the priority system the hardest part of
+  the Controls tab, and it only ever decided the first frame and ties - recency (§7) already decided
+  everything a player could see. The leader is the device used last; the first frame and a tie use
+  `InputPlatformRules.GetDefaultPriority`, which is no longer a setting. The Controls tab lost its
+  list entirely: every device is its own foldout, all open, each with its Active checkbox first.
+- **Dash and pause come from every eligible device; steering still from one.** A dash never counts as
+  use (`ControlSample.HasInput`), because a pad button pressed while the mouse steers would otherwise
+  hand the lead to a stick resting at zero. A gamepad's buttons stopped being a setting: every button
+  but Start and Select dashes, Start toggles the pause, and the game screen ignores a pad's Cancel
+  (East) - Back again inside the pause window. The manual blink on `Interact` (pad North, keyboard `E`)
+  was deleted with its action; nobody had asked for it.
+- **The gyro lost every form of locality** (§5 `CalibrateOnStart`, `TiltCenter`, `AxisMapping`,
+  `MaxTiltAngle`, and the angular-velocity `Relative` mode). Rest is the phone lying flat, screen up,
+  against gravity (`GyroTiltMath`); the tilt's reach is the shared `Sensitivity` (1 = full deflection
+  at 20°). Calibration made "centre" mean however the phone was held at some earlier moment - a level
+  start, a screen rotation - and players read the drift as a broken sensor. `Relative` went because
+  a rate has no absolute up and drifts by integration. The migrator carries a tuned `MaxTiltAngle`
+  over as the sensitivity reaching full deflection at the same angle, and maps `Relative` to
+  `Direction`. Screen rotation stays the Input System's job (§12 still holds); the driver warns once
+  if `compensateForScreenOrientation` is ever off. **Not verified on a device yet** - the sign
+  convention (right edge down = +X, top edge down = +Y) is the marble convention, and `InvertX/Y`
+  remain for anyone it reads backwards to.

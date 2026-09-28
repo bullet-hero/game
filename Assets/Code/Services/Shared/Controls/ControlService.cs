@@ -234,7 +234,7 @@ namespace BH.Services.Shared.Controls
         // A sample carries a deflection, not a place on the screen - Direction mode has no cursor by
         // construction (see ControlSample) - so where the stick is CENTRED cannot travel that way, and a
         // dynamic origin is the one number the view cannot recompute: it is the finger's own down point,
-        // which only the driver tracks. Reached by casting the driver, exactly as RecalibrateGyro does.
+        // which only the driver tracks. Reached by casting the driver.
 
         /// <summary> Where the on-screen stick is centred right now, in screen fractions, while a finger
         /// is holding it. Read by the on-screen controls, which draw the base there. </summary>
@@ -271,19 +271,6 @@ namespace BH.Services.Shared.Controls
             return settings?.GetDevice(device.Value).GeneralMode;
         }
 
-        // Narrower than ResetSession on purpose: re-zeroing a tilt is something a player asks for
-        // mid-session, and routing it through the session reset would also drop the leading device and
-        // the cursor - the phone would recalibrate and the avatar would jump at the same time.
-
-        /// <summary> Re-zeroes the gyro's neutral orientation to however the device is being held right
-        /// now. Does nothing when there is no gyro to calibrate. </summary>
-        public void RecalibrateGyro()
-        {
-            if (_drivers.TryGetValue(ControlDevice.DeviceGyro, out var driver)
-                && driver is DeviceGyroDriver gyro)
-                gyro.Recalibrate();
-        }
-
         /// <summary> Drops per-session state: recency, the cursor, and every driver's own. Called on
         /// level start and whenever the control settings change. </summary>
         public void ResetSession()
@@ -302,6 +289,12 @@ namespace BH.Services.Shared.Controls
                 driver.Reset();
         }
 
+        // Steering and dashing are asked of different devices. Movement comes from the leader alone,
+        // since two devices in two modes cannot be summed into one cursor; a dash is a single edge with
+        // no mode at all, so it is honoured from EVERY eligible device - a pad button dashes while the
+        // mouse steers, a tap dashes while the gyro does. What a dash never does is take the lead (see
+        // ControlSample.HasInput), or the press would hand steering to a device resting at zero.
+
         /// <summary>
         /// One frame of avatar control. Safe to call more than once per frame - the devices are sampled
         /// once and the answer is derived from that. <paramref name="cursorRadius"/> is the avatar's own
@@ -309,6 +302,19 @@ namespace BH.Services.Shared.Controls
         /// <paramref name="inDamage"/> is the avatar's knockback window - see <see cref="CursorDamageGate"/>.
         /// </summary>
         public AvatarInput GetInput(float2 avatarPosition, float cursorRadius = 0f, bool inDamage = false)
+        {
+            var input = Steer(avatarPosition, cursorRadius, inDamage);
+            return !input.DashPressed && AnyDash() ? input.WithDash() : input;
+        }
+
+        private bool AnyDash()
+        {
+            foreach (var sample in _samples.Values)
+                if (sample.Valid && sample.DashPressed) return true;
+            return false;
+        }
+
+        private AvatarInput Steer(float2 avatarPosition, float cursorRadius, bool inDamage)
         {
             var settings = Settings;
             if (settings == null) return AvatarInput.None;
@@ -350,13 +356,13 @@ namespace BH.Services.Shared.Controls
             _lastView = view;
             _lastViewKnown = true;
 
-            // Asked BEFORE the idle branch below, which is not an ordering detail: RestCursor under
-            // Common.CursorReturn parks the cursor on the avatar and reports one as existing, so a gate
+            // Asked BEFORE the idle branch below, which is not an ordering detail: RestCursor parks
+            // the cursor on the avatar and reports one as existing, so a gate
             // consulted after it would hide a cursor that has already been announced this frame.
             var stage = _damageGate.Step(inDamage, sample.Mode, IsPointer(device.Value), sample.HasPayload);
             if (stage != CursorDamageStage.Pass) return DamagedCursor(device.Value, stage, sample);
 
-            if (!sample.HasPayload) return RestCursor(device.Value, settings, sample);
+            if (!sample.HasPayload) return RestCursor(device.Value, sample);
 
             var group = settings.GetDevice(device.Value);
 
@@ -507,41 +513,28 @@ namespace BH.Services.Shared.Controls
 
         // An idle frame means the device was read and had nothing to say - a released hold button, a
         // lifted finger, an untouched stick. What it must NOT mean is the sample's own zero: resolving
-        // that puts the cursor at the centre of the camera and drags the avatar there. What is left is
-        // the player's choice, and both answers are real control schemes, which is why Common.CursorReturn
-        // exists rather than one of them being the fix: the cursor stays where it was left (the avatar
-        // finishes walking to it - steering by pointing), or it snaps back onto the avatar (letting go is
-        // a hard stop - steering by dragging).
+        // that puts the cursor at the centre of the camera and drags the avatar there.
+        //
+        // LETTING GO IS A HARD STOP, and it is no longer a choice. The cursor snaps back onto the
+        // avatar, exactly as it does after a hit (DamagedCursor). There used to be a second answer
+        // behind Common.CursorReturn, off by default: the cursor stayed where it was left and the
+        // avatar went on walking to it after the button was up. Playtests read that default as a bug -
+        // the player lets go to stop and the avatar does not - so user-settings generation 2 removed
+        // the switch rather than flipping it (Docs/Issues/CONTROLS_HISTORY.md).
 
         /// <summary> This frame's input for a device that reported no payload: nothing but the dash, and
-        /// a cursor that either holds its place or returns to the avatar. </summary>
-        private AvatarInput RestCursor(ControlDevice device, ControlsSettings settings,
-            in ControlSample sample)
+        /// a cursor returned onto the avatar, so the avatar stops where it stands. </summary>
+        private AvatarInput RestCursor(ControlDevice device, in ControlSample sample)
         {
             // A Direction-mode device has no cursor at all, idle or not.
             if (sample.Mode == ControlMode.Direction) return ResolveDirection(sample);
 
-            if (settings.Common.CursorReturn)
-            {
-                _cursorTarget = _avatarPosition;
-                _hasCursor = true;
-                _cursorKnown = true;
-                _cursorOwner = device;
+            _cursorTarget = _avatarPosition;
+            _hasCursor = true;
+            _cursorKnown = true;
+            _cursorOwner = device;
 
-                return AvatarInput.FromDirection(float2.zero, sample.DashPressed);
-            }
-
-            if (!_hasCursor || _cursorOwner != device)
-                return AvatarInput.FromDirection(float2.zero, sample.DashPressed);
-
-            // Re-clamped rather than replayed: the level camera moves and the avatar's own radius is
-            // animated, so a target that was inside the allowed region when the gesture ended can be
-            // outside it a second later - and then the avatar walks to it, the service's own clamp pushes
-            // it back, and the two fight frame by frame, which is what "twitching against something
-            // holding it" looks like.
-            _cursorTarget = CollisionUtils.ClampCircleInRect(_cursorTarget, _cursorRadius, ClampRect);
-
-            return AvatarInput.FromTarget(_cursorTarget, sample.DashPressed);
+            return AvatarInput.FromDirection(float2.zero, sample.DashPressed);
         }
 
         // The target is PINNED to the avatar for as long as the cursor is suppressed, rather than frozen

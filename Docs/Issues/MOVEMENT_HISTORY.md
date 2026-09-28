@@ -1,8 +1,9 @@
 # MOVEMENT_HISTORY
 
 > **Status:** built and shipped; recorded 2026-09-08, extended 2026-09-17 with 18 (the balance read
-> against Just Shapes & Beats, and the dash rebuilt around a target), and 2026-09-24 with 19 (the
-> shortest-dash floor at one body, the walk at 15). The constants are decided in the
+> against Just Shapes & Beats, and the dash rebuilt around a target), 2026-09-24 with 19 (the
+> shortest-dash floor at one body, the walk at 15), and 2026-09-28 with 20 (the floor moved to
+> `ArrivedDistance`, the knockback shortened and brought closer). The constants are decided in the
 > public `DocsPublic/en/docs/1_game/6_avatar.md`, which is the source of truth; `Docs/Architecture/AVATAR_MOVEMENT.md` is the
 > mechanism.
 
@@ -762,3 +763,48 @@ section: the avatar chases the pointer at the walk speed, so the lag after a fli
 walk - the warm bake's stride calibration (`StrideForCell`) reads `AvatarRules.MoveSpeed` and adapts
 by itself, while a corpus run taken at 10 is not comparable with one taken at 15. The menu arena's
 attack speeds were tuned against 10 and were not retuned; a faster avatar only makes them easier.
+
+## 20. The floor dropped to arrival distance, and the knockback pulled in
+
+Two more constants moved on 2026-09-28, on the author's call, independently of each other and of §19.
+
+**The shortest-dash floor left `AvatarScale` and became `AvatarRules.ArrivedDistance`.**
+`AvatarRules.MinDashFraction` was one avatar body (`AvatarScale`, 0.5 u of the 7.5 u reach, §19). It
+is now `ArrivedDistance` (0.01 u) - the same constant `AvatarInput` already uses to decide "you are
+standing on your cursor", so the floor and the arrival test are now the same distance rather than two
+numbers that happened to disagree. A cursor target nearer than `ArrivedDistance` is still refused (the
+avatar is already there); everything else gets a dash that ends on the cursor. This is not a return to
+the zero-floor tried and reverted at the start of §19: that attempt refused only at `ArrivedDistance`
+too, but the floor now sits exactly there rather than one body above it, so the two are functionally
+the same change arrived at twice. At the bottom of the range `ResolveDashFraction` returns a fraction
+under 0.002, which makes the dash's own travel, i-frames and cooldown far shorter than a single frame
+- `ExposedSinceDash` (§10) is now the only thing that paces a chain of minimum dashes, so the ceiling
+is a dash at most every other frame rather than a duration expressible in seconds. Nothing about
+`DashFraction`, `ResolveDashFraction` or `ExposedSinceDash` changed; only where the floor sits moved.
+
+**The knockback shortened in time rather than in speed.** `DamageTime` (the knockback's own window)
+moved 0.2 s -> 0.15 s. `KnockoutSpeed` stayed at 50 u/s, so the shove distance came down with it,
+10 u -> 7.5 u - exactly one full dash, three quarters of a default screen height. `DamageTimeout` (the
+separate 1 s hit-debounce) is untouched, so it now covers very nearly seven times the knockback
+instead of five.
+
+Cutting the speed instead (to 30 u/s, holding 0.2 s for the same 6 u) was tried first and read as a
+nudge rather than a knockback - the earlier hit still registers as a hit, but the avatar barely moves,
+which undersells the shove. 10 u had been thrown out for the opposite reason: in dense sections it
+routinely landed the avatar somewhere it could not recover from before the next hazard. Shortening the
+window instead of gentling the speed keeps the shove feeling like a shove and only shrinks how far it
+carries.
+
+| | before | after |
+|---|---|---|
+| `DamageTime` | 0.2 s | **0.15 s** |
+| `KnockoutSpeed` | 50 u/s | 50 u/s (unchanged) |
+| shove distance | 10 u | **7.5 u** |
+| `DamageTimeout` | 1.0 s | 1.0 s (unchanged) |
+| timeout : knockback ratio | 5x | ~6.67x |
+
+**The corpus has to be re-baselined for both changes**, for the reason §2 gives: these are the
+deliberate, whole-game balance changes that paragraph describes, not test data to update. A run taken
+before 2026-09-28 is not comparable with one taken after it - the dash floor changes how often a
+minimum-length dash fires under a resting cursor, and the shove changes how far a hit displaces the
+avatar and therefore what a level's recovery room has to allow for.

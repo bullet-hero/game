@@ -1,0 +1,239 @@
+/* The sandbox screen's own numbers. Everything shared - colours, radii, control classes - comes from
+   Style.uss; what is here is only the layout of this one screen. */
+
+/* THE PANEL IS A WIDTH, written by SandboxView through PanelSwipeState - the percentage is never
+   authored here. It docks to the left edge over the arena, so the avatar keeps the rest of the
+   screen and a finger steering on the right never reaches it. */
+.sandbox-panel {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 0;
+    padding: 12px;
+    border-top-right-radius: var(--radius-panel);
+    border-bottom-right-radius: var(--radius-panel);
+    overflow: hidden;
+}
+
+.sandbox-tabs {
+    flex-direction: row;
+    flex-shrink: 0;
+    margin-bottom: 8px;
+}
+
+.sandbox-tab {
+    flex-grow: 1;
+    flex-basis: 0;
+    margin: 2px;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit var(--size-text-autofit-min) var(--size-text-min);
+}
+
+/* The tab and the choice that are live read as CHECKED - the same colour a checked control has.
+   Hover keeps it: a selected tab under the pointer must not look like an unselected one. */
+.sandbox-selected,
+.sandbox-selected:enabled:hover {
+    background-color: var(--color-background-checked);
+    border-color: var(--color-background-checked);
+    color: var(--color-foreground3);
+}
+
+.sandbox-pages {
+    flex-grow: 1;
+}
+
+.sandbox-page {
+    display: none;
+}
+
+.sandbox-page.sandbox-page--open {
+    display: flex;
+}
+
+.sandbox-title {
+    font-size: 36px;
+    white-space: normal;
+    color: var(--color-foreground3);
+}
+
+/* The step the player is on is the one thing on the page that must be found at a glance. */
+.sandbox-step-title {
+    font-size: 44px;
+    -unity-font-style: bold;
+    color: var(--color-link);
+}
+
+.sandbox-body {
+    white-space: normal;
+    margin-bottom: 8px;
+}
+
+.sandbox-caption {
+    margin-top: 12px;
+    color: var(--color-warning);
+}
+
+.sandbox-note {
+    color: var(--color-warning);
+    opacity: 0.8;
+    white-space: normal;
+    font-size: 22px;
+}
+
+.sandbox-bar {
+    height: 10px;
+    margin-bottom: 8px;
+    border-radius: var(--radius-small);
+    background-color: var(--color-field-background);
+    overflow: hidden;
+}
+
+.sandbox-bar-fill {
+    height: 100%;
+    width: 0;
+    background-color: var(--color-toggle-on-background);
+}
+
+.sandbox-steps {
+    margin-bottom: 8px;
+}
+
+/* Each step is a chip: grey ahead, blue for the one being played, green once passed - the same
+   three colours the rest of the interface means "not yet", "this one" and "done" with. */
+.sandbox-step {
+    white-space: normal;
+    margin: 2px 0;
+    padding: 4px 10px;
+    border-radius: var(--radius-small);
+    background-color: var(--color-btn-background);
+    color: var(--color-foreground1);
+}
+
+.sandbox-step--current {
+    background-color: var(--color-background-checked);
+    color: var(--color-foreground3);
+}
+
+.sandbox-step--done {
+    background-color: var(--color-btn-background-safe);
+    color: var(--color-foreground3);
+}
+
+.sandbox-row {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.sandbox-choice {
+    flex-grow: 1;
+    margin: 2px;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit var(--size-text-autofit-min) var(--size-text-min);
+}
+
+.sandbox-grid {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.sandbox-cell {
+    width: 48%;
+    margin: 1%;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit var(--size-text-autofit-min) var(--size-text-min);
+}
+
+.sandbox-wide {
+    margin-top: 6px;
+    flex-shrink: 0;
+}
+
+/* Settings and Exit sit under the pages on every tab, side by side. */
+.sandbox-footer {
+    flex-direction: row;
+    flex-shrink: 0;
+    margin-top: 8px;
+}
+
+.sandbox-footer-btn {
+    flex-grow: 1;
+    flex-basis: 0;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit var(--size-text-autofit-min) var(--size-text-min);
+}
+
+/* The level camera's rect while the free camera is on. Position and size are written by SandboxView;
+   the colour is the link blue, the one thing on screen that reads as "this is a frame, not content". */
+.sandbox-camera-frame {
+    position: absolute;
+    display: none;
+    border-width: 3px;
+    border-color: var(--color-link);
+}
+
+/* Top right, clear of the panel on the left and of the thumbs at the bottom; shown only while the
+   free camera is on. */
+.sandbox-camera-back {
+    position: absolute;
+    display: none;
+    top: 12px;
+    right: 12px;
+}
+
+/* A control with its "?" at the end of the row - the settings screen's arrangement: the control
+   takes the width, the readout and the hint keep their own. */
+.sandbox-field-row {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 8px;
+}
+
+.sandbox-grow {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.sandbox-home-line {
+    white-space: normal;
+    margin: 4px 0;
+    padding-left: 12px;
+    border-left-width: 4px;
+    border-left-color: var(--color-link);
+}
+
+/* The readout of a slider, off the end of its track - the settings screen's own arrangement. */
+.sandbox-slider-value {
+    flex-shrink: 0;
+    margin-left: 12px;
+    -unity-text-align: middle-right;
+    color: var(--color-foreground2);
+}
+
+/* The handle rides the panel's right edge - SandboxView writes its `left` with the width - and is
+   the only way back into a closed panel, so it stays where a thumb finds it: mid-height. SQUARE, the
+   editor's panel handles' 75px (EditorStyle.uss' --size-editor-tool, which is scoped to the editor's
+   own container and so cannot be read from here).
+
+   ONLY THE COLOURS TRANSITION, exactly as `#container .panel-handle` in EditorStyle.uss: `.btn1`
+   eases every property, so `left` and `rotate` - written every frame by the swipe - trailed the
+   panel by 0.15 s, the arrow sat over the opening panel for that long, and the first frame of the
+   screen showed the arrow turning from its default rather than already turned. */
+.sandbox-handle {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    translate: 0 -50%;
+    width: 75px;
+    height: 75px;
+    margin: 0;
+    padding: 0;
+    -unity-background-scale-mode: scale-to-fit;
+    transition-property: color, background-color, border-color;
+}
+
+/* The gap an OPEN panel's handle keeps from it - EditorStyle.uss' `.panel-handle--inset`, the same 4px,
+   so the handle reads as the panel's own tab rather than as part of its edge. */
+.sandbox-handle--inset {
+    margin-left: 4px;
+}

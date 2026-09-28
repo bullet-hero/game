@@ -48,6 +48,10 @@ namespace BH.Services.Shared.Avatars
         /// still is.</summary>
         public AvatarInput WithoutDash() => new(HasTarget, Target, Direction, false);
 
+        /// <summary>The same input with dash forced on - a device other than the one steering asked
+        /// for it.</summary>
+        public AvatarInput WithDash() => new(HasTarget, Target, Direction, true);
+
         /// <summary>Which way a dash should go, given where the avatar is now. Zero means "the avatar
         /// is already there", and AvatarController falls back to its own facing angle - see Dash.</summary>
         public float2 GetDashDirection(float2 avatarPosition)

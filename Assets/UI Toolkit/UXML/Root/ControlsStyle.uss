@@ -26,51 +26,6 @@
     -unity-font-style: bold;
 }
 
-/* One colour for both states, on purpose. The stock unfocused highlight is near-white and leaves the
-   row's own light text unreadable, and leaving the focused blue to Unity would mean the row changing
-   colour every time focus moved to another field - which reads as the selection having changed. Both
-   selectors are spelled out because Unity's own :focus rule would otherwise out-specify the first. */
-/* The hovered-while-selected selector names BOTH classes the element carries, and that is the whole
-   point: written as a bare `--selected:hover` it ties with the plain `:hover` below on specificity
-   and loses on declaration order, so pointing at a selected row painted it as merely hovered. Naming
-   the base class too lifts it above that tie. Do not simplify it back. */
-.controls-priority-list .unity-collection-view__item--selected,
-.controls-priority-list .unity-collection-view__item.unity-collection-view__item--selected:hover,
-.controls-priority-list:focus .unity-collection-view__item--selected {
-    background-color: var(--color-background-checked);
-    border-radius: var(--radius-small);
-}
-
-/* Hover is the theme's own grey, for the same reason the selection above is spelled out: Unity's stock
-   hover is near-white and swallows the row's light text. Same rule the frame hierarchy already uses. */
-.controls-priority-list .unity-collection-view__item:hover {
-    background-color: var(--color-background-hovered);
-    border-radius: var(--radius-small);
-}
-
-.controls-priority-row {
-    flex-direction: row;
-    align-items: center;
-    padding-top: 4px;
-    padding-bottom: 4px;
-}
-
-.controls-priority-row-selected {
-    background-color: rgba(255, 255, 255, 0.08);
-    border-radius: var(--radius-small);
-}
-
-.controls-priority-name {
-    flex-grow: 1;
-    -unity-text-align: middle-left;
-}
-
-.controls-priority-move {
-    width: 44px;
-    margin-left: 2px;
-    margin-right: 2px;
-}
-
 /* A grid that fills itself: each toggle is a fixed width, the row wraps, and the wrapped rows are centred.
    Fixed rather than a percentage so the count per row follows the panel's actual width instead of being
    decided once - a flags mask is a dozen toggles whose labels are the only way to tell them apart. */
@@ -94,12 +49,13 @@
 }
 
 /* The "this platform does not offer that device" banner. Amber rather than red: nothing is broken, the
-   device simply is not on offer here. */
+   device simply is not on offer here. It sits on the device foldout's own first line now. */
 .controls-notice {
     background-color: rgba(255, 190, 60, 0.12);
     border-left-width: 6px;
     border-left-color: rgb(255, 190, 60);
     border-radius: var(--radius-control);
+    padding: 8px;
 }
 
 .controls-notice-text {
@@ -148,38 +104,45 @@
     background-image: url("project://database/Assets/Art/Sprites/Vector/ModeDirection.svg?fileID=7388822144124034973&guid=f83dc3c065c59034abd1d8cbfaeaa43e&type=3#ModeDirection");
 }
 
-/* The reorder pair carried "^" and "v" as text. Same reasoning as FieldInputStyle.uss' glyph
-   block: a caret typed into a label is drawn by the text shaper, and it sat in a row whose other
-   control is a checkbox. Up.svg/Down.svg are the arrows the editor's own tool row already uses. */
-
-.controls-priority-move {
-    -unity-background-scale-mode: scale-to-fit;
-    background-size: 55% 55%;
-    -unity-background-image-tint-color: var(--color-foreground1);
-}
-
-.controls-priority-move--up {
-    background-image: url("project://database/Assets/Art/Sprites/Vector/Up.svg?fileID=7388822144124034973&guid=f131d9c2180300f4f9d9935916d72385&type=3#Up");
-}
-
-.controls-priority-move--down {
-    background-image: url("project://database/Assets/Art/Sprites/Vector/Down.svg?fileID=7388822144124034973&guid=6092803b2fa94a34cbbd03beb3167cdf&type=3#Down");
-}
-
-/* The row's own picture is smaller than the panel heading's: a list row is scanned, not read. */
-
-.controls-priority-row .controls-device-icon {
-    width: 32px;
-    height: 32px;
-    margin-right: 8px;
-}
-
-/* A picture and the thing it names, side by side. Three call sites - the device heading, the mode
-   dropdown, the live "Active now" value - and one rule, because they are one shape. */
+/* A picture and the thing it names, side by side. Two call sites - the mode dropdown and the live
+   "Active now" value - and one rule, because they are one shape. */
 
 .controls-icon-row {
     flex-direction: row;
     align-items: center;
+}
+
+/* THE DROPDOWN SHARES ITS ROW, SO IT MAY NOT CLAIM THE WHOLE OF IT. `.dropdown2` is `width: 100%`,
+   which is right for a field alone on its line and wrong beside the mode picture: 100% of the row plus
+   the picture's 34px pushed the dropdown's arrow out past the panel's border. It takes what is left. */
+
+.controls-icon-row > .dropdown2 {
+    width: auto;
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+/* ============================================================
+   foldouts
+   ============================================================ */
+
+/* EVERY PANEL IS A FOLDOUT, AND ALL OF THEM START OPEN. The header reads as the panel's title, so it
+   carries the title's size and weight rather than the field text's. A device panel also puts the
+   device's picture in its header, after the fold arrow (BaseControlsDevicePanelView adds it), at
+   the size the old list rows drew it. */
+
+.controls-foldout > .unity-foldout__toggle {
+    font-size: 28px;
+    -unity-font-style: bold;
+}
+
+.controls-foldout-icon {
+    width: 32px;
+    height: 32px;
+    margin-left: 4px;
+    margin-right: 8px;
+    align-self: center;
+    flex-shrink: 0;
 }
 
 /* ============================================================
@@ -197,8 +160,7 @@
 
    The pictures come DOWN for the same reason the type does: a portrait panel resolves fewer points
    across, so a point is physically larger and a 40px icon drawn in it is bigger than the 40px icon
-   beside it in landscape. The touch targets are deliberately left alone - `.controls-priority-move`
-   is 44px in both, which is already the larger of the two on screen. */
+   beside it in landscape. */
 
 .portrait .controls-section-title {
     font-size: 24px;
@@ -219,7 +181,11 @@
     height: 30px;
 }
 
-.portrait .controls-priority-row .controls-device-icon {
+.portrait .controls-foldout > .unity-foldout__toggle {
+    font-size: 24px;
+}
+
+.portrait .controls-foldout-icon {
     width: 28px;
     height: 28px;
 }

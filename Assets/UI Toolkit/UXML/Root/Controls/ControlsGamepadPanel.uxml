@@ -1,7 +1,9 @@
 <ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss"/>
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Root/ControlsStyle.uss"/>
-    <ui:VisualElement name="container">
+    <ui:Template name="ControlsDeviceCommon" src="project://database/Assets/UI%20Toolkit/UXML/Root/Controls/ControlsDeviceCommon.uxml"/>
+    <ui:Foldout name="controls-device-foldout" value="true" class="foldout1 controls-section controls-foldout">
+        <ui:Instance template="ControlsDeviceCommon" name="controls-device-common"/>
         <ui:DropdownField label="Motion Stick" name="controls-pad-stick" class="dropdown2">
             <Bindings>
                 <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24198263166464000)"/>
@@ -12,11 +14,10 @@
                 <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24198263166464001)"/>
             </Bindings>
         </ui:Slider>
-        <ui:Label text="Dash Buttons" class="text1">
+        <ui:Label text="Every button but Start and Select dashes. Start pauses." name="controls-gamepad-buttons-info" class="text1">
             <Bindings>
                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24198263166464002)"/>
             </Bindings>
         </ui:Label>
-        <ui:VisualElement name="controls-gamepad-dash-buttons" class="controls-mask-row"/>
-    </ui:VisualElement>
+    </ui:Foldout>
 </ui:UXML>

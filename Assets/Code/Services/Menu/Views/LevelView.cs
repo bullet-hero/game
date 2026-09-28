@@ -66,6 +66,7 @@ namespace BH.Services.Menu.Views
         private readonly PlayerLifeOptionsView _lifeOptionsView;
         private readonly PlayerSpeedOptionsView _speedOptionsView;
         private readonly Toggle _checkpointsToggle;
+        private readonly Toggle _noCollisionToggle;
         private readonly DropdownField _botField;
         private readonly LocalizedEnumDropdown<BotKind> _bot;
         private readonly BotWarningLabel _botWarning;
@@ -127,6 +128,7 @@ namespace BH.Services.Menu.Views
             _lifeOptionsView = new PlayerLifeOptionsView(_playerInfo.LifeCount, root.Q("life-options"));
             _speedOptionsView = new PlayerSpeedOptionsView(_playerInfo.Speed, root.Q("speed-options"));
             _checkpointsToggle = root.Q<Toggle>("checkpoints-toggle");
+            _noCollisionToggle = root.Q<Toggle>("no-collision-toggle");
             _botField = root.Q<DropdownField>("bot-kind");
             _bot = new LocalizedEnumDropdown<BotKind>(_botField, text);
             _botWarning = new BotWarningLabel(root.Q<Label>("bot-warning"), text);
@@ -223,7 +225,7 @@ namespace BH.Services.Menu.Views
             // The record of the profile SELECTED RIGHT NOW, not the best of all of them: the point
             // of the row is telling the player what the settings under their hand are worth.
             var profile = RunProfile.FromLaunch(_lifeOptionsView.LifeCount, _speedOptionsView.Speed,
-                _checkpointsToggle.value, (BotKind)_botField.index);
+                _checkpointsToggle.value, (BotKind)_botField.index, _noCollisionToggle.value);
 
             var record = stats.GetRecord(profile);
             _recordBest.text = record == null
@@ -313,6 +315,7 @@ namespace BH.Services.Menu.Views
             _speedOptionsView.Initialize();
             _speedOptionsView.SetValueWithoutNotify(_playerInfo.Speed);
             _checkpointsToggle.value = _playerInfo.UseCheckpoints;
+            _noCollisionToggle.value = _playerInfo.NoCollision;
             _bot.SetValueWithoutNotify(_playerInfo.Bot);
             _botWarning.Apply(_playerInfo.Bot);
             _seed.value = _playerInfo.Seed;
@@ -457,7 +460,7 @@ namespace BH.Services.Menu.Views
 
             _gameData.SetPlayerInfo(new LevelPlayerInfo(_checkpointsToggle.value,
                 _bot.Value.Value, _lifeOptionsView.LifeCount, _speedOptionsView.Speed, seed,
-                LaunchSource.Menu));
+                LaunchSource.Menu, _noCollisionToggle.value));
             _scopeManager.Load("Game");
         }
     }

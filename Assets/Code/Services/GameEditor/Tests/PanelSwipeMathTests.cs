@@ -1,5 +1,5 @@
 using BH.Services.GameEditor.Settings;
-using BH.Services.GameEditor.Utils;
+using BH.Services.Shared.Utils;
 using NUnit.Framework;
 
 namespace BH.Services.GameEditor.Tests

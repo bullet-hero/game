@@ -46,7 +46,7 @@ That is what made rebinding possible at all: `ApplyBindingOverride` can change a
 cannot turn a single binding into a `OneModifier` / `TwoModifiers` composite.
 
 `Assets/Settings/InputSystem_Actions.inputactions` is now down to what `InputSystemUIInputModule` and
-the avatar genuinely need — `Move`, `Interact`, `Navigate`, `Submit`, `Cancel`, `Point`, `Click`,
+the avatar genuinely need — `Move`, `Navigate`, `Submit`, `Cancel`, `Point`, `Click`,
 `RightClick`, `MiddleClick`, `ScrollWheel`.
 
 ## `Press` matches modifiers exactly; `Hold` matches them as a subset
@@ -60,12 +60,18 @@ ship on Ctrl on purpose, and `ShortcutConflictFinder` does not report it. It rep
 it **never repairs**: which of two shortcuts should move is the author's call, the same reasoning
 `GraphIssue` records for levels.
 
-## `Cancel` and `Interact` stay `InputAction`s
+## `Cancel` stays an `InputAction`
 
-And stay out of the catalog. `Cancel` is bound to the `*/{Cancel}` *usage*, so Unity resolves it per
+And stays out of the catalog. `Cancel` is bound to the `*/{Cancel}` *usage*, so Unity resolves it per
 device (Esc, a pad's East button, an XR menu button) — reimplementing that over `Keyboard.current`
-would be strictly worse, and "rebind Back" is not a request anyone makes. `Interact` is gameplay
-input and belongs to `ControlService`'s device tree.
+would be strictly worse, and "rebind Back" is not a request anyone makes.
+
+`KeybindingsService.CancelFromGamepad` says whether the press being dispatched came from a pad. The
+game screen asks it, because in play a pad's East is a dash (every pad button but Start and Select
+is) and pausing is Start's job; inside the pause window East is Back again.
+
+`Interact` used to be the second `InputAction` here - the avatar's manual blink, on `E` and a pad's
+North. It is deleted: nobody had asked for it, and North is a dash now.
 
 `SubscribeCancel` carries a focus guard: Escape gives a focused text field up first and closes on the
 second press.

@@ -301,7 +301,7 @@ namespace BH.Services.Root.Services
             // NO LAYER MEANS NO FOCUS AT ALL, and that is also what makes a running level playable
             // with a pad. `game-screen` deliberately claims no layer: its only button is Pause, and
             // while focus sat on it EVERY submit pressed it - and submit on a pad is the SOUTH
-            // button, which `GamepadControlsSettings.DashButtons` ships as the dash. Dashing opened
+            // button, which is a dash like every pad button but Start and Select. Dashing opened
             // the pause menu. Back is a device-abstract Cancel and needs no focus, so a screen that
             // is played rather than navigated simply holds none.
             BlurFocus();

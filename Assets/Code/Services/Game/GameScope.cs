@@ -7,6 +7,7 @@ using BH.Services.Root.Views;
 using BH.Services.Root.Views.Controls;
 using BH.Services.Root.Views.Keybindings;
 using BH.Services.Shared;
+using BH.Services.Shared.Controls;
 using BH.Services.Shared.Keybindings;
 using BH.Services.Shared.Utils;
 using SimpleUITK;

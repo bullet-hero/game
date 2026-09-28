@@ -30,6 +30,16 @@ layer-wide conventions. This file is folder-local.
 
 ## The body is a grid, and the ring under it is its skeleton
 
+**A lost cell is a GHOST, not a hole** (2026-09-28): it stays on the body, pulled towards
+`AvatarRingStyle.HitboxDim` (`GhostDarken` 0.6) at `GhostAlpha` 0.45 of the body's alpha, so the whole
+square is always drawn and health reads as "lit out of 25". Vanishing cells left the health to be read
+off an irregular outline with nothing to compare it to, and playtesting said it read poorly. The ghost
+is half transparent rather than opaque so the hitbox ring under it still shows through. The SHADOW
+still tears (no ghosts - a ghost of a shadow is a dark square under a dark square). The weights were
+trimmed in the same pass to 0.8 / 0.12 / 0.08: the lit/ghost front IS the reading now, so the rim
+decides and the tears only roughen it. `CellAlpha` is the lit amount either way; `GhostedCellColor`
+turns it into a colour for the body.
+
 `ShatterGridMath` — the body is 25 cells (`Square.Fill`, 5x5) under a `BackgroundId` that is now a
 CONTAINER rather than a shape, and **wholeness** is how many of them are left. A fill amount over one
 shape is what this wanted to be and is not drawable, so the shell is built out of pieces instead.
@@ -56,11 +66,13 @@ shape is what this wanted to be and is not drawable, so the shell is built out o
 - **Wholeness is derived from health and ANIMATED, not equal to it.** `AvatarController` moves it
   towards `lerp(MinWholeness, 1, livesLeft / lives)` at a CONSTANT rate (`MoveTowards`, not a lerp):
   a lerp covers most of the distance at once and then crawls, so the last cells drifted back long
-  after the rest had landed. Two speeds — breaking 5/s, rebuilding 3/s — because the way back is the
-  half worth watching. `MinWholeness` (0.15) is what is left at zero health: an invisible avatar is a
-  lost run, not a difficulty setting.
+  after the rest had landed. The rate is set per change so every change takes a FIXED TIME -
+  `BreakTime` 0.25 s, `RepairTime` 0.6 s - because at a speed (5/s and 3/s) a one-life hit was over
+  in 0.06 s. `MinWholeness` is one cell's worth (1/25): an invisible avatar is a lost run, not a
+  difficulty setting, and the last cell in the tear order holds fully lit while anything is left
+  (`CellAlpha`), so zero health reads as one clear cell rather than a smear.
 - **The graphics switch is `GraphicsSettings.Avatar.Render`.** Off, the grid collapses to ONE square
-  at full size and wholeness becomes transparency instead — same reading, one object rather than 64.
+  at full size and wholeness becomes transparency instead — same reading, one object rather than 25.
   On everywhere by default.
 - **The shadow tears with the body**, off the SAME ranks: a shadow keeping its silhouette under a
   body full of holes reads as a second, whole avatar lying underneath. That is 50 cells per avatar
@@ -80,7 +92,7 @@ Four pure types carry everything the avatar says about itself, all of them testa
   `AvatarRules.CollisionScale`, **under the body**: it is the skeleton the shell hides, and a body
   coming apart is what lets it through. So at full health the hitbox is not visible at all, which is
   the intended trade. It is the HITBOX first and the health second: the body is drawn 1
-  wide against a collision radius of 0.4, so the silhouette overstates the hitbox by more than half
+  wide against a collision radius of 0.3 (a hitbox radius of 0.15 u at the default scale), so the silhouette overstates the hitbox by more than half
   its area and nothing on screen used to say so. **The segment count is fixed for a run and health is
   which segments are LIT** — `k = ceil(20 / lifeCount)`, `N = lifeCount * k`, always in [20, 40] and
   always divisible by the life count, so one life is a whole number of dots. Spending a life darkens

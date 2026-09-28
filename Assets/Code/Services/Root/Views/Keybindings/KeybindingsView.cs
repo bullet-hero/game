@@ -14,7 +14,7 @@ using UnityEngine.UIElements;
 namespace BH.Services.Root.Views.Keybindings
 {
     // The Keybindings tab. Rows are built in CODE from ShortcutCatalog rather than laid out in the
-    // .uxml for the same reason ControlsPriorityView builds its list: the catalog decides how many
+    // .uxml: the catalog decides how many
     // there are, so a hand-written row per shortcut would be a second place to keep in step and
     // would go stale the first time a shortcut is added.
     //

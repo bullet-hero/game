@@ -1,0 +1,76 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &7936494110478857962
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1051686306623800211}
+  - component: {fileID: 9197507342043414538}
+  m_Layer: 0
+  m_Name: SandboxScope
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1051686306623800211
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7936494110478857962}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &9197507342043414538
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7936494110478857962}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 72d27c06bb555b745bcb12f9715c9b8a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Services.Sandbox::BH.Services.Sandbox.SandboxScope
+  parentReference:
+    TypeName: 
+  autoRun: 0
+  autoInjectGameObjects: []
+  _rootAsset: {fileID: 9197481963319205126, guid: b7e0c2f0ea17b594d96dcd73208e9316, type: 3}
+  _shortcutContext: 2
+  _arenaSettings:
+    maxHazards: 128
+    maxConcurrentHazards: 24
+    waveGapSeconds: 1.3
+    hazardSize: 1
+    minGap: 2.5
+    volleySpeed: 13
+    rainSpeed: 8
+    rainSpeedJitter: 0.3
+    aimedSpeed: 5
+    volleyCount: 6
+    rainCount: 7
+    aimedCount: 3
+    bloomRadiusFraction: 0.55
+    bloomClearance: 4
+    bloomRimSpeed: 3.5
+    closingRingRimSpeed: 3
+    closingRingOvershoot: 1.25
+    fadeSeconds: 0.1
+    sweepThicknessScale: 0.7
+    sweepLengthScale: 3.6
+    sweepTurnsPerLife: 1
+    sweepLifeSeconds: 5
+    hazardColor: {r: 1, g: 0.35, b: 0.45, a: 0.85}

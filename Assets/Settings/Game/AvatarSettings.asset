@@ -1302,6 +1302,11 @@ MonoBehaviour:
       y: 0
       z: 0
       w: 0.5
+    colorDashBody:
+      x: 0.4708
+      y: 0.6752
+      z: 0.9773
+      w: 1
   _controllerSettings:
     showMask: 503
     deadUpperEyelid: 0.4
@@ -1344,6 +1349,7 @@ MonoBehaviour:
       x: -4
       y: -2
     dashEffectTime: 0.1
+    dashTintFadeTime: 0.15
     dashEffectStartVelocityMin:
       x: -14.4
       y: 7.2
@@ -1419,6 +1425,7 @@ MonoBehaviour:
       x: 3
       y: 1
     renderDashEffect: 0
+    dashTint: 0
     dashEffectStartVelocityMin:
       x: 0
       y: 0

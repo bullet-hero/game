@@ -142,11 +142,6 @@
                                                 <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(32998781866729478)"/>
                                             </Bindings>
                                         </ui:Button>
-                                        <ui:Button name="gyro-recalibrate" tooltip="Recalibrate tilt" class="btn-icon1 editor-tool" style="display: none; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/DeviceGyro.svg?fileID=7388822144124034973&amp;guid=c08f258dbf51d804e9989de217aa775e&amp;type=3#DeviceGyro&quot;);">
-                                            <Bindings>
-                                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263463157770)"/>
-                                            </Bindings>
-                                        </ui:Button>
                                     </ui:VisualElement>
                                     <ui:VisualElement picking-mode="Ignore" name="" class="container1" style="flex-grow: 0; flex-direction: row;">
                                         <ui:Button name="gizmos-magnet" tooltip="Snap what a gizmo drags to the grid" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Magnet.svg?fileID=7388822144124034973&amp;guid=0ee358b253361ed44bd4f2d085b8efda&amp;type=3#Magnet&quot;);">

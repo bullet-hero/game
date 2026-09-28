@@ -486,6 +486,7 @@ Read the row that matches the question you arrived with.
 | controls, statistics, search, levels, the busy gate | `Assets/Code/Services/Shared/CLAUDE.md` — **per-subfolder**, that file is the index |
 | checkpoints, the HUD, the bot corpus | `Assets/Code/Services/Game/CLAUDE.md` |
 | the menu and its background arena | `Assets/Code/Services/Menu/CLAUDE.md` |
+| the sandbox screen and the tutorial | `Assets/Code/Services/Sandbox/CLAUDE.md` |
 | Steam, Android SAF, per-channel integrations | `Assets/Code/Specifics/CLAUDE.md` |
 | the level format, models, serialization, validation, generators | `Assets/Plugins/BH.SDK/CLAUDE.md` — **per-subfolder**, that file is the index |
 | **any UI string, key, the string table or `DocsPublic/game/*.yaml`** | `Assets/Addressables/CLAUDE.md` — **read it first, every time** |

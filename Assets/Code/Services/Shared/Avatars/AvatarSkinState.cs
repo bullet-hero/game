@@ -33,6 +33,23 @@ namespace BH.Services.Shared.Avatars
         public float4 colorDamageEffect;
         public float4 colorShadow;
 
+        // THE BODY DURING A DASH, and the one exception to "the body does not change colour" that
+        // AvatarData records for the damage flash. A dash is the player's OWN move, fired often and
+        // over in a sixth of a second, so a flash there says "that was you" without competing with a
+        // hit; the hit keeps the particle burst alone. Derived from colorBackground in OKLab: hue
+        // 243 -> 258 (towards the dash trail's 263, not onto it, so the body stays the body),
+        // lightness 0.790 -> 0.740 and chroma 0.096 -> 0.125, i.e. a deeper, bluer version of the
+        // same colour rather than a second paint.
+        //
+        // A skin asset written before this field reads it back as ZERO, which would flash the body
+        // to nothing - GetDashBody answers the default then.
+
+        /// <summary> What the body is tinted towards while dashing. Zero means "not set". </summary>
+        public float4 colorDashBody;
+
+        /// <summary> <see cref="colorDashBody"/>, or the default's when this skin never set one. </summary>
+        public float4 GetDashBody() => math.any(colorDashBody != float4.zero) ? colorDashBody : Default.colorDashBody;
+
         // THESE ARE THE VALUES OUT OF AvatarSettings.asset, NOT THE ONES THIS INITIALIZER USED TO
         // HOLD, and the distinction is the same one AvatarRules' header records: the asset overrides
         // this whole struct, so what a player sees is the asset and an initializer that disagrees is
@@ -81,6 +98,7 @@ namespace BH.Services.Shared.Avatars
             colorDashEffect = new float4(0.162f, 0.422f, 1f, 0.6f),
             colorDamageEffect = new float4(1f, 0.269f, 0.209f, 0.8f),
             colorShadow = new float4(0f, 0f, 0f, 0.5f),
+            colorDashBody = new float4(0.4708f, 0.6752f, 0.9773f, 1f),
         };
     }
 }

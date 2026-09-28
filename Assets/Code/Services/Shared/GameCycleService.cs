@@ -91,10 +91,25 @@ namespace BH.Services.Shared
             BHLogger.Log<GameCycleService>($"Restore lives, health={LifeCount}");
         }
 
+        // ZEN IS HIT, IT IS ONLY NEVER KILLED. It used to return here before anything happened, so
+        // a Zen run had no collisions at all - no shove, no shield, no hit counted - and read as a
+        // ghost walking through the level rather than as a player who cannot lose. The whole damage
+        // response now runs, debounce included; only the life count and the death are skipped.
+        // Walking through bullets is its own launch option (LevelPlayerInfo.NoCollision), which
+        // never reaches this method since the collider is sized to nothing.
+
         public void ProcessDamage(CollisionResult collisionResult)
         {
-            if (_gameData.PlayerInfo.Immortality) return;
             if (DamageTimeout) return;
+
+            if (_gameData.PlayerInfo.Immortality)
+            {
+                BHLogger.Log<GameCycleService>("Process damage, immortal");
+                _gameDamage.OnNext(collisionResult);
+                BlockDamage(AvatarRules.DamageTimeout);
+                return;
+            }
+
             if (LifeCount <= 0) return;
             
             LifeCount--;

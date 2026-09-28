@@ -58,7 +58,7 @@ namespace BH.Services.Root.Views.Controls
             _dashSize = Root.Q<Slider>("controls-touch-dash-size");
         }
 
-        protected override void RegisterImpl()
+        protected override void RegisterOwn()
         {
             _handednessChoices = LocalizedDropdown<Handedness>(_handedness,
                 value => Settings.Touchscreen.Handedness = value);
@@ -90,7 +90,7 @@ namespace BH.Services.Root.Views.Controls
                 Settings.Touchscreen.DashButtonSize = _dashSize.value)).AddTo(Disposables);
         }
 
-        protected override void PushImpl()
+        protected override void PushOwn()
         {
             var settings = Settings.Touchscreen;
 

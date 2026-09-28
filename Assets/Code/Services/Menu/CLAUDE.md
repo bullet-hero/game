@@ -15,7 +15,7 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
 - `MenuScope.cs` — the `RootChildLifetimeScope` for this screen. Registers `KeybindingsService`,
   `MenuBackgroundService` and the two backgrounds it switches between, `GameCycleService`,
   `MenuAvatarService`, `MenuCameraService`, `MenuEntryPoint` as singletons, plus the settings
-  ScriptableObjects (`BackgroundShapesService.Settings`, `BackgroundBotService.Settings`,
+  ScriptableObjects (`BackgroundShapesService.Settings`, `ArenaSettings` (`Services.Shared.Arena`),
   `MenuSettings`) via `RegisterInstance`. **The two backgrounds are registered
   `AsSelf()` only** — registering their interfaces would let VContainer initialize and tick one the
   player did not pick.
@@ -28,6 +28,10 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   camera-transform reset and also runs on `Start()` — both exist because `LevelView`/`Game` playback
   can move the camera, so the reset needs to happen again whenever this scope is re-entered, not just
   once at entry-point start; don't remove either without checking the other still covers its case.
+  It also asks the one-time TUTORIAL OFFER (`Services.Shared`'s `TutorialOfferView`) while
+  `UserSettings.TutorialCompleted` is unset and no launch argument chose a destination: a No sets
+  the flag, a Yes opens the sandbox and leaves it unset, `GameData.TutorialOfferShown` keeps it to
+  one ask a session.
 
 ## Files (all of them — this folder is small)
 
@@ -35,6 +39,7 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   buttons. `Story`/`Multiplayer` click handlers are empty stubs (features not built yet). `Editor`
   calls `_scopeManager.Load("Editor")` directly (a scope swap, not a `Manager.Show`) since the
   in-game editor is a different `LifetimeScope`, not another view in this scope.
+  `Sandbox` does the same with `Load("Sandbox")` (`Services.Sandbox`).
 - **`Views/LevelsView.cs`** — the HOST of the level browser, not the browser. The browser itself is
   `Services.Shared`'s `LevelBrowserView` over the shared `LevelBrowser.uxml`, instanced identically
   by the editor's Open Level panel — the two screens used to be near-identical copies, down to both
@@ -126,8 +131,8 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   registers every shape preset's triangles and therefore what makes a preset `ShapeId` usable as a
   hitbox. All four come from `_data.levelInitialized`, and `InitLevel` is the only thing that sets it.
   **No loop range**: a wrap moves the playhead backwards, and a monotonic clock at 60 fps takes hours
-  to reach `MaxFrameDuration`. It also owns the hazard pool, the one Burst motion job and the
-  `IHazardSpawner` the attacks call. **Two rules about `GameData`**: it claims a synthetic
+  to reach `MaxFrameDuration`. The hazard pool, the one Burst motion job and the `IHazardSpawner` the
+  attacks call are `Services.Shared`'s `ArenaHazardField`; this service owns one. **Two rules about `GameData`**: it claims a synthetic
   `LevelMetaInfo` only when none is valid, and clears one only when the live meta is still its own —
   `LevelView.Close` records what forgetting that costs.
 - **`Services/MenuAvatarService.cs`** — `GameAvatarService` minus checkpoints and respawn.
@@ -135,26 +140,11 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   `AllowInput` is **false**, which is what stops the click that opens Settings from also walking the
   avatar. It needs no gate of its own: the only level the menu ever loads is the arena's, so with any
   other background selected `PlayerService` raises none of the events it subscribes to.
-- **`Services/Attacks/`** — one spawn pattern per file (`Volley`, `Rain`, `Aimed`, `Bloom`, `Sweep`,
-  `ClosingRing` — the last is the only one with **no walking answer**: it grows past the screen edge,
-  so the rim sweeps every point and the sole exit is a dash INWARD through it, on the dash's own
-  invulnerability),
-  `MenuAttackTuning` (the numbers they share), `MenuAttackDirector` (pacing — pure, no `UnityEngine`,
-  and the one piece covered by tests). **An attack owns no motion at all**: every hazard is the same
-  `Models/MenuHazard` entry — velocity, angular velocity, a size ramp, a lifetime, a colour — so one
-  job moves all of them and the per-frame cost is independent of how many kinds exist.
-- **Speed is per preset and ABSOLUTE (world units a second), never a shared "seconds to cross".**
-  That was tried and is wrong: it makes a crossing take the same TIME whatever the distance, so an
-  aimed shot travelled as fast as a volley crossing the whole arena. What bounds a speed is the
-  DIRECTION of the escape — a volley and rain are left sideways and may outpace the avatar's 10 a
-  second, while an aimed shot and both rings are races against the hazard itself and stay well under
-  it.
-- **A hazard fades in and out over 0.1 s; its hitbox does not.** Only the alpha moves — a collider
-  that appeared a tenth of a second before it could be seen is the unfair moment the arena is tuned
-  against. The fade is what `Core`'s `ShapeInstancesGroup.SetInframeColor` exists for: an inframe
-  object holds one keyframe per field, so anything that changes over time is written from outside
-  every frame, exactly like its transform.
-- **The bot in the menu is REACTIVE, not predictive, and every number above is tuned around it.** An
+- **The attacks, the hazard pool and their numbers live in `Services.Shared/Arena/`** — shared with
+  the sandbox screen, whose side panel fires the same presets by hand. `Services.Shared/Arena/CLAUDE.md`
+  carries the preset notes that used to be here. `BackgroundBotService` keeps only what is the MENU's:
+  the empty level, the claimed meta, the bot, and a director firing waves on its own.
+- **The bot in the menu is REACTIVE, not predictive, and every number in `ArenaSettings` is tuned around it.** An
   inframe object holds one keyframe per field, so it stands in the same place in every built future
   frame and the reflex ring sees K identical snapshots. That is why the menu runs
   `ReflexProfile.MenuArena` (`RingSlots = 1`, so no future frame is ever built), why hazards are slow

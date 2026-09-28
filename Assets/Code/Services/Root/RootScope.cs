@@ -32,6 +32,7 @@ using BH.Services.Shared.Elements;
 using BH.Services.Shared.Progress;
 using BH.Services.Shared.Steam;
 using BH.Services.Shared.ViewsUnmanaged;
+using BH.Services.Shared.Tutorial;
 using BH.Shared.Localization;
 using SimpleUITK;
 using UnityEngine;
@@ -505,15 +506,13 @@ namespace BH.Services.Root
                 .AsImplementedInterfaces().AsSelf();
 
             // The Controls tab's panels: each is its own .uxml and its own unmanaged view, adopted by
-            // SettingsView (and the device panel adopts the six device ones plus the shared gamepad block).
+            // SettingsView (and the device panel adopts the four device ones, one foldout each).
             builder.RegisterViewUnmanaged<ControlsActiveView>(root, "controls-active-summary");
             builder.RegisterViewUnmanaged<ControlsCommonView>(root, "controls-common");
-            builder.RegisterViewUnmanaged<ControlsPriorityView>(root, "controls-priority");
             builder.RegisterViewUnmanaged<ControlsKeyboardMouseView>(root, "controls-keyboard-mouse-group");
             builder.RegisterViewUnmanaged<ControlsTouchscreenView>(root, "controls-touchscreen-group");
             builder.RegisterViewUnmanaged<ControlsGamepadView>(root, "controls-gamepad-group");
             builder.RegisterViewUnmanaged<ControlsDeviceGyroView>(root, "controls-device-gyro-group");
-            builder.RegisterViewUnmanaged<ControlsUnsupportedView>(root, "controls-unsupported");
             builder.RegisterViewUnmanaged<ControlsDeviceView>(root, "controls-device-panel");
 
             // Its rows are built from ShortcutCatalog, so the .uxml carries the containers only - and
@@ -558,6 +557,7 @@ namespace BH.Services.Root
             // different question - and a different set of consequences - than every other level.
             builder.RegisterViewUnmanaged<LevelDeleteView>(root, "level-delete-view");
             builder.RegisterViewUnmanaged<StorageConsentView>(root, "storage-consent-view");
+            builder.RegisterViewUnmanaged<TutorialOfferView>(root, "tutorial-offer-view");
 
             // One update window for the whole game - see UpdateRequiredView's header.
             builder.RegisterViewUnmanaged<UpdateRequiredView>(root, "update-required-view");

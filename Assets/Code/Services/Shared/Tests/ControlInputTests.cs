@@ -399,7 +399,8 @@ namespace BH.Services.Shared.Tests
         {
             Assert.IsFalse(ControlSample.None.HasInput);
             Assert.IsFalse(ControlSample.Idle(ControlMode.Direction).HasInput);
-            Assert.IsTrue(ControlSample.Idle(ControlMode.Direction, true).HasInput, "a dash is input");
+            Assert.IsFalse(ControlSample.Idle(ControlMode.Direction, true).HasInput,
+                "a dash alone must not take the lead");
             Assert.IsTrue(ControlSample.FromDirection(new float2(1f, 0f)).HasInput);
             Assert.IsFalse(ControlSample.FromDelta(float2.zero).HasInput);
         }

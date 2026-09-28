@@ -79,11 +79,15 @@ namespace BH.Services.Shared.Controls
         // is MOVEMENT of that position, which only the caller can see, since it needs the previous frame
         // (ControlService.EnsureSampled).
 
-        /// <summary>Whether this sample carries player intent, rather than just being valid. This is
+        // A dash is deliberately NOT counted either. It is read from every eligible device, not only the
+        // leading one (ControlService.GetInput), so a pad button pressed while the mouse steers dashes
+        // the mouse's avatar - and if that press also took the lead, it would hand steering to a stick
+        // resting at zero and stop the avatar dead in the middle of its own dash.
+
+        /// <summary>Whether this sample carries steering intent, rather than just being valid. This is
         /// what "most recently used" is measured on - an untouched pad reports valid, zero samples
-        /// every frame and must not count as used.</summary>
-        public bool HasInput => Valid && (DashPressed
-                                          || math.lengthsq(Delta) > math.EPSILON
+        /// every frame and must not count as used, and a dash alone does not either.</summary>
+        public bool HasInput => Valid && (math.lengthsq(Delta) > math.EPSILON
                                           || math.lengthsq(Direction) > math.EPSILON);
     }
 }

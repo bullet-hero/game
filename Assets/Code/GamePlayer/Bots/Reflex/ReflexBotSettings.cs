@@ -237,8 +237,8 @@ namespace BH.GamePlayer.Bots.Reflex
         // AFTER A HIT THE DASH IS CHEAP, AND THAT IS A FACT ABOUT THE GAME RATHER THAN A PREFERENCE.
         // AvatarRules.DamageTimeout means a second collision inside this window costs no life at all,
         // so crossing a hazard to get clear of it is free - which is exactly what the bot could not
-        // otherwise afford. The knockback has also just thrown it 10 world units - KnockoutSpeed
-        // (50 u/s) over DamageTime (0.2 s), a whole screen height - somewhere it did not choose, so
+        // otherwise afford. The knockback has also just thrown it 7.5 world units - KnockoutSpeed
+        // (50 u/s) over DamageTime (0.15 s), a full dash - somewhere it did not choose, so
         // what it most needs is to LEAVE, and walking that distance back would spend the entire grace
         // window it was given to do it in.
         //

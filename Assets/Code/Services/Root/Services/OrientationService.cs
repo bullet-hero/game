@@ -72,10 +72,6 @@ namespace BH.Services.Root.Services
         private ScreenOrientationLock _appliedLock;
         private bool _lockApplied;
 
-        private Vector2Int _screenSize;
-        private ScreenOrientation _screenOrientation;
-        private bool _orientationKnown;
-
         private bool _captured;
         private ScreenOrientation _orientationBefore;
         private bool _portraitBefore;
@@ -227,8 +223,6 @@ namespace BH.Services.Root.Services
                         $"setting {_data.Settings.Interface.ScreenOrientation}, level {level})");
                 }
             }
-
-            TickCalibration(width, height);
         }
 
         // HORIZONTAL IS AN AXIS, NOT A SIDE, and the four-flag quartet is the only way to say that.
@@ -269,33 +263,6 @@ namespace BH.Services.Root.Services
             }
 
             Screen.orientation = ScreenOrientation.AutoRotation;
-        }
-
-        // TWO SIGNALS, AND NEITHER COVERS THE OTHER. InputSettings.compensateForScreenOrientation
-        // rotates the sensor into screen space (see DeviceGyroDriver's own note), so an offset taken
-        // in one orientation is wrong in another. A 90 degree turn swaps the screen size; a 180
-        // degree flip within one axis inverts the compensation while leaving the size identical, and
-        // only the orientation read-back sees that one. A spurious fire costs one recalibration,
-        // which re-zeroes the tilt where the phone is right now - a real cost mid-lean, and still
-        // strictly better than an offset the rotation has already invalidated.
-        //
-        // Not ResetSession: that also clears recency and every driver's gesture state, and a rotation
-        // is no reason for a pad used a second ago to stop leading.
-        private void TickCalibration(int width, int height)
-        {
-            var size = new Vector2Int(width, height);
-            var orientation = Screen.orientation;
-
-            var known = _orientationKnown;
-            var moved = size != _screenSize || orientation != _screenOrientation;
-
-            _screenSize = size;
-            _screenOrientation = orientation;
-            _orientationKnown = true;
-
-            if (!known || !moved) return;
-
-            _controls.RecalibrateGyro();
         }
 
         #endregion

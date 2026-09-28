@@ -35,6 +35,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly PlayerLifeOptionsView _lifeOptionsView;
         private readonly PlayerSpeedOptionsView _speedOptionsView;
         private readonly Toggle _checkpointsToggle;
+        private readonly Toggle _noCollisionToggle;
         private readonly DropdownField _botField;
         private readonly LocalizedEnumDropdown<BotKind> _bot;
         private readonly BotWarningLabel _botWarning;
@@ -59,6 +60,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _lifeOptionsView = new PlayerLifeOptionsView(LevelPlayerInfo.Default.LifeCount, root.Q("life-options"));
             _speedOptionsView = new PlayerSpeedOptionsView(LevelPlayerInfo.Default.Speed, root.Q("speed-options"));
             _checkpointsToggle = root.Q<Toggle>("checkpoints-toggle");
+            _noCollisionToggle = root.Q<Toggle>("no-collision-toggle");
             _botField = root.Q<DropdownField>("bot-kind");
             _bot = new LocalizedEnumDropdown<BotKind>(_botField, text);
             _botWarning = new BotWarningLabel(root.Q<Label>("bot-warning"), text);
@@ -86,6 +88,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _speedOptionsView.Initialize();
 
             _checkpointsToggle.value = LevelPlayerInfo.Default.UseCheckpoints;
+            _noCollisionToggle.value = LevelPlayerInfo.Default.NoCollision;
             _bot.SetValueWithoutNotify(LevelPlayerInfo.Default.Bot);
             _botWarning.Apply(LevelPlayerInfo.Default.Bot);
             _seed.value = LevelPlayerInfo.Default.Seed;
@@ -131,7 +134,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             var seed = LevelRules.ClampSeed(_seed.value);
 
             _gameData.SetPlayerInfo(new LevelPlayerInfo(_checkpointsToggle.value, _bot.Value.Value,
-                _lifeOptionsView.LifeCount, _speedOptionsView.Speed, seed, LaunchSource.Editor));
+                _lifeOptionsView.LifeCount, _speedOptionsView.Speed, seed, LaunchSource.Editor,
+                _noCollisionToggle.value));
             _scopeManager.Load("Game");
         }
     }

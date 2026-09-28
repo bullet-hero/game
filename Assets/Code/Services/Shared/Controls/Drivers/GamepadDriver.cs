@@ -16,12 +16,21 @@ namespace BH.Services.Shared.Controls.Drivers
     // processed value would apply the layout's own stickDeadzone first, which stacks with the player's
     // setting and rescales what it lets through - see Read below. Everything downstream still treats the
     // result as [-1, 1] per axis, and Absolute clamps it to that.
+    //
+    // EVERY BUTTON BUT START AND SELECT DASHES, and none of that is a setting. Start pauses (GameView)
+    // and Select is left free; everything else - faces, shoulders, triggers, stick clicks - is a dash,
+    // so a pad handed to someone else dashes on whatever they reach for. East included: in play it is a
+    // dash and nothing else, which is why the game screen ignores a pad's Cancel (it resolves to East).
 
     /// <summary>
     /// A gamepad's sticks and buttons.
     /// </summary>
     public class GamepadDriver : IControlDriver
     {
+        /// <summary> The buttons that dash: all of them but the two menu buttons. </summary>
+        public const GamepadButtonMask DashButtons = (GamepadButtonMask)ushort.MaxValue
+                                                     & ~(GamepadButtonMask.Start | GamepadButtonMask.Select);
+
         public ControlDevice Device => ControlDevice.Gamepad;
 
         public bool IsPresent => Gamepad.current != null;
@@ -37,7 +46,7 @@ namespace BH.Services.Shared.Controls.Drivers
             var gamepad = Gamepad.current;
             if (gamepad == null) return ControlSample.None;
 
-            var dash = ControlBindings.WasPressed(settings.DashButtons, gamepad);
+            var dash = ControlBindings.WasPressed(DashButtons, gamepad);
             var value = ReadStick(settings, gamepad);
 
             return settings.Mode switch

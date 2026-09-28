@@ -304,6 +304,26 @@ namespace BH.Services.Shared.Tests
             Assert.IsEmpty(args.Diagnostics);
         }
 
+        // A RUN OPTION LIKE THE REST: it reaches the launch `--game` performs, and nothing else.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void Parse_NoCollision_ReachesThePlayerInfoOfAGameLaunchOnly()
+        {
+            var game = LaunchArgsParser.Parse(new[] { "--game", "--level", "volcano", "--no-collision" });
+            Assert.AreEqual(true, game.NoCollision);
+            Assert.IsTrue(game.ToPlayerInfo(LaunchSource.Menu).NoCollision);
+            Assert.IsEmpty(game.Diagnostics);
+
+            var menu = LaunchArgsParser.Parse(new[] { "--menu", "--no-collision" });
+            Assert.IsNull(menu.NoCollision);
+            Assert.IsNotEmpty(menu.Diagnostics);
+
+            Assert.IsFalse(LaunchArgsParser.Parse(new[] { "--game", "--level", "volcano" })
+                .ToPlayerInfo(LaunchSource.Menu).NoCollision);
+        }
+
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

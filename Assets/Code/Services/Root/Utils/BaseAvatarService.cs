@@ -62,8 +62,6 @@ namespace BH.Services.Root.Utils
             _playerService.LevelStarted.Subscribe(_ => OnLevelStartedImpl()).AddTo(Disposables);
             _playerService.LevelStopped.Subscribe(_ => OnLevelStopped()).AddTo(Disposables);
             _playerService.LevelSimulated.Subscribe(OnLevelSimulated).AddTo(Disposables);
-
-            Keybindings.SubscribeInteract(InteractOnPerformed).AddTo(Disposables);
         }
 
         public void Dispose()
@@ -98,14 +96,6 @@ namespace BH.Services.Root.Utils
             Controls.ResetSession();
             OnLevelStarted();
         }
-
-        private void InteractOnPerformed(InputAction.CallbackContext ctx)
-        {
-            if (!AllowInput) return;
-            InteractOnPerformedImpl(ctx);
-        }
-
-        protected abstract void InteractOnPerformedImpl(InputAction.CallbackContext ctx);
 
         /// <summary> This frame's control input for this avatar, or nothing while input is blocked.
         /// The radius is the avatar's own, and bounds the cursor exactly as it bounds the avatar;

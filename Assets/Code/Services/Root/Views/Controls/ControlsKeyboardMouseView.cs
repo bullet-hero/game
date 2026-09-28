@@ -43,7 +43,7 @@ namespace BH.Services.Root.Views.Controls
             _dashKeys = Root.Q<VisualElement>("controls-km-dash-keys");
         }
 
-        protected override void RegisterImpl()
+        protected override void RegisterOwn()
         {
             _holdButtonChoices = LocalizedDropdown<MouseButton>(_holdButton,
                 value => Settings.KeyboardMouse.HoldButton = value);
@@ -65,7 +65,7 @@ namespace BH.Services.Root.Views.Controls
                 value => Settings.KeyboardMouse.DashKeys = value);
         }
 
-        protected override void PushImpl()
+        protected override void PushOwn()
         {
             var settings = Settings.KeyboardMouse;
 

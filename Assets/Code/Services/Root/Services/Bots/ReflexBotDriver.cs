@@ -273,7 +273,9 @@ namespace BH.Services.Root.Services.Bots
             return info.LaunchSource switch
             {
                 LaunchSource.Editor => ReflexProfile.EditorPreview,
-                LaunchSource.MenuBackground => ReflexProfile.MenuArena,
+                // The sandbox's hazards are the same inframe objects as the menu's, so a bot there
+                // is as blind to their future and needs the same reactive profile.
+                LaunchSource.MenuBackground or LaunchSource.Sandbox => ReflexProfile.MenuArena,
                 _ => ReflexProfile.Game,
             };
         }

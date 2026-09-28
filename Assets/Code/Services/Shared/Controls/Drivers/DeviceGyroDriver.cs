@@ -2,80 +2,57 @@ using BH.Core.Utils;
 using BH.SDK.Models.Enums.Controls;
 using BH.SDK.Models.Enums.Controls.Modes;
 using BH.SDK.Models.SettingGroups.Controls;
+using BH.Shared.Logging;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.EnhancedTouch;
 using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
-using Gyroscope = UnityEngine.InputSystem.Gyroscope;
 
 namespace BH.Services.Shared.Controls.Drivers
 {
     // The phone's own motion sensor, and the only motion device that survived: a gamepad's gyro was
     // modelled once and removed, since the Input System exposes it on no layout it ships and reaching it
-    // meant per-brand HID work. This one is readable through ordinary sensor devices. Two of them back it,
-    // because tilt and turn are different measurements:
+    // meant per-brand HID work. This one is readable through ordinary sensor devices.
     //
-    //   GravitySensor  - where "down" is, in device space. That is an ABSOLUTE orientation and needs no
-    //                    integration, so Absolute and Direction read it. Its one blind spot is yaw: a
-    //                    phone rotated flat on a table has the same gravity vector throughout.
-    //   Gyroscope      - angular velocity. Relative mode reads it, since a delta is exactly what it
-    //                    reports and integrating gravity would drift.
+    // It reads GRAVITY and nothing else - GravitySensor, or the noisier Accelerometer where there is no
+    // fused sensor. Gravity is an ABSOLUTE orientation, so both modes (Absolute and Direction) read it
+    // against lying flat with no calibration at all; GyroTiltMath is the whole mapping. The angular-
+    // velocity Relative mode is gone: a rate has no absolute up and integrating it drifts. Gravity's one
+    // blind spot is yaw - a phone turned flat on a table has the same gravity throughout - which no tilt
+    // control needs.
     //
     // Sensors are disabled by default in the Input System and must be enabled explicitly, which is also
     // why IsPresent is not simply "the device exists": an unenabled sensor reports zeroes forever, which
-    // looks exactly like a phone held perfectly still.
-    //
-    // Calibration is a RUNTIME offset, not a settings write: the driver captures where the player is
-    // actually holding the device. TiltCenter stays what the player authored, and CalibrateOnStart
-    // decides whether the offset is taken AUTOMATICALLY on the first sample of a session - it does not
-    // decide whether an offset exists at all, or Recalibrate() would be a no-op for every player who
-    // turned it off, which is exactly the player most likely to reach for it.
+    // looks exactly like a phone lying perfectly flat.
     //
     // Screen orientation is NOT compensated here, and must not be: the Input System already rotates
     // every sensor's values into screen space for us (InputSettings.compensateForScreenOrientation,
     // on by default, and this project ships no settings asset that turns it off). Doing it a second
-    // time rotates twice, which on a rotated device looks exactly like a miswired sensor.
+    // time rotates twice, which on a rotated device looks exactly like a miswired sensor - so a build
+    // that ever turns the setting off is warned about once rather than silently steering sideways.
 
     /// <summary>
-    /// The device's own motion sensor: tilt as position or direction, angular velocity as a delta.
+    /// The device's own motion sensor: tilt away from lying flat, as a position or a direction.
     /// </summary>
     public class DeviceGyroDriver : IControlDriver
     {
-        private float2 _calibration;
-        private bool _calibrated;
-        private bool _recalibrateRequested;
-
         private float2 _smoothed;
+        private bool _orientationWarned;
 
         private float _lastTapTime;
 
         public ControlDevice Device => ControlDevice.DeviceGyro;
 
-        public bool IsPresent => SystemInfo.supportsGyroscope
-                                 && (GravitySensor.current != null || Gyroscope.current != null
-                                     || Accelerometer.current != null);
+        public bool IsPresent => (SystemInfo.supportsGyroscope || SystemInfo.supportsAccelerometer)
+                                 && (GravitySensor.current != null || Accelerometer.current != null);
 
         public void Dispose() => DisableSensors();
 
         public void Reset()
         {
-            _calibrated = false;
-            _recalibrateRequested = false;
             _smoothed = float2.zero;
             _lastTapTime = 0f;
-        }
-
-        // Deferred to the next sample rather than read here: this is called from a button click, and the
-        // sensor is only read inside Sample - taking the offset now would need a second read path with
-        // its own null checks and its own axis mapping, for a value one frame older.
-
-        /// <summary> Re-zeroes the neutral orientation to wherever the device is being held right now.
-        /// Reached through ControlService.RecalibrateGyro. </summary>
-        public void Recalibrate()
-        {
-            _recalibrateRequested = true;
-            _smoothed = float2.zero;
         }
 
         public ControlSample Sample(in ControlContextData context)
@@ -85,15 +62,12 @@ namespace BH.Services.Shared.Controls.Drivers
             if (!IsPresent) return ControlSample.None;
 
             EnableSensors();
+            WarnIfUncompensated();
 
             var dash = ResolveDash(settings);
+            var mode = settings.Mode == DeviceGyroControlMode.Absolute ? ControlMode.Absolute : ControlMode.Direction;
 
-            return settings.Mode switch
-            {
-                DeviceGyroControlMode.Absolute => SampleTilt(settings, context, dash, ControlMode.Absolute),
-                DeviceGyroControlMode.Relative => SampleAngularVelocity(settings, context, dash),
-                _ => SampleTilt(settings, context, dash, ControlMode.Direction),
-            };
+            return SampleTilt(settings, context, dash, mode);
         }
 
         private ControlSample SampleTilt(DeviceGyroControlsSettings settings, in ControlContextData context,
@@ -101,23 +75,7 @@ namespace BH.Services.Shared.Controls.Drivers
         {
             if (!TryReadGravity(out var gravity)) return ControlSample.Idle(mode, dash);
 
-            var raw = MapAxes(gravity, settings.AxisMapping);
-
-            if (_recalibrateRequested || (settings.CalibrateOnStart && !_calibrated))
-            {
-                _calibration = raw;
-                _calibrated = true;
-                _recalibrateRequested = false;
-            }
-
-            var centre = new float2(settings.TiltCenterX, settings.TiltCenterY);
-            var tilt = raw - centre - (_calibrated ? _calibration : float2.zero);
-
-            // Gravity components are the sine of the tilt angle, so the full-deflection point is the sine
-            // of the player's own MaxTiltAngle rather than the angle itself.
-            var span = math.max(math.sin(math.radians(settings.MaxTiltAngle)), math.EPSILON);
-
-            var value = math.clamp(tilt / span, -1f, 1f);
+            var value = GyroTiltMath.Tilt(gravity, settings.Sensitivity);
             value = Smooth(value, settings, context);
             value = CursorResolver.ApplyDeadZone(value, settings.DeadZone);
             value = CursorResolver.ApplyInvert(value, settings.InvertX, settings.InvertY);
@@ -125,26 +83,6 @@ namespace BH.Services.Shared.Controls.Drivers
             return mode == ControlMode.Absolute
                 ? ControlSample.FromAbsolute(value, dash)
                 : ControlSample.FromDirection(value, dash);
-        }
-
-        private ControlSample SampleAngularVelocity(DeviceGyroControlsSettings settings,
-            in ControlContextData context, bool dash)
-        {
-            var gyro = Gyroscope.current;
-            if (gyro == null) return ControlSample.Idle(ControlMode.Relative, dash);
-
-            var velocity = (float3)gyro.angularVelocity.ReadValue();
-            var mapped = MapAxes(velocity, settings.AxisMapping);
-
-            mapped = Smooth(mapped, settings, context);
-            mapped = CursorResolver.ApplyDeadZone(mapped, settings.DeadZone);
-            mapped = CursorResolver.ApplyInvert(mapped, settings.InvertX, settings.InvertY);
-
-            // Radians per second into normalized camera units per frame: a full MaxTiltAngle sweep in one
-            // second moves the cursor across one half of the camera, so the setting means the same thing
-            // in both modes.
-            var span = math.max(math.radians(settings.MaxTiltAngle), math.EPSILON);
-            return ControlSample.FromDelta(mapped / span * context.DeltaTime, dash);
         }
 
         // Smoothing is applied BEFORE the dead zone, and this is the one device where the order is not
@@ -161,16 +99,6 @@ namespace BH.Services.Shared.Controls.Drivers
             _smoothed = CursorResolver.Smooth(_smoothed, value, settings.Smoothing, context.DeltaTime);
             return _smoothed;
         }
-
-        // Gravity and angular velocity live in the same device axes, so one mapping serves both. The two
-        // choices are what a device is being held LIKE: a phone lying flat rolls around its own long axis
-        // (RollPitch), a device aimed like a pointer yaws (YawPitch), and the sensible default differs
-        // per device - which is why the setting exists rather than a guess.
-        private static float2 MapAxes(float3 value, GyroAxisMapping mapping) => mapping switch
-        {
-            GyroAxisMapping.YawPitch => new float2(-value.y, value.x),
-            _ => new float2(value.x, -value.z),
-        };
 
         private static bool TryReadGravity(out float3 gravity)
         {
@@ -214,13 +142,20 @@ namespace BH.Services.Shared.Controls.Drivers
             return false;
         }
 
+        private void WarnIfUncompensated()
+        {
+            if (_orientationWarned || InputSystem.settings == null) return;
+            if (InputSystem.settings.compensateForScreenOrientation) return;
+
+            _orientationWarned = true;
+            BHLogger.LogWarning<DeviceGyroDriver>(
+                "InputSettings.compensateForScreenOrientation is off: tilt will not follow screen rotation");
+        }
+
         private static void EnableSensors()
         {
             if (GravitySensor.current != null && !GravitySensor.current.enabled)
                 InputSystem.EnableDevice(GravitySensor.current);
-
-            if (Gyroscope.current != null && !Gyroscope.current.enabled)
-                InputSystem.EnableDevice(Gyroscope.current);
 
             if (GravitySensor.current == null && Accelerometer.current != null && !Accelerometer.current.enabled)
                 InputSystem.EnableDevice(Accelerometer.current);
@@ -230,9 +165,6 @@ namespace BH.Services.Shared.Controls.Drivers
         {
             if (GravitySensor.current != null && GravitySensor.current.enabled)
                 InputSystem.DisableDevice(GravitySensor.current);
-
-            if (Gyroscope.current != null && Gyroscope.current.enabled)
-                InputSystem.DisableDevice(Gyroscope.current);
 
             if (Accelerometer.current != null && Accelerometer.current.enabled)
                 InputSystem.DisableDevice(Accelerometer.current);

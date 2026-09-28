@@ -931,13 +931,13 @@ MonoBehaviour:
     m_Localized: 'How you steer the player, per device kind - keyboard and mouse, touchscreen, gamepad and device gyro
 
 
-      <color=#B48CE0><b>Worth knowing:</b></color> several kinds can be active at once and the <b>priority</b> list decides which one wins when two are, which matters on a laptop with a controller plugged in
+      <color=#B48CE0><b>Worth knowing:</b></color> several kinds can be active at once - the one you touched <b>last</b> steers, and a dash or a pause works from any of them
 
 
-      <color=#5EC8C8><b>Tip:</b></color> the summary at the top shows what is active <i>right now</i>, so a control scheme that seems to do nothing is usually one that lost the priority race
+      <color=#5EC8C8><b>Tip:</b></color> the gyro rests with the phone lying <b>flat</b>, screen up - tilt it away from flat to move, and turn <b>Sensitivity</b> up if you have to tilt too far
 
 
-      More: <link="https://bullethero.space/en/docs/editor/workflow/speed-and-shortcuts"><color=#59A6FF>Speed and shortcuts</color></link>'
+      More: <link="https://bullethero.space/en/docs/game/controls"><color=#59A6FF>Controls</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380259
@@ -1754,10 +1754,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 24195263463157769
     m_Localized: Ping the selection - fill the viewport with it and reveal it on the timeline and in the hierarchy (press again to walk a multi-selection)
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195263463157770
-    m_Localized: Recalibrate tilt
     m_Metadata:
       m_Items: []
   - m_Id: 24195263463157772
@@ -6008,10 +6004,6 @@ MonoBehaviour:
     m_Localized: Collection Unique
     m_Metadata:
       m_Items: []
-  - m_Id: 24195448243220554
-    m_Localized: Control Priority
-    m_Metadata:
-      m_Items: []
   - m_Id: 24195448243220555
     m_Localized: Dictionary Key Matches
     m_Metadata:
@@ -6124,14 +6116,6 @@ MonoBehaviour:
     m_Localized: Common
     m_Metadata:
       m_Items: []
-  - m_Id: 24198263141298176
-    m_Localized: Selection
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24198263141298177
-    m_Localized: Manual Device
-    m_Metadata:
-      m_Items: []
   - m_Id: 24198263141298178
     m_Localized: Cursor Visible
     m_Metadata:
@@ -6142,30 +6126,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 24198263141298180
     m_Localized: Cursor Starts On Avatar
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24198263141298181
-    m_Localized: Cursor Returns To Avatar
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24198263153881088
-    m_Localized: Axis Mapping
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24198263153881089
-    m_Localized: Calibrate On Start
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24198263153881090
-    m_Localized: Tilt Center X
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24198263153881091
-    m_Localized: Tilt Center Y
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24198263153881092
-    m_Localized: Max Tilt Angle
     m_Metadata:
       m_Items: []
   - m_Id: 24198263153881093
@@ -6213,7 +6173,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24198263166464002
-    m_Localized: Dash Buttons
+    m_Localized: Every button but Start and Select dashes. Start pauses
     m_Metadata:
       m_Items: []
   - m_Id: 24198263179046912
@@ -6242,10 +6202,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 24198263179046918
     m_Localized: Dash Keys
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24198263183241216
-    m_Localized: Priority
     m_Metadata:
       m_Items: []
   - m_Id: 24198263191629824
@@ -6298,10 +6254,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 24198263195824138
     m_Localized: Dash Button Size
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24198263200018432
-    m_Localized: Not supported here
     m_Metadata:
       m_Items: []
   - m_Id: 24199554886266880
@@ -8151,7 +8103,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 26123815279910914
-    m_Localized: How many hits the run survives. Zen never ends the run, and Custom takes any count the slider reaches
+    m_Localized: 'How many hits the run survives. In Zen you still get hit and knocked back, the run just never ends. Custom takes any count the slider reaches. No Collision is separate: nothing touches you at all, and those runs keep records of their own'
     m_Metadata:
       m_Items: []
   - m_Id: 26123815279910915
@@ -8239,7 +8191,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 26167677054607363
-    m_Localized: 'Your own history with this level, for the launch options currently selected on the right. Change the lives, the speed, the checkpoints or the bot and the record changes with them: a run under different conditions is a different achievement, so each set keeps its own best. Attempts and clears count every run whatever the settings'
+    m_Localized: 'Your own history with this level, for the launch options currently selected on the right. Change the lives, the speed, the checkpoints, the bot or No Collision and the record changes with them: a run under different conditions is a different achievement, so each set keeps its own best. Attempts and clears count every run whatever the settings'
     m_Metadata:
       m_Items: []
   - m_Id: 26168739190792192
@@ -11157,22 +11109,6 @@ MonoBehaviour:
     m_Localized: Direction
     m_Metadata:
       m_Items: []
-  - m_Id: 33241118790377481
-    m_Localized: Auto
-    m_Metadata:
-      m_Items: []
-  - m_Id: 33241118790377482
-    m_Localized: Manual
-    m_Metadata:
-      m_Items: []
-  - m_Id: 33241118790377483
-    m_Localized: Yaw and pitch
-    m_Metadata:
-      m_Items: []
-  - m_Id: 33241118790377484
-    m_Localized: Roll and pitch
-    m_Metadata:
-      m_Items: []
   - m_Id: 33241118790377485
     m_Localized: Any screen tap
     m_Metadata:
@@ -11327,11 +11263,6 @@ MonoBehaviour:
     m_Localized: Controls settings had no active device - platform defaults restored
     m_Metadata:
       m_Items: []
-  - m_Id: 33241225568968707
-    m_Localized: Selected control device ({0}) is unavailable - falling back
-    m_Metadata:
-      m_Items:
-      - rid: 8394835541296415184
   - m_Id: 33241225568968708
     m_Localized: No active control device - falling back to {0}
     m_Metadata:
@@ -12860,6 +12791,320 @@ MonoBehaviour:
     m_Localized: Documentation
     m_Metadata:
       m_Items: []
+  - m_Id: 37209496757600256
+    m_Localized: Sandbox
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37209496807931904
+    m_Localized: Not now
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37209496807931905
+    m_Localized: Start
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37209496807931906
+    m_Localized: The controls are not obvious at first. The sandbox shows how to steer and dash - it takes a couple of minutes, and you can open it later from the main menu
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37209496807931907
+    m_Localized: Tutorial
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041152
+    m_Localized: Aimed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041153
+    m_Localized: Waves on their own
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041154
+    m_Localized: Bloom
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041155
+    m_Localized: Clear
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041156
+    m_Localized: Ring
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041157
+    m_Localized: Fire
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041158
+    m_Localized: Pause between waves
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041159
+    m_Localized: Rain
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041160
+    m_Localized: Sweep
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041161
+    m_Localized: Volley
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041162
+    m_Localized: Steering now
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041163
+    m_Localized: Motion sensor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041164
+    m_Localized: Mode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041165
+    m_Localized: All control settings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041166
+    m_Localized: Bot plays
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041167
+    m_Localized: Immortal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041168
+    m_Localized: While immortal, hits are not counted - the tutorial does not see them either
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041169
+    m_Localized: Lives
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041170
+    m_Localized: Attack speed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041171
+    m_Localized: Exit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041172
+    m_Localized: Attacks
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041173
+    m_Localized: Controls
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041174
+    m_Localized: Game
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041175
+    m_Localized: Tutorial
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041176
+    m_Localized: Try the modes on the Controls tab and keep the one that feels right. It can be changed later in the settings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041177
+    m_Localized: Control mode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041178
+    m_Localized: Keep this mode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041179
+    m_Localized: The ring grows past the edges of the screen, so there is nowhere to walk. Dash through its rim - during a dash nothing hits you
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041180
+    m_Localized: Through the ring
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041181
+    m_Localized: Press the bottom face button or the right shoulder
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041182
+    m_Localized: Tap the screen with a finger
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041183
+    m_Localized: Press the right mouse button, Space or Shift, or double click
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041184
+    m_Localized: Tap with a second finger while the first one steers
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041185
+    m_Localized: Dash
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041186
+    m_Localized: Step out of the lines. Hold out 6 seconds without a hit - a hit starts the count again
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041187
+    m_Localized: Dodge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041188
+    m_Localized: That is all the controls there are. Next is the tutorial level, or stay here and throw attacks at yourself
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041189
+    m_Localized: Done
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041190
+    m_Localized: 'Six steps: move, dash, dodge, the ring and the control mode. A hit sets back only the step it happened in'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041191
+    m_Localized: Tutorial
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041192
+    m_Localized: Push the left stick
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041193
+    m_Localized: Tilt the device
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041194
+    m_Localized: Hold the left mouse button and move the mouse - the avatar follows the cursor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041195
+    m_Localized: Drag a finger across the screen - the avatar follows it
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041196
+    m_Localized: Move
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041197
+    m_Localized: Play the tutorial level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041198
+    m_Localized: Start the tutorial
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37212486486851584
+    m_Localized: No collision
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37212486486851585
+    m_Localized: No Collision
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37212486495240192
+    m_Localized: No Collision
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37223078969729024
+    m_Localized: Active
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37232525133733888
+    m_Localized: Random waves on their own, the way the main menu background plays
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37232525175676928
+    m_Localized: Each button fires one wave of that attack at you
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37232525175676929
+    m_Localized: Seconds between two waves while they come on their own
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37232525175676930
+    m_Localized: Turns the motion sensor on as a steering device
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37232525175676931
+    m_Localized: The mode of the device you are steering with right now - it is saved at once and applies everywhere in the game
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37232525175676932
+    m_Localized: Hands the avatar to the bot that plays the main menu background
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37232525175676933
+    m_Localized: Pan with the middle mouse button or two fingers, zoom with the wheel or a pinch. The frame shows what the level camera sees
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37232525175676934
+    m_Localized: Hits before a death. A death plays out as in a level and brings the avatar back to the centre
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37232525175676935
+    m_Localized: Slows down or speeds up the attacks only - the avatar keeps its own speed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37232525175676936
+    m_Localized: 'Six steps through the controls. Each one checks what you actually did, and a hit sets back only the step it happened in
+
+
+      <color=#E8B04B><b>Warning:</b></color> while <b>immortal</b>, hits are not counted, so the tutorial does not see them either
+
+
+      More: <link="https://bullethero.space/en/docs/game/sandbox"><color=#59A6FF>Sandbox and tutorial</color></link>'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37232525175676937
+    m_Localized: Tutorial
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37232525184065536
+    m_Localized: Back to the camera
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37232525184065537
+    m_Localized: Free camera
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37232525184065538
+    m_Localized: Attacks - any of six attacks by hand, or waves on their own
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37232525184065539
+    m_Localized: An arena with no level. Steer freely, throw attacks at yourself, try the control modes and learn them in the tutorial. Nothing played here counts toward your statistics
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37232525184065540
+    m_Localized: Controls - the mode of the device you steer with, changed on the spot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37232525184065541
+    m_Localized: Game - lives, attack speed, the bot and the free camera
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37232525184065542
+    m_Localized: Sandbox
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37232525184065543
+    m_Localized: Tutorial - six steps through the controls, each one checked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37232525184065544
+    m_Localized: Settings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37232525184065545
+    m_Localized: Sandbox
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
@@ -12961,7 +13206,6 @@ MonoBehaviour:
         - id: 33241118761017389
         - id: 33241225568968704
         - id: 33241225568968705
-        - id: 33241225568968707
         - id: 33241225568968708
         - id: 33241225568968710
         - id: 33241225568968715

@@ -159,6 +159,11 @@
                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(5695797194752)"/>
                     </Bindings>
                     </ui:Toggle>
+                    <ui:Toggle text="No Collision" name="no-collision-toggle" class="toggle1">
+                    <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37212486486851585)"/>
+                    </Bindings>
+                    </ui:Toggle>
                     <ui:VisualElement style="flex-direction: row;">
                     <ui:DropdownField style="flex-grow: 1;" label="Bot" name="bot-kind" choices="No Bot,Reflex Bot v1,Warm Bot v1" index="0" class="dropdown2">
                     <Bindings>

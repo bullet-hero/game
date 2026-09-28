@@ -1,0 +1,289 @@
+﻿<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
+    <Style src="project://database/Assets/UI%20Toolkit/UXML/Sandbox/SandboxStyle.uss"/>
+    <!-- THE SANDBOX: an arena the player steers in, with one side panel that folds away. The screen
+         itself carries control-surface (SandboxRoot.uxml), so everything drawn over it - the panel,
+         the handle, the camera button - blocks the pointer by being on top, which is what
+         ControlPointerGuard's allow-list is for. Texts filled from C# carry runtime-text. -->
+    <ui:VisualElement name="onscreen-controls" picking-mode="Ignore" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; opacity: 0.4;">
+        <ui:VisualElement name="onscreen-joystick" picking-mode="Ignore" style="position: absolute; display: none;">
+            <ui:VisualElement name="onscreen-joystick-base" picking-mode="Ignore" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; border-radius: 50%; background-color: rgb(46, 46, 46); border-width: 6px; border-color: rgb(140, 140, 140);"/>
+            <ui:VisualElement name="onscreen-joystick-knob" picking-mode="Ignore" style="position: absolute; top: 30%; left: 30%; width: 40%; height: 40%; border-radius: 50%; background-color: rgb(180, 180, 180);"/>
+        </ui:VisualElement>
+        <ui:VisualElement name="onscreen-dash" picking-mode="Ignore" style="position: absolute; display: none; border-radius: 50%; background-color: rgb(46, 46, 46); border-width: 6px; border-color: rgb(140, 140, 140); align-items: center; justify-content: center;">
+            <ui:Label text="DASH" name="onscreen-dash-label" picking-mode="Ignore" class="text1" style="font-size: 40px;">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264616591360)"/>
+                </Bindings>
+            </ui:Label>
+        </ui:VisualElement>
+    </ui:VisualElement>
+    <!-- What the level camera sees, drawn only while the free camera is on. Placed by SandboxView
+         every frame from the level camera's rect. picking-mode Ignore: it is a picture. -->
+    <ui:VisualElement name="sandbox-camera-frame" picking-mode="Ignore" class="sandbox-camera-frame"/>
+    <ui:Button text="Back to the camera" name="sandbox-camera-back" icon-image="project://database/Assets/Art/Sprites/Vector/ObjectCamera.svg?fileID=7388822144124034973&amp;guid=fcbce8bcaa6525d47b9b5021e672d77f&amp;type=3#ObjectCamera" class="btn1 sandbox-camera-back">
+        <Bindings>
+            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37232525184065536)"/>
+        </Bindings>
+    </ui:Button>
+    <ui:VisualElement name="sandbox-panel" class="bg1 sandbox-panel">
+        <ui:VisualElement name="sandbox-tabs" class="sandbox-tabs">
+            <ui:Button text="Sandbox" name="sandbox-tab-home" class="btn1 sandbox-tab">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37232525184065545)"/>
+                </Bindings>
+            </ui:Button>
+            <ui:Button text="Tutorial" name="sandbox-tab-tutorial" class="btn1 sandbox-tab">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37211706837041175)"/>
+                </Bindings>
+            </ui:Button>
+            <ui:Button text="Controls" name="sandbox-tab-controls" class="btn1 sandbox-tab">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37211706837041173)"/>
+                </Bindings>
+            </ui:Button>
+            <ui:Button text="Attacks" name="sandbox-tab-attacks" class="btn1 sandbox-tab">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37211706837041172)"/>
+                </Bindings>
+            </ui:Button>
+            <ui:Button text="Game" name="sandbox-tab-game" class="btn1 sandbox-tab">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37211706837041174)"/>
+                </Bindings>
+            </ui:Button>
+        </ui:VisualElement>
+        <ui:ScrollView name="sandbox-pages" horizontal-scroller-visibility="Hidden" class="scrollview1 sandbox-pages">
+            <ui:VisualElement name="sandbox-page-home" class="sandbox-page">
+                <ui:Label text="Sandbox" name="sandbox-home-title" class="text1 sandbox-step-title">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37232525184065542)"/>
+                    </Bindings>
+                </ui:Label>
+                <ui:Label text="An arena with no level" name="sandbox-home-body" class="text1 sandbox-body">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37232525184065539)"/>
+                    </Bindings>
+                </ui:Label>
+                <ui:Label text="Tutorial" name="sandbox-home-tutorial" class="text1 sandbox-home-line">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37232525184065543)"/>
+                    </Bindings>
+                </ui:Label>
+                <ui:Label text="Controls" name="sandbox-home-controls" class="text1 sandbox-home-line">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37232525184065540)"/>
+                    </Bindings>
+                </ui:Label>
+                <ui:Label text="Attacks" name="sandbox-home-attacks" class="text1 sandbox-home-line">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37232525184065538)"/>
+                    </Bindings>
+                </ui:Label>
+                <ui:Label text="Game" name="sandbox-home-game" class="text1 sandbox-home-line">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37232525184065541)"/>
+                    </Bindings>
+                </ui:Label>
+                <ui:Button text="Start the tutorial" name="sandbox-home-start-tutorial" class="btn-safe1 sandbox-wide">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37211706837041198)"/>
+                    </Bindings>
+                </ui:Button>
+            </ui:VisualElement>
+            <ui:VisualElement name="sandbox-page-tutorial" class="sandbox-page">
+                <ui:VisualElement class="sandbox-field-row">
+                    <ui:Label text="Step" name="sandbox-tutorial-title" class="text1 runtime-text sandbox-step-title sandbox-grow"/>
+                    <BH.Services.Shared.Elements.HintWindowButton key="hint_sandbox_tutorial" class="hint-btn--field"/>
+                </ui:VisualElement>
+                <ui:Label text="What to do" name="sandbox-tutorial-body" class="text1 runtime-text sandbox-body"/>
+                <ui:VisualElement name="sandbox-tutorial-bar" class="sandbox-bar">
+                    <ui:VisualElement name="sandbox-tutorial-bar-fill" class="sandbox-bar-fill"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="sandbox-tutorial-steps" class="sandbox-steps"/>
+                <ui:VisualElement name="sandbox-tutorial-modes" class="sandbox-row">
+                    <ui:Button text="Absolute" name="sandbox-tutorial-mode-absolute" class="btn1 runtime-text sandbox-choice"/>
+                    <ui:Button text="Relative" name="sandbox-tutorial-mode-relative" class="btn1 runtime-text sandbox-choice"/>
+                    <ui:Button text="Direction" name="sandbox-tutorial-mode-direction" class="btn1 runtime-text sandbox-choice"/>
+                </ui:VisualElement>
+                <ui:Button text="Keep this mode" name="sandbox-tutorial-confirm-mode" class="btn-safe1 sandbox-wide">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37211706837041178)"/>
+                    </Bindings>
+                </ui:Button>
+                <ui:Button text="Play the tutorial level" name="sandbox-tutorial-play-level" class="btn-safe1 sandbox-wide">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37211706837041197)"/>
+                    </Bindings>
+                </ui:Button>
+                <ui:Button text="Start the tutorial" name="sandbox-tutorial-restart" class="btn-safe1 sandbox-wide">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37211706837041198)"/>
+                    </Bindings>
+                </ui:Button>
+            </ui:VisualElement>
+            <ui:VisualElement name="sandbox-page-controls" class="sandbox-page">
+                <ui:Label text="Steering now" name="sandbox-controls-device-title" class="text1 sandbox-caption">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37211706837041162)"/>
+                    </Bindings>
+                </ui:Label>
+                <ui:Label text="Device" name="sandbox-controls-device" class="text1 runtime-text sandbox-title"/>
+                <ui:VisualElement class="sandbox-field-row">
+                    <ui:Label text="Mode" name="sandbox-controls-mode-title" class="text1 sandbox-caption sandbox-grow">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37211706837041164)"/>
+                        </Bindings>
+                    </ui:Label>
+                    <BH.Services.Shared.Elements.HintTooltipButton key="hint_sandbox_controls-mode" class="hint-btn--field"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="sandbox-controls-modes" class="sandbox-row">
+                    <ui:Button text="Absolute" name="sandbox-mode-absolute" class="btn1 runtime-text sandbox-choice"/>
+                    <ui:Button text="Relative" name="sandbox-mode-relative" class="btn1 runtime-text sandbox-choice"/>
+                    <ui:Button text="Direction" name="sandbox-mode-direction" class="btn1 runtime-text sandbox-choice"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="sandbox-controls-gyro-row" class="sandbox-field-row">
+                    <ui:Toggle label="Motion sensor" name="sandbox-controls-gyro" class="toggle1 sandbox-grow">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37211706837041163)"/>
+                        </Bindings>
+                    </ui:Toggle>
+                    <BH.Services.Shared.Elements.HintTooltipButton key="hint_sandbox_controls-gyro" class="hint-btn--field"/>
+                </ui:VisualElement>
+                <ui:Button text="All control settings" name="sandbox-controls-settings" class="btn1 sandbox-wide">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37211706837041165)"/>
+                    </Bindings>
+                </ui:Button>
+            </ui:VisualElement>
+            <ui:VisualElement name="sandbox-page-attacks" class="sandbox-page">
+                <ui:VisualElement class="sandbox-field-row">
+                    <ui:Label text="Fire" name="sandbox-attacks-title" class="text1 sandbox-caption sandbox-grow">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37211706837041157)"/>
+                        </Bindings>
+                    </ui:Label>
+                    <BH.Services.Shared.Elements.HintTooltipButton key="hint_sandbox_attacks-fire" class="hint-btn--field"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="sandbox-attacks-grid" class="sandbox-grid">
+                    <ui:Button text="Volley" name="sandbox-attack-volley" class="btn1 sandbox-cell">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37211706837041161)"/>
+                        </Bindings>
+                    </ui:Button>
+                    <ui:Button text="Rain" name="sandbox-attack-rain" class="btn1 sandbox-cell">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37211706837041159)"/>
+                        </Bindings>
+                    </ui:Button>
+                    <ui:Button text="Aimed" name="sandbox-attack-aimed" class="btn1 sandbox-cell">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37211706837041152)"/>
+                        </Bindings>
+                    </ui:Button>
+                    <ui:Button text="Bloom" name="sandbox-attack-bloom" class="btn1 sandbox-cell">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37211706837041154)"/>
+                        </Bindings>
+                    </ui:Button>
+                    <ui:Button text="Sweep" name="sandbox-attack-sweep" class="btn1 sandbox-cell">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37211706837041160)"/>
+                        </Bindings>
+                    </ui:Button>
+                    <ui:Button text="Ring" name="sandbox-attack-closing-ring" class="btn1 sandbox-cell">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37211706837041156)"/>
+                        </Bindings>
+                    </ui:Button>
+                </ui:VisualElement>
+                <ui:VisualElement class="sandbox-field-row">
+                    <ui:Toggle label="Waves on their own" name="sandbox-attacks-auto" class="toggle1 sandbox-grow">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37211706837041153)"/>
+                        </Bindings>
+                    </ui:Toggle>
+                    <BH.Services.Shared.Elements.HintTooltipButton key="hint_sandbox_attacks-auto" class="hint-btn--field"/>
+                </ui:VisualElement>
+                <ui:VisualElement class="sandbox-field-row">
+                    <ui:Slider label="Pause between waves" name="sandbox-attacks-gap" low-value="0.3" high-value="4" value="1.3" class="slider1 sandbox-grow">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37211706837041158)"/>
+                        </Bindings>
+                    </ui:Slider>
+                    <ui:Label text="1.30" name="sandbox-attacks-gap-value" class="text1 runtime-text sandbox-slider-value"/>
+                    <BH.Services.Shared.Elements.HintTooltipButton key="hint_sandbox_attacks-gap" class="hint-btn--field"/>
+                </ui:VisualElement>
+                <ui:Button text="Clear" name="sandbox-attacks-clear" class="btn-dangerous1 sandbox-wide">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37211706837041155)"/>
+                    </Bindings>
+                </ui:Button>
+            </ui:VisualElement>
+            <ui:VisualElement name="sandbox-page-game" class="sandbox-page">
+                <ui:VisualElement class="sandbox-field-row">
+                    <ui:Label text="Lives" name="sandbox-game-lives-title" class="text1 sandbox-caption sandbox-grow">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37211706837041169)"/>
+                        </Bindings>
+                    </ui:Label>
+                    <BH.Services.Shared.Elements.HintTooltipButton key="hint_sandbox_game-lives" class="hint-btn--field"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="sandbox-game-lives" class="sandbox-row">
+                    <ui:Button text="Immortal" name="sandbox-lives-0" class="btn1 sandbox-choice">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37211706837041167)"/>
+                        </Bindings>
+                    </ui:Button>
+                    <ui:Button text="1" name="sandbox-lives-1" class="btn1 runtime-text sandbox-choice"/>
+                    <ui:Button text="3" name="sandbox-lives-3" class="btn1 runtime-text sandbox-choice"/>
+                    <ui:Button text="5" name="sandbox-lives-5" class="btn1 runtime-text sandbox-choice"/>
+                </ui:VisualElement>
+                <ui:Label text="While immortal, hits are not counted" name="sandbox-game-immortal-note" class="text1 sandbox-note">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37211706837041168)"/>
+                    </Bindings>
+                </ui:Label>
+                <ui:VisualElement class="sandbox-field-row">
+                    <ui:Slider label="Attack speed" name="sandbox-game-speed" low-value="0.25" high-value="2" value="1" class="slider1 sandbox-grow">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37211706837041170)"/>
+                        </Bindings>
+                    </ui:Slider>
+                    <ui:Label text="1.00" name="sandbox-game-speed-value" class="text1 runtime-text sandbox-slider-value"/>
+                    <BH.Services.Shared.Elements.HintTooltipButton key="hint_sandbox_game-speed" class="hint-btn--field"/>
+                </ui:VisualElement>
+                <ui:VisualElement class="sandbox-field-row">
+                    <ui:Toggle label="Bot plays" name="sandbox-game-bot" class="toggle1 sandbox-grow">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37211706837041166)"/>
+                        </Bindings>
+                    </ui:Toggle>
+                    <BH.Services.Shared.Elements.HintTooltipButton key="hint_sandbox_game-bot" class="hint-btn--field"/>
+                </ui:VisualElement>
+                <ui:VisualElement class="sandbox-field-row">
+                    <ui:Toggle label="Free camera" name="sandbox-game-free-camera" class="toggle1 sandbox-grow">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37232525184065537)"/>
+                        </Bindings>
+                    </ui:Toggle>
+                    <BH.Services.Shared.Elements.HintTooltipButton key="hint_sandbox_game-free-camera" class="hint-btn--field"/>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:ScrollView>
+        <ui:VisualElement name="sandbox-footer" class="sandbox-footer">
+            <ui:Button text="Settings" name="sandbox-settings" icon-image="project://database/Assets/Art/Sprites/Vector/Settings.svg?fileID=7388822144124034973&amp;guid=dce90c9199debf64e88eb59c066767f3&amp;type=3#Settings" class="btn1 sandbox-footer-btn">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37232525184065544)"/>
+                </Bindings>
+            </ui:Button>
+            <ui:Button text="Exit" name="sandbox-exit" icon-image="project://database/Assets/Art/Sprites/Vector/ExitGame.svg?fileID=7388822144124034973&amp;guid=41b6621fb315cf245b00f8cfaf89fb3f&amp;type=3#ExitGame" class="btn-dangerous1 sandbox-footer-btn">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37211706837041171)"/>
+                </Bindings>
+            </ui:Button>
+        </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:Button text="" name="sandbox-panel-handle" class="btn1 sandbox-handle" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Right.svg?fileID=7388822144124034973&amp;guid=87097554ba6f8d3479d48f829c0e062f&amp;type=3#Right&quot;);"/>
+</ui:UXML>

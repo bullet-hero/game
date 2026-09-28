@@ -100,10 +100,11 @@ namespace BH.GamePlayer.Bots.Reflex.Jobs
 
         // JUST HIT, AND THEREFORE BRIEFLY UNABLE TO BE HIT AGAIN FOR ANYTHING. The knockback window
         // ignores every input including the dash, so by the time the bot can act it has been RELOCATED
-        // rather than nudged: AvatarRules.KnockoutSpeed (50 u/s) over DamageTime (0.2 s) is 10 world
-        // units, a whole screen height at the default zoom, away from what hit it and in a direction
-        // it did not choose - usually hard against the camera edge, and through whatever was on the
-        // way. Walking that back is a full second at MoveSpeed, i.e. the whole of DamageTimeout.
+        // rather than nudged: AvatarRules.KnockoutSpeed (50 u/s) over DamageTime (0.15 s) is 7.5 world
+        // units, three quarters of a screen height at the default zoom, away from what hit it and in
+        // a direction it did not choose - often hard against the camera edge, and through whatever
+        // was on the way. Walking that back is half a second at MoveSpeed, i.e. half of
+        // DamageTimeout.
         // Meanwhile that same timeout means the next collision costs no life, so crossing a hazard is
         // free for exactly as long as getting clear of one takes.
         //

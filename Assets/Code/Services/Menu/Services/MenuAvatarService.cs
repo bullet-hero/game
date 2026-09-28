@@ -136,12 +136,5 @@ namespace BH.Services.Menu.Services
             // finish the job the same way.
             if (_controller.IsDespawned) DestroyAvatar();
         }
-
-        // Interact is the one InputAction the avatar keeps, and nobody is pressing it at a menu the
-        // bot is playing. Left wired rather than thrown, so the base class's contract holds.
-        protected override void InteractOnPerformedImpl(InputAction.CallbackContext ctx)
-        {
-            _controller.Blink();
-        }
     }
 }

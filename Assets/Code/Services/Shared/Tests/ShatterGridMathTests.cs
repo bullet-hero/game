@@ -15,7 +15,7 @@ namespace BH.Services.Shared.Tests
     // 0.75 left 63.
 
     /// <summary>
-    /// <see cref="ShatterGridMath"/>: the body's 8x8 grid and how wholeness takes it apart.
+    /// <see cref="ShatterGridMath"/>: the body's 5x5 grid and how wholeness takes it apart.
     /// </summary>
     public class ShatterGridMathTests
     {
@@ -322,6 +322,82 @@ namespace BH.Services.Shared.Tests
 
             Assert.Greater(touched, 0);
             Assert.Less(touched, ShatterGridMath.CellCount);
+        }
+
+        // ZERO HEALTH IS ONE CLEAR CELL. The soft front never lights a cell fully at one cell's worth
+        // of wholeness, so the last cell in the order holds by rule - and it is the only one lit.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void OneCellsWorth_LeavesExactlyTheLastCellLit()
+        {
+            var wholeness = AvatarController.MinWholeness;
+            var ranks = ShatterGridMath.BuildRanks(Seed);
+            var full = 0;
+            var rest = 0f;
+
+            for (var i = 0; i < ShatterGridMath.CellCount; i++)
+            {
+                var alpha = ShatterGridMath.CellAlpha(ranks[i], wholeness);
+                if (ranks[i] == ShatterGridMath.CellCount - 1) Assert.AreEqual(1f, alpha, Tolerance);
+                if (alpha >= 1f - Tolerance) full++;
+                else rest += alpha;
+            }
+
+            Assert.AreEqual(1, full, "exactly one cell is fully lit");
+            Assert.Less(rest, 0.25f, "and the rest is well under a second cell");
+        }
+
+        // A LOST CELL IS A GHOST: dark and see-through, but THERE. The two ends are what the health
+        // reading rests on - a lit cell is exactly the body, a spent one is plainly not it - and the
+        // ghost must stay translucent, or it hides the hitbox ring it is meant to reveal.
+
+        private static readonly float4 Body = new(0.514f, 0.761f, 0.957f, 1f);
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ALitCell_IsTheBodysOwnColour()
+        {
+            var lit = ShatterGridMath.GhostedCellColor(Body, 1f);
+            for (var c = 0; c < 4; c++) Assert.AreEqual(Body[c], lit[c], Tolerance);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ALostCell_IsDarkerAndTranslucentButNotGone()
+        {
+            var ghost = ShatterGridMath.GhostedCellColor(Body, 0f);
+
+            Assert.Less(math.csum(ghost.xyz), math.csum(Body.xyz), "a ghost is darker than the body");
+            Assert.Greater(ghost.w, 0f, "a ghost is still drawn");
+            Assert.Less(ghost.w, Body.w, "a ghost lets the hitbox ring show through");
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void FallingWholeness_NeverBrightensAGhostedCell()
+        {
+            var ranks = ShatterGridMath.BuildRanks(Seed);
+
+            for (var i = 0; i < ShatterGridMath.CellCount; i++)
+            {
+                var previous = float.MaxValue;
+                for (var step = 40; step >= 0; step--)
+                {
+                    var color = ShatterGridMath.GhostedCellColor(Body,
+                        ShatterGridMath.CellAlpha(ranks[i], step / 40f));
+                    var brightness = math.csum(color.xyz) * color.w;
+                    Assert.LessOrEqual(brightness, previous + Tolerance, $"cell {i} at step {step}");
+                    previous = brightness;
+                }
+            }
         }
     }
 }

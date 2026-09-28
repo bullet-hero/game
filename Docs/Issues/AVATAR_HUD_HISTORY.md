@@ -1,6 +1,7 @@
 # Avatar HUD — what moved onto the avatar, and what was refuted on the way
 
-> **Status:** built and shipped; recorded 2026-09-11. One reading (which avatar is me) is built with
+> **Status:** built and shipped; recorded 2026-09-11, extended 2026-09-28 with lost cells becoming
+> ghosts instead of gaps and the dash's colour tint. One reading (which avatar is me) is built with
 > no caller yet.
 
 Three readings left the screen edge and went onto the avatar itself: **where the hitbox actually is**,
@@ -14,17 +15,19 @@ in the same pass, because they had the same root cause as everything else here.
 
 | Fact | Value | Where |
 |---|---|---|
-| Hitbox radius | `avatarScale * 0.4` | `AvatarRules.CollisionScale` |
+| Hitbox radius | `avatarScale * 0.3` | `AvatarRules.CollisionScale` |
 | Drawn body | `size 1x1`, `scale 1` | `AvatarSettings.asset`, `backgroundTransform` |
-| So the ring sits at | **80% of the body's half-width** | 0.4 / 0.5 |
+| So the ring sits at | **60% of the body's half-width** | 0.3 / 0.5 |
 | Health range | 0…16, 0 = immortality | `life-slider` `high-value` |
 | Damage debounce | `AvatarRules.DamageTimeout` = 1 s | `GameCycleService` |
 | Avatar layer band | `(0, 1)`, root `0.5`, child offsets inside `+0.5 / -0.4` | `AvatarInitData` |
 | Cursor owns | `0.0…0.1` | `InframeCursorService.CursorBandTop` |
 
-**The picture used to lie.** A circle of radius 0.4 against a 1x1 square is about half its area, so a
-player reading the silhouette as the hitbox overestimated it by roughly a factor of two — and the
-only place that truth was visible was the editor's own `ColliderOverlayService`.
+**The picture used to lie.** A circle of radius 0.3 against a 1x1 square is a little over a quarter of
+its area, so a player reading the silhouette as the hitbox overestimated it by more than three times —
+and the only place that truth was visible was the editor's own `ColliderOverlayService`. (`CollisionScale`
+was 0.4 when this was first measured, 2026-09-11; `Docs/Issues/MOVEMENT_HISTORY.md` §18 brought it to
+0.3 six days later and this table is corrected to match, 2026-09-28.)
 
 ## What was ruled out, and why
 
@@ -165,3 +168,41 @@ asked explicitly and confirmed as the intent.
 - **The pattern favours erosion over tearing.** 0.45/0.3/0.25 became 0.68/0.18/0.14 and the wounds
   went from 0.55-0.95 of the body deep to 0.18-0.38 - four of them instead of three. Deep tears ate
   the middle while the rim was still whole, which reads as a hole rather than as a body wearing away.
+
+## Lost cells stopped vanishing, and a colour exception for the dash, 2026-09-28
+
+**A lost cell became a ghost instead of a gap.** Up to here, a cell below its rank simply switched
+off (§"The body became a grid"), which meant health was read from how many of the 25 squares were
+still THERE. The cell now stays drawn as a "ghost": pulled 60% towards the ring's dim near-black
+colour and rendered at 45% of the body's alpha, rather than removed. The square count is therefore
+constant - all 25 are always drawn - and health reads as how many are LIT out of 25 rather than how
+many remain. The ghost is deliberately semi-transparent rather than opaque near-black: the hitbox ring
+sits under the body (see "The body became a grid", above - full health draws no ring because nothing
+is missing to see it through), and an opaque lost cell would have hidden the ring exactly where the
+grid has the most holes to show it through. The shadow grid is unaffected and still tears cleanly (no
+ghosts there) - the ghost is specific to the body, because only the body sits over the ring.
+
+**The shatter weights were trimmed again to keep the boundary clean.** The distance/wound/noise mix
+that erosion needed (0.68/0.18/0.14, previous entry) moved to 0.8/0.12/0.08. A ghosted cell no longer
+disappears, so a noisy or wound-heavy score scattered lit and ghost cells across the grid instead of
+leaving a clean front - weighting distance harder is what keeps the lit/ghost boundary a single ring
+advancing from the rim inward rather than a speckle.
+
+**The dash tints the body, and this is a deliberate exception to "the body does not change colour"**
+(the damage flash was removed earlier in this file, "Four corrections after watching it run" - a hit
+keeps only its particle burst). A dash is the player's OWN move rather than something done to them, so
+it earned back the one thing a hit did not get: while dashing, the body tints fully towards a new skin
+colour, `colorDashBody` (default `(0.471, 0.675, 0.977)` - the body's existing blue deepened in OKLab,
+hue 243 -> 258, lightness 0.790 -> 0.740, chroma 0.096 -> 0.125), then fades back over 0.15 s after the
+dash ends. Body only, not the shadow - the shadow carries no skin colour to deepen.
+
+**Fixed durations, one cell at zero, and a dash trail sized to the dash (2026-09-28, second pass).**
+Playtesting in the sandbox: health changes were over before anyone saw them, and zero health looked
+odd. Wholeness no longer moves at a speed (5/s breaking, 3/s rebuilding - a one-life hit on a
+three-life run finished in 0.06 s); the rate is set per change so every loss takes `BreakTime` 0.25 s
+and every gain `RepairTime` 0.6 s. `MinWholeness` dropped from 0.15 (three or four cells at a third
+each - the soft front never lights one fully that low) to one cell's worth, 1/25, and `CellAlpha`
+holds the last cell in the tear order fully lit while anything is left, so zero reads as one clear
+cell. The dash trail's launch velocity and the dash tint are scaled by
+`AvatarController.GetDashEffectStrength` - `lerp(dashEffectMinStrength, 1, DashFraction)` with a
+floor of 0.3, so the shortest dash still visibly happened while a full one looks as it always did.

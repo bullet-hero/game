@@ -95,5 +95,17 @@ namespace BH.Services.Root.Tests
             Assert.AreNotEqual(run, preview);
             Assert.AreNotEqual(arena, preview);
         }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void TheSandbox_PlaysTheArenaProfile()
+        {
+            var sandbox = ReflexBotDriver.ProfileFor(
+                new LevelPlayerInfo(false, BotKind.Reflex, 3, 1f, 0, LaunchSource.Sandbox));
+
+            Assert.AreEqual(ReflexProfile.MenuArena, sandbox);
+        }
     }
 }

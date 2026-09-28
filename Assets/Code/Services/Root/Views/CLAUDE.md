@@ -6,8 +6,8 @@ layer-wide conventions. This file is folder-local.
 
 ## Views/
 
-`Views/Controls/` is **seven panels rather than one view** — Settings > Controls is a panel per
-device/mode combination, not a single screen with a dropdown.
+`Views/Controls/` is **one foldout per panel, all open by default** — Settings > Controls shows the
+common panel and every device at once, not a single device picked from a list.
 
 New folder, `Assets/Code/Services/Root/Views/` — two screens shared by every `Services.*` scope,
 moved here from `Services.Shared` (`SettingsView`) or introduced fresh (`ErrorView`):
@@ -22,17 +22,21 @@ moved here from `Services.Shared` (`SettingsView`) or introduced fresh (`ErrorVi
   panel's `overlay-host` so it draws above every screen.
 - `Views/Keybindings/KeybindingsView.cs` — the Settings screen's Keybindings tab. Its rows are
   built in CODE from `ShortcutCatalog`, not laid out in `.uxml`, for the reason
-  `ControlsPriorityView` builds its list the same way: the catalog decides how many there are, so a
+  the shortcut catalog is the list's only source: the catalog decides how many there are, so a
   hand-written row per shortcut would be a second place to keep in step and would go stale the first
   time a shortcut is added. It derives from `View` rather than from `BaseControlsPanelView` even
   though the two want almost the same contract, and that is not cosmetic — the base hard-codes its
   settings to `GameData.Settings.Controls` and calls `ControlService.ResetSession()` inside every
   write, which a keybinding edit has no business doing.
-- `Views/Controls/` — the Settings screen's Controls tab, **seven panels rather than one view**:
-  `BaseControlsPanelView`/`BaseControlsDevicePanelView` plus `ControlsCommonView`,
-  `ControlsPriorityView`, `ControlsActiveView`, the four device groups
+- `Views/Controls/` — the Settings screen's Controls tab: `BaseControlsPanelView` plus
+  `ControlsActiveView` (the live readout), `ControlsCommonView` (a foldout) and the
+  `ControlsDeviceView` host adopting the four device foldouts
   (`ControlsKeyboardMouseView`/`ControlsTouchscreenView`/`ControlsGamepadView`/
-  `ControlsDeviceGyroView`), `ControlsUnsupportedView` and the `ControlsDeviceView` host. The split
+  `ControlsDeviceGyroView`). **Each device foldout owns its shared fields** — Active, the platform
+  note, the mode, the five knobs — through `BaseControlsDevicePanelView` and one
+  `ControlsDeviceCommon.uxml` instanced per device, so the same element names repeat four times and
+  are always queried from the panel's own root. The priority list, the unsupported banner and the
+  single re-bound device block are gone (user-settings generation 2 removed the priority). The split
   is not cosmetic: the settings tree really is that many independent groups, and one 800-line view
   binding all of them made the per-device parts impossible to find and impossible to show
   conditionally without a switch per field. Two rules every panel follows, each because breaking it

@@ -109,7 +109,6 @@ namespace BH.Services.GameEditor.Views
         private readonly Button _searchCommands;
         private readonly Button _playerActive;
         private readonly Button _postProcessingActive;
-        private readonly Button _gyroRecalibrate;
         private readonly Button _viewportToolsToggle;
         private readonly VisualElement _viewportToolsLeft;
         private readonly VisualElement _viewportToolsRight;
@@ -291,7 +290,6 @@ namespace BH.Services.GameEditor.Views
             _searchCommands = root.Q<Button>("search-commands");
             _playerActive = root.Q<Button>("editor-player-active");
             _postProcessingActive = root.Q<Button>("editor-postprocessing-active");
-            _gyroRecalibrate = root.Q<Button>("gyro-recalibrate");
             _viewportToolsToggle = root.Q<Button>("viewport-tools-toggle");
             _viewportToolsLeft = root.Q<VisualElement>("viewport-tools-left");
             _viewportToolsRight = root.Q<VisualElement>("viewport-tools-right");
@@ -552,12 +550,6 @@ namespace BH.Services.GameEditor.Views
             // its one notification is already spent.
             RefreshPlayerInputIndicator(_editorAvatar.OwnsTouch);
 
-            // Hidden rather than disabled where there is no sensor: a disabled button still says the
-            // feature exists, and on a desktop it never will.
-            _gyroRecalibrate.style.display = _controls.IsPresent(ControlDevice.DeviceGyro)
-                ? DisplayStyle.Flex
-                : DisplayStyle.None;
-            _gyroRecalibrate.SubscribeCallback<ClickEvent>(OnGyroRecalibrateClicked).AddTo(_disposables);
             _postProcessingActive.SetCheckedPseudoState(_editorPostProcessing.Active);
             _postProcessingActive.SubscribeCallback<ClickEvent>(OnPostProcessingActiveClicked).AddTo(_disposables);
             _minimizePanels.SubscribeCallback<ClickEvent>(OnMinimizePanelsClicked).AddTo(_disposables);
@@ -703,7 +695,7 @@ namespace BH.Services.GameEditor.Views
             //
             // The old handler additionally refused anything that was not a Keyboard device, because
             // the Space InputAction was also bound to an XR button while a pad's face button is a
-            // dash (GamepadControlsSettings.DashButtons) and must not also stop playback. Polling
+            // dash (GamepadDriver.DashButtons) and must not also stop playback. Polling
             // Keyboard.current satisfies that by construction - no other device can reach here.
             if (!EditorInputRoles.ResolveShortcut(EditorShortcut.PlayPause,
                     UIFocusUtils.IsEditingText(Root))) return;
@@ -1174,8 +1166,6 @@ namespace BH.Services.GameEditor.Views
             _editorAvatar.SetActive(active);
             _playerActive.SetCheckedPseudoState(active);
         }
-
-        private void OnGyroRecalibrateClicked(ClickEvent evt) => _controls.RecalibrateGyro();
 
         // Shown only where a finger is what was taken: the rule itself is platform-independent (see
         // ViewportPointerRoles), but on a machine with no touchscreen the viewport loses nothing and

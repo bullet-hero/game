@@ -44,14 +44,15 @@ namespace BH.Services.Shared.Avatars
         // which happens to work and hides the moment someone gives a copy its own. Forty ObjectIds
         // are a hundred and sixty bytes; 512 is the next size Unity.Collections actually defines
         // (there is no FixedList256Bytes), so that is the one it rides in.
-        // THE BODY AND ITS SHADOW ARE EACH A CONTAINER AND SIXTY-FOUR CELLS. BackgroundId and
+        // THE BODY AND ITS SHADOW ARE EACH A CONTAINER AND TWENTY-FIVE CELLS. BackgroundId and
         // BackgroundShadowId used to be the shapes themselves; they hold the squish and the rotation
         // now, and the cells under them are what is drawn.
         //
         // THE SHADOW TEARS WITH THE BODY, using the SAME ranks - a shadow that kept its silhouette
-        // under a body full of holes reads as a second, whole avatar lying underneath. That doubles
-        // the effect's cost to 128 objects per avatar, which is what the graphics setting is for:
-        // off, both grids collapse to one square each.
+        // under a torn body reads as a second, whole avatar lying underneath. The body keeps its lost
+        // cells as ghosts, so it is always 25 drawn squares, plus up to 25 of shadow - 50 objects per
+        // avatar, which is what the graphics setting is for: off, both grids collapse to one square
+        // each.
         [Header("Body")] public FixedList512Bytes<ObjectId> BodyCellIds;
         public FixedList512Bytes<ObjectId> ShadowCellIds;
 
@@ -197,9 +198,10 @@ namespace BH.Services.Shared.Avatars
         // that loud does not need the body to change colour as well. The skin's colorDamageEffect
         // stays what it always was - the PARTICLES' colour.
         private float4 _skinBackgroundColor;
+        private float4 _skinDashBodyColor;
         private float4 _skinShadowColor;
 
-        // THE TEAR ORDER, BUILT ONCE PER SEED. ShatterGridMath.BuildRanks sorts 64 cells, which is
+        // THE TEAR ORDER, BUILT ONCE PER SEED. ShatterGridMath.BuildRanks sorts 25 cells, which is
         // nothing once a level and pointless sixty times a second, so the seed it was built for is
         // kept beside it and the rebuild is a comparison away.
         private FixedList128Bytes<byte> _cellRanks;
@@ -398,6 +400,7 @@ namespace BH.Services.Shared.Avatars
             var colorHandsState = Color4X4KeyState.GetDefault(skin.colorHands);
 
             _skinBackgroundColor = skin.colorBackground;
+            _skinDashBodyColor = skin.GetDashBody();
             _skinShadowColor = skin.colorShadow;
 
 
@@ -469,8 +472,10 @@ namespace BH.Services.Shared.Avatars
             var scale = new float2(1f + runData.backgroundSquish, 1f - runData.backgroundSquish);
             levelState.Instances.Scales[BackgroundId, 0] = new Float2KeyState(scale);
 
-            SetCells(BodyCellIds, runData, _skinBackgroundColor, showBackground, ref levelState);
-            SetCells(ShadowCellIds, runData, _skinShadowColor, showShadows, ref levelState);
+            // The dash tint colours the BODY only: a shadow is a shadow whatever casts it.
+            var bodyColor = math.lerp(_skinBackgroundColor, _skinDashBodyColor, math.saturate(runData.dashTint));
+            SetCells(BodyCellIds, runData, bodyColor, showBackground, true, ref levelState);
+            SetCells(ShadowCellIds, runData, _skinShadowColor, showShadows, false, ref levelState);
 
             levelState.Instances.Positions[BackgroundShadowId, 0] = new Float2KeyState(runData.backgroundShadowOffset);
             levelState.Instances.Rotations[BackgroundShadowId, 0] = new FloatKeyState(runData.avatarAngle);
@@ -560,9 +565,14 @@ namespace BH.Services.Shared.Avatars
         // THE RANKS ARE BUILT HERE RATHER THAN BY THE CONTROLLER, because this is the only type that
         // knows when they are actually needed and the only one that survives between frames without
         // being copied around; see the cache beside the skin colours.
+        //
+        // THE BODY KEEPS ITS LOST CELLS AS GHOSTS, THE SHADOW DOES NOT. A ghost is what makes health
+        // read as an amount (ShatterGridMath's header); a ghost of a shadow would be a dark square
+        // under a dark square, and a shadow keeping its silhouette under a torn body reads as a second
+        // avatar lying underneath - so the shadow still tears, off the same ranks.
 
         private void SetCells(FixedList512Bytes<ObjectId> cellIds, AvatarRunData runData, float4 color,
-            bool show, ref LevelState levelState)
+            bool show, bool ghosts, ref LevelState levelState)
         {
             if (!_cellRanksBuilt || _cellRanksSeed != runData.shatterSeed)
             {
@@ -596,19 +606,24 @@ namespace BH.Services.Shared.Avatars
             var cellScale = new float2(ShatterGridMath.CellSize);
 
             // A CELL AT ALPHA 0 IS TURNED OFF RATHER THAN DRAWN TRANSPARENT: a fully faded square
-            // still costs a draw, and there are 50 of them across the two grids.
+            // still costs a draw, and there are 50 of them across the two grids. A ghosted grid never
+            // reaches alpha 0, so its 25 cells are always drawn.
             for (var i = 0; i < cellIds.Length; i++)
             {
-                var alpha = ShatterGridMath.CellAlpha(_cellRanks[i], wholeness);
-                var alive = show && alpha > 0f;
+                var lit = ShatterGridMath.CellAlpha(_cellRanks[i], wholeness);
+                var alive = show && (ghosts || lit > 0f);
                 levelState.Instances.Actives[cellIds[i]] = alive;
                 if (!alive) continue;
+
+                var cellColor = ghosts
+                    ? ShatterGridMath.GhostedCellColor(color, lit)
+                    : new float4(color.x, color.y, color.z, color.w * lit);
 
                 levelState.Instances.Positions[cellIds[i], 0] =
                     new Float2KeyState(ShatterGridMath.CellPosition(i));
                 levelState.Instances.Scales[cellIds[i], 0] = new Float2KeyState(cellScale);
                 levelState.ShapeInstances.ColorStates.SetElement(cellIds[i], 0,
-                    Color4X4KeyState.GetDefault(new float4(color.x, color.y, color.z, color.w * alpha)));
+                    Color4X4KeyState.GetDefault(cellColor));
             }
         }
 

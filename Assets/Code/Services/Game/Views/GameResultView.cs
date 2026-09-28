@@ -157,6 +157,8 @@ namespace BH.Services.Game.Views
             _livesModeValue.text = info.Immortality
                 ? _text.Get("game_game-result_lives-infinite")
                 : info.LifeCount.ToString(CultureInfo.InvariantCulture);
+            if (info.NoCollision)
+                _livesModeValue.text += " · " + _text.Get("game_game-result_no-collision");
 
             _botValue.text = _text.Get(EnumKeys.Key(info.Initialized ? info.Bot : BotKind.None));
 

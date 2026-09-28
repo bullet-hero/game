@@ -62,7 +62,8 @@ namespace BH.Services.Shared.Statistics
 
         /// <summary> The profile a launch files its records under. </summary>
         public static RunProfile ProfileOf(in LevelPlayerInfo info)
-            => RunProfile.FromLaunch(info.LifeCount, info.Speed, info.UseCheckpoints, info.Bot);
+            => RunProfile.FromLaunch(info.LifeCount, info.Speed, info.UseCheckpoints, info.Bot,
+                info.NoCollision);
 
         // WHICH RUN IS BETTER, and the order of the tie-breaks is the whole of it: further first,
         // because this is a game about surviving; then fewer hits, because two runs that both

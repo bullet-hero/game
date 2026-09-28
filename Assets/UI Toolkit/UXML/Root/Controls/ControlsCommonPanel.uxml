@@ -1,22 +1,10 @@
 <ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss"/>
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Root/ControlsStyle.uss"/>
-    <ui:VisualElement name="container" class="container1 controls-section">
-        <ui:Label text="Common" class="text1 controls-section-title">
-            <Bindings>
-                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24198263137103872)"/>
-            </Bindings>
-        </ui:Label>
-        <ui:DropdownField label="Selection" name="controls-selection" class="dropdown2">
-            <Bindings>
-                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24198263141298176)"/>
-            </Bindings>
-        </ui:DropdownField>
-        <ui:DropdownField label="Manual Device" name="controls-manual-device" class="dropdown2">
-            <Bindings>
-                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24198263141298177)"/>
-            </Bindings>
-        </ui:DropdownField>
+    <ui:Foldout text="Common" name="controls-common-foldout" value="true" class="foldout1 controls-section controls-foldout">
+        <Bindings>
+            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24198263137103872)"/>
+        </Bindings>
         <ui:Toggle label="Cursor Visible" name="controls-cursor-visible" class="toggle1">
             <Bindings>
                 <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24198263141298178)"/>
@@ -32,10 +20,5 @@
                 <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24198263141298180)"/>
             </Bindings>
         </ui:Toggle>
-        <ui:Toggle label="Cursor Returns To Avatar" name="controls-cursor-return" class="toggle1">
-            <Bindings>
-                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24198263141298181)"/>
-            </Bindings>
-        </ui:Toggle>
-    </ui:VisualElement>
+    </ui:Foldout>
 </ui:UXML>

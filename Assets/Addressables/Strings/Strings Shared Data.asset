@@ -1303,10 +1303,6 @@ MonoBehaviour:
     m_Key: editor_ping_tooltip
     m_Metadata:
       m_Items: []
-  - m_Id: 24195263463157770
-    m_Key: editor_gyro-recalibrate_tooltip
-    m_Metadata:
-      m_Items: []
   - m_Id: 24195263463157772
     m_Key: editor_duplicate_tooltip
     m_Metadata:
@@ -5507,10 +5503,6 @@ MonoBehaviour:
     m_Key: rule_collection_unique
     m_Metadata:
       m_Items: []
-  - m_Id: 24195448243220554
-    m_Key: rule_control_priority
-    m_Metadata:
-      m_Items: []
   - m_Id: 24195448243220555
     m_Key: rule_dictionary_key_matches
     m_Metadata:
@@ -5623,14 +5615,6 @@ MonoBehaviour:
     m_Key: settings_controls-common_common
     m_Metadata:
       m_Items: []
-  - m_Id: 24198263141298176
-    m_Key: settings_controls-common_selection
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24198263141298177
-    m_Key: settings_controls-common_manual-device
-    m_Metadata:
-      m_Items: []
   - m_Id: 24198263141298178
     m_Key: settings_controls-common_cursor-visible
     m_Metadata:
@@ -5641,30 +5625,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 24198263141298180
     m_Key: settings_controls-common_cursor-recenter
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24198263141298181
-    m_Key: settings_controls-common_cursor-return
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24198263153881088
-    m_Key: settings_controls-device-gyro_gyro-axis
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24198263153881089
-    m_Key: settings_controls-device-gyro_gyro-calibrate
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24198263153881090
-    m_Key: settings_controls-device-gyro_gyro-center-x
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24198263153881091
-    m_Key: settings_controls-device-gyro_gyro-center-y
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24198263153881092
-    m_Key: settings_controls-device-gyro_gyro-tilt
     m_Metadata:
       m_Items: []
   - m_Id: 24198263153881093
@@ -5743,10 +5703,6 @@ MonoBehaviour:
     m_Key: settings_controls-keyboard-mouse_dash-keys
     m_Metadata:
       m_Items: []
-  - m_Id: 24198263183241216
-    m_Key: settings_controls-priority_priority
-    m_Metadata:
-      m_Items: []
   - m_Id: 24198263191629824
     m_Key: settings_controls-touchscreen_touch-finger-offset-x
     m_Metadata:
@@ -5797,10 +5753,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 24198263195824138
     m_Key: settings_controls-touchscreen_touch-dash-size
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24198263200018432
-    m_Key: settings_controls-unsupported_title
     m_Metadata:
       m_Items: []
   - m_Id: 24199554886266880
@@ -10327,22 +10279,6 @@ MonoBehaviour:
     m_Key: enum_control-mode_direction
     m_Metadata:
       m_Items: []
-  - m_Id: 33241118790377481
-    m_Key: enum_device-selection_auto
-    m_Metadata:
-      m_Items: []
-  - m_Id: 33241118790377482
-    m_Key: enum_device-selection_manual
-    m_Metadata:
-      m_Items: []
-  - m_Id: 33241118790377483
-    m_Key: enum_gyro-axis-mapping_yaw-pitch
-    m_Metadata:
-      m_Items: []
-  - m_Id: 33241118790377484
-    m_Key: enum_gyro-axis-mapping_roll-pitch
-    m_Metadata:
-      m_Items: []
   - m_Id: 33241118790377485
     m_Key: enum_gyro-dash-source_any-screen-tap
     m_Metadata:
@@ -10493,10 +10429,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 33241225568968706
     m_Key: root_controls_defaults-restored
-    m_Metadata:
-      m_Items: []
-  - m_Id: 33241225568968707
-    m_Key: root_controls_manual-unavailable
     m_Metadata:
       m_Items: []
   - m_Id: 33241225568968708
@@ -11961,6 +11893,314 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 36141738232897536
     m_Key: editor-settings_community_docs-title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37209496757600256
+    m_Key: menu_main_sandbox-btn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37209496807931904
+    m_Key: menu_tutorial-offer_cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37209496807931905
+    m_Key: menu_tutorial-offer_confirm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37209496807931906
+    m_Key: menu_tutorial-offer_message
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37209496807931907
+    m_Key: menu_tutorial-offer_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041152
+    m_Key: sandbox_attacks_aimed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041153
+    m_Key: sandbox_attacks_auto
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041154
+    m_Key: sandbox_attacks_bloom
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041155
+    m_Key: sandbox_attacks_clear
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041156
+    m_Key: sandbox_attacks_closing-ring
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041157
+    m_Key: sandbox_attacks_fire
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041158
+    m_Key: sandbox_attacks_gap
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041159
+    m_Key: sandbox_attacks_rain
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041160
+    m_Key: sandbox_attacks_sweep
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041161
+    m_Key: sandbox_attacks_volley
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041162
+    m_Key: sandbox_controls_device
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041163
+    m_Key: sandbox_controls_gyro
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041164
+    m_Key: sandbox_controls_mode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041165
+    m_Key: sandbox_controls_settings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041166
+    m_Key: sandbox_game_bot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041167
+    m_Key: sandbox_game_immortal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041168
+    m_Key: sandbox_game_immortal-note
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041169
+    m_Key: sandbox_game_lives
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041170
+    m_Key: sandbox_game_speed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041171
+    m_Key: sandbox_panel_exit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041172
+    m_Key: sandbox_tab_attacks
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041173
+    m_Key: sandbox_tab_controls
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041174
+    m_Key: sandbox_tab_game
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041175
+    m_Key: sandbox_tab_tutorial
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041176
+    m_Key: sandbox_tutorial_choose-mode_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041177
+    m_Key: sandbox_tutorial_choose-mode_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041178
+    m_Key: sandbox_tutorial_confirm-mode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041179
+    m_Key: sandbox_tutorial_dash-through_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041180
+    m_Key: sandbox_tutorial_dash-through_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041181
+    m_Key: sandbox_tutorial_dash_body-gamepad
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041182
+    m_Key: sandbox_tutorial_dash_body-gyro
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041183
+    m_Key: sandbox_tutorial_dash_body-mouse
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041184
+    m_Key: sandbox_tutorial_dash_body-touch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041185
+    m_Key: sandbox_tutorial_dash_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041186
+    m_Key: sandbox_tutorial_dodge_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041187
+    m_Key: sandbox_tutorial_dodge_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041188
+    m_Key: sandbox_tutorial_done_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041189
+    m_Key: sandbox_tutorial_done_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041190
+    m_Key: sandbox_tutorial_idle_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041191
+    m_Key: sandbox_tutorial_idle_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041192
+    m_Key: sandbox_tutorial_move_body-gamepad
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041193
+    m_Key: sandbox_tutorial_move_body-gyro
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041194
+    m_Key: sandbox_tutorial_move_body-mouse
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041195
+    m_Key: sandbox_tutorial_move_body-touch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041196
+    m_Key: sandbox_tutorial_move_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041197
+    m_Key: sandbox_tutorial_play-level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37211706837041198
+    m_Key: sandbox_tutorial_restart
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37212486486851584
+    m_Key: game_game-result_no-collision
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37212486486851585
+    m_Key: menu_levelview_options-no-collision_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37212486495240192
+    m_Key: settings_level-settings_no-collision-toggle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37223078969729024
+    m_Key: settings_controls-device_active
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37232525133733888
+    m_Key: hint_sandbox_attacks-auto
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37232525175676928
+    m_Key: hint_sandbox_attacks-fire
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37232525175676929
+    m_Key: hint_sandbox_attacks-gap
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37232525175676930
+    m_Key: hint_sandbox_controls-gyro
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37232525175676931
+    m_Key: hint_sandbox_controls-mode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37232525175676932
+    m_Key: hint_sandbox_game-bot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37232525175676933
+    m_Key: hint_sandbox_game-free-camera
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37232525175676934
+    m_Key: hint_sandbox_game-lives
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37232525175676935
+    m_Key: hint_sandbox_game-speed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37232525175676936
+    m_Key: hint_sandbox_tutorial_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37232525175676937
+    m_Key: hint_sandbox_tutorial_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37232525184065536
+    m_Key: sandbox_camera_back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37232525184065537
+    m_Key: sandbox_game_free-camera
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37232525184065538
+    m_Key: sandbox_home_attacks
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37232525184065539
+    m_Key: sandbox_home_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37232525184065540
+    m_Key: sandbox_home_controls
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37232525184065541
+    m_Key: sandbox_home_game
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37232525184065542
+    m_Key: sandbox_home_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37232525184065543
+    m_Key: sandbox_home_tutorial
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37232525184065544
+    m_Key: sandbox_panel_settings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37232525184065545
+    m_Key: sandbox_tab_home
     m_Metadata:
       m_Items: []
   m_Metadata:

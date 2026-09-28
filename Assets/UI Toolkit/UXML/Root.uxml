@@ -11,6 +11,7 @@
     <ui:Template name="ContextMenu" src="project://database/Assets/UI%20Toolkit/UXML/Root/ContextMenu.uxml"/>
     <ui:Template name="LevelDeleteWindow" src="project://database/Assets/UI%20Toolkit/UXML/Root/LevelDeleteWindow.uxml"/>
     <ui:Template name="StorageConsent" src="project://database/Assets/UI%20Toolkit/UXML/Root/StorageConsent.uxml"/>
+    <ui:Template name="TutorialOffer" src="project://database/Assets/UI%20Toolkit/UXML/Root/TutorialOffer.uxml"/>
     <ui:Template name="UpdateRequired" src="project://database/Assets/UI%20Toolkit/UXML/Root/UpdateRequired.uxml"/>
     <ui:VisualElement name="screen-host" class="safe-area-bleed" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;">
     </ui:VisualElement>
@@ -24,6 +25,7 @@
              both level browsers and from the editor's Dangerous Zone. -->
         <ui:Instance template="LevelDeleteWindow" name="level-delete-container" picking-mode="Ignore" class="safe-area-bleed" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
         <ui:Instance template="StorageConsent" name="storage-consent-container" picking-mode="Ignore" class="safe-area-bleed" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
+        <ui:Instance template="TutorialOffer" name="tutorial-offer-container" picking-mode="Ignore" class="safe-area-bleed" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
         <!-- One update window for the whole game: the menu, the game and the editor all refuse a
              newer file through it, and the startup question about newer saves opens here too. -->
         <ui:Instance template="UpdateRequired" name="update-required-container" picking-mode="Ignore" class="safe-area-bleed" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>

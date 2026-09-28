@@ -61,8 +61,10 @@ namespace BH.Core.Models.Controls
 
         public static bool IsPermitted(PlatformKind kind, ControlDevice device) => GetPermitted(kind).Has(device);
 
-        /// <summary> The platform's own priority order: which device is picked at startup, and which
-        /// wins when two were used equally recently. Always a full permutation. </summary>
+        /// <summary> The platform's own device order: which device is picked at startup, which wins when
+        /// two were used equally recently, and the order the Controls tab lists them in. It is not a
+        /// setting - the player chooses nothing here beyond which devices are active. Always a full
+        /// permutation. </summary>
         public static ControlDevice[] GetDefaultPriority(PlatformKind kind) => kind switch
         {
             PlatformKind.Desktop => new[]
@@ -93,7 +95,7 @@ namespace BH.Core.Models.Controls
                 ControlDevice.Touchscreen,
                 ControlDevice.DeviceGyro,
             },
-            _ => ControlsSettings.DefaultPriority(),
+            _ => (ControlDevice[])ControlDeviceCatalog.Devices.Clone(),
         };
 
         /// <summary> The mode a device starts in on this platform. Every answer is one the device's own
@@ -124,9 +126,9 @@ namespace BH.Core.Models.Controls
         //   - it reports a DIRECTION every frame, so any tilt past its dead zone counts as real input
         //     and ControlDeviceResolver hands it the lead on recency - and a phone held in two hands
         //     is never still, so it wins that contest against a thumb that is only sometimes down;
-        //   - its neutral is captured on the first sample after a session reset (CalibrateOnStart),
-        //     i.e. at whatever moment a level started, which need not be the pose the player settled
-        //     into - after which a perfectly comfortable grip reads as a constant deflection;
+        //   - its rest is the phone lying flat, so a phone held up at a comfortable angle reads as a
+        //     constant deflection until the player tilts it level - fine for a player who chose tilt,
+        //     a surprise for one who did not;
         //   - its default dash is GyroDashSource.AnyScreenTap, so while it leads, every tap anywhere
         //     on the screen is a dash - including the taps meant for the editor's own viewport.
         //
@@ -146,7 +148,7 @@ namespace BH.Core.Models.Controls
 
         // Builds the settings a device gets when it has none - the "platform defaults" everything else
         // in this file exists for. It starts from the SDK's own neutral defaults and only overrides what
-        // is genuinely a platform decision (order, activity, mode), so a field added to a group later
+        // is genuinely a platform decision (activity, mode), so a field added to a group later
         // keeps its authored default here without this method being touched.
 
         /// <summary> A fresh <see cref="ControlsSettings"/> shaped for one platform. </summary>
@@ -162,8 +164,6 @@ namespace BH.Core.Models.Controls
         public static void ApplyDefaults(ControlsSettings settings, PlatformKind kind)
         {
             if (settings == null) throw new ArgumentNullException(nameof(settings));
-
-            settings.Priority = GetDefaultPriority(kind);
 
             foreach (var device in ControlDeviceCatalog.Devices)
             {
@@ -191,7 +191,10 @@ namespace BH.Core.Models.Controls
                     gamepad.Mode = (GamepadControlMode)mode;
                     break;
                 case DeviceGyroControlsSettings deviceGyro:
-                    deviceGyro.Mode = (DeviceGyroControlMode)mode;
+                    // The sensor dropped Relative (no absolute up), so that value has no member here.
+                    deviceGyro.Mode = mode == ControlMode.Relative
+                        ? DeviceGyroControlMode.Direction
+                        : (DeviceGyroControlMode)mode;
                     break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(group), group?.GetType().Name,

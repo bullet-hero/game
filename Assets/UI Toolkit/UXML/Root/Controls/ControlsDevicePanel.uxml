@@ -5,48 +5,10 @@
     <ui:Template name="ControlsTouchscreenPanel" src="project://database/Assets/UI%20Toolkit/UXML/Root/Controls/ControlsTouchscreenPanel.uxml"/>
     <ui:Template name="ControlsGamepadPanel" src="project://database/Assets/UI%20Toolkit/UXML/Root/Controls/ControlsGamepadPanel.uxml"/>
     <ui:Template name="ControlsDeviceGyroPanel" src="project://database/Assets/UI%20Toolkit/UXML/Root/Controls/ControlsDeviceGyroPanel.uxml"/>
-    <!-- The selected priority row's own tuning: the four knobs every device shares, then exactly one of
-         the four device-specific panels. Every one of those is its own view, bound and shown by
-         ControlsDeviceView. -->
-    <ui:VisualElement name="container" class="container1 controls-section">
-        <ui:VisualElement class="controls-icon-row">
-            <ui:VisualElement name="controls-device-icon" class="controls-device-icon"/>
-            <ui:Label text="Device" name="controls-device-title" class="text1 controls-section-title runtime-text">
-            </ui:Label>
-        </ui:VisualElement>
-        <ui:VisualElement class="controls-icon-row">
-            <ui:VisualElement name="controls-mode-icon" class="controls-mode-icon"/>
-            <ui:DropdownField label="Mode" name="controls-mode" class="dropdown2" style="flex-grow: 1;">
-                <Bindings>
-                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24198263162269697)"/>
-                </Bindings>
-            </ui:DropdownField>
-        </ui:VisualElement>
-        <ui:Slider label="Sensitivity" name="controls-sensitivity" low-value="0.05" high-value="10" show-input-field="true" class="slider1">
-            <Bindings>
-                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24198263162269698)"/>
-            </Bindings>
-        </ui:Slider>
-        <ui:Slider label="Dead Zone" name="controls-dead-zone" low-value="0" high-value="0.9" show-input-field="true" class="slider1">
-            <Bindings>
-                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24198263162269699)"/>
-            </Bindings>
-        </ui:Slider>
-        <ui:Slider label="Smoothing" name="controls-smoothing" low-value="0" high-value="1" show-input-field="true" class="slider1">
-            <Bindings>
-                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24198263162269700)"/>
-            </Bindings>
-        </ui:Slider>
-        <ui:Toggle label="Invert X" name="controls-invert-x" class="toggle1">
-            <Bindings>
-                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24198263162269701)"/>
-            </Bindings>
-        </ui:Toggle>
-        <ui:Toggle label="Invert Y" name="controls-invert-y" class="toggle1">
-            <Bindings>
-                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24198263162269702)"/>
-            </Bindings>
-        </ui:Toggle>
+    <!-- Every device at once, each its own foldout, all open by default: the four device panels,
+         each of which opens with the fields every device shares (ControlsDeviceCommon). There is
+         no selection any more - the list that used to pick one device to show is gone. -->
+    <ui:VisualElement name="container">
         <ui:Instance template="ControlsKeyboardMousePanel" name="controls-keyboard-mouse-group"/>
         <ui:Instance template="ControlsTouchscreenPanel" name="controls-touchscreen-group"/>
         <ui:Instance template="ControlsGamepadPanel" name="controls-gamepad-group"/>

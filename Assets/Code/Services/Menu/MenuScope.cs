@@ -5,6 +5,7 @@ using BH.Services.Root.Views;
 using BH.Services.Root.Views.Controls;
 using BH.Services.Root.Views.Keybindings;
 using BH.Services.Shared;
+using BH.Services.Shared.Arena;
 using BH.Services.Shared.Keybindings;
 using BH.Services.Shared.Utils;
 using SimpleUITK;
@@ -16,7 +17,7 @@ namespace BH.Services.Menu
     public class MenuScope : RootChildLifetimeScope
     {
         [SerializeField] private BackgroundShapesService.Settings _backgroundSettings;
-        [SerializeField] private BackgroundBotService.Settings _botBackgroundSettings;
+        [SerializeField] private ArenaSettings _botBackgroundSettings;
         [SerializeField] private MenuSettings _menuSettings;
 
         // The same asset GameScope and EditorScope point at. GameCycleService is per-scope by

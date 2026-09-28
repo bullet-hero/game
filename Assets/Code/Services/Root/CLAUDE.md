@@ -69,7 +69,7 @@ that folder.
   fixed order — `screen-host` (where a screen's subtree goes) and `overlay-host` after it (loading,
   error, hints, stats).
 - **`RootScope.ConfigureSharedUI`** registers everything that is every screen's and no screen's:
-  `KeybindingsService`, the nine `Controls*View` panels, `KeybindingsView`, `SettingsView`,
+  `KeybindingsService`, the seven `Controls*View` panels, `KeybindingsView`, `SettingsView`,
   `ErrorView`, `StatsOverlayView`, `LoadingScreenView`, the two hint surfaces and `HintRouter`. All of
   it used to be registered three times over, once per screen scope, against three copies of the same
   markup in `MenuRoot`/`GameRoot`/`EditorRoot.uxml`.

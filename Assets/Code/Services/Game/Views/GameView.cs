@@ -1,16 +1,20 @@
 ﻿using System;
 using System.Collections.Generic;
 using BH.SDK.Models;
+using BH.SDK.Models.Enums.Controls;
 using BH.SDK.Models.Events;
 using BH.Services.Game.Services;
 using BH.Services.Root;
 using BH.Services.Root.Models;
 using BH.Services.Root.Services;
+using BH.Services.Root.Views;
 using BH.Services.Shared;
+using BH.Services.Shared.Controls;
 using BH.Shared.Extensions;
 using BH.Shared.Utils;
 using SimpleUITK;
 using UniRx;
+using UnityEngine.InputSystem;
 using UnityEngine.Pool;
 using UnityEngine.UIElements;
 using VContainer.Unity;
@@ -119,6 +123,8 @@ namespace BH.Services.Game.Views
 
         public void Tick()
         {
+            TickStartButton();
+
             if (_playData.levelInitialized)
             {
                 var length = new Length(_service.GetLevelPercent(), LengthUnit.Percent);
@@ -218,12 +224,42 @@ namespace BH.Services.Game.Views
             Manager.Show<GameResultView>();
         }
 
+        // A PAD PAUSES ON START, NOT ON BACK. Back (Cancel) resolves to a pad's East button, and in
+        // play East is a dash like every pad button but Start and Select (GamepadDriver.DashButtons) -
+        // so a pad's Cancel is ignored while the level is up, and Start toggles the pause instead. It
+        // is polled here rather than in the pause window so that ONE tick decides both directions: a
+        // press that opened the pause cannot also be read by the window it opened. Inside the pause
+        // window East is Back again and resumes, like it closes every other menu. Settings and the
+        // result window are left alone - Start is a pause button, not a Back button.
+        private void TickStartButton()
+        {
+            if (!_playData.levelInitialized) return;
+            if (!ControlBindings.WasPressed(GamepadButtonMask.Start, Gamepad.current)) return;
+            if (Manager.IsVisible<SettingsView>() || Manager.IsVisible<GameResultView>()) return;
+
+            if (Manager.IsVisible<GamePauseView>())
+            {
+                Manager.Hide<GamePauseView>();
+                _service.Resume();
+            }
+            else
+            {
+                OpenPauseView();
+            }
+        }
+
         private IDisposable _cancelDisposable;
 
         protected override void ShowImpl()
         {
             base.ShowImpl();
-            _cancelDisposable = _keybindings.SubscribeCancelWindow(OpenPauseView);
+            _cancelDisposable = _keybindings.SubscribeCancelWindow(OnCancel);
+        }
+
+        private void OnCancel()
+        {
+            if (_keybindings.CancelFromGamepad) return;
+            OpenPauseView();
         }
 
         protected override void HideImpl()

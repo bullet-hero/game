@@ -157,8 +157,10 @@ namespace BH.Services.Game.Services
             // The clamp above keeps the REAL radius - an i-framed avatar is still bounded by the camera.
             // Only the collision query is told the avatar is not there: CircleCollisionData.IsValid
             // requires Radius > 0, so a zero skips the whole pass rather than merely ignoring its result.
+            // A no-collision launch is the same zero for the whole run.
+            var untouchable = _controller.InInvulnerability || GameData.PlayerInfo.NoCollision;
             Player.OverlapDetectionProvider.UpdateOverlap(_controller.RunData.avatarPosition,
-                _controller.InInvulnerability ? 0f : radius);
+                untouchable ? 0f : radius);
 
             // Stored back on purpose - AvatarData is a struct and SetRun writes its own per-frame
             // bookkeeping into it (see InframeAvatarService.GetAvatar).
@@ -197,11 +199,6 @@ namespace BH.Services.Game.Services
                 camera, GameData.LevelState.Settings.Seed);
 
             _pendingRespawn = null;
-        }
-
-        protected override void InteractOnPerformedImpl(InputAction.CallbackContext ctx)
-        {
-            _controller.Blink();
         }
     }
 }

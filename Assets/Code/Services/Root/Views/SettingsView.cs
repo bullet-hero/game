@@ -146,8 +146,6 @@ namespace BH.Services.Root.Views
 
         private readonly ControlsActiveView _controlsActive;
         private readonly ControlsCommonView _controlsCommon;
-        private readonly ControlsPriorityView _controlsPriority;
-        private readonly ControlsUnsupportedView _controlsUnsupported;
         private readonly ControlsDeviceView _controlsDevice;
         private readonly KeybindingsView _keybindingsView;
         private readonly ProfileView _profileView;
@@ -160,7 +158,6 @@ namespace BH.Services.Root.Views
         public SettingsView(KeybindingsService keybindings, GameData gameData,
             FileLoaderService fileLoader, ControlService controls, OrientationService orientation,
             ControlsActiveView controlsActive, ControlsCommonView controlsCommon,
-            ControlsPriorityView controlsPriority, ControlsUnsupportedView controlsUnsupported,
             ControlsDeviceView controlsDevice, KeybindingsView keybindingsView,
             ProfileView profileView, CacheCleanupView cacheCleanupView, ILocalizedText loc,
             DangerousActionView dangerousAction, FullscreenToggleService fullscreen,
@@ -221,8 +218,6 @@ namespace BH.Services.Root.Views
 
             _controlsActive = controlsActive;
             _controlsCommon = controlsCommon;
-            _controlsPriority = controlsPriority;
-            _controlsUnsupported = controlsUnsupported;
             _controlsDevice = controlsDevice;
             _keybindingsView = keybindingsView;
             _profileView = profileView;
@@ -230,8 +225,6 @@ namespace BH.Services.Root.Views
 
             AddChild(controlsActive);
             AddChild(controlsCommon);
-            AddChild(controlsPriority);
-            AddChild(controlsUnsupported);
             AddChild(controlsDevice);
             AddChild(keybindingsView);
             AddChild(profileView);
@@ -315,15 +308,8 @@ namespace BH.Services.Root.Views
 
             _controlsActive.OnAnyChanged.Subscribe(_ => _anyChangedRunner.CallAsync()).AddTo(_disposables);
             _controlsCommon.OnAnyChanged.Subscribe(_ => _anyChangedRunner.CallAsync()).AddTo(_disposables);
-            _controlsPriority.OnAnyChanged.Subscribe(_ => _anyChangedRunner.CallAsync()).AddTo(_disposables);
-            _controlsUnsupported.OnAnyChanged.Subscribe(_ => _anyChangedRunner.CallAsync()).AddTo(_disposables);
             _controlsDevice.OnAnyChangedDeep.Subscribe(_ => _anyChangedRunner.CallAsync()).AddTo(_disposables);
             _keybindingsView.OnAnyChanged.Subscribe(_ => _anyChangedRunner.CallAsync()).AddTo(_disposables);
-
-            // The list decides which device the block below it shows - selection and a changed mode both
-            // arrive here, since the panel's own fields depend on that mode.
-            _controlsPriority.DeviceSelected.Subscribe(OnDeviceSelected).AddTo(_disposables);
-            OnDeviceSelected(_controlsPriority.Selected);
 
             _anyChangedRunner.AddTo(_disposables);
 
@@ -682,17 +668,7 @@ namespace BH.Services.Root.Views
         {
             _controlsActive.Push();
             _controlsCommon.Push();
-            _controlsPriority.Push();
-
-            OnDeviceSelected(_controlsPriority.Selected);
-        }
-
-        // The banner and the device block follow one selection: a device this platform does not permit
-        // still shows its settings, with the banner above them saying they do nothing here.
-        private void OnDeviceSelected(ControlDevice? device)
-        {
-            _controlsUnsupported.Bind(device);
-            _controlsDevice.Bind(device);
+            _controlsDevice.Push();
         }
 
         private async UniTask OnAnyChanged(CancellationToken token)

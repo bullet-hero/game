@@ -7,7 +7,7 @@ layer-wide conventions. This file is folder-local.
 - **`Controls/`** — the control core: `ControlService` plus four drivers, the device resolver,
   the pointer guard and the cursor math. It is the biggest thing in this assembly and has its own
   section below. Note the lifetime exception: `ControlService` is registered in `RootScope`, not per
-  screen, because "which device is leading" and a gyro's calibration must survive a screen swap.
+  screen, because "which device is leading" must survive a screen swap.
 
 ## The control core (`Controls/`)
 
@@ -18,16 +18,21 @@ else. This is the subsystem the bot substitutes into (`Docs/Bots/README.md` §3)
 matters to more than the settings screen.
 
 - **`ControlService` is a ROOT-lifetime singleton**, unlike almost everything else in this folder,
-  and for two pieces of state that have to survive a screen swap: which device was used most
-  recently (a pad used in the menu must still be leading when the level starts) and a gyro's
-  calibration (recalibrating per screen would put the neutral point wherever the phone was during a
-  loading screen).
-- **Every active driver is sampled every frame; exactly one of them steers.** Sampling all of them
-  is what makes hot switching work with no menu; steering with one is what stops two modes from
-  fighting over one avatar — `Absolute` and `Direction` are not values that can be summed.
-- **`ControlDeviceResolver` keeps priority and recency apart**, and that is what stops the priority
-  list from being decorative: PRIORITY decides the first frame and every tie, RECENCY decides every
-  hot switch after that. A switch lands on the frame a device reports real input, measured on
+  because which device was used most recently has to survive a screen swap (a pad used in the menu
+  must still be leading when the level starts). The gyro used to be the second reason, with a
+  calibration of its own; it has none any more (see `GyroTiltMath` below).
+- **Every active driver is sampled every frame; exactly one of them steers, and ALL of them may
+  dash.** Sampling all of them is what makes hot switching work with no menu; steering with one is
+  what stops two modes from fighting over one avatar — `Absolute` and `Direction` are not values
+  that can be summed. A dash is an edge with no mode, so `ControlService.GetInput` ORs it over every
+  eligible sample: a pad button dashes while the mouse steers. **A dash never counts as use**
+  (`ControlSample.HasInput`), or that press would hand steering to a stick resting at zero and stop
+  the avatar inside its own dash.
+- **`ControlDeviceResolver` is recency, with the platform's order as the only fallback.** There is
+  no player priority list and no manual pin any more (both removed at user-settings generation 2 -
+  they were what players found hardest in the Controls tab): the leader is the device that last
+  reported real input, and `InputPlatformRules.GetDefaultPriority` decides only the first frame and
+  a tie. A switch lands on the frame a device reports real input, measured on
   `ControlSample.HasInput` — an untouched pad reporting zeroes never counts as used, so there is
   nothing left for a debounce to protect. Three gates, all required: **Active** (the player's own
   checkbox), **Permitted** (this platform, `Core`'s `InputPlatformRules`) and **Present** (the
@@ -79,8 +84,19 @@ matters to more than the settings screen.
   secondary button and opens its row menus with it - so a dash there fires on presses meant for
   something else. The driver never learns which screen is up; the override already IS that fact, and it
   is set by exactly one caller (`EditorAvatarService`).
+- **The gyro has no calibration, and that is the fix, not a missing feature.** `GyroTiltMath`
+  reads gravity against the phone lying FLAT, screen up; the old calibrate-on-start/recalibrate/
+  stored-centre trio made "centre" mean however the phone was held at some earlier moment, which
+  players read as a broken sensor. Sensitivity 1 is full deflection at
+  `ControlsRules.DefaultTiltAngle` (20°). Screen rotation is the Input System's job
+  (`compensateForScreenOrientation`, warned about once if off) — rotating again here would rotate
+  twice. The angular-velocity Relative mode is gone with the calibration (no absolute up, drifts).
+- **A gamepad's buttons are fixed**: every button but Start and Select dashes
+  (`GamepadDriver.DashButtons`), Start toggles the pause (`Services.Game`'s `GameView`), and the
+  game screen ignores a pad's Cancel, which resolves to East — a dash in play, Back again inside
+  the pause window.
 - **`ControlBindings` reads the SDK's masks by POSITION, not by symbol** — South, not Cross or A
   — so a player switching pad brands keeps the binding and only the glyph changes. Edges use
   `WasPressedThisFrame`: a dash is an edge, and reading the level would re-fire it every held frame.
-- The player-facing surface is `Services.Root`'s `Controls*View` set (eight views, registered by all
+- The player-facing surface is `Services.Root`'s `Controls*View` set (seven views, one foldout per device, registered by all
   three screen scopes); the authored model is the SDK's `ControlsSettings`.

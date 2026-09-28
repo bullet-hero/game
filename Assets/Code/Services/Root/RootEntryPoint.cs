@@ -177,9 +177,6 @@ namespace BH.Services.Root
             // a line already in the console follows a language change like everything else.
             switch (report.Reason)
             {
-                case ControlFallbackReason.ManualDeviceUnavailable:
-                    _logger.WarnKey("root_controls_manual-unavailable", report.Device);
-                    break;
                 case ControlFallbackReason.NoEligibleDevice:
                     _logger.WarnKey("root_controls_no-eligible-device", report.Device);
                     break;

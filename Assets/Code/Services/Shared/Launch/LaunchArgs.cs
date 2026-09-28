@@ -40,6 +40,9 @@ namespace BH.Services.Shared.Launch
         /// <summary> Seed this launch pins, or null for the default. </summary>
         public readonly int? Seed;
 
+        /// <summary> `--no-collision`: the avatar collides with nothing. Null for the default. </summary>
+        public readonly bool? NoCollision;
+
         // NOT A RUN OPTION, and it is the first thing here that is not. The others answer the launch
         // `--game` performs and are blanked on any other screen; this one answers the editor, whose
         // autosave is a user setting rather than anything a launch screen shows. So it is exempt
@@ -82,7 +85,8 @@ namespace BH.Services.Shared.Launch
 
         public LaunchArgs(LaunchScreen screen, string levelTarget, SettingsTab? tab, bool? useCheckpoints,
             BotKind? bot, int? lifeCount, float? speed, int? seed, bool? autosave,
-            bool suppressGameSaves, bool frameStats, IReadOnlyList<string> diagnostics)
+            bool suppressGameSaves, bool frameStats, IReadOnlyList<string> diagnostics,
+            bool? noCollision = null)
         {
             Screen = screen;
             LevelTarget = levelTarget;
@@ -96,6 +100,7 @@ namespace BH.Services.Shared.Launch
             SuppressGameSaves = suppressGameSaves;
             FrameStats = frameStats;
             _diagnostics = diagnostics;
+            NoCollision = noCollision;
         }
 
         // LaunchSource is the CALLER'S, because it describes where the launch came from in the
@@ -116,7 +121,8 @@ namespace BH.Services.Shared.Launch
                 LifeCount ?? fallback.LifeCount,
                 Speed ?? fallback.Speed,
                 Seed ?? fallback.Seed,
-                source);
+                source,
+                NoCollision ?? fallback.NoCollision);
         }
     }
 }

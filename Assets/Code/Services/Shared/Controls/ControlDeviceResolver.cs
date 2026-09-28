@@ -14,10 +14,11 @@ namespace BH.Services.Shared.Controls
     // at a time, because two devices in two different modes would be two cursors fighting over one
     // avatar, and because Absolute and Direction are not values that can be meaningfully summed.
     //
-    // Priority and recency answer two different questions, and keeping them apart is what stops the
-    // priority list from being decorative: PRIORITY decides the first frame and every tie (nothing has
-    // been used yet, or two devices were used equally recently), RECENCY decides every hot switch after
-    // that. A switch takes effect on the very frame a device reports real input - recency is measured on
+    // RECENCY decides who leads: the device that last reported real input. The platform's own order
+    // (InputPlatformRules.GetDefaultPriority) answers only what recency cannot - the first frame, and a
+    // tie. It is not a setting any more: a player-ordered priority list plus a manual pin was the part of
+    // the Controls tab players found hardest, and recency alone already follows whatever they pick up.
+    // A switch takes effect on the very frame a device reports real input - recency is measured on
     // ControlSample.HasInput, so an untouched pad reporting zeroes never counts as used and there is
     // nothing left for a debounce to protect against.
     //
@@ -29,8 +30,8 @@ namespace BH.Services.Shared.Controls
     // the menu that would fix it.
 
     /// <summary>
-    /// Picks the leading <see cref="ControlDevice"/> for a scene: manual pin, then most recently used
-    /// among the eligible, with the platform priority order breaking ties and deciding startup.
+    /// Picks the leading <see cref="ControlDevice"/> for a scene: the most recently used among the
+    /// eligible, with the platform's own order breaking ties and deciding startup.
     /// </summary>
     public class ControlDeviceResolver : IDisposable
     {
@@ -43,9 +44,9 @@ namespace BH.Services.Shared.Controls
 
         private PlatformKind _platform;
 
-        /// <summary> Raised when the resolver could not honour the settings as written - a manual device
-        /// that cannot drive this scene, or no eligible device at all. Reported once per change, not per
-        /// frame; a consumer surfaces it to the player. </summary>
+        /// <summary> Raised when the resolver could not honour the settings as written - no eligible
+        /// device at all. Reported once per change, not per frame; a consumer surfaces it to the
+        /// player. </summary>
         public IObservable<ControlFallbackReport> Fallbacks => _fallbacks;
 
         /// <summary> Raised when the leading device changes. </summary>
@@ -105,16 +106,6 @@ namespace BH.Services.Shared.Controls
 
         private ControlDevice? ResolveImpl(ControlsSettings settings, Func<ControlDevice, bool> isPresent)
         {
-            if (settings.Common.Selection == DeviceSelection.Manual)
-            {
-                var manual = settings.Common.ManualDevice;
-                if (IsEligible(settings, manual, isPresent)) return manual;
-
-                Report(ControlFallbackReason.ManualDeviceUnavailable, manual);
-                // Falls through to Auto rather than leaving the player with nothing: a pinned pad that
-                // was unplugged should hand control back, not take it away.
-            }
-
             var candidate = ResolveAuto(settings, isPresent);
             if (candidate.HasValue) return candidate;
 
@@ -128,7 +119,7 @@ namespace BH.Services.Shared.Controls
 
         private ControlDevice? ResolveAuto(ControlsSettings settings, Func<ControlDevice, bool> isPresent)
         {
-            var priority = ResolvePriority(settings);
+            var priority = InputPlatformRules.GetDefaultPriority(_platform);
 
             ControlDevice? byPriority = null;
             ControlDevice? byRecency = null;
@@ -165,13 +156,6 @@ namespace BH.Services.Shared.Controls
             return null;
         }
 
-        private ControlDevice[] ResolvePriority(ControlsSettings settings)
-        {
-            var priority = settings.Priority;
-            if (priority == null || priority.Length == 0) return InputPlatformRules.GetDefaultPriority(_platform);
-            return priority;
-        }
-
         private void ApplyLead(ControlDevice? resolved)
         {
             if (_leading == resolved) return;
@@ -197,10 +181,7 @@ namespace BH.Services.Shared.Controls
 
     public enum ControlFallbackReason : byte
     {
-        /// <summary>The manually pinned device cannot drive the avatar right now.</summary>
-        ManualDeviceUnavailable = 0,
-
-        /// <summary>No device passed all four gates; the game fell back to a permitted, present
+        /// <summary>No device passed all three gates; the game fell back to a permitted, present
         /// one.</summary>
         NoEligibleDevice = 1,
 
@@ -212,7 +193,7 @@ namespace BH.Services.Shared.Controls
     {
         public readonly ControlFallbackReason Reason;
 
-        /// <summary>The device involved: the unavailable manual one, or the one fallen back to.</summary>
+        /// <summary>The device fallen back to, if any.</summary>
         public readonly ControlDevice? Device;
 
         public ControlFallbackReport(ControlFallbackReason reason, ControlDevice? device)

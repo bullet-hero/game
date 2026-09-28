@@ -43,7 +43,7 @@ single source of truth for left/right/bottom panel open state + which tab
     two horizontal handles live in `panel-handles`, an inset overlay declared as `top-panel`'s LAST
     child: UI Toolkit has no z-index, so painting over `container-panel` is hierarchy order or
     nothing.
-  - **A drag is clamped into `[0, Max]` and a release decides**, both in `Utils/PanelSwipeMath`
+  - **A drag is clamped into `[0, Max]` and a release decides**, both in `Services.Shared`'s `Utils/PanelSwipeMath`
     (pure, `Tests/PanelSwipeMathTests`). **A panel may REST closed or anywhere in [Min, Max], and
     nowhere else**, and **Min IS the panel's ordinary width** — each of the three is the narrowest
     its own layout survives, so anything under it breaks that panel's content rather than making it
@@ -69,14 +69,14 @@ single source of truth for left/right/bottom panel open state + which tab
   - **A click animates, everything else does not.** `SetPanelOpen` from a keybinding, from Minimize
     All or from a tab auto-opening its panel is instant — the animation narrates the author's own
     gesture, and a panel appearing because a keyframe was selected has no gesture behind it.
-  - **The transitions are a type of their own** (`Utils/PanelSwipeState`, `Tests/PanelSwipeStateTests`)
+  - **The transitions are a type of their own** (`Services.Shared`'s `Utils/PanelSwipeState`, `Services.Shared.Tests`' `PanelSwipeStateTests`)
     because this is where the feature has already gone wrong once and none of it is reachable from
     EditMode inside a service that needs a `VisualElement` to construct. Two traps live there, both
     pinned by tests: **`Dragging` is raised by MOVEMENT, never by the press** (only a swipe is ever
     released, so a flag raised on the press stays up for good after a click — and `Step` refuses to
     animate a panel the finger is holding, so the click set a target nothing walked toward), and
     **the handle OWNS THE POINTER, which is why `BindHandle` removes the Button's `Clickable`**
-    (`Utils/PanelSwipeHandle`). Sharing it with that manipulator broke this twice: it captures on
+    (`Services.Shared`'s `Utils/PanelSwipeHandle`). Sharing it with that manipulator broke this twice: it captures on
     pointer-down, so the handle's own second capture made UI Toolkit announce the first as lost — a
     `PointerCaptureOutEvent` one event after the press, correctly read as "someone took this from
     me", after which every move was ignored and a handle could be clicked but never dragged — and it

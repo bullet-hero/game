@@ -817,9 +817,9 @@ namespace BH.GamePlayer.Tests
 
         // WHY A DASHED LEG IS NOT PACED, and it is the difference between the bot having a dash and
         // not having one. The game scales a cursor dash to the distance asked for and refuses one
-        // under AvatarRules.MinDashFraction of the reach - one avatar body - and a target lerped along
-        // the leg is, at the instant the dash would launch, zero away, which is under any floor at
-        // all. Both followers read the route through this.
+        // under AvatarRules.MinDashFraction of the reach - the arrival radius - and a target lerped
+        // along the leg is, at the instant the dash would launch, zero away, which is under any floor
+        // at all. Both followers read the route through this.
 
         [Test]
         [Author(Metadata.Author.Vertoker)]

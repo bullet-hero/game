@@ -98,38 +98,19 @@ namespace BH.Services.Shared.Tests
             Assert.AreEqual(ControlDevice.KeyboardMouse, device);
         }
 
+        // The platform's own order is the only order there is now: with nothing used yet, a desktop
+        // leads with the mouse whichever device the enum happens to list first.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
-        [Category(Metadata.Category.Normal)]
-        public void Manual_PinsTheChosenDevice()
+        [Category(Metadata.Category.Easy)]
+        public void FirstFrame_FollowsThePlatformOrder()
         {
             var settings = Desktop();
-            settings.Common.Selection = DeviceSelection.Manual;
-            settings.Common.ManualDevice = ControlDevice.Gamepad;
-
             var resolver = Resolver();
-            resolver.ReportUsed(ControlDevice.KeyboardMouse, 1f);
 
-            Assert.AreEqual(ControlDevice.Gamepad,
+            Assert.AreEqual(InputPlatformRules.GetDefaultPriority(PlatformKind.Desktop)[0],
                 resolver.Resolve(settings, AllPresent));
-        }
-
-        [Test]
-        [Author(Metadata.Author.Vertoker)]
-        [Category(Metadata.Category.Self)]
-        [Category(Metadata.Category.Normal)]
-        public void Manual_FallsBackWhenThePinnedDeviceIsGone()
-        {
-            var settings = Desktop();
-            settings.Common.Selection = DeviceSelection.Manual;
-            settings.Common.ManualDevice = ControlDevice.Gamepad;
-
-            var resolver = Resolver();
-
-            var device = resolver.Resolve(settings, Present(ControlDevice.KeyboardMouse));
-
-            Assert.AreEqual(ControlDevice.KeyboardMouse, device);
         }
 
         // The invariant's last line of defence: every device inactive is a file a player can produce by
@@ -169,8 +150,8 @@ namespace BH.Services.Shared.Tests
         public void Fallback_IsReportedOnce()
         {
             var settings = Desktop();
-            settings.Common.Selection = DeviceSelection.Manual;
-            settings.Common.ManualDevice = ControlDevice.Gamepad;
+            foreach (var device in ControlDeviceCatalog.Devices)
+                settings.GetDevice(device).Active = false;
 
             var resolver = Resolver();
             var reports = 0;

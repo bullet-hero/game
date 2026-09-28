@@ -12,6 +12,10 @@ namespace BH.GamePlayer.Models
         /// <summary> The menu's own arena background - a run nobody launched, playing behind the
         /// buttons. Distinct from <see cref="Menu"/>, which means a run launched FROM the menu. </summary>
         MenuBackground = 3,
+
+        /// <summary> The sandbox screen - an arena the player plays, with hazards fired from its side
+        /// panel. Never written to a file, so adding it is not a format change. </summary>
+        Sandbox = 4,
     }
 
     public readonly struct LevelPlayerInfo
@@ -40,10 +44,18 @@ namespace BH.GamePlayer.Models
 
         public readonly LaunchSource LaunchSource;
 
+        // A SEPARATE SWITCH FROM ZEN, and the two were one until 2026-09-28: Zen (LifeCount 0) used to
+        // mean "nothing can touch you", and now means "you are hit like anyone, you just cannot die".
+        // Walking through bullets is this, orthogonal to lives - it sizes the collider to nothing, so
+        // no hit is ever detected, and it files its records under their own RunProfile.
+
+        /// <summary> The avatar collides with nothing this run. </summary>
+        public readonly bool NoCollision;
+
         public bool Immortality => LifeCount == 0;
 
         public LevelPlayerInfo(bool useCheckpoints, BotKind bot, int lifeCount, float speed,
-            int seed = 0, LaunchSource launchSource = LaunchSource.Unknown)
+            int seed = 0, LaunchSource launchSource = LaunchSource.Unknown, bool noCollision = false)
         {
             Initialized = true;
             UseCheckpoints = useCheckpoints;
@@ -51,6 +63,7 @@ namespace BH.GamePlayer.Models
             LifeCount = lifeCount;
             Speed = speed;
             LaunchSource = launchSource;
+            NoCollision = noCollision;
 
             // Caught at the launch screen that built this, not deep inside SettingsGroup.Resolve
             // where the same number resurfaces one level load later with no trace of who supplied it.
@@ -64,7 +77,7 @@ namespace BH.GamePlayer.Models
         {
             return !Initialized
                 ? "Not initialized"
-                : $"UseCheckpoints:{UseCheckpoints}, Bot:{Bot}, LifeCount:{LifeCount}, Speed:{Speed}, Seed:{Seed}, LaunchSource:{LaunchSource}";
+                : $"UseCheckpoints:{UseCheckpoints}, Bot:{Bot}, LifeCount:{LifeCount}, Speed:{Speed}, Seed:{Seed}, LaunchSource:{LaunchSource}, NoCollision:{NoCollision}";
         }
     }
 }

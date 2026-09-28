@@ -195,5 +195,12 @@ namespace BH.Services.Shared
         }
 
         public bool RootEnabled { get; set; }
+
+        // SESSION-ONLY, and the persisted half is UserSettings.TutorialCompleted. The menu's entry point runs
+        // on every return to the menu, and a player who said yes and left the sandbox before finishing
+        // still has the flag unset - without this they would be asked again after every level.
+
+        /// <summary> Whether the tutorial offer was already shown this session. </summary>
+        public bool TutorialOfferShown { get; set; }
     }
 }

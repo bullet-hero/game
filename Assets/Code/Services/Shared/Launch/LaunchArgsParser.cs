@@ -92,6 +92,7 @@ namespace BH.Services.Shared.Launch
             int? lives = null;
             float? speed = null;
             int? seed = null;
+            bool? noCollision = null;
             bool? autosave = null;
             var suppressGameSaves = false;
             var frameStats = false;
@@ -137,6 +138,10 @@ namespace BH.Services.Shared.Launch
                         break;
                     case "no-checkpoints":
                         checkpoints = false;
+                        break;
+
+                    case "no-collision":
+                        noCollision = true;
                         break;
 
                     case "level":
@@ -210,7 +215,8 @@ namespace BH.Services.Shared.Launch
             // the player is still standing in front of would silently overwrite a control they can
             // see, which is worse than doing nothing and saying so.
             if (screen != LaunchScreen.Game &&
-                (checkpoints.HasValue || bot.HasValue || lives.HasValue || speed.HasValue || seed.HasValue))
+                (checkpoints.HasValue || bot.HasValue || lives.HasValue || speed.HasValue || seed.HasValue
+                 || noCollision.HasValue))
             {
                 diagnostics.Add("run options apply to '--game' only and were ignored");
                 checkpoints = null;
@@ -218,6 +224,7 @@ namespace BH.Services.Shared.Launch
                 lives = null;
                 speed = null;
                 seed = null;
+                noCollision = null;
             }
 
             // The only way to name a tab and not end on the settings screen is the conflict above,
@@ -226,7 +233,7 @@ namespace BH.Services.Shared.Launch
             if (screen != LaunchScreen.Settings) tab = null;
 
             return new LaunchArgs(screen, level, tab, checkpoints, bot, lives, speed, seed, autosave,
-                suppressGameSaves, frameStats, diagnostics);
+                suppressGameSaves, frameStats, diagnostics, noCollision);
 
             void SetScreen(LaunchScreen value)
             {

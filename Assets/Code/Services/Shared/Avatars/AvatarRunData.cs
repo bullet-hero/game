@@ -44,6 +44,9 @@ namespace BH.Services.Shared.Avatars
         public float2 moveEffectStartVelocityMax;
         public float2 moveEffectScales;
         [Space] public bool renderDashEffect;
+
+        /// <summary> How far the body is tinted towards the skin's dash colour, in [0, 1]. </summary>
+        public float dashTint;
         public float2 dashEffectStartVelocityMin;
         public float2 dashEffectStartVelocityMax;
         public float2 dashEffectScales;
@@ -122,6 +125,7 @@ namespace BH.Services.Shared.Avatars
             moveEffectScales = new float2(3f, 1f),
 
             renderDashEffect = false,
+            dashTint = 0f,
             dashEffectStartVelocityMin = float2.zero,
             dashEffectStartVelocityMax = float2.zero,
             dashEffectScales = new float2(3f, 1f),

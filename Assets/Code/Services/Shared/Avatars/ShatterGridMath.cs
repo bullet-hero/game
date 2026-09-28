@@ -11,6 +11,13 @@ namespace BH.Services.Shared.Avatars
     // the skeleton the shell was hiding: at full wholeness nothing of it shows, and a body coming
     // apart is what reveals it.
     //
+    // A LOST CELL IS A GHOST, NOT A HOLE (2026-09-28, after 1.0.0). When lost cells vanished, the
+    // remaining health had to be read off an irregular shape with nothing to compare it against, and
+    // playtesting said it read poorly. A lost cell now stays on the body, dark and half transparent
+    // (GhostColor), so the whole square is always there and health reads as "lit out of 25" - the
+    // amount-filled reading Just Shapes & Beats gets from a fill. The shatter itself was trimmed in
+    // the same pass: less noise and shallower tears, so the lit/ghost boundary is one clean front.
+    //
     // A RANK PER CELL, BUILT ONCE PER SEED. The first shape of this compared each cell's score
     // against wholeness directly and needed no state at all - and it does not work: three weighted
     // terms summed are a BELL, not a uniform spread, so nearly every score sat between 0.3 and 0.7.
@@ -23,7 +30,7 @@ namespace BH.Services.Shared.Avatars
     // colours it already keeps.
 
     /// <summary>
-    /// The avatar's body as an 8x8 grid: where each cell sits, and whether wholeness still keeps it.
+    /// The avatar's body as a 5x5 grid: where each cell sits, and how lit wholeness still keeps it.
     /// </summary>
     public static class ShatterGridMath
     {
@@ -51,14 +58,15 @@ namespace BH.Services.Shared.Avatars
         //
         // THE FIRST BALANCE WAS 0.45 / 0.3 / 0.25 AND READ WRONG: the tears cut too far in, so the
         // body lost its middle while the rim was still there, which is a hole rather than erosion.
-        // The rim carries most of the weight now and the tears are short - they break the outline up
-        // rather than reaching for the centre.
+        // 0.68 / 0.18 / 0.14 fixed that. With ghost cells the front between lit and dark IS the
+        // health reading, so it was trimmed again to 0.8 / 0.12 / 0.08: the rim decides, the tears
+        // only roughen the front.
 
         /// <summary> How much the rim is favoured over the middle. </summary>
-        public const float DistanceWeight = 0.68f;
+        public const float DistanceWeight = 0.8f;
 
         /// <summary> How much a wound drags its neighbourhood out early. </summary>
-        public const float WoundWeight = 0.18f;
+        public const float WoundWeight = 0.12f;
 
         /// <summary> How much is left to the seed alone. </summary>
         public const float NoiseWeight = 1f - DistanceWeight - WoundWeight;
@@ -82,6 +90,28 @@ namespace BH.Services.Shared.Avatars
 
         /// <summary> Alpha the body fades to at zero wholeness when the shatter effect is off. </summary>
         public const float FadedAlpha = 0.25f;
+
+        // DARK FIRST, TRANSPARENT SECOND, for the reason AvatarRingStyle's spent segment is dark:
+        // alpha alone over a pale level reads as "still there". Not opaque, because the hitbox ring
+        // under the body is what a lost cell is meant to reveal - a ghost that hid it would take the
+        // hitbox reading away exactly as health runs out.
+
+        /// <summary> How far a lost cell's colour is pulled towards <see cref="AvatarRingStyle.HitboxDim"/>. </summary>
+        public const float GhostDarken = 0.6f;
+
+        /// <summary> How opaque a lost cell stays, as a fraction of the body's own alpha. </summary>
+        public const float GhostAlpha = 0.45f;
+
+        /// <summary> The colour a fully lost cell is drawn in, for a body drawn in <paramref name="body"/>. </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float4 GhostColor(float4 body)
+            => new(math.lerp(body.xyz, AvatarRingStyle.HitboxDim.xyz, GhostDarken), body.w * GhostAlpha);
+
+        /// <summary> A cell's colour at lit amount <paramref name="lit"/> (<see cref="CellAlpha"/>):
+        /// the body's own at 1, its ghost at 0. </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float4 GhostedCellColor(float4 body, float lit)
+            => math.lerp(GhostColor(body), body, math.saturate(lit));
 
         // THREE CHANNELS OFF ONE SEED, because HashRandom's key is five authored coordinates plus a
         // channel and these three draws must never collide: a cell's noise, a tear's angle and that
@@ -176,10 +206,18 @@ namespace BH.Services.Shared.Avatars
         /// <summary> How much of the wholeness range one cell's fade is spread over. </summary>
         public const float FadeWidth = 0.26f;
 
-        /// <summary> How opaque a cell of this rank is at this wholeness, in [0, 1]. </summary>
+        // THE LAST CELL IN THE TEAR ORDER HOLDS while anything is left, rather than fading on the
+        // ramp with the rest: the soft front means no cell is ever fully lit at a wholeness as low as
+        // one cell's worth, and "the last of it" has to read as one clear cell, not a smear of four
+        // at a third each. It goes only at exactly zero, which nothing but a hard reset reaches.
+
+        /// <summary> How lit a cell of this rank is at this wholeness, in [0, 1] - its alpha for a
+        /// grid that loses cells (the shadow), its body-to-ghost blend for one that keeps them. </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float CellAlpha(int rank, float wholeness)
         {
+            if (rank >= CellCount - 1) return wholeness > 0f ? 1f : 0f;
+
             var vanish = (CellCount - 1 - rank) / (float)CellCount * (1f - FadeWidth);
             return math.saturate((math.saturate(wholeness) - vanish) / FadeWidth);
         }

@@ -5,8 +5,6 @@
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Root/KeybindingsStyle.uss"/>
     <ui:Template name="ControlsActivePanel" src="project://database/Assets/UI%20Toolkit/UXML/Root/Controls/ControlsActivePanel.uxml"/>
     <ui:Template name="ControlsCommonPanel" src="project://database/Assets/UI%20Toolkit/UXML/Root/Controls/ControlsCommonPanel.uxml"/>
-    <ui:Template name="ControlsPriorityPanel" src="project://database/Assets/UI%20Toolkit/UXML/Root/Controls/ControlsPriorityPanel.uxml"/>
-    <ui:Template name="ControlsUnsupportedPanel" src="project://database/Assets/UI%20Toolkit/UXML/Root/Controls/ControlsUnsupportedPanel.uxml"/>
     <ui:Template name="ControlsDevicePanel" src="project://database/Assets/UI%20Toolkit/UXML/Root/Controls/ControlsDevicePanel.uxml"/>
     <ui:Template name="ProfilePanel" src="project://database/Assets/UI%20Toolkit/UXML/Root/Statistics/ProfilePanel.uxml"/>
     <ui:VisualElement name="container" class="bg1 bg1--screen safe-area-bleed settings-screen">
@@ -195,8 +193,6 @@
                 <ui:ScrollView horizontal-scroller-visibility="Hidden" class="scrollview1">
                     <ui:Instance template="ControlsActivePanel" name="controls-active-summary"/>
                     <ui:Instance template="ControlsCommonPanel" name="controls-common"/>
-                    <ui:Instance template="ControlsPriorityPanel" name="controls-priority"/>
-                    <ui:Instance template="ControlsUnsupportedPanel" name="controls-unsupported"/>
                     <ui:Instance template="ControlsDevicePanel" name="controls-device-panel"/>
                     <ui:Button text="Reset Controls" name="controls-reset" class="btn-dangerous1 settings-reset-all">
                         <Bindings>

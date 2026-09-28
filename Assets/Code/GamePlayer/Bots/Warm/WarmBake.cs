@@ -1159,7 +1159,7 @@ namespace BH.GamePlayer.Bots.Warm
             // has to add it back or it is simulating an avatar the game cannot produce.
             //
             // The scale is not cosmetic: a knockback runs at `AvatarRules.KnockoutSpeed` (50) for
-            // `DamageTime` (0.2 s), i.e. TEN world units - a whole screen height. The game spends
+            // `DamageTime` (0.15 s), i.e. 7.5 world units - a full dash. The game spends
             // that against the frame
             // border; the replay flew the whole of it, and then walked back to the route from a
             // point the avatar could never have been at, for the whole second of `DamageTimeout`

@@ -163,7 +163,6 @@ namespace BH.Core.Tests
             {
                 var settings = InputPlatformRules.BuildDefaultControls(kind);
 
-                CollectionAssert.AreEqual(InputPlatformRules.GetDefaultPriority(kind), settings.Priority, $"{kind}");
                 Assert.IsTrue(settings.HasActiveDevice(), $"{kind}");
 
                 foreach (var device in ControlDeviceCatalog.Devices)
@@ -192,7 +191,7 @@ namespace BH.Core.Tests
 
             Assert.AreEqual(3.75f, settings.KeyboardMouse.Sensitivity, 0.0001f);
             Assert.AreEqual(2.5f, settings.Common.CursorScale, 0.0001f);
-            Assert.AreEqual(ControlDevice.Touchscreen, settings.Priority[0]);
+            Assert.IsTrue(settings.Touchscreen.Active);
             Assert.AreEqual(ControlMode.Direction, settings.KeyboardMouse.GeneralMode);
         }
 

@@ -25,9 +25,14 @@ the design record.
   and shorter in all three respects at once: travel, i-frames and cooldown. `ResolveDashFraction`
   (SDK, so the game and the warm bot's verifier ask it identically) turns a distance into that
   number: beyond the reach it saturates at 1, inside it it is `distance / reach`, and below
-  `AvatarRules.MinDashFraction` (one avatar body, 0.5 u of the 7.5 u reach) it is **zero, meaning no
-  dash at all** - which is what keeps a cursor resting a hair away from launching invisible dashes
-  every other frame. Two half dashes
+  `AvatarRules.MinDashFraction` — now `AvatarRules.ArrivedDistance` (0.01 u of the 7.5 u reach,
+  moved down from one avatar body, 0.5 u, 2026-09-28) — it is **zero, meaning no dash at all**. The
+  floor is effectively gone: a cursor target nearer than `ArrivedDistance` is not dashed to because
+  the avatar already stands on it, anything farther gets a dash that ends on the cursor, and at the
+  bottom of the range the dash's own windows run far shorter than a frame — the only rate limiter
+  left is `ExposedSinceDash`'s one observed touchable frame, so the ceiling is a dash at most every
+  other frame rather than a duration anyone can compute in seconds. See
+  `Docs/Issues/MOVEMENT_HISTORY.md` §20. Two half dashes
   cost exactly what one full dash costs and cover the same ground, which is what keeps a cursor
   player and a direction player on the same terms — the short dash buys precision, and pays one extra
   touchable frame per dash for it.
@@ -82,7 +87,7 @@ the design record.
   geometry is centred; the residual is an avatar sitting exactly on that centre, and it stays
   unshoved rather than being given a drawn direction. See `Docs/Issues/MOVEMENT_HISTORY.md` §11.
 - **THE AVATAR ARRIVES AND LEAVES, and that is a second value beside the movement.** `Core`'s
-  `AvatarPresenceRamp` is a pure state machine over REAL seconds (`AvatarRules.SpawnTime`, 0.2 s for
+  `AvatarPresenceRamp` is a pure state machine over REAL seconds (`AvatarRules.SpawnTime`, 0.3 s for
   both directions) producing a `presence` that `AvatarController` MULTIPLIES into `avatarScale` - so
   a level's own Player Size track still has its say, and `CollisionRadius`, being that scale times
   `CollisionScale`, reaches zero with it: a departed avatar skips the narrowphase outright rather
