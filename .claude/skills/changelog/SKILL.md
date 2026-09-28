@@ -184,6 +184,20 @@ The body...
   is large, a flat list when it is not
 - UI labels are quoted from `DocsPublic/game/<lang>.yaml`, never from memory (DocsPublic's Rule 5)
 - The folder is flat, like `notes/`, with no `N_` prefix; `changelog/index.md` is its landing page
+- **The last line is the two commits the release was built from**, as bare 8-character hashes with
+  no link: the game's (`git rev-parse --short=8 gvX.Y.Z^{commit}`) and the SDK pointer at that tag
+  (`git ls-tree gvX.Y.Z Assets/Plugins/BH.SDK`). One line per language, after a blank line:
+
+  ```markdown
+  Commits: game `70bc3b29`, SDK `dfc8d5dc`
+  Коммиты: игра `70bc3b29`, SDK `dfc8d5dc`
+  提交：游戏 `70bc3b29`，SDK `dfc8d5dc`
+  ```
+
+  The tag must exist first, so the line is added at stage 3, after
+  the author commits and tags - the release commit cannot carry its own hash. `gv0.0.0` had no SDK,
+  and `gv0.5.1`-`gv0.5.4` had neither a submodule pointer nor an `sv` tag, so those pages carry the
+  game hash alone (`Commit: game ...`)
 
 ## History
 

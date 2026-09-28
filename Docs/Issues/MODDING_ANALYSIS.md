@@ -33,21 +33,24 @@ The hard wall, stated precisely so nothing is argued from folklore:
 
 - **No JIT.** `Assembly.Load(byte[])` over a managed DLL cannot execute - there is no engine to
   compile its IL. This is the whole constraint; everything else is a consequence.
-- **`System.Reflection.Emit` is absent**, and the project's `NET_Standard_2_0` profile removes it
-  anyway.
+- **`System.Reflection.Emit` is absent**, and the project's .NET Standard 2.1 profile
+  (`apiCompatibilityLevel: 6`) removes it anyway.
 - **Reflection over types that ARE in the build works** - `Activator.CreateInstance`,
   `Assembly.GetTypes()`, attribute scans. The project already depends on this in
   `GeneratorRegistry` and `VersionedTypeRegistry`, and both survive stripping today.
 - **AOT generic sharing** breaks on value-type generic instantiations the compiler never saw. Any
   dynamic-dispatch mod scheme has to stay off that path.
 - **Stripping** (`managedStrippingLevel` unset = Low) plus reflection scans means every dynamically
-  reached type needs a `link.xml` entry. Already a known cost here.
+  reached type needs a `link.xml` entry. **No `link.xml` exists in the project yet** - the two
+  registries above survive because Low stripping keeps their assemblies whole. A reflection-bound
+  script VM is what would create the first one, and its entries become part of the façade contract.
 
 Consequence: **executable mods require a second execution engine inside the process.** There is no
 version of this where a modder's C# DLL is loaded by the CLR.
 
 Current build settings, for the record: `scriptingBackend: Standalone/Android = 1` (IL2CPP),
-Unity `6000.6.0f1`, `allowUnsafeCode: 0`, `useDeterministicCompilation: 1`.
+Unity `6000.6.0f1`, `apiCompatibilityLevel: 6`, `allowUnsafeCode: 0`,
+`useDeterministicCompilation: 1`. iOS has no Mono backend at all.
 
 ---
 
@@ -76,9 +79,11 @@ three project-specific reasons:
    corpus rest on, and makes a mod able to touch anything a `File.Delete` can reach - on content
    arriving from Steam Workshop.
 3. **It turns every internal name into public API.** Official support is a promise not to rename.
-   This project exercises the opposite freedom deliberately (Rule 11 refuses migrations; the whole
-   `TextureObject` → `ShapeObject` rework was a decided hard break). Those two positions cannot both
-   hold.
+   Since 1.0.0 the project keeps that promise for exactly one surface - the on-disk format, where
+   Rule 11 makes every change a generation bump with a migrator - and keeps the opposite freedom for
+   everything else: C# types, members and assemblies are renamed and split whenever the code asks
+   for it. A C# mod binds to that second surface, which has no migration mechanism and is not meant
+   to have one. Tiers A and B below bind only to the first, which is why they are affordable.
 
 ---
 
@@ -108,12 +113,22 @@ for other reasons.
   `CreateDefaultParameters`, `GeneratorHints`, `GeneratorFormBuilder`). A scripted generator that
   declares its parameters as data gets an editor form, labels and cost estimation for free. That is
   normally the expensive half of a mod API and it is done.
-- **The build-symbol + `defineConstraints` assembly pattern already exists** (`Services.Steam`
-  compiles only under `BH_BUILD_STEAM`, and reaches *up* into `RootScope` through a provider rather
-  than being named by it). That is exactly the mechanism for shipping a script VM on desktop and
-  compiling it out of App Store and Play builds - which is required, not optional: Apple's guideline
-  2.5.2 forbids downloadable executable code, and LICENSING-STRATEGY §9 keeps the App Store as a
-  target even though this feature does not need parity.
+- **The build-symbol + `defineConstraints` assembly pattern already exists** - the `Specifics`
+  layer (`Assets/Code/Specifics/`): `Specifics.Steam` compiles only under `BH_BUILD_STEAM` and
+  answers down into `Services` through a static delegate the lower layer owns, never named by it.
+  A script VM is one more `Specifics.*` assembly, compiled into the builds that may carry it and out
+  of the rest. The stores differ:
+  - **Google Play permits it.** Its Device and Network Abuse policy forbids downloading executable
+    code (dex, JAR, `.so`) but explicitly exempts code running in a virtual machine or interpreter
+    that gives only indirect access to Android APIs. A sandboxed Lua or WASM VM with no bindings to
+    the platform is that case.
+  - **The App Store is the conservative one.** Guideline 2.5.2 forbids downloaded code that
+    introduces or changes features; whether a level's generator script counts is a review judgement,
+    not a rule anyone can read off. LICENSING-STRATEGY §9 keeps the App Store as a target, so the iOS
+    build compiles the VM out until a review says otherwise. Parity is not required for this feature.
+- **Since 1.0.0 the format migrates.** Rule 11 means a content pack authored today still opens on
+  every later build - the SDK's migrators carry it forward. The distribution unit a mod needs is
+  therefore already durable, which a pre-release format was not.
 - **The licensing frame already treats policy as data** (`PublishProfile`,
   `PublishReadinessAnalyzer`), and UGC-LICENSING-POLICY already names *"custom code"* as part of a
   level's own content. The legal shape anticipates scripts.
@@ -134,6 +149,12 @@ Not laziness - each of these is load-bearing.
   CLAUDE.md already refuses to add per-feature lines to it. A script hook there would be
   non-Burstable (measured factor: 40x on the bot rasterizer), would break the determinism the corpus
   and every recorded run depend on, and would make statistics incomparable between clients.
+  `Docs/Plans/MULTIPLAYER_PLAN.md` raises the stakes further: clients playing one level together
+  must simulate it identically, and a per-frame script is exactly what diverges them.
+  **Per-frame logic that stays data is a different question** - see
+  `TRIGGER_SYSTEM_ANALYSIS.md`: triggers as format members, resolved by the engine, deterministic,
+  no VM. That route answers part of what tier 3 is asked for, at the price of a generation bump
+  instead of an execution engine.
 - **Bots.** `IBotDriver` is a two-method interface and looks like the perfect extension point, but a
   scripted driver is managed interop on the per-frame gameplay path, and a non-deterministic bot
   makes `BotCorpusTests` meaningless. Low value, high cost - defer.
@@ -202,8 +223,9 @@ appears that tier A cannot serve.
   its own license field, and the allow-list reasoning in LICENSING-STRATEGY §1 (nothing GPL-shaped
   that reaches an iOS build) applies to a script VM dependency too.
 - **Testing.** Every mod surface is a new corpus. `GeneratorSweepTests` is already the pattern.
-- **Store builds.** The VM assembly must compile out of iOS/Play builds. The mechanism exists;
-  forgetting it is an App Store rejection, not a bug.
+- **Store builds.** The VM assembly must compile out of the iOS build (§4). The mechanism exists;
+  forgetting it is an App Store rejection, not a bug. Play may carry it only while the VM stays
+  unbound from Android APIs - a binding added later is what would turn it into a policy violation.
 
 ---
 
