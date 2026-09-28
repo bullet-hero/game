@@ -1,18 +1,18 @@
-# CLAUDE.md — Assets/Code/Services/GameEditor/ViewsUnmanaged
+# CLAUDE.md - Assets/Code/Services/GameEditor/ViewsUnmanaged
 
-Read `Assets/Code/Services/GameEditor/CLAUDE.md` first — it carries the composition root, the folder map and the assembly-wide conventions. This file is folder-local.
+Read `Assets/Code/Services/GameEditor/CLAUDE.md` first - it carries the composition root, the folder map and the assembly-wide conventions. This file is folder-local.
 
 
 ## Framing into the panel, not the screen (`EditorInputCameraView.FocusRect`)
 
-Every "show me this" jump — **Ping** (`PingSelectionService`) and **Ping Camera** (`EditorView
-.OnCameraClicked` → `FocusCamera`) — lands its target inside **`input-panel`**, the hole the docked
+Every "show me this" jump - **Ping** (`PingSelectionService`) and **Ping Camera** (`EditorView
+.OnCameraClicked` → `FocusCamera`) - lands its target inside **`input-panel`**, the hole the docked
 panels leave, rather than inside the screen. Both go through the one private `FocusRect(center, size,
 margin)`, which is where the whole decision lives; nothing else in this folder moves the camera by
 jumping.
 
 - **The camera is still full-screen, and that is deliberate.** Level content keeps rendering
-  underneath the panels — they are drawn OVER it — so shrinking `camera.rect` to the panel would
+  underneath the panels - they are drawn OVER it - so shrinking `camera.rect` to the panel would
   black out everything behind the inspector and the timelines. This is a framing decision alone:
   which world point sits at the panel's centre, and how much of the world fits across it.
 - **Two pure calls carry it**, both in `Core`'s `CameraMath`: `CalculateContainHeightViewport`
@@ -24,11 +24,11 @@ jumping.
 - **`input-camera` and `input-panel` are separate elements answering separate questions.** The view's
   own `Root` is `input-camera`: full-screen, `safe-area-ignore`, the surface pointers are read on (a
   press behind an open panel never reaches it anyway). `input-panel` is injected alongside it and is
-  read for its `worldBound` alone — hence `EditorScope` registers this view by hand with **named**
+  read for its `worldBound` alone - hence `EditorScope` registers this view by hand with **named**
   parameters, since `RegisterViewUnmanaged`'s `WithParameter(element)` binds by type and the two
   `VisualElement`s would collide.
-- **`ResolveViewportRect` normalizes against `PanelSettings.GetResolutionUI()`** — the same
-  full-screen reference every pointer mapping here uses — and flips Y exactly once (UI Toolkit
+- **`ResolveViewportRect` normalizes against `PanelSettings.GetResolutionUI()`** - the same
+  full-screen reference every pointer mapping here uses - and flips Y exactly once (UI Toolkit
   measures from the top, a viewport rect from the bottom). It falls back to the whole screen for any
   answer it cannot trust: no element, a NaN `worldBound` (before the first layout pass), or a
   zero-sized panel. That fallback IS the pre-panel behaviour, so a degenerate layout frames exactly
@@ -39,23 +39,23 @@ jumping.
 ## ViewsUnmanaged/
 
 sub-panels registered via `RegisterViewUnmanaged` (visibility driven by
-  their own parent, e.g. a `TabView` or a modal open/close call) — hierarchy view, camera input,
+  their own parent, e.g. a `TabView` or a modal open/close call) - hierarchy view, camera input,
   log/notifications, level create/open, level metadata/resources tabs,
   `LevelHistoryView` (the Level Settings **History** tab - the session's operation tree drawn like a
   git log, newest first, one column per branch, with a click walking the level to that node; rows
   are hand-built and virtualized by a stock `ListView`, and `HistoryGraphCell` paints ONE row's lanes
   so nothing off screen is drawn and no single `Painter2D` mesh approaches the 65535-vertex cap
   `AudioWaveformElement`'s header records), `BeatWindowView` (the
-  **Beat window** — see its own section below; it replaced `BeatPanelView`, the left panel's second
+  **Beat window** - see its own section below; it replaced `BeatPanelView`, the left panel's second
   tab, whose header argued a tapper could not be a modal at all), `ClipboardView` (the
   clipboard's serialized-exchange modal: one status line per timeline buffer, plus Clear /
   **Serialize Copy** (serialize every buffer into `GUIUtility.systemCopyBuffer`) / **Deserialize
-  Paste** (read it back into the buffers — and **stop there**: nothing is written into the level.
+  Paste** (read it back into the buffers - and **stop there**: nothing is written into the level.
   Deserializing and pasting are two decisions, and merging them took the second one from the author,
   since where a section lands depends on the playhead and the active scope. Ctrl+V on the timeline
   they actually chose is what places anything), plus a **result line** driven off
-  `ClipboardService.Reported` — so an outcome produced with Ctrl+C/V while it is open lands there
-  too, not only the button's own. Its deserialize is wrapped in a `try/catch` on purpose — the
+  `ClipboardService.Reported` - so an outcome produced with Ctrl+C/V while it is open lands there
+  too, not only the button's own. Its deserialize is wrapped in a `try/catch` on purpose - the
   system clipboard holds whatever the user last copied anywhere, so "this is not our JSON" is the
   ordinary case and reports rather than throws. Like every unmanaged view here it only works once
   `EditorView` has `AddChild`ed it: that is what runs `InitializeImpl`, and without it the modal
@@ -63,25 +63,25 @@ sub-panels registered via `RegisterViewUnmanaged` (visibility driven by
   ("dangerous actions" panel: level delete - which opens `Services.Shared`'s `LevelDeleteView`, the
   one delete window in the game, so the level currently OPEN is deleted by the same question and the
   same two toggles as any level in a browser (its hand-rolled `delete-level-window` is gone) - plus
-  the level's own **on-disk file format** — one
+  the level's own **on-disk file format** - one
   dropdown + Save per file, `EditorService.SaveLevelAs`/`SaveMetaAs`. They live here because
   rewriting a level in another format DELETES the file the old one left behind
   (`FileLoaderService.SaveEnvelope`), and they touch the files only: no reload, no resimulation, no
   selection or undo-stack reset, since the model in memory is already what gets written. Both
   dropdowns are pushed on every `ShowImpl` from `GameData.MetaInfo`, which creating/loading/converting
-  all move behind this screen's back). `LevelCoreView` is the Level Settings "Core" tab —
+  all move behind this screen's back). `LevelCoreView` is the Level Settings "Core" tab -
   Frame Length, Framerate and **two separate seed rows**, which is the part worth reading twice:
   - *Seed* is the level's own authored one (`OpLevelSettingsSeed`, undoable, Randomize/Clear;
     0 means "reroll every run" and is the default).
   - *Runtime Seed* is read-only and shows what this editor session actually resolved
-    (`PlayerService.CurrentSeed`, i.e. `LevelState.Settings.Seed`) — a `TextField` rather than an
+    (`PlayerService.CurrentSeed`, i.e. `LevelState.Settings.Seed`) - a `TextField` rather than an
     `IntegerField` because it is a `uint`. Refreshed on `PlayerService.LevelInitialized` as well as
     from `RefreshFields`, since a level load changes it with this screen closed. **Regenerate**
     (`PlayerService.RegenerateSeed`) rolls a new one for the session only: no operation, no undo,
-    no model write — reloading the level resolves it from scratch again.
+    no model write - reloading the level resolves it from scratch again.
 
   `EditorLevelView` is the editor's own launch screen and carries the per-launch seed override that
-  outranks both (with its own Randomize/Clear pair, field-only — nothing is committed until Play).
+  outranks both (with its own Randomize/Clear pair, field-only - nothing is committed until Play).
   See `Core/Models/CLAUDE.md` "Determinism" for the three tiers.
 
 - **`FrameHierarchyView` rebuilds on a composition signature, not on every simulated frame.** Its
@@ -189,7 +189,7 @@ sub-panels registered via `RegisterViewUnmanaged` (visibility driven by
 - **The hierarchy's own styling lives in `UXML/Utils/FrameHierarchyStyle.uss`**, referenced by BOTH
   `FrameHierarchyButton.uxml` (one row: the Active checkbox's size and centring) and
   `EditorScreen.uxml` (the `TreeView` those rows sit in: the muted grey selection, the label-coloured
-  expand arrow). Neither file can carry all of it — the row is its own `.uxml` and the tree is not —
+  expand arrow). Neither file can carry all of it - the row is its own `.uxml` and the tree is not -
   which is why it is a shared sheet rather than a per-screen one. Per root CLAUDE.md's Rule 6, a new
   sibling sheet is how this folder gets styling `Style.uss` doesn't cover; don't edit the shared one.
 

@@ -1,10 +1,10 @@
-# Remove the in-game guide — plan
+# Remove the in-game guide - plan
 
 ## Goal
 
 The level editor carries no documentation of its own: the Guidelines tab, `GuideCatalog`, the
-glossary tooling, the 97 `guide_*` keys and the 32 `term_*` keys are gone. Hints — the tooltip and
-the `?` window — stay, and every hint link that pointed at a guide article now opens that article on
+glossary tooling, the 97 `guide_*` keys and the 32 `term_*` keys are gone. Hints - the tooltip and
+the `?` window - stay, and every hint link that pointed at a guide article now opens that article on
 the site.
 
 ## Context
@@ -42,16 +42,16 @@ What exists today:
     `guidelines-placeholder` Label.
 - **Style:** `Assets/UI Toolkit/UXML/Editor/EditorSettingsStyle.uss` ~22-45 (`.guidelines-*`).
 - **Code:**
-  - `Assets/Code/Services/GameEditor/Views/EditorSettingsView.cs:120` —
+  - `Assets/Code/Services/GameEditor/Views/EditorSettingsView.cs:120` -
     `_buttonGroupWrapper.Add(Root, "guidelines", "guidelines-view")`.
-  - `Assets/Code/Services/GameEditor/EditorScope.cs:288` — `RegisterViewUnmanaged<GuidelinesView>`.
+  - `Assets/Code/Services/GameEditor/EditorScope.cs:288` - `RegisterViewUnmanaged<GuidelinesView>`.
   - `Assets/Code/Services/GameEditor/ViewsUnmanaged/GuidelinesView.cs`.
   - `Assets/Code/Services/GameEditor/Models/{GuideCatalog,GuideArticle,GuideSection}.cs`.
   - `Assets/Code/Services/GameEditor/Tests/GuideCatalogTests.cs`.
   - `Assets/Code/Services/Editor/Localization/GlossaryTool.cs` and `Terms.tsv`.
-  - `Assets/Code/Services/Editor/Localization/LocalizationKeyAudit.cs` — `GuideKeyPrefix` /
+  - `Assets/Code/Services/Editor/Localization/LocalizationKeyAudit.cs` - `GuideKeyPrefix` /
     `GuideSectionPrefix` (~40-41), guide derivation (~207-218).
-  - `Assets/Code/Services/Shared/Tests/LocalizationStyleTests.cs` — `NoGuideSummary_CarriesMarkup`
+  - `Assets/Code/Services/Shared/Tests/LocalizationStyleTests.cs` - `NoGuideSummary_CarriesMarkup`
     (~147).
 - **Keys:**
   - 97 `guide_*`.
@@ -163,7 +163,7 @@ file has been renamed since this plan was written, the file name wins.
 5. **Rewrite hints that restate an article.**
    - Run one read-only agent per DocsPublic section (`1_basics` … `7_reference`), at most 7.
      Prompt each with: "For every `hint_*_body` in `Assets/Addressables/Strings/Strings.csv` (en),
-     decide whether it restates a page in this section — same subject, and most of its content is
+     decide whether it restates a page in this section - same subject, and most of its content is
      also on the page. Return the hint key, the page and one line on what overlaps. Ignore hints
      that only share a term."
    - Rewrite each hint returned, in en and ru.

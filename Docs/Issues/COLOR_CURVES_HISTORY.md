@@ -1,4 +1,4 @@
-# Colour curves — design record
+# Colour curves - design record
 
 > **Status:** built and shipped, 2026-09-07.
 
@@ -8,8 +8,8 @@ own; this file is the reasoning that did not fit beside the code.
 
 ## 1. What was there
 
-`ColorCurvesKey` carried two floats — `HueVsHue` and `SatVsSat`, each `[0,1]` with a rule saying so
-— and a TODO reading *"add more values, especially for curves"*. `PostProcessingProvider` turned
+`ColorCurvesKey` carried two floats - `HueVsHue` and `SatVsSat`, each `[0,1]` with a rule saying so -
+and a TODO reading *"add more values, especially for curves"*. `PostProcessingProvider` turned
 each into a flat `TextureCurve`:
 
 ```csharp
@@ -48,7 +48,7 @@ authored 0..1 value straight through.
 The formula above is also why the TODO's first half is empty:
 
 - `hueVsSat`, `satVsSat` and `lumVsSat` all **multiply** `satMult`. Three constants multiplying one
-  number are one constant — two of the three would be exact duplicates of the knob already there.
+  number are one constant - two of the three would be exact duplicates of the knob already there.
 - A constant YRGB curve maps every input to a single output, i.e. paints the frame one flat colour.
 
 A global hue/saturation **slider** is still a real authoring want. It belongs to URP's
@@ -62,13 +62,13 @@ second answer to a question the curves already answer.
 
 - **Null is a real state**, not missing data: "the author never touched this". It resolves to the
   identity for the four YRGB curves and a flat `PostProcessingRules.ColorCurves.CurveNeutral` for
-  the other four. That is also what keeps the common key cheap — eight nulls, not eight curves.
+  the other four. That is also what keeps the common key cheap - eight nulls, not eight curves.
 - **The two scalars are gone rather than kept beside the curves.** A scalar *is* a flat curve, and
   two answers for one knob is exactly what the rest of this format refuses.
 - **Both wrap modes are forced to `ClampForever`**, in the factories and again in the consumer, and
   this is the one detail that looks cosmetic and is not. `CurveWrapMode.Default` maps to
   `UnityEngine.WrapMode.Default`, which behaves as `Once`, and `Once` answers a sample at *exactly*
-  the last key time by wrapping back to the first — so the identity curve read **0 at x = 1** and
+  the last key time by wrapping back to the first - so the identity curve read **0 at x = 1** and
   painted the top of the ramp black. It was caught by a test, not by eye, and the flat neutral hides
   it completely (a flat curve reads the same at both ends).
 - `PostProcessingRules.ColorCurves` lost `HueVsHueMin/Max` and `SatVsSatMin/Max` and gained
@@ -84,7 +84,7 @@ what the two scalars meant is still the reasoning behind the eight curves.
 
 `PostProcessingEvents` moved **1.0 → 1.1**, with `Versions/V1_0/PostProcessingEventsV1_0.cs`
 (+ the frozen leaf `ColorCurvesKeyV1_0`) and `Migrations/PostProcessingEventsV1_0ToV1_1.cs`. It is
-the **first migrator in this repo carrying real data** — the `V0_0` ones are placeholders returning
+the **first migrator in this repo carrying real data** - the `V0_0` ones are placeholders returning
 fresh defaults.
 
 (Those two-part numbers are what the format used at the time. A generation is ONE integer now, so
@@ -96,7 +96,7 @@ The migration turns a moved scalar into the flat curve it always described, and 
 same picture; null is what the editor reads as "untouched", and a level should not look edited
 because it was migrated.
 
-What the 1.0 build *did* with those numbers is deliberately not reproduced — see §2. The authored
+What the 1.0 build *did* with those numbers is deliberately not reproduced - see §2. The authored
 value was always the honest one.
 
 **`.blob` does not migrate, by design** (`BlobDataSerializer`'s own header): a blob payload is read
@@ -105,8 +105,8 @@ by generated code that *is* the type, so an older generation is not something a 
 
 ## 5. Where the curves live at runtime
 
-`ColorCurvesKeyState` is unmanaged — it sits in a `NativeSortedList` that `BuildPostProcessingJob`
-takes as a field — and an `AnimationCurve` is not. So the state kept **only** `frame`/`time`/`ease`/
+`ColorCurvesKeyState` is unmanaged - it sits in a `NativeSortedList` that `BuildPostProcessingJob`
+takes as a field - and an `AnimationCurve` is not. So the state kept **only** `frame`/`time`/`ease`/
 `active`, and the curves moved into a managed side table: `Core`'s **`ColorCurvesGroup`**, on
 `LevelState` beside `TextsGroup`/`CurvesGroup`, keyed by the keyframe's own frame. That is exactly
 the shape `CurvesGroup` already had for effects, and its header states the same reason.
@@ -118,7 +118,7 @@ Consequences:
   provider resolves the curves on the main thread. Nothing curve-shaped entered a job.
 - Null is resolved **on the way in**, to one of two shared static curves, so nothing downstream
   branches on null and a level with no grading allocates nothing per keyframe.
-- Keying by frame is legal because the track is `RuleCollectionUnique(Frame)` — the same key the
+- Keying by frame is legal because the track is `RuleCollectionUnique(Frame)` - the same key the
   unmanaged mirror uses. A keyframe **Move** therefore has to re-key the side table, which is why
   `LevelKeyframeOperation` grew `AddManaged`/`RemoveManaged` and `LevelKeyframeValueOperation` grew
   `SyncManaged`. A Move is spelled as a remove plus an insert, so the pair already covers it.
@@ -133,10 +133,10 @@ sample**, in `PostProcessingProvider.WriteColorCurve`.
   sampled *at its own keys*, and `AnimationCurve` returns a key's value unchanged. A single
   keyframe's authored curve therefore reaches the LUT bit-for-bit. Hence 129 keys.
 - A fixed key count is also what lets the eight `TextureCurve`s be **built once and mutated in
-  place** — `MoveKey` cannot change a key count.
+  place** - `MoveKey` cannot change a key count.
 - **`t` is quantised to `ColorCurveBlendSteps` (64).** A rebuild is eight small texture uploads;
   quantising bounds what a long transition costs without bounding what a short one looks like. The
-  case that dominates — a stretch held by one keyframe — rebuilds nothing at all, since the two
+  case that dominates - a stretch held by one keyframe - rebuilds nothing at all, since the two
   frames and the step all stay put.
 - Values are clamped to `[CurveMin, CurveMax]` on write, because the curve texture may be
   `R8_UNorm`.
@@ -147,7 +147,7 @@ One row per channel, built from an index rather than eight copies of the same co
 `ColorCurveChannel` / `ColorCurveChannels`). Each row is a label, a summary, **Edit…** (the shared
 `CurveEditorView` modal, which effects already use) and **Clear**.
 
-- A row reads *Neutral* when nothing is authored. Clear is the only way back to null — a curve
+- A row reads *Neutral* when nothing is authored. Clear is the only way back to null - a curve
   editor cannot express "nothing", so opening one on an untouched channel starts from the neutral
   its null stands for and the first drag makes it real.
 - The Clear button exists because of that asymmetry, not for symmetry with anything else.
@@ -172,5 +172,5 @@ Export is the lossy direction and now says so: a curve that is not flat, and eve
 - **No rule bounding a curve's VALUES to 0..1.** `CurveValue` is shared with effects, where a
   particle scale is not in 0..1, and the rule attributes see one property at a time. The provider
   clamps instead; an out-of-range key is legal data that draws as the clamped value.
-- **The curve editor still shows Pre/Post Wrap for these curves**, where the field means nothing —
+- **The curve editor still shows Pre/Post Wrap for these curves**, where the field means nothing -
   the consumer overrides it (§4). Hiding it would need the modal to know which field opened it.

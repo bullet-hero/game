@@ -1,4 +1,4 @@
-﻿# Frame origin — why the timeline counts from one
+﻿# Frame origin - why the timeline counts from one
 
 > **Status:** built and shipped; recorded 2026-09-11. The convention it produced is stated in the
 > root `CLAUDE.md`.
@@ -11,7 +11,7 @@ than as a display offset. The convention itself is stated in the root `CLAUDE.md
 
 Authoring, the frame counter read `0` at the start of a level. The fix had to be in the CORE: the
 number an author reads off the playhead, the number the model holds and the number in the file are
-one number, and a `+1` applied at the UI boundary would have made three numbers out of it — every
+one number, and a `+1` applied at the UI boundary would have made three numbers out of it - every
 log line, every JSON key, every bug report and every third-party tool reading the open format would
 have disagreed with the editor.
 
@@ -25,7 +25,7 @@ Every RELATIVE frame computation is invariant under a uniform shift of the origi
 End - Start`, `Contains`, `Overlaps`, `CompareTo`, `ClampedInto`, keyframe ordering and the binary
 searches over it, `Frame2Id` (a `NativeIntervalIndex` keyed by interval, not an array indexed by
 frame) and `ColorCurvesGroup` (a dictionary keyed by frame). Two independent sweeps over `Core`,
-`GamePlayer` and `Shared` found **no buffer allocated per frame-count and indexed by frame** — the
+`GamePlayer` and `Shared` found **no buffer allocated per frame-count and indexed by frame** - the
 one exception is the warm bot's slot lattice, below.
 
 So the shift concentrated in a handful of boundary definitions plus every place a literal `0` had
@@ -42,8 +42,8 @@ been written where "the first frame" was meant.
   the framerate remapper. `-1` stays where it means a missing INDEX, which is a different question
   that is often asked by the neighbouring method.
 - **Three latent defects surfaced**, all of them pre-existing conflations of a frame with a count:
-  - `BeatTapMath` treated `timeLevel * framerate` — an elapsed distance recorded by
-    `BeatTapService` — as a frame number.
+  - `BeatTapMath` treated `timeLevel * framerate` - an elapsed distance recorded by
+    `BeatTapService` - as a frame number.
   - `SpanFitGenerator` capped a parent's expansion at the timeline's LENGTH rather than at the
     boundary past its last frame, so a parent could never reach the level's final frame.
   - `FrameSpan.FromBounds` computed the duration BEFORE clamping the start, so an out-of-range start
@@ -78,9 +78,9 @@ it is not.
 
 | Kind | Shifts | Examples |
 |---|---|---|
-| **Frame** — a position | yes | `Keyframe.Frame`, `Marker.Frame`, `Checkpoint.Frame`, `FrameSpan.StartFrame`, `PlayData.frameLevel`, `BestRun.Frame`, `EffectData.StopLocalFrame` |
-| **Count** — a length | no | `FrameDuration`, `BucketFrameDuration`, `LongestCleanFrames`, `TailFrames`, a generator's `warnFrames` |
-| **Delta** — a difference | no | `BeatSegment.Offset`, every drag's `deltaFrame`, `StaggerGenerator`'s stride, `FrameScrubMath` |
+| **Frame** - a position | yes | `Keyframe.Frame`, `Marker.Frame`, `Checkpoint.Frame`, `FrameSpan.StartFrame`, `PlayData.frameLevel`, `BestRun.Frame`, `EffectData.StopLocalFrame` |
+| **Count** - a length | no | `FrameDuration`, `BucketFrameDuration`, `LongestCleanFrames`, `TailFrames`, a generator's `warnFrames` |
+| **Delta** - a difference | no | `BeatSegment.Offset`, every drag's `deltaFrame`, `StaggerGenerator`'s stride, `FrameScrubMath` |
 
 Two more that look like frames and are not: `TimelineBarRulerMath`'s bar and beat numbers were
 **already** 1-based (a musical counter an author says out loud), and lane indices are indices.
@@ -191,7 +191,7 @@ root-only there, and that asymmetry is the whole point: a layer really is parent
 
 ## The diagnostic that is worth repeating
 
-**Set `FrameRules.MinFrame` to a value that is neither 0 nor 1 — 7 works — and run the SDK suite.**
+**Set `FrameRules.MinFrame` to a value that is neither 0 nor 1 - 7 works - and run the SDK suite.**
 Anything that fails for a reason other than a literal expectation is code that still has an origin
 baked into it.
 
@@ -203,12 +203,12 @@ twenty-three was a test legitimately pinning a literal number.
 This is also why the test suites speak in OFFSETS. A fixture's own `F(offset)` helper puts a number
 on the timeline and the assertions read as distances, so a test says what the code DOES rather than
 where the timeline starts. `BH.SDK.Tests.FrameOriginTests` is the single fixture that pins the
-origin itself — deliberately the only one, so moving it again is a handful of failures in one file
+origin itself - deliberately the only one, so moving it again is a handful of failures in one file
 rather than a thousand everywhere.
 
 ## What this changed about existing content
 
-No migration, per the SDK's no-migrations rule — the game has no players. But three consequences are
+No migration, per the SDK's no-migrations rule - the game has no players. But three consequences are
 worth knowing before comparing anything to a measurement taken earlier:
 
 - **Every random value in every existing level changed.** `RandomKey` hashes `Frame` and

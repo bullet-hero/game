@@ -1,22 +1,22 @@
-# CLAUDE.md — Assets/Code/Services/Shared/Avatars
+# CLAUDE.md - Assets/Code/Services/Shared/Avatars
 
-Read `Assets/Code/Services/Shared/CLAUDE.md` first — it carries the mental model, the folder index and the
+Read `Assets/Code/Services/Shared/CLAUDE.md` first - it carries the mental model, the folder index and the
 layer-wide conventions. This file is folder-local.
 
 
-- **`Avatars/`** — the player-avatar rendering subsystem, moved here from `Services.Game` so both
+- **`Avatars/`** - the player-avatar rendering subsystem, moved here from `Services.Game` so both
   `Services.Game` and `Services.GameEditor` (in-editor preview) can share it: `AvatarData` (struct
   holding ~25 `ObjectId`/`EffectId` fields for the avatar's body/eyes/hands/texts;
   `TakeIds`/`ReturnIds`/`Add`/`Remove`/`SetInitData`/`SetSkin`/`SetRun` build/mutate it against
-  `LevelStateBuilder`/`LevelState` — the only type here that touches `ObjectId`s/`LevelState`
+  `LevelStateBuilder`/`LevelState` - the only type here that touches `ObjectId`s/`LevelState`
   directly), `AvatarSettings` (`ScriptableObject`: `InitData`, `FallbackSkin`, `ControllerSettings`,
-  `FallbackEmote`, `DefaultRunData` — now a single `RootScope`-level instance shared across screens,
-  not registered per-scope), `AvatarController` (pure C# per-frame animation math — blink, squish,
+  `FallbackEmote`, `DefaultRunData` - now a single `RootScope`-level instance shared across screens,
+  not registered per-scope), `AvatarController` (pure C# per-frame animation math - blink, squish,
   eyes, hands, emote blending; **the movement itself is the SDK's `AvatarMovement`**, one value this
   class holds and reassigns, and the balance behind it is `AvatarRules` constants rather than fields
   on the settings asset), `AvatarEmote`/`AvatarInitData`/`AvatarRunData`/
   `AvatarShowMask`/`AvatarSkinState` (the plain data models `AvatarController`/`AvatarData` operate
-  on — one-time layout, per-frame pose, visibility flags, cosmetics), and the four headless maths
+  on - one-time layout, per-frame pose, visibility flags, cosmetics), and the four headless maths
   below. The generic per-frame lifecycle
   glue (`PlayerService` subscriptions, keybinding wiring) lives in `Services.Root`'s
   `BaseAvatarService`; the live-avatar dictionary lives in `Services.Root`'s `InframeAvatarService`.
@@ -24,7 +24,7 @@ layer-wide conventions. This file is folder-local.
   three: either there is a cursor to chase (every `Absolute` and `Relative` mode, on every device) or
   there is a bare direction (every `Direction` mode). The avatar never learns which device is
   driving it, which is what keeps four devices x three modes from arriving at `AvatarController` as
-  twelve cases. The chase is deliberate and not a snap — the avatar drives towards `Target` at its
+  twelve cases. The chase is deliberate and not a snap - the avatar drives towards `Target` at its
   own move speed and lags behind a fast mouse. It is also **the only thing a bot may produce** (see
   root CLAUDE.md, "Bots").
 
@@ -40,7 +40,7 @@ trimmed in the same pass to 0.8 / 0.12 / 0.08: the lit/ghost front IS the readin
 decides and the tears only roughen it. `CellAlpha` is the lit amount either way; `GhostedCellColor`
 turns it into a colour for the body.
 
-`ShatterGridMath` — the body is 25 cells (`Square.Fill`, 5x5) under a `BackgroundId` that is now a
+`ShatterGridMath` - the body is 25 cells (`Square.Fill`, 5x5) under a `BackgroundId` that is now a
 CONTAINER rather than a shape, and **wholeness** is how many of them are left. A fill amount over one
 shape is what this wanted to be and is not drawable, so the shell is built out of pieces instead.
 
@@ -48,16 +48,16 @@ shape is what this wanted to be and is not drawable, so the shell is built out o
   (0.26 of the range) wide, so eight or nine cells of 25 are part-way at any moment and the shell has
   a soft edge travelling inwards. The vanish points are squeezed by that same width, which is what
   keeps both ends exact: wholeness 1 is every cell solid, 0 is every cell gone. A cell at alpha 0 is
-  turned off rather than drawn transparent — 50 invisible squares still cost draws.
+  turned off rather than drawn transparent - 50 invisible squares still cost draws.
 - **The rank is built once per seed, not per frame.** The first version compared a per-cell score
-  against wholeness directly and needed no state — and three weighted terms summed are a BELL, so
+  against wholeness directly and needed no state - and three weighted terms summed are a BELL, so
   wholeness 0.25 left 0 cells and 0.75 left 63 (measured, at the 8x8 the grid started as). Ranking
   spreads them by construction: rank 0 goes first, rank 24 last. `AvatarData` caches the ranks beside
   the skin colours and rebuilds them when the seed changes.
-- **Rim first, along a few short tears.** Three weights that sum to one — distance from the centre
+- **Rim first, along a few short tears.** Three weights that sum to one - distance from the centre
   (0.68), a wound (0.18) and noise. The first balance was 0.45/0.3/0.25 and read wrong: the tears cut
   so far in that the body lost its middle while the rim was still there, which is a hole rather than
-  erosion. The tears are short now (`WoundDepthMin`/`Max`, 0.18–0.38 of the body) and break the
+  erosion. The tears are short now (`WoundDepthMin`/`Max`, 0.18-0.38 of the body) and break the
   outline up instead of reaching for the centre.
 - **The seed is REROLLED on every death**, not taken from the level. This is the one place the
   project's "addressed, not drawn" rule does not apply: the pattern changes nothing about position or
@@ -72,7 +72,7 @@ shape is what this wanted to be and is not drawable, so the shell is built out o
   difficulty setting, and the last cell in the tear order holds fully lit while anything is left
   (`CellAlpha`), so zero health reads as one clear cell rather than a smear.
 - **The graphics switch is `GraphicsSettings.Avatar.Render`.** Off, the grid collapses to ONE square
-  at full size and wholeness becomes transparency instead — same reading, one object rather than 25.
+  at full size and wholeness becomes transparency instead - same reading, one object rather than 25.
   On everywhere by default.
 - **The shadow tears with the body**, off the SAME ranks: a shadow keeping its silhouette under a
   body full of holes reads as a second, whole avatar lying underneath. That is 50 cells per avatar
@@ -88,42 +88,42 @@ shape is what this wanted to be and is not drawable, so the shell is built out o
 Four pure types carry everything the avatar says about itself, all of them testable without a
 `LevelPlayer` (`Services.Shared.Tests`):
 
-- **`HitboxRingMath`** — the dashed ring of `Circle.Fill` dots drawn at exactly
+- **`HitboxRingMath`** - the dashed ring of `Circle.Fill` dots drawn at exactly
   `AvatarRules.CollisionScale`, **under the body**: it is the skeleton the shell hides, and a body
   coming apart is what lets it through. So at full health the hitbox is not visible at all, which is
   the intended trade. It is the HITBOX first and the health second: the body is drawn 1
   wide against a collision radius of 0.3 (a hitbox radius of 0.15 u at the default scale), so the silhouette overstates the hitbox by more than half
   its area and nothing on screen used to say so. **The segment count is fixed for a run and health is
-  which segments are LIT** — `k = ceil(20 / lifeCount)`, `N = lifeCount * k`, always in [20, 40] and
+  which segments are LIT** - `k = ceil(20 / lifeCount)`, `N = lifeCount * k`, always in [20, 40] and
   always divisible by the life count, so one life is a whole number of dots. Spending a life darkens
   dots rather than removing them: a ring that loses segments leaves ONE dot at 1 HP, i.e. it destroys
   the hitbox reading exactly where it matters most. Immortality draws a fixed 24, all lit. The dot
   SIZE falls out of the count (`DutyCycle * rim / N`), so the band is the only number that sets how
   fine the dashes are.
-- **`RingSweepMath`** — one sweep run in both directions. The **shield ring** contracts onto the body
+- **`RingSweepMath`** - one sweep run in both directions. The **shield ring** contracts onto the body
   over `AvatarRules.DamageTimeout` and says how much of the damage grace is left; the **ping ring**
-  expands away and says "this one is me" (a multiplayer stub — `AvatarController.Ping()` exists and
+  expands away and says "this one is me" (a multiplayer stub - `AvatarController.Ping()` exists and
   nothing calls it yet). A circular progress bar would have been the obvious shield and is not
   drawable: **there is no clipping anywhere in the content path**, and the catalogue's only partial
   rims are fixed Half/Quarter/Eighth sectors, which divide neither a second nor any life count.
-- **`EyeOpennessMath`** — an eye closes by SQUASHING, and the four eyelid objects are deleted.
+- **`EyeOpennessMath`** - an eye closes by SQUASHING, and the four eyelid objects are deleted.
   They were `Square.Fill` children painted in the BODY's colour, i.e. the eye was never closed, it
   was covered by a rectangle matching what was behind it. That only works where the body is behind
   it: the lid's corners are square, the body is whatever shape a skin likes, and any overhang paints
   the body's colour onto the level as two notches stuck to the avatar. `visible = 1 - top - bottom`
-  with `posY = (bottom - top) * 0.5 * eyeHeight` leaves the still edge still — the upper amount does
-  not move the bottom edge and vice versa — and has nothing to overhang. The cost is a straight lid
+  with `posY = (bottom - top) * 0.5 * eyeHeight` leaves the still edge still - the upper amount does
+  not move the bottom edge and vice versa - and has nothing to overhang. The cost is a straight lid
   edge (the eye goes elliptical); a tilted lid is not lost because there never was one.
-- **`AvatarRingStyle`** — the ring colours, in CODE rather than in the skin, because the skin format
+- **`AvatarRingStyle`** - the ring colours, in CODE rather than in the skin, because the skin format
   (`BH.SDK.Models.AvatarSkin`) is an empty placeholder and post-1.0 work. White at three alphas: the
   ring carries no meaning a hue could express and a custom body can be any hue. **A spent segment is
-  near-black, not transparent** — alpha was the first thing to fail in front of the author: a white
+  near-black, not transparent** - alpha was the first thing to fail in front of the author: a white
   dot at a quarter alpha over a pale body is still a white dot, so the ring read as full at every
   health. The opacity slider multiplies both colours, so it stays a volume control rather than the
   thing that encodes health. When skins land these become `AvatarSkinState` fields and the ping
   colour becomes per-player.
 
-**Who feeds them.** All three screens do, every frame — `AvatarController.SetLives` (the count the
+**Who feeds them.** All three screens do, every frame - `AvatarController.SetLives` (the count the
 run was GIVEN and the count LEFT, two different questions) plus `HitboxOpacity` from
 `UserSettings.Interface.HitboxRingOpacity`. A controller nobody calls `SetLives` on draws no ring at
 all; the menu arena and the editor preview both call it with `(0, 0)`, i.e. immortal, so their ring
@@ -132,5 +132,5 @@ is permanently full.
 **The layer offsets are `AvatarInitData`'s** (`HitboxRingLayerOffset` **-0.05**, between the shadow
 and the body; `ShieldRingLayerOffset` 0.3 and `PingRingLayerOffset` 0.35, above the whole avatar) and
 all three stay inside the band's `+0.5/-0.4` window. The two sweeps stay on top because they are
-events rather than anatomy, and one of them answers "where am I" — a question a body must not
+events rather than anatomy, and one of them answers "where am I" - a question a body must not
 swallow.

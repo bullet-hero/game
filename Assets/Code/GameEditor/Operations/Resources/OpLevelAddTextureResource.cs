@@ -37,12 +37,12 @@ namespace BH.GameEditor.Operations.Resources
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
         {
             // The runtime load/registration already happened via RegistryManager.AddUserTexture
-            // BEFORE this operation was created (see LevelResourcesService.AddTexture) — loading
+            // BEFORE this operation was created (see LevelResourcesService.AddTexture) - loading
             // is async and this must stay synchronous, so the first Redo only records it in the
             // persisted list and mirrors it into levelState.ShapeInstances (material/UV lookup
-            // used by BuildInstancesJob — without this, assigning the new texture to an object
+            // used by BuildInstancesJob - without this, assigning the new texture to an object
             // throws a NativeHashMap KeyNotPresent on the next frame). A Redo after an Undo
-            // (re-adding) does NOT reload it into memory — use the Reimport button to recover if
+            // (re-adding) does NOT reload it into memory - use the Reimport button to recover if
             // that specific sequence happens.
             level.Resources.Textures.Add(_resource.TextureResourceId, _resource);
             levelState.ShapeInstances.AddTexture(_resource.TextureResourceId, _registryManager.Textures);

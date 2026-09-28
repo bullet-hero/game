@@ -86,11 +86,6 @@
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37232525184065541)"/>
                     </Bindings>
                 </ui:Label>
-                <ui:Button text="Start the tutorial" name="sandbox-home-start-tutorial" class="btn-safe1 sandbox-wide">
-                    <Bindings>
-                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37211706837041198)"/>
-                    </Bindings>
-                </ui:Button>
             </ui:VisualElement>
             <ui:VisualElement name="sandbox-page-tutorial" class="sandbox-page">
                 <ui:VisualElement class="sandbox-field-row">
@@ -286,4 +281,38 @@
         </ui:VisualElement>
     </ui:VisualElement>
     <ui:Button text="" name="sandbox-panel-handle" class="btn1 sandbox-handle" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Right.svg?fileID=7388822144124034973&amp;guid=87097554ba6f8d3479d48f829c0e062f&amp;type=3#Right&quot;);"/>
+    <!-- The pause button rides the panel's right edge at the top, as the handle does at mid-height:
+         the top left of the ARENA, whichever width the panel has. SandboxView writes its left. -->
+    <ui:Button text="" name="sandbox-pause" class="btn1 sandbox-pause" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Pause.svg?fileID=7388822144124034973&amp;guid=4e12ea401890f1e4da25727269706409&amp;type=3#Pause&quot;);"/>
+    <!-- The pause window, the game's own shape: a dim backdrop that resumes when pressed, and the
+         window as its sibling so a press on the window never reaches the backdrop. Drawn last, over
+         everything on this screen. -->
+    <ui:VisualElement name="sandbox-pause-view" class="safe-area-bleed nav-layer sandbox-pause-view">
+        <ui:VisualElement name="sandbox-pause-overlay" class="safe-area-bleed sandbox-pause-overlay"/>
+        <ui:VisualElement name="sandbox-pause-window" class="background bg1 sandbox-pause-window">
+            <ui:Label text="Pause" name="sandbox-pause-title" class="text1 sandbox-pause-title">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(6761431429120)"/>
+                </Bindings>
+            </ui:Label>
+            <ui:Button name="sandbox-pause-close" icon-image="project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear" class="btn-icon1 btn-icon--close sandbox-pause-close"/>
+            <ui:VisualElement name="sandbox-pause-buttons" class="sandbox-pause-buttons">
+                <ui:Button text="Continue" name="sandbox-pause-continue" icon-image="project://database/Assets/Art/Sprites/Vector/Play.svg?fileID=7388822144124034973&amp;guid=1b04226c8b5a43642bf368ef3fc63925&amp;type=3#Play" class="btn1 sandbox-pause-btn nav-first">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(6921142136832)"/>
+                    </Bindings>
+                </ui:Button>
+                <ui:Button text="Settings" name="sandbox-pause-settings" icon-image="project://database/Assets/Art/Sprites/Vector/Settings.svg?fileID=7388822144124034973&amp;guid=dce90c9199debf64e88eb59c066767f3&amp;type=3#Settings" class="btn1 sandbox-pause-btn">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(7232837644288)"/>
+                    </Bindings>
+                </ui:Button>
+                <ui:Button text="Back to Menu" name="sandbox-pause-menu" icon-image="project://database/Assets/Art/Sprites/Vector/Home.svg?fileID=7388822144124034973&amp;guid=2e68573552635d149b4c91c65c59572b&amp;type=3#Home" class="btn-dangerous1 sandbox-pause-btn">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264595619840)"/>
+                    </Bindings>
+                </ui:Button>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
 </ui:UXML>

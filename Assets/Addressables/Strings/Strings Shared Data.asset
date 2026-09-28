@@ -12203,10 +12203,6 @@ MonoBehaviour:
     m_Key: sandbox_tab_home
     m_Metadata:
       m_Items: []
-  - m_Id: 37247041158504448
-    m_Key: menu_main_quick-setup-btn
-    m_Metadata:
-      m_Items: []
   - m_Id: 37247041208836096
     m_Key: settings_general_advanced
     m_Metadata:
@@ -12243,76 +12239,12 @@ MonoBehaviour:
     m_Key: settings_quick-setup_comfort-soft-note
     m_Metadata:
       m_Items: []
-  - m_Id: 37247041213030408
-    m_Key: settings_quick-setup_controls
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37247041213030409
-    m_Key: settings_quick-setup_controls-keys
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37247041213030410
-    m_Key: settings_quick-setup_controls-keys-note
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37247041213030411
-    m_Key: settings_quick-setup_controls-mouse-drag
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37247041213030412
-    m_Key: settings_quick-setup_controls-mouse-drag-note
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37247041213030413
-    m_Key: settings_quick-setup_controls-mouse-follow
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37247041213030414
-    m_Key: settings_quick-setup_controls-mouse-follow-note
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37247041213030415
-    m_Key: settings_quick-setup_controls-tilt
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37247041213030416
-    m_Key: settings_quick-setup_controls-tilt-note
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37247041213030417
-    m_Key: settings_quick-setup_controls-touch-drag
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37247041213030418
-    m_Key: settings_quick-setup_controls-touch-drag-note
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37247041213030419
-    m_Key: settings_quick-setup_controls-touch-finger
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37247041213030420
-    m_Key: settings_quick-setup_controls-touch-finger-note
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37247041213030421
-    m_Key: settings_quick-setup_controls-touch-joystick
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37247041213030422
-    m_Key: settings_quick-setup_controls-touch-joystick-note
-    m_Metadata:
-      m_Items: []
   - m_Id: 37247041213030423
     m_Key: settings_quick-setup_custom-note
     m_Metadata:
       m_Items: []
   - m_Id: 37247041213030424
     m_Key: settings_quick-setup_done
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37247041213030425
-    m_Key: settings_quick-setup_handedness
     m_Metadata:
       m_Items: []
   - m_Id: 37247041213030426
@@ -12343,10 +12275,6 @@ MonoBehaviour:
     m_Key: settings_quick-setup_performance-recommended-note
     m_Metadata:
       m_Items: []
-  - m_Id: 37247041213030433
-    m_Key: settings_quick-setup_subtitle
-    m_Metadata:
-      m_Items: []
   - m_Id: 37247041213030434
     m_Key: settings_quick-setup_title
     m_Metadata:
@@ -12357,6 +12285,70 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 37249720605728768
     m_Key: settings_controls_touch-layout-joystick
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37276340221632512
+    m_Key: settings_general_quick-setup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37276340267769856
+    m_Key: settings_quick-setup_back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37276340267769857
+    m_Key: settings_quick-setup_controls-text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37276340267769858
+    m_Key: settings_quick-setup_default-badge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37276340267769859
+    m_Key: settings_quick-setup_next
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37276340267769860
+    m_Key: settings_quick-setup_open-tutorial
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37276340267769861
+    m_Key: settings_quick-setup_page-controls
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37276340267769862
+    m_Key: settings_quick-setup_page-graphics
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37276340267769863
+    m_Key: settings_quick-setup_page-language
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37276340267769864
+    m_Key: settings_quick-setup_performance-minimum
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37276340267769865
+    m_Key: settings_quick-setup_performance-minimum-note
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37276340267769866
+    m_Key: settings_quick-setup_tutorial-elsewhere
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37289502501232640
+    m_Key: settings_profile_section-tutorial
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37289502534787072
+    m_Key: settings_profile_tutorial-completions
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37289502534787073
+    m_Key: settings_profile_tutorial-first
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37289502534787074
+    m_Key: settings_profile_tutorial-last
     m_Metadata:
       m_Items: []
   m_Metadata:

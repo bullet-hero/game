@@ -1,14 +1,14 @@
 # Keybindings
 
 Every keyboard shortcut is a **setting**, resolved from `UserSettings.Keybindings` on top of a
-code-owned catalog, and dispatched by one service — `Services.Shared`'s `KeybindingsService`.
+code-owned catalog, and dispatched by one service - `Services.Shared`'s `KeybindingsService`.
 Nothing else subscribes to input.
 
 `Docs/Issues/KEYBINDINGS_HISTORY.md` is the design record of the move; this file is the standing
 contract.
 
 The service is app-wide (registered in `RootScope`, like the one panel it guards focus against).
-**Which screen is live is state, not a constructor argument** — each screen's `RootChildService`
+**Which screen is live is state, not a constructor argument** - each screen's `RootChildService`
 pushes its `ShortcutContext` on load and puts it back to `Global` on unload, and `Global` is
 deliberately what is live between two screens.
 
@@ -19,7 +19,7 @@ string, holding **only what the player moved**. An id that is absent takes the c
 improving a default reaches everyone who never rebound it, and "reset" is a removal rather than a
 write.
 
-An id present with an EMPTY value is the player having unbound it — a different state from absent,
+An id present with an EMPTY value is the player having unbound it - a different state from absent,
 and it must beat the default rather than fall back to it.
 
 ## The value is a string, and its grammar lives in exactly one place
@@ -46,7 +46,7 @@ That is what made rebinding possible at all: `ApplyBindingOverride` can change a
 cannot turn a single binding into a `OneModifier` / `TwoModifiers` composite.
 
 `Assets/Settings/InputSystem_Actions.inputactions` is now down to what `InputSystemUIInputModule` and
-the avatar genuinely need — `Move`, `Navigate`, `Submit`, `Cancel`, `Point`, `Click`,
+the avatar genuinely need - `Move`, `Navigate`, `Submit`, `Cancel`, `Point`, `Click`,
 `RightClick`, `MiddleClick`, `ScrollWheel`.
 
 ## `Press` matches modifiers exactly; `Hold` matches them as a subset
@@ -55,7 +55,7 @@ Exactness is what removes any longest-match tie-break: Ctrl+Shift+P cannot also 
 and a bare T does not fire under Ctrl. A held modifier refines a gesture already happening, so
 Ctrl+wheel keeps panning whether or not Shift is down.
 
-Two `Hold` shortcuts may therefore share a key — multi-select and the timeline's pan modifier both
+Two `Hold` shortcuts may therefore share a key - multi-select and the timeline's pan modifier both
 ship on Ctrl on purpose, and `ShortcutConflictFinder` does not report it. It reports per context, and
 it **never repairs**: which of two shortcuts should move is the author's call, the same reasoning
 `GraphIssue` records for levels.
@@ -63,7 +63,7 @@ it **never repairs**: which of two shortcuts should move is the author's call, t
 ## `Cancel` stays an `InputAction`
 
 And stays out of the catalog. `Cancel` is bound to the `*/{Cancel}` *usage*, so Unity resolves it per
-device (Esc, a pad's East button, an XR menu button) — reimplementing that over `Keyboard.current`
+device (Esc, a pad's East button, an XR menu button) - reimplementing that over `Keyboard.current`
 would be strictly worse, and "rebind Back" is not a request anyone makes.
 
 `KeybindingsService.CancelFromGamepad` says whether the press being dispatched came from a pad. The
@@ -83,7 +83,7 @@ second press.
 menu at once. The literals that used to sit there advertised `Ctrl+Z` / `Ctrl+Y` against bindings
 that did not exist at all.
 
-**The command's own TEXT is resolved the same way and for the same reason** —
+**The command's own TEXT is resolved the same way and for the same reason** -
 `EditorCommandRegistry.GetLabel` asks the string table for the command's `Id`, which is written in
 the localization key grammar, and falls back to the English passed at registration. Registration
 happens once when the screen comes up, so a label translated there would be frozen at whatever
@@ -95,15 +95,15 @@ PROVIDER (`SelectionSummaryService`'s "Select (3)") names itself and is never tr
 
 The timeline toolbar block (`z` `x` `c` `v` `b` `n`) is the case that makes the rule worth stating.
 The six letters are ONE block on the keyboard matching ONE block on every timeline's toolbar, left to
-right: **fold cycle, magnet, Selection, Marquee, Scissors, Edges** — ordered by how often a tool is
+right: **fold cycle, magnet, Selection, Marquee, Scissors, Edges** - ordered by how often a tool is
 pressed rather than by the `v`/`n`/`c` set non-linear editors use for pointer/trim/razor, so the two
 an author lives in sit under the strongest fingers. **A timeline with fewer tools drops them from the
 RIGHT** (the Local tab has `z` `x` `c` `v` and no `b` or `n`, since it draws keyframe points, which
 have no span to trim or cut), so the block never gains a hole and no letter means a different tool
 depending on which tab is up.
 
-A press the active tab cannot honour does **nothing** — `TimelineToolShortcuts.CanApply`, plus
-`CanSnap`/`CanCycleFolding` for the two toggles — rather than falling back onto Selection, which would
+A press the active tab cannot honour does **nothing** - `TimelineToolShortcuts.CanApply`, plus
+`CanSnap`/`CanCycleFolding` for the two toggles - rather than falling back onto Selection, which would
 let one press on that tab throw away the tool chosen for another. The drawing-time fallback
 (`TimelineToolModeService.Resolve`) is a different question and writes nothing back. The two toggles
 are not tools and answer separately: the magnet is one GLOBAL piece of state, so the only question is
@@ -118,11 +118,11 @@ They are polled without focus like every other shortcut here, and they are bare 
 
 ## Two shortcuts that only duplicate a button, and why they exist anyway
 
-`Ctrl+Shift+A` (`ShortcutId.EditorDeselect`) drops every selection at once — objects, keyframes,
-audio and beat — and `Ctrl+Shift+E` (`ShortcutId.EditorPrefabExit`) leaves every open Prefab Mode
+`Ctrl+Shift+A` (`ShortcutId.EditorDeselect`) drops every selection at once - objects, keyframes,
+audio and beat - and `Ctrl+Shift+E` (`ShortcutId.EditorPrefabExit`) leaves every open Prefab Mode
 session. Both already had a control: the viewport's `multi-select-status` and `prefab-mode-status`
 buttons run the same two calls. What they did not have is a key, and the overlay holding them is
-hideable (`Ctrl+Up`) and a long way from the timeline — which is exactly where a keyframe selection
+hideable (`Ctrl+Up`) and a long way from the timeline - which is exactly where a keyframe selection
 is built and where dropping it is wanted most.
 
 Neither is an `Escape`. Escape is an `InputAction` on the Cancel usage rather than a catalog entry
@@ -130,9 +130,9 @@ Neither is an `Escape`. Escape is an `InputAction` on the Cancel usage rather th
 screen with it, and a timeline marquee cancels with it. Adding a third meaning would make which one
 a press gets depend on state the author cannot see.
 
-Both run through a command — deselect through `EditorCommandIds.SelectionSummary`, which is the
+Both run through a command - deselect through `EditorCommandIds.SelectionSummary`, which is the
 control's own action rather than a second one beside it, and the exit through
-`EditorCommandIds.ExitPrefab` — so the key, the palette and the button cannot disagree about when
+`EditorCommandIds.ExitPrefab` - so the key, the palette and the button cannot disagree about when
 either is available.
 
 ## Player-facing surface
@@ -141,5 +141,5 @@ The Settings screen's Keybindings tab (`Services.Root`'s `KeybindingsView`), who
 from the catalog rather than laid out in `.uxml`. Capture runs inside the service, since it is the
 only thing that can stop every other shortcut from firing at the key being captured.
 
-`UserSettings`' model generation did **not** bump for the new group — the same additive call
+`UserSettings`' model generation did **not** bump for the new group - the same additive call
 `InterfaceSettings` and `AntiAliasingGraphicsSettings` made.

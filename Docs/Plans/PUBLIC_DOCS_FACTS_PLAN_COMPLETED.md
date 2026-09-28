@@ -1,4 +1,4 @@
-# Public docs: facts, dedup and privacy — plan
+# Public docs: facts, dedup and privacy - plan
 
 ## Goal
 
@@ -10,7 +10,7 @@ policy is a public page the game links to.
 ## Context
 
 `DocsPublic/` (submodule `bullet-hero-docs`, MIT) is the single public source of truth for the whole
-Bullet Hero complex — see the root `CLAUDE.md`, "Public docs". It is published on
+Bullet Hero complex - see the root `CLAUDE.md`, "Public docs". It is published on
 https://bullethero.space/ and has its own `DocsPublic/CLAUDE.md`, which governs every page written
 there: page format, `en` + `ru` at once, the `bullet-hero-text-style` and `compare-translations`
 skills in `DocsPublic/.claude/skills/`, and rule 5 "never invent facts".
@@ -18,12 +18,12 @@ skills in `DocsPublic/.claude/skills/`, and rule 5 "never invent facts".
 The pages were written from the repo's docs, not re-checked against the code, and the repo's docs
 drift (memory: comments drift, assets don't). The author's decisions:
 
-- **Every fact is verified, and through subagents** — there are ~90 pages and thousands of claims.
+- **Every fact is verified, and through subagents** - there are ~90 pages and thousands of claims.
 - **`Assets/Plugins/BH.SDK/Docs/PLAYER.md` moves into DocsPublic.** The avatar numbers are
   too important to have two copies; DocsPublic becomes their source of truth.
 - **Three privacy policies, three subjects**: the game, the site, the server. The site's is
   `notes/privacy-policy` and stays. The game's is `Docs/PRIVACY-POLICY.md`, which has no public URL
-  and is linked from nowhere — stores need one. The server's does not exist yet, and
+  and is linked from nowhere - stores need one. The server's does not exist yet, and
   `DocsPublic/{en,ru}/docs/4_server/1_connecting.md` (en line 49) wrongly says the SITE's policy
   will describe accounts.
 
@@ -37,13 +37,13 @@ Created:
 - `DocsPublic/en/notes/game-privacy-policy.md`, `DocsPublic/ru/notes/game-privacy-policy.md`
 
 Modified:
-- `DocsPublic/{en,ru}/**/*.md` — wherever the audit finds a wrong fact
-- `DocsPublic/{en,ru}/docs/1_game/6_avatar.md`, `7_damage.md` — PLAYER.md content
-- `DocsPublic/{en,ru}/docs/4_server/1_connecting.md` — server privacy sentence
-- `DocsPublic/CLAUDE.md` — rule 5 source list
+- `DocsPublic/{en,ru}/**/*.md` - wherever the audit finds a wrong fact
+- `DocsPublic/{en,ru}/docs/1_game/6_avatar.md`, `7_damage.md` - PLAYER.md content
+- `DocsPublic/{en,ru}/docs/4_server/1_connecting.md` - server privacy sentence
+- `DocsPublic/CLAUDE.md` - rule 5 source list
 - `Assets/Plugins/BH.SDK/README.md`, `Docs/IDENTIFIERS.md`, `Docs/VERSIONING.md`,
-  `Docs/BUILD_CLIENT.md` — cut to the contributor contract + links
-- `Docs/Bots/README.md`, `Docs/LAUNCH-ARGUMENTS.md`, `Docs/Editor/*.md` — only if the audit finds
+  `Docs/BUILD_CLIENT.md` - cut to the contributor contract + links
+- `Docs/Bots/README.md`, `Docs/LAUNCH-ARGUMENTS.md`, `Docs/Editor/*.md` - only if the audit finds
   restated public text
 - `Assets/Code/Services/Shared/Build/SiteLinks.cs`, `Assets/Code/Services/Shared/Tests/SiteLinksTests.cs`
 - Settings view that shows community links (find it: `grep -rn "SiteLinks\|OpenURL" Assets/Code/Services/Root/Views/SettingsView.cs`) and its UXML
@@ -63,11 +63,11 @@ Deleted:
 
 ### 1. Fact audit, DocsPublic → code
 
-1. List the pages: `find DocsPublic/en -name "*.md"` — expect 1_game 12, 2_editor 52, 3_sdk 11,
+1. List the pages: `find DocsPublic/en -name "*.md"` - expect 1_game 12, 2_editor 52, 3_sdk 11,
    4_server 4, 5_contribute 4, notes 3, tags 8, plus `docs/index.md`, `0_quick-start.md`,
    `6_faq.md`, `download.md`.
 2. Split into batches of at most 8 pages each (2_editor by its subfolders; 7_reference into two
-   batches). Skip `5_contribute` and `tags` (they describe this repo, not the game) — check those
+   batches). Skip `5_contribute` and `tags` (they describe this repo, not the game) - check those
    two by reading them yourself.
 3. Launch one `Explore` or `general-purpose` agent per batch, at most 10 in flight. Prompt each with:
    - the page list;
@@ -75,7 +75,7 @@ Deleted:
      extension, menu path, button label, shortcut, URL, version, behaviour statement. For each,
      find the code or asset that decides it in `C:\Projects\Unity\Bullet Hero` (the SDK is
      `Assets/Plugins/BH.SDK`, UI labels are in `Assets/Addressables/Strings/Strings.csv`,
-     presets are `.asset` YAML — measure the asset, never trust a comment).
+     presets are `.asset` YAML - measure the asset, never trust a comment).
      Return a table: page, line, claim, verdict CONFIRMED / WRONG / UNVERIFIABLE, real value,
      evidence file:line. Read-only.";
    - "Write the table to `<scratchpad>/facts/<batch>.md` and return only the WRONG and
@@ -109,7 +109,7 @@ Deleted:
 4. Delete `PLAYER.md` and `PLAYER.md.meta`.
 5. Repoint each reference listed under Files:
    - Code comments inside the SDK (`AvatarRulesTests.cs`) name the site URL
-     `https://bullethero.space/en/docs/game/avatar` — the SDK builds without DocsPublic.
+     `https://bullethero.space/en/docs/game/avatar` - the SDK builds without DocsPublic.
    - Everything in the game repo names `DocsPublic/en/docs/1_game/6_avatar.md`.
    - Root `CLAUDE.md` map row: keep the "source of truth, everything else is built to match it"
      wording, change the path.
@@ -159,7 +159,7 @@ For each document in step 2's list, after its facts are in DocsPublic:
 ### 6. DocsPublic `CLAUDE.md`
 
 Rule 5 source list: add "the avatar's numbers are defined here (`docs/1_game/6_avatar`,
-`7_damage`) — the game is built to match them".
+`7_damage`) - the game is built to match them".
 
 ### 7. The glossary becomes the public term list
 
@@ -169,12 +169,12 @@ authors and every text written in either repo. It must be complete before that p
 
 1. Read `Assets/Code/Services/Editor/Localization/Terms.tsv` and the `term_*` values (en, ru) in
    `Assets/Addressables/Strings/Strings.csv`.
-2. For every term, check `DocsPublic/{en,ru}/docs/2_editor/7_reference/1_glossary.md` has it —
+2. For every term, check `DocsPublic/{en,ru}/docs/2_editor/7_reference/1_glossary.md` has it -
    same term, a definition that agrees with the code. Add the missing ones, fix the wrong ones
    (`bullet-hero-text-style`, `compare-translations`); the Russian term is the `term_*` ru value,
    so the game's UI and the glossary name things the same way.
 3. The glossary's own intro paragraph says it is the canonical list of terms.
-4. `DocsPublic/CLAUDE.md`: add a rule — "Use the terms of `docs/2_editor/7_reference/1_glossary`,
+4. `DocsPublic/CLAUDE.md`: add a rule - "Use the terms of `docs/2_editor/7_reference/1_glossary`,
    in every language; a new term is added there first". The game repo's
    `Assets/Addressables/TEXT-STYLE.md` gets the same one line, pointing at the page.
 5. Report to the author: number of terms in the TSV, number already on the page, number added.
@@ -187,7 +187,7 @@ authors and every text written in either repo. It must be complete before that p
   frontend's `content/`, `pnpm lint && pnpm build` → `[content] 0 unresolved wiki link(s)`, no
   `both answer at`. Restore the submodule after.
 - Tests, Pinpoint mode (`Docs/TESTING.md`): `SiteLinksTests`, `AvatarRulesTests`,
-  `ReflexSteeringTests` — all pass, report numbers.
+  `ReflexSteeringTests` - all pass, report numbers.
 - SDK headless: `dotnet test` on `BH.SDK.csproj` still passes (memory `sdk-tests-run-headless-via-dotnet`).
 - Manual for the author: open `/en/notes/game-privacy-policy` and `/ru/...` on a local site build;
   in the game, Settings → the privacy link opens the right language.
@@ -196,9 +196,9 @@ authors and every text written in either repo. It must be complete before that p
 ## Out of scope
 
 - Rewriting pages for style beyond the facts touched.
-- `Docs/Issues/*` and `Docs/Plans/*` — records, never deduplicated.
+- `Docs/Issues/*` and `Docs/Plans/*` - records, never deduplicated.
 - The server's privacy policy text (no server yet).
-- The in-game guide removal and the string table migration — `IN_GAME_DOCS_REMOVAL_PLAN.md`,
+- The in-game guide removal and the string table migration - `IN_GAME_DOCS_REMOVAL_PLAN.md`,
   `PUBLIC_STRINGS_PLAN.md`.
 - Committing, in either repo (rule 2).
 

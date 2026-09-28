@@ -1,11 +1,12 @@
-/* QUICK SETUP IS A CARD OVER THE MENU, NOT A SCREEN, and every number here follows from that. The
-   menu stays visible around it (ManagedMode.View), so the backdrop dims rather than replaces, and the
-   card is as wide as a row of four segmented buttons needs and no wider - a full-width card would
-   read as a second Settings screen, which is exactly the impression this screen exists to avoid.
+/* QUICK SETUP IS A QUESTIONNAIRE IN A CARD, NOT A SCREEN, and every number here follows from that.
+   The menu (or Settings) stays visible around it (ManagedMode.View), so the backdrop dims rather than
+   replaces, and the card is as wide as a readable answer needs and no wider - a full-width card would
+   read as a second Settings screen, which is exactly the impression this exists to avoid.
 
-   The rows are the one place the layout differs by orientation: in landscape a row is caption,
-   buttons and note stacked with room to breathe; in portrait the card takes almost the whole width
-   and the note wraps under the buttons. */
+   One category per page, a strip of steps above the pages and Back / Next below them. A question is
+   its title and a column of answers, each answer a card carrying its caption over one line saying
+   what it does - the line is what makes a preset honest: a player picking Economy reads what they
+   give up before the frame rate tells them. */
 
 .quick-setup-backdrop {
     position: absolute;
@@ -21,7 +22,8 @@
 .quick-setup-window {
     width: 64%;
     max-width: 1100px;
-    max-height: 94%;
+    height: 94%;
+    max-height: 1000px;
     flex-shrink: 1;
     padding: 20px 28px 24px 28px;
     border-radius: var(--radius-window);
@@ -48,61 +50,121 @@
     color: var(--color-foreground3);
 }
 
-.quick-setup-subtitle {
+/* THE STEPS ARE TABS AND A PROGRESS BAR AT ONCE: the lit one is the page on screen, and a press on
+   any of them jumps there - the order is a suggestion, not a gate. */
+.quick-setup-steps {
+    flex-direction: row;
     flex-shrink: 0;
+    margin: 12px -2px 8px -2px;
+}
+
+.quick-setup-step {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-height: var(--size-field-min-height);
+    padding: 4px 8px;
+    white-space: normal;
+    -unity-text-auto-size: best-fit 18px 28px;
+}
+
+.quick-setup-pages {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.quick-setup-question {
+    margin-top: 16px;
+    flex-shrink: 0;
+}
+
+.quick-setup-question-title {
+    font-size: 34px;
+    -unity-font-style: bold;
+    color: var(--color-foreground2);
+    margin-bottom: 4px;
+    white-space: normal;
+}
+
+.quick-setup-question-text {
     white-space: normal;
     color: var(--color-foreground1);
     margin-bottom: 12px;
 }
 
-.quick-setup-rows {
-    flex-shrink: 1;
-}
-
-/* A ROW IS A QUESTION: its caption above, the answers as one segmented group, and a dimmed line under
-   them saying what the lit answer changes. The note is the part that makes a preset honest - a player
-   choosing Economy should read what they are giving up before the frame rate tells them. */
-.quick-setup-row {
-    margin-top: 14px;
-    flex-shrink: 0;
-}
-
-.quick-setup-row-title {
-    font-size: 34px;
-    -unity-font-style: bold;
-    color: var(--color-foreground2);
-    margin-bottom: 2px;
+/* Said only when nothing is lit: the settings are the player's own, and pressing an answer replaces
+   them. Hidden otherwise, so a question does not carry an empty line under its title. */
+.quick-setup-question-note {
+    white-space: normal;
+    font-size: 24px;
+    color: var(--color-warning);
+    margin-bottom: 6px;
 }
 
 .quick-setup-options {
+    flex-shrink: 0;
+}
+
+/* Answers that need no description (languages) sit several to a row instead of one per line. */
+.quick-setup-options--grid {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+/* AN ANSWER IS A CARD, not a segment: the caption and its description stacked, left-aligned, the whole
+   card one press target. `btn-check1` gives it the project's pressed look for the lit answer, so the
+   checked state here is the same picture it is everywhere else. The caption and the description are
+   children of the button, which is why the button's own text stays empty - see the Button trap in
+   .claude/rules/ui-toolkit.md. */
+.quick-setup-option {
+    align-items: stretch;
+    padding: 10px 16px;
+    margin: 4px 0;
+}
+
+.quick-setup-options--grid .quick-setup-option {
+    flex-grow: 1;
+    flex-basis: 22%;
+    margin: 4px;
+}
+
+.portrait .quick-setup-options--grid .quick-setup-option {
+    flex-basis: 45%;
+}
+
+.quick-setup-option-head {
+    flex-direction: row;
+    align-items: center;
+}
+
+.quick-setup-option-caption {
+    -unity-text-align: middle-left;
+    flex-grow: 1;
+    flex-shrink: 1;
+    font-size: 30px;
+    -unity-font-style: bold;
+    white-space: normal;
+    color: var(--color-foreground2);
+    padding: 0;
     margin: 0;
 }
 
-/* Taller than the shared segment: these are the screen's main targets, pressed with a thumb on a
-   phone, while `.btngroup1` is sized for the level options' compact row. */
-.quick-setup-options .unity-button-group__button {
-    flex-grow: 1;
-    flex-basis: 0;
-    min-height: var(--size-field-min-height);
-    font-size: var(--size-text-min);
-    padding: 0 8px;
-    white-space: normal;
-    -unity-text-generator: advanced;
-    /* The --size-text-autofit-min and --size-text-min rungs, written as literals the way every
-       -unity-text-auto-size in this project is. */
-    -unity-text-auto-size: best-fit 18px 30px;
-}
-
-.quick-setup-row-note {
-    white-space: normal;
-    font-size: 26px;
+.quick-setup-option-badge {
+    flex-shrink: 0;
+    font-size: 20px;
     color: var(--color-foreground1);
-    margin-top: 4px;
-    min-height: 34px;
+    background-color: var(--color-background-plate);
+    border-radius: var(--radius-small);
+    padding: 2px 8px;
+    margin: 0 0 0 8px;
 }
 
-.portrait .quick-setup-row-note {
+.quick-setup-option-description {
+    -unity-text-align: middle-left;
+    white-space: normal;
     font-size: 24px;
+    color: var(--color-foreground1);
+    padding: 0;
+    margin: 2px 0 0 0;
 }
 
 .quick-setup-volume-line {
@@ -123,18 +185,35 @@
     color: var(--color-foreground2);
 }
 
+.quick-setup-tutorial-btn {
+    min-height: 80px;
+    font-size: 34px;
+}
+
 .quick-setup-footer {
     flex-direction: row;
     flex-shrink: 0;
-    margin-top: 20px;
+    margin-top: 16px;
+}
+
+.quick-setup-footer-gap {
+    flex-grow: 1;
 }
 
 .quick-setup-footer-btn {
-    flex-grow: 1;
-    flex-basis: 0;
+    min-width: 220px;
     min-height: 80px;
     margin: 0 6px;
     font-size: 36px;
-    -unity-text-generator: advanced;
     -unity-text-auto-size: best-fit 22px 36px;
+}
+
+.portrait .quick-setup-footer-btn {
+    min-width: 0;
+    flex-grow: 1;
+    flex-basis: 0;
+}
+
+.portrait .quick-setup-footer-gap {
+    display: none;
 }

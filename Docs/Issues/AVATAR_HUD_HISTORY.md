@@ -1,4 +1,4 @@
-# Avatar HUD — what moved onto the avatar, and what was refuted on the way
+# Avatar HUD - what moved onto the avatar, and what was refuted on the way
 
 > **Status:** built and shipped; recorded 2026-09-11, extended 2026-09-28 with lost cells becoming
 > ghosts instead of gaps and the dash's colour tint. One reading (which avatar is me) is built with
@@ -24,7 +24,7 @@ in the same pass, because they had the same root cause as everything else here.
 | Cursor owns | `0.0…0.1` | `InframeCursorService.CursorBandTop` |
 
 **The picture used to lie.** A circle of radius 0.3 against a 1x1 square is a little over a quarter of
-its area, so a player reading the silhouette as the hitbox overestimated it by more than three times —
+its area, so a player reading the silhouette as the hitbox overestimated it by more than three times -
 and the only place that truth was visible was the editor's own `ColliderOverlayService`. (`CollisionScale`
 was 0.4 when this was first measured, 2026-09-11; `Docs/Issues/MOVEMENT_HISTORY.md` §18 brought it to
 0.3 six days later and this table is corrected to match, 2026-09-28.)
@@ -32,7 +32,7 @@ was 0.4 when this was first measured, 2026-09-11; `Docs/Issues/MOVEMENT_HISTORY.
 ## What was ruled out, and why
 
 - **JSAB's fill-the-body health.** Not drawable. There is no clipping, stencil or mask anywhere in
-  the content path — two materials, per-shape baked geometry — so a partial fill of a body has
+  the content path - two materials, per-shape baked geometry - so a partial fill of a body has
   nothing to cut it with.
 - **A circular progress bar for the grace window.** Same reason. The catalogue's only partial rims
   are fixed `Half`/`Quarter`/`Eighth` sectors (`ShapeParameters`), i.e. 8 steps, which divides
@@ -49,26 +49,26 @@ was 0.4 when this was first measured, 2026-09-11; `Docs/Issues/MOVEMENT_HISTORY.
 
 ## What was built
 
-- **`HitboxRingMath`** — the ring is the hitbox first, the health second. Count is fixed for a run
+- **`HitboxRingMath`** - the ring is the hitbox first, the health second. Count is fixed for a run
   (`k = ceil(20 / lifeCount)`, `N = lifeCount * k`, always in [20, 40] and divisible by the life
   count); health is which dots are lit. Immortality draws a fixed 24.
-- **`RingSweepMath`** — one sweep, two directions: the shield ring contracts onto the body over
+- **`RingSweepMath`** - one sweep, two directions: the shield ring contracts onto the body over
   `DamageTimeout`, the ping ring expands away and fades. Contraction replaces the arc that cannot be
   drawn, and survives being small on a phone better than a thin arc would.
-- **`EyeOpennessMath`** — the eye closes by squashing itself.
-- **`AvatarRingStyle`** — ring colours in code until the skin format exists: a live dot is white, a
-  spent one near-black. Both opaque — see the two corrections below.
-- **`Interface.HitboxRingOpacity`** — one slider, 0 = off, default 0.6. The ring is ON by default and
+- **`EyeOpennessMath`** - the eye closes by squashing itself.
+- **`AvatarRingStyle`** - ring colours in code until the skin format exists: a live dot is white, a
+  spent one near-black. Both opaque - see the two corrections below.
+- **`Interface.HitboxRingOpacity`** - one slider, 0 = off, default 0.6. The ring is ON by default and
   levels are balanced for a player who can see it; the slider is legibility and taste, not difficulty.
 
-Layer offsets: hitbox `-0.05` (**under the body**, over the shadow — it is the skeleton the shell
+Layer offsets: hitbox `-0.05` (**under the body**, over the shadow - it is the skeleton the shell
 hides), shield `+0.3`, ping `+0.35`. All inside the band.
 
 ## The eyelid bug, stated once
 
 Each eye carried two `Square.Fill` children painted in the **body's** colour. The eye was never
 closed; it was *covered by a rectangle that matched what was behind it*. That only works where the
-body is behind it — and the lid's corners are square while the body is whatever shape a skin likes,
+body is behind it - and the lid's corners are square while the body is whatever shape a skin likes,
 so any overhang paints the body's colour onto the level as two square notches stuck to the avatar. A
 triangular body, an eye near the rim, or a rotated avatar each produce it. No lid size avoids it.
 
@@ -82,13 +82,13 @@ the tests pin. A tilted lid was not lost: every eyelid transform carried `rotati
 
 Up to 40 segments + 2 rings, minus the 4 eyelids, against ~25 inframe objects before. The segment
 pool is a `FixedList512Bytes<ObjectId>` inside `AvatarData` at `MaxSegments = 40` (forty ids are 160
-bytes and there is no `FixedList256Bytes`), taken once in `TakeIds` — the count a run needs is decided after the avatar exists and a checkpoint respawn can
+bytes and there is no `FixedList256Bytes`), taken once in `TakeIds` - the count a run needs is decided after the avatar exists and a checkpoint respawn can
 decide again, so taking them lazily would mean adding inframe objects mid-run.
 
 ## Left undone, deliberately
 
 - **The skin format.** `BH.SDK.Models.AvatarSkin` is still an empty placeholder and this was not the
-  pass to fill it — post-1.0. The ring colours live in `AvatarRingStyle` until then, and the ping
+  pass to fill it - post-1.0. The ring colours live in `AvatarRingStyle` until then, and the ping
   colour is the one that must become per-player.
 - **Ping triggers.** `AvatarController.Ping()` exists and nothing calls it: there is no situation in
   a single-player screen that asks "which of these is me". No keybinding, no automatic trigger.
@@ -101,7 +101,7 @@ decide again, so taking them lazily would mean adding inframe objects mid-run.
 
 - **Ten dots is a bead necklace, twenty is a dashed circle.** The first band was [10, 20] and the
   gaps were longer than the dots, so the eye joined nothing up. Doubling the band halves the dot for
-  free, since the size is `DutyCycle * rim / N` — one number, not two.
+  free, since the size is `DutyCycle * rim / N` - one number, not two.
 - **Health encoded as ALPHA is invisible.** A spent dot was white at 0.25 alpha, which over a pale
   body is a white dot: the ring read as full at every health. It is a colour difference now (white
   against near-black), and the player's opacity slider multiplies both so it stays a volume control.

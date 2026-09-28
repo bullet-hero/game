@@ -10,8 +10,8 @@ including what was measured in Unity's own API and what was rejected.
 
 ## The problem it was built for
 
-`BUILD_CLIENT.md` had said for a long time that the three symbols per build — `BH_BUILD_<PLATFORM>`,
-`BH_BUILD_<CHANNEL>`, `BH_BUILD_<PLATFORM>_<CHANNEL>` — are "set by the Unity 6 Build Profile that
+`BUILD_CLIENT.md` had said for a long time that the three symbols per build - `BH_BUILD_<PLATFORM>`,
+`BH_BUILD_<CHANNEL>`, `BH_BUILD_<PLATFORM>_<CHANNEL>` - are "set by the Unity 6 Build Profile that
 produces the binary". `BuildSpecCatalog.Symbols()` already read them back off
 `BuildProfile.GetActiveBuildProfile().scriptingDefines`. `BuildSpecSceneProcessor` already reported
 when they were missing.
@@ -23,17 +23,17 @@ noticed was a warning nobody had to act on.
 
 Three separate defects fell out of that.
 
-**1. Burst was off in shipped builds.** `BH_USE_BURST` gates every `[BurstCompile]` in the project —
+**1. Burst was off in shipped builds.** `BH_USE_BURST` gates every `[BurstCompile]` in the project -
 29 files. It was defined nowhere: `ProjectSettings.asset` carried `BH_USE_BURST_`, with a trailing
 underscore, for Android, and nothing at all for Standalone. The underscore was a deliberate manual
-switch — Burst-compiled code is what a debugger cannot step into, so the author works with it off —
+switch - Burst-compiled code is what a debugger cannot step into, so the author works with it off -
 but it was a switch on the PROJECT, and turning it back on for a release meant remembering to rename
 it. Meanwhile `BurstAotSettings_*.json` said `EnableBurstCompilation: true`, which was true and
 irrelevant: there were no `[BurstCompile]` attributes left to compile. Several files' comments,
 `CLAUDE.md` included, asserted "a shipped build has Burst ON". It was a promise, and it was not kept.
 
 **2. The Editor played with the wrong spec.** `RootScope._buildSpec` is a serialized reference, and
-the way to point it at the right one was `Tools/Build/Assign Active Build Spec` — a command an author
+the way to point it at the right one was `Tools/Build/Assign Active Build Spec` - a command an author
 had to remember, whose result was saved into `Game.unity`. The scene shipped `Spec_ANDROID_FREE`, so
 every desktop session showed the Android/Independent link set and `BuildSpecService` logged a
 mismatch warning on every Play. Worse, the answer travelled: assigning a spec to test one store's
@@ -44,7 +44,7 @@ as another store's branch is invisible until a reviewer or a player finds it.
 
 ## The central decision: the variant is not a third axis
 
-Two profiles per pair were wanted from the start — one that debugs, one that ships. The obvious
+Two profiles per pair were wanted from the start - one that debugs, one that ships. The obvious
 implementation is a third axis alongside platform and channel, with a fourth symbol
 (`BH_BUILD_DEBUG` / `BH_BUILD_RELEASE`) and an `IsDebug` on `BuildSpecifications`.
 
@@ -62,7 +62,7 @@ variant moves exactly two things:
 | Development Build | off | on |
 
 `BH_USE_BURST` deliberately stays **out** of Player Settings. That is what keeps the Editor, Play
-mode and every test suite Burst-off — the configuration the game is actually developed in — while
+mode and every test suite Burst-off - the configuration the game is actually developed in - while
 making "a shipped build has Burst ON" a fact about the build profile rather than about anyone's
 memory.
 
@@ -75,11 +75,11 @@ were established against the live Editor. All four shape the generator.
 routes through `BuildProfileModuleUtil.EnsureCustomBuildProfileFolderExists()` and
 `GetProfilePathWithProvidedName`, and the folder is the const
 `BuildProfileModuleUtil.k_AssetFolderPath` = `Assets/Settings/Build Profiles`. The asset **already
-exists on disk when the call returns** — `AssetDatabase.CreateAsset` runs inside it.
+exists on disk when the call returns** - `AssetDatabase.CreateAsset` runs inside it.
 
 Moving the assets afterwards was considered and rejected twice over: `GetAllBuildProfiles()` scans
 all of `Assets`, so a move would *work*, but Unity keys a profile's remembered build output path on
-its ASSET PATH, and Unity's own "Create Build Profile" button keeps writing into the default folder —
+its ASSET PATH, and Unity's own "Create Build Profile" button keeps writing into the default folder -
 so moving means losing the output path and splitting the set across two places. The project
 convention of `Assets/Settings/Build/` loses to Unity's on this one.
 
@@ -90,11 +90,11 @@ anyway: an install causes a domain reload, and a closure does not survive one.
 
 **`m_HasScriptingDefines` is not set by the public setter.** This is the trap worth remembering.
 `profile.scriptingDefines = [...]` writes the array, calls `SetDirty`, and requests a script
-compilation — and never touches the flag. The only thing that reconciles the two runs in `OnEnable`,
+compilation - and never touches the flag. The only thing that reconciles the two runs in `OnEnable`,
 which on a freshly created profile has already run before the array is assigned. Verified directly:
 after setting six defines the flag read `False`, and the saved YAML would have carried
 `m_HasScriptingDefines: 0` with six defines beneath it. A profile in that state has its whole define
-list ignored — meaning a store build with no `BH_BUILD_*` at all, the exact failure the symbols
+list ignored - meaning a store build with no `BH_BUILD_*` at all, the exact failure the symbols
 exist to prevent, arrived at through a setter that looks like it worked. The generator sets the flag
 explicitly through `SerializedObject`, and `BuildProfileAuditTests` has a test for that one fact
 alone.
@@ -106,7 +106,7 @@ route is `SerializedObject`, dotted straight through the `[SerializeReference]`:
 `BuildSpecSceneProcessor.Assign` already used for `_buildSpec`, so it is in-house convention rather
 than a new trick.
 
-`AddComponent`/`GetComponent`/`CreateComponent` on `BuildProfile` are **not** the route — they are
+`AddComponent`/`GetComponent`/`CreateComponent` on `BuildProfile` are **not** the route - they are
 the per-profile Graphics and Quality settings overrides, unrelated to build settings.
 
 A named profile's `m_Development` is its **own**: it carries a plain `WindowsPlatformSettings` (or
@@ -125,7 +125,7 @@ and wrong: Android's display name is **`Android™`**, with a U+2122 in it. The 
 | Linux | `cb423bfea44b4d658edb8bc5d91a3024` | 24 `StandaloneLinux64` |
 | Android | `b9b35072a6f44c2e863f17467ea3dc13` | 13 `Android` |
 | IOS | `ad48d16a66894befa4d8181998c3cb09` | 9 `iOS` |
-| MacOS | **not observed — module not installed** | — |
+| MacOS | **not observed - module not installed** | - |
 
 `Linux Server` (`91d938b35f6f4798811e41f2acf9377f`, subtarget Server) exists as a fifth module and is
 deliberately not used.
@@ -143,8 +143,8 @@ that builds the wrong platform while looking correct in every listing.
 ## The generator reuses, and that is what makes it re-runnable
 
 `CreateBuildProfile` goes through `AssetDatabase.GenerateUniqueAssetPath`, so a second run over an
-existing name produces `WIN_STEAM_Release 1.asset` beside the first. Deleting to make room — the
-shape `AudioResourceGeneratorScriptable.ClearFolder` takes — was rejected: a profile holds settings
+existing name produces `WIN_STEAM_Release 1.asset` beside the first. Deleting to make room - the
+shape `AudioResourceGeneratorScriptable.ClearFolder` takes - was rejected: a profile holds settings
 an author sets by hand (compression, architecture, an Android keystore), and a generator that owns
 three fields must not destroy the other thirty.
 
@@ -158,7 +158,7 @@ Eighteen assets is cheap enough that correctness wins.
 
 ## Which pairs exist is read from the specs
 
-The settings asset has no list of pairs. The twelve `BuildSpec` assets already answer that question —
+The settings asset has no list of pairs. The twelve `BuildSpec` assets already answer that question -
 `BUILD_CLIENT.md` names the pairs, there is one spec per pair, and `BuildSpecSceneProcessor` fails a
 build when a pair has none. A list on the generator would be a second answer, and its failure mode is
 silent: a pair with a spec and no profile builds with no symbols at all.
@@ -185,7 +185,7 @@ cannot leave a dangling reference.
 **`RootScope` resolves once and uses twice.** This is the part that is easy to get wrong: the spec
 reaches the game by two roads, `BuildSpecService` *and* the level source list, and only the first
 goes through a service. Resolving inside the service alone would have left `BuildLevelSources`
-reading whichever spec the scene happened to carry — a divergence nothing on screen could explain.
+reading whichever spec the scene happened to carry - a divergence nothing on screen could explain.
 `BuildLevelSources` therefore takes the spec as a parameter and the field is read in exactly one
 place.
 
@@ -196,7 +196,7 @@ diff for no benefit.
 
 A side effect worth naming: the `BuildSpecService` mismatch warning now resolves itself.
 `BuildSpecifications` falls back to Unity's own platform defines and to `Independent`, which is
-exactly what the resolver picks when no profile is active — so the two agree. One residual window
+exactly what the resolver picks when no profile is active - so the two agree. One residual window
 remains: between activating a profile and the recompile finishing, the catalog reads the profile
 immediately while `BuildSpecifications` still reports the old symbols. One warning, harmless.
 
@@ -206,7 +206,7 @@ immediately while `BuildSpecifications` still reports the old symbols. One warni
 `report.summary.options` carries `BuildOptions.Development`.
 
 The asymmetry is the point. Building a development binary straight off a classic platform with no
-profile active is an ordinary thing to do while working — it is how a quick local run is made, and
+profile active is an ordinary thing to do while working - it is how a quick local run is made, and
 failing it would make the profiles mandatory for a case they were never for. Shipping one that way
 is not ordinary, and the failure it causes is invisible until a storefront finds it. The way out of
 the refusal is to pick a profile, which now exists.
@@ -217,7 +217,7 @@ Eighteen profiles were generated: four platforms × their channels × two varian
 macOS pairs) are skipped on this machine and named in the report.
 
 `ProjectSettings.asset`'s Android define list lost its `BH_USE_BURST_`, and
-`BurstAotSettings_StandaloneWindows.json` had `EnableDebugInAllBuilds` turned off — Burst AOT is a
+`BurstAotSettings_StandaloneWindows.json` had `EnableDebugInAllBuilds` turned off - Burst AOT is a
 per-PLATFORM setting with no per-profile override, so it cannot vary by variant; it is irrelevant to
 Debug (no `[BurstCompile]` attributes exist there at all) and Release does not want debug data.
 There are no `BurstAotSettings_*` files for Linux, macOS or iOS; Unity creates them with defaults on

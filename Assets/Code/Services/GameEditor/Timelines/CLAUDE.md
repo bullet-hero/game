@@ -1,6 +1,6 @@
-﻿# CLAUDE.md — Assets/Code/Services/GameEditor/Timelines
+﻿# CLAUDE.md - Assets/Code/Services/GameEditor/Timelines
 
-Read `Assets/Code/Services/GameEditor/CLAUDE.md` first — it carries the composition root, the folder map and the assembly-wide conventions. This file is folder-local.
+Read `Assets/Code/Services/GameEditor/CLAUDE.md` first - it carries the composition root, the folder map and the assembly-wide conventions. This file is folder-local.
 
 
 ## Lane height, the wheel and the two side views
@@ -46,13 +46,13 @@ supports.
   view swapping the body for a placeholder hides it explicitly (`SetChromeVisible`).
 - **The header strip is a STYLE, and all three panels share it.** Buttons here are the same 50px as
   the transport's own `toggle-play`, which does not fit a default tab header, so
-  `UXML/Editor/EditorStyle.uss` gives `.tabview1 .unity-tab__header` a `min-height` — the per-screen
+  `UXML/Editor/EditorStyle.uss` gives `.tabview1 .unity-tab__header` a `min-height` - the per-screen
   sheet rather than the shared `Style.uss`, since the number is this screen's. A `Tab`'s header is
   not inside the `Tab` (it lives in the `TabView`'s header container) so it cannot be authored
   inline in the UXML, but that makes it a stylesheet's job, **not** code's: an earlier version
   wrote the height from `EditorPanelsService` per `Tick` and is gone. The left/right panels' own
   close buttons live in that same band (`position: absolute; top: 5px; right: 0`, 50px), which is
-  the other half of why all three strips take one height — a strip taller in one panel than in the
+  the other half of why all three strips take one height - a strip taller in one panel than in the
   others reads as a misalignment, not a feature.
 - **The strip SCROLLS, and the tool buttons are reserved out of it** (`Utils/TabHeaderScroll`, built
   once per TabView in `EditorPanelsService.Initialize`). Two questions, kept apart: the buttons win,
@@ -65,7 +65,7 @@ supports.
   them for `.tabview1` and a real ScrollView wrapping the header container replaces them. Unity's own
   scrolling is not fought for it - with the pair never clicked, the transform it animates stays at
   zero (measured). The left and right panels take the scrolling half and name no overlay.
-- **A tab carries only the tools it can honour, and the rest are absent ENTIRELY** — Local has two
+- **A tab carries only the tools it can honour, and the rest are absent ENTIRELY** - Local has two
   buttons (Selection and Marquee), everyone else four. `SupportedModes` is what makes a
   timeline ignore a global tool it cannot answer; the missing buttons only follow from it. Local used
   to carry NONE, on the grounds that a radio group of one explains nothing - which stopped being true
@@ -98,12 +98,12 @@ supports.
   which reads as "the marquee sometimes does not start".
 - **Events is the exception, and it is why `TimelineItemsDrawer.SpanToolsAllowed` exists.** Its Beat
   lane holds real clips while its other 27 lanes hold keyframe points, so a per-TIMELINE mask cannot
-  answer whether Edges/Scissors apply — the per-ITEM veto does, latched at pointer-down alongside the
+  answer whether Edges/Scissors apply - the per-ITEM veto does, latched at pointer-down alongside the
   mode itself, and a vetoed item degrades to Selection rather than refusing the gesture (the author
   keeps click-to-select on every lane whichever tool is active). Its sibling `ItemClass` is what lets
   one drawer render both kinds out of one template and one pool: beat items take
   `.timeline-beat-item` (`EditorStyle.uss`), which drops the point icon and gives them a CLIP's
-  hover/`:checked` border instead of a point's icon tint — a point shows selection by tinting an icon
+  hover/`:checked` border instead of a point's icon tint - a point shows selection by tinting an icon
   this element does not have. Those selectors carry both classes (`.timeline-point.timeline-beat-item`)
   so they cannot tie with `TimelineStyle.uss`'s own `.timeline-point` rules and lose on sheet order,
   and `GetItemTint` deliberately returns **null** for a beat item: the grid's lines already carry the
@@ -148,14 +148,14 @@ supports.
 - **There is no "focus the playhead" button.** Pressing the frame readout centres the viewport on
   the playhead, holding it keeps the view following (`ConfigData.focusMarkerHoldDelay` before the
   follow engages). A number that already means the playhead needs no icon beside it to say so. The
-  readout is a plain `Label` in a plain container — no `Clickable`, hence no `ClickEvent`: the tap is
+  readout is a plain `Label` in a plain container - no `Clickable`, hence no `ClickEvent`: the tap is
   resolved from `PointerDown`/`PointerUp` with a pointer capture, and the follow schedule lives on
   `Root` because the box itself sits inside the body a placeholder swaps out.
 
 - **The mode is PER-TIMELINE, the snapping is global, the capability is per-timeline.**
   `Services/TimelineToolModeService` holds one `TimelineToolMode` per `Models/TimelineToolScope`
   (Level/Local/Audio/Events/Prefab/Beat) plus the two global toggles `SnapEnabled` /
-  `BeatSnapEnabled` (session state, `GizmosModeService`'s shape exactly — not persisted, and
+  `BeatSnapEnabled` (session state, `GizmosModeService`'s shape exactly - not persisted, and
   deliberately not `GameEditorSettings` fields: they are the current tool, not a preference).
   The mode WAS global, on the argument that only one tab is visible at a time so a per-tab mode
   would silently change under the cursor on a switch. What answers that is
@@ -169,16 +169,16 @@ supports.
   reachable from the tool KEYS**: they are polled against the bottom tab and that window is not in
   the TabView, so its tools are chosen with its own buttons. What IS per-tab as before is
   `BaseTimelineView.SupportedModes` (`TimelineToolModeMask`), folded through `Resolve` into
-  "unsupported behaves as Selection" — one tested rule instead of six guards. Level/Audio/Events/Beat/Prefab support all four; Local takes Selection and Marquee alone, its items being keyframe
+  "unsupported behaves as Selection" - one tested rule instead of six guards. Level/Audio/Events/Beat/Prefab support all four; Local takes Selection and Marquee alone, its items being keyframe
   *points* with no span to resize and no content to slip - a box needs neither, since it selects
   rather than edits, and frames-by-tracks is the grid it earns the most on.
 - **The drawer performs the gesture, the view commits it.** `TimelineItemsDrawer` latches the mode
-  at pointer-down (`_dragMode` — a shortcut fired mid-drag must not retarget a running gesture),
+  at pointer-down (`_dragMode` - a shortcut fired mid-drag must not retarget a running gesture),
   resolves the grab zone through `Utils/TimelineDragMath.ResolveEdge`, and emits one of
   `ItemsDragged` (Selection), `ItemEdgeDragged` / `ItemsSlipped` (Edges) or `ItemCut` (Scissors).
   Edges and Scissors act on the clip **under the cursor**, not on the selection: a click has no second
-  job in those modes. The edge preview is the one that writes `style.width` — a resize cannot be
-  shown transform-only — and `ClearGesturePreview` restores it explicitly, because `Draw` only
+  job in those modes. The edge preview is the one that writes `style.width` - a resize cannot be
+  shown transform-only - and `ClearGesturePreview` restores it explicitly, because `Draw` only
   writes width when the scale or the data changed and `MarkDirty` would not undo it.
 - **Snapping is pixel-radius, and candidates are collected once per gesture.**
   `Utils/TimelineSnapMath` (sorted candidates + binary search, `TrySnap`/`TrySnapSpan` where both
@@ -186,19 +186,19 @@ supports.
   extends with its own clip edges, the level's **markers**, the level's **beat grid** and its own
   bounds. `LocalTimelineView` converts every candidate into the bound object's
   span-LOCAL space, since that is what its own clips are drawn in. The threshold and the edge-handle
-  width live on `EditorSettings` as plain fields, never inside a `*Drawer.Config` struct — a new
+  width live on `EditorSettings` as plain fields, never inside a `*Drawer.Config` struct - a new
   field in one of those reads back as `0` out of every existing asset.
 - **Beat snapping is a SECOND toggle, not more candidates under the magnet** (`timeline-beat-snap`,
-  `TimelineToolModeService`, session state, off by default). The two answer different questions — the
+  `TimelineToolModeService`, session state, off by default). The two answer different questions - the
   magnet lines content up with other CONTENT (clip edges, markers, the level's end), the beat grid
-  lines it up with the MUSIC — and one button meaning both would let the nearer of two unrelated
+  lines it up with the MUSIC - and one button meaning both would let the nearer of two unrelated
   answers win a drag. It is **one toggle and no subdivision**: a division setting existed (1/1…1/8)
-  and was removed, because what an author snaps to is the grid they can SEE — a finer invisible grid
+  and was removed, because what an author snaps to is the grid they can SEE - a finer invisible grid
   is not a snapping preference but a different grid, and anything finer than a beat is authored by
   changing the segment's own tempo. `Timelines/Utils/TimelineBeatBinding` is what each view owns: it
-  rebuilds the grid (global for Level/Audio/Events, rebased into the bound span for Local —
+  rebuilds the grid (global for Level/Audio/Events, rebased into the bound span for Local -
   `TimelineBeatMath`, the beat twin of `TimelineMarkerMath`), feeds `BeatGridDrawer`, and contributes
-  the snap candidates — so what is DRAWN and what a drag CATCHES come out of one collection instead
+  the snap candidates - so what is DRAWN and what a drag CATCHES come out of one collection instead
   of two that have to be kept in agreement. The grid stays visible while the toggle is off; only the
   pull goes away. **Two surfaces carry no such button, for opposite reasons**: the Prefab tab,
   because a template's timeline is its own time and unrelated to the level's music; and the Beat
@@ -206,16 +206,16 @@ supports.
   be snapping it to itself. The toggle stays session state either way - only the button is absent.
 - **What each gesture commits**: an edge drag → the existing `OpLevelObjectSpan`/
   `OpLevelAudioTrackSpan`/`OpLevelBeatSpan` (so a drag and a typed number in the inspector are one
-  edit); a slip → `OpLevelObjectSlip` (new), `OpLevelAudioTrackOffsetTime`, or — on a beat segment —
+  edit); a slip → `OpLevelObjectSlip` (new), `OpLevelAudioTrackOffsetTime`, or - on a beat segment -
   `OpLevelBeatOffset`, since the one thing a beat clip HAS inside its span is the grid's phase; a
   cut → `OpLevelObjectSplit` / `OpLevelAudioTrackSplit` / `OpLevelBeatSplit`. See `GameEditor`'s CLAUDE.md for why slip and split are
   operations of their own rather than groups of keyframe moves.
 - **Trimming the start edge retimes the content, on purpose.** Keyframe frames are stored local to
   the span, so moving the in-point slides them against the clip. Compensating would make the Edges tool's two
-  gestures redundant — slip exists precisely to move content inside a span that stays put.
+  gestures redundant - slip exists precisely to move content inside a span that stays put.
 - **The `timeline-time` label reads the playhead through `Redraw`, never through
   `TimeArrowDrawer.CurrentFrameChanged`.** That channel is the user-edit one and stays silent for
-  `SetFrameWithoutNotify`, which is the playback path — subscribing to it would freeze the number
+  `SetFrameWithoutNotify`, which is the playback path - subscribing to it would freeze the number
   exactly while the level runs. `PrefabTimelineView` has no arrow at all and shows an em dash.
 
 ## Folding a subtree out of the timeline
@@ -304,7 +304,7 @@ authored content among them was the complaint this exists to answer.
 **Where the beats actually fall is derived, never stored.** `BeatMath` (SDK `Utils/`) resolves
 `Start + round(Offset + i * framesPerBeat)`, rounding from the segment's own start rather than
 accumulating, so the error stays at half a frame instead of growing per beat. A segment is addressed
-by its own `Span.StartFrame` everywhere — operations, selection, inspector — which works because
+by its own `Span.StartFrame` everywhere - operations, selection, inspector - which works because
 segments cannot overlap, and costs the same identity churn the level-global keyframe tracks already
 pay: an edit that moves a segment changes its identity, so whoever held it re-selects at the new
 start.
@@ -316,20 +316,20 @@ what follows is the shape that shipped.
   the left panel (`BeatPanelView`, deleted), the segment's fields plus a SECOND tapper in the right
   inspector, the Beat lane on the Events timeline, and the snap toggles. The two tappers drew on
   ONE shared `BeatTapService` history and were never on screen together, so which of them a given
-  moment allowed — and that they were the same taps at all — was discoverable from nowhere.
+  moment allowed - and that they were the same taps at all - was discoverable from nowhere.
 - **FULL SCREEN, and that is what LIFTS a recorded constraint rather than ignoring it.** The left
   panel's header argued a tapper could not be a modal: tapping means watching the playhead with
   nothing selected, and the result must not be hidden behind a window that has to be dismissed
-  before it can be looked at. All of it is INSIDE the window now — the strip, the playhead, the
-  waveform, the grid, the segments and a live readout of the take in progress — so there is nothing
+  before it can be looked at. All of it is INSIDE the window now - the strip, the playhead, the
+  waveform, the grid, the segments and a live readout of the take in progress - so there is nothing
   left behind it to look at.
 - **The level keeps playing while it is open**, and that is a requirement rather than a leniency:
   taps taken on a stopped clock all land on one frame and describe no tempo at all
   (`BeatTapMath.TryFit` returns false). The picture is covered, the sound is not, and rhythm work
   needs the second one. The window carries its own transport for the same reason `GeneratorsView`
-  needs none — without one the author could start a pass and never stop or rewind it without
+  needs none - without one the author could start a pass and never stop or rewind it without
   closing the thing they came for.
-- **ONE tapper, BOTH destinations, side by side** — *Create from taps* and *Apply to selected* —
+- **ONE tapper, BOTH destinations, side by side** - *Create from taps* and *Apply to selected* -
   with `Utils/BeatCommitPolicy` deciding which are live. Pure, so the rule the whole
   "self-explanatory" claim rests on is testable without a level, a panel or a tap
   (`Tests/BeatCommitPolicyTests`).
@@ -344,38 +344,38 @@ what follows is the shape that shipped.
 - **`T` fires only while the window is open** (`BeatTapService.IsCapturing`, set on show/hide). The
   flag lives in the service rather than the subscription moving into the view, because the
   focused-text-field guard needs the panel root and splitting the two would restate it in a view.
-- **The Events lane STAYS, and both surfaces drive the same `OpLevelBeat*` operations** — so an edit
+- **The Events lane STAYS, and both surfaces drive the same `OpLevelBeat*` operations** - so an edit
   made on either is one entry in history and the other is simply a different view of it. Nudging a
   clip while looking at the camera keys it lines up with is what that lane is for. **No new
   operation was added for any of this.**
 - **Entry points**: the `open-beat` toolbar button (a fourth row in the right-anchored group), the
   `Open Beat Grid` command, and `shift+t` (`ShortcutId.EditorBeatWindow`, beside `t`'s tap). Before
-  this the feature had NO command-palette entry at all — `t` was the only way in that was not a tab.
+  this the feature had NO command-palette entry at all - `t` was the only way in that was not a tab.
 - **Read-only** (the history walk) drops the commit buttons through the same policy and greys the
   field block; `LevelEditor.IsLocked` refuses the operations either way, but a field that accepts a
   number and silently drops it is worse than one that will not take it.
 - **It sits OUTSIDE `#container`, and that costs it every rung until it is asked for.** The modals
   are declared as siblings of `#container` so they draw over it, and `EditorStyle.uss` scopes
   `.editor-tool`, `.editor-tool-row`, `.brief-status`, `.timeline-ruler-row`, the 58px strip rung
-  and the transport scrubber's height to `#container` — so the window's play button, its strip's
+  and the transport scrubber's height to `#container` - so the window's play button, its strip's
   five tool buttons, its ruler row and its brief line all came up unsized, and its scrubber kept the
   shared 60px slider minimum and swallowed the whole transport band. `#beat-view` is listed beside
   `#container` on those rules for that reason; restating the numbers would be the literal Rule 6
   forbids. **This is the same trap the close-cross note in that sheet records**, and it is the first
   thing to check when anything in a new editor modal comes out the wrong size.
-- The strip's floor is ADDED UP rather than guessed — its own `#timeline-buttons` row (58) plus the
+- The strip's floor is ADDED UP rather than guessed - its own `#timeline-buttons` row (58) plus the
   ruler (62) plus two lanes at `AudioLaneHeight` (64) plus the horizontal scroller. Under that it
   clips a lane and grows a vertical scrollbar over two rows.
 - **Its layout is the one part of the window authored in `EditorStyle.uss` rather than inline**, and
   only the five properties that flip are: an inline `style=` beats every USS rule, so a property a
   `.portrait` block has to override cannot live on the element. In portrait the two columns become
-  two bands and all three button pairs stack — *Create from taps* beside *Apply to selected* clips
+  two bands and all three button pairs stack - *Create from taps* beside *Apply to selected* clips
   both at any width worth opening the window at, and a button whose label is cut cannot be told
   from a disabled one. **Nobody sees that on a phone**: the editor scope is locked horizontal, so
   what reaches those rules is a desktop window dragged narrower than it is tall.
 - `Timelines/Utils/AudioWaveformPainter` was lifted out of `AudioTimelineView` when the strip grew
   an audio lane: two timelines now draw the same waveform for the same track, and that mapping is
-  the inverse of `BuildAudioJob`'s — a hand-copied second version would be a second thing to keep
+  the inverse of `BuildAudioJob`'s - a hand-copied second version would be a second thing to keep
   in step with playback.
 
 ## What a ruler counts in (`TimelineTimeFormat`)
@@ -429,16 +429,16 @@ additive with a zero default, so no model generation moved and no migrator exist
 
 `BaseTimelineView` (pan/zoom/scroll/click/pinch framework + a
   `TimelineSegmentTree` spatial index, the per-tab `timeline-buttons` row, the `timeline-time`
-  playhead readout, and the tool/snapping plumbing — see "Timeline tools" below) plus **six**
+  playhead readout, and the tool/snapping plumbing - see "Timeline tools" below) plus **six**
   concrete users (not two): `LevelTimelineView`
   (one clip per object, lane = `Layer`), `LocalTimelineView` (one point per keyframe of the selected
   object, lane = `KeyTrack`), `AudioTimelineView` (`LevelTrack` clips, draws waveforms),
-  `EventsTimelineView` (level-global event keyframes — Camera/PostProcessing/Player/`GameEvents` —
+  `EventsTimelineView` (level-global event keyframes - Camera/PostProcessing/Player/`GameEvents` -
   plus the one lane whose items are clips rather than points, **Beat**: the level's tempo map,
   selected through `BeatSelectionService` and edited through `Operations/Beat/*`),
   `PrefabTimelineView` (Prefab Mode's own timeline - a data editor over the active
-  template's own `Objects`, bounded by the template's own timeline — its root's span
-  (`Prefab.Root`) — rather than any specific placement's own `Span`. Clips are drawn at what each
+  template's own `Objects`, bounded by the template's own timeline - its root's span
+  (`Prefab.Root`) - rather than any specific placement's own `Span`. Clips are drawn at what each
   object PLAYS as (`FrameSpanFitMath.TryResolve`, exactly as `LevelTimelineView` does), which is
   what makes a child anchored to the root follow the template's length instead of its own authored
   one. **It uses the ordinary `SelectionService`**, which is scope-relative - inside a template the
@@ -470,13 +470,13 @@ additive with a zero default, so no model generation moved and no migrator exist
   `AudioWaveformElement` (downsampled bipolar waveform peaks + `Painter2D` rendering, used by
   `AudioTimelineView`), `ITimelineKeyNavigation` (shared by `LocalTimelineView`/`EventsTimelineView`
   so `InspectorKeyView`'s prev/next buttons work uniformly across both), `TimelineNavigationMath`
-  (the arrow keys' four cones — see "Arrow-key navigation" below).
+  (the arrow keys' four cones - see "Arrow-key navigation" below).
 
 - **Everything showing the playhead binds two ways, and only the user's direction may notify.** A
   frame number is a *snapped* time, so writing one back into `PlayData.timeLevel` throws away
   whatever the clock had accumulated past that frame's start. Do that on a timer and the master clock
   bleeds real time: the level ran ~11-15% slow, and audio (which correctly follows the DSP clock)
-  hard-resynced every ~17 frames — heard as a stutter, and chased through two rewrites of
+  hard-resynced every ~17 frames - heard as a stutter, and chased through two rewrites of
   `GamePlayer`'s `AudioProvider` before the cause turned out to be here. Three bindings had it, all
   now split into a notifying user path and a silent mirror path:
   - every timeline's `SyncArrowFromPlayData` → `TimeArrowDrawer.SetFrameWithoutNotify`
@@ -485,10 +485,10 @@ additive with a zero default, so no model generation moved and no migrator exist
   - the same for `SpeedLabelField.SetSpeedWithoutNotify` / `SpeedEdited`, since that one quantizes
     to `FrameRules.SpeedStep` on the way in.
 
-  `_timelineProgress` was always correct (`SetValueWithoutNotify`) — copy that shape. Anything new
+  `_timelineProgress` was always correct (`SetValueWithoutNotify`) - copy that shape. Anything new
   that mirrors `PlayData` into the HUD or a timeline must not report it as an edit.
 
-- **Timeline drawers** never touch `VisualElement.style.left/top` for per-frame movement — always
+- **Timeline drawers** never touch `VisualElement.style.left/top` for per-frame movement - always
   `style.translate` (transform-only, doesn't invalidate layout). Width/height changes are gated
   behind an explicit "did scale/data actually change" check for the same reason (see any
   `Drawers/*.cs` `Draw()` method for the pattern: pool `Rent`/`Release` by a `_needed` vs `_active`
@@ -497,33 +497,33 @@ additive with a zero default, so no model generation moved and no migrator exist
 - **A marker is level-global; a timeline's frame space may not be.** `GameEvents.Markers` frames are
   always level frames, and `MarkersDrawer` draws them on Level/Audio (where that IS the frame space)
   *and* on Local (where it is not). Local rebases every marker onto the bound object's/track's own
-  span and **drops the ones outside it** — a marker the selection can't reach doesn't exist on that
+  span and **drops the ones outside it** - a marker the selection can't reach doesn't exist on that
   timeline, it isn't merely scrolled off. That conversion now lives in two places that must stay in
-  lockstep — `TimelineMarkerMath.CollectLocal` (what is drawn) and `LocalTimelineView
-  .CollectSnapFrames` (what a drag snaps to) — and a global frame fed to either raw puts the marker,
+  lockstep - `TimelineMarkerMath.CollectLocal` (what is drawn) and `LocalTimelineView
+  .CollectSnapFrames` (what a drag snaps to) - and a global frame fed to either raw puts the marker,
   or the key snapped to it, on the wrong frame. Events draws no marker layer: markers already have
   their own lane there, and they carry their authored color through `GetItemTint` instead.
 
 - **Moving the playhead is `MarkArrowDirty`, not `MarkDirty`.** A full `BaseTimelineView.Redraw`
   queries the segment tree and walks every drawer's pool, and a pool `Rent`/`Release` flips
-  `display`, which invalidates the whole timeline's layout — for a cursor that moves on *every*
+  `display`, which invalidates the whole timeline's layout - for a cursor that moves on *every*
   changed frame (scrub, playback) across all four timelines. No drawer other than `TimeArrowDrawer`
   reads the current frame, so `MarkArrowDirty` redraws that one alone; a `MarkDirty` arriving
   afterwards upgrades the already-scheduled pass to a full one (never the reverse).
 
 - **Per-frame UI work is gated on real visibility, and "real" means the ancestor chain.** A
   collapsed panel or an unselected tab keeps ticking a view's scheduled items and its VContainer
-  `Tick`, while a hidden subtree's own layout stays frozen — so `resolvedStyle.display` *on the
+  `Tick`, while a hidden subtree's own layout stays frozen - so `resolvedStyle.display` *on the
   element itself* still reads `Flex`. Use `Shared`'s `VisualElement.IsDisplayedInHierarchy()`.
   Nothing notifies an element that an ancestor became visible again (a restored layout identical to
   the frozen one fires no `GeometryChangedEvent`), so a skipped update records a debt and a cheap
-  parent-chain poll repays it — see `BaseTimelineView.PollVisibility` /
+  parent-chain poll repays it - see `BaseTimelineView.PollVisibility` /
   `FrameHierarchyView.CheckBecameVisible`.
 
   **A timeline's poll LATCHES BOTH DIRECTIONS and therefore runs unconditionally**, where the
   hierarchy's still starts only after a skipped update. Nothing notifies an element that an ancestor
   HID it either, and a hidden timeline that keeps its last draw goes on costing UI Toolkit's own
-  `UpdatePanels` walk exactly what it cost while it was open (`Docs/Plans/UI_PANEL_COST_PLAN.md`) —
+  `UpdatePanels` walk exactly what it cost while it was open (`Docs/Plans/UI_PANEL_COST_PLAN.md`) -
   so on the way out it calls `ITimelineDrawer.ReleaseAll` on every drawer and sets `_redrawMissed`.
   Waiting for a `MarkDirty` to notice would never happen with the editor paused, which is the state
   the cost was reported in. One parent-chain walk five times a second, per timeline, buys both

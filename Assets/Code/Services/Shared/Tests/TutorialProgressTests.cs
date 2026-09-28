@@ -33,14 +33,112 @@ namespace BH.Services.Shared.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void Dash_NeedsADashAfterTheStepBegan()
+        public void Dash_NeedsItsDashesAfterTheStepBegan()
         {
             var progress = AtStep(TutorialStep.Dash);
 
             progress.Advance(Sample(dashes: 5));
             Assert.AreEqual(TutorialStep.Dash, progress.Step);
 
-            progress.Advance(Sample(dashes: 6));
+            progress.Advance(Sample(dashes: 5 + TutorialProgress.DashesNeeded - 1));
+            Assert.AreEqual(TutorialStep.Dash, progress.Step);
+            Assert.AreEqual((TutorialProgress.DashesNeeded - 1f) / TutorialProgress.DashesNeeded,
+                progress.StepFraction, 1e-5f);
+
+            progress.Advance(Sample(dashes: 5 + TutorialProgress.DashesNeeded));
+            Assert.AreEqual(TutorialStep.Dodge, progress.Step);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Dodge_FiresItsVolleysSlowed()
+        {
+            var progress = AtStep(TutorialStep.Dodge);
+
+            var first = progress.Advance(Sample());
+
+            Assert.AreEqual(TutorialProgress.DodgePace, first.Pace);
+            Assert.AreEqual(1f, default(TutorialTick).Pace, "a default tick fires at the arena's own pace");
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void ADeath_RestartsTheStepAndMarksItFailed()
+        {
+            var progress = AtStep(TutorialStep.Dodge);
+            Run(progress, TutorialProgress.DodgeSeconds - 1f);
+            Assert.Greater(progress.StepFraction, 0.5f);
+
+            var death = progress.Advance(Sample(died: true));
+
+            Assert.IsTrue(death.Failed);
+            Assert.AreEqual(0f, progress.StepFraction);
+            Assert.AreEqual(TutorialStep.Dodge, progress.Step);
+            Assert.IsTrue(progress.IsFailed(TutorialStep.Dodge));
+
+            // The whole step again, from its first volley.
+            Assert.IsTrue(progress.Advance(Sample()).Fire);
+            Run(progress, TutorialProgress.DodgeSeconds - 1f);
+            Assert.AreEqual(TutorialStep.Dodge, progress.Step);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void PassingAFailedStep_ClearsTheFailure()
+        {
+            var progress = AtStep(TutorialStep.Dash);
+            progress.Advance(Sample(died: true));
+            Assert.IsTrue(progress.IsFailed(TutorialStep.Dash));
+
+            progress.Advance(Sample());
+            progress.Advance(Sample(dashes: TutorialProgress.DashesNeeded));
+
+            Assert.IsFalse(progress.IsFailed(TutorialStep.Dash));
+            Assert.IsTrue(progress.IsPassed(TutorialStep.Dash));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void ASkippedStep_IsComeBackTo_AndDoneNeedsEveryStep()
+        {
+            var progress = new TutorialProgress();
+
+            // Straight to the last step, skipping all four before it.
+            progress.Select(TutorialStep.ChooseMode);
+            progress.Advance(Sample(modeConfirmed: true));
+            Assert.IsTrue(progress.IsPassed(TutorialStep.ChooseMode));
+            Assert.AreEqual(TutorialStep.Move, progress.Step, "wrapped round to the first step not passed");
+            Assert.IsFalse(progress.IsDone);
+
+            progress.Advance(Sample());
+            progress.Advance(Sample(TutorialProgress.MoveDistance));
+            Assert.AreEqual(TutorialStep.Dash, progress.Step);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void SelectingAPassedStep_PlaysItAgainAndKeepsItPassed()
+        {
+            var progress = AtStep(TutorialStep.Dodge);
+
+            progress.Select(TutorialStep.Move);
+
+            Assert.AreEqual(TutorialStep.Move, progress.Step);
+            Assert.IsTrue(progress.IsPassed(TutorialStep.Move));
+
+            // Passed again: on to the first step still open, not to the one after Move.
+            progress.Advance(Sample());
+            progress.Advance(Sample(TutorialProgress.MoveDistance));
             Assert.AreEqual(TutorialStep.Dodge, progress.Step);
         }
 
@@ -173,11 +271,12 @@ namespace BH.Services.Shared.Tests
 
             Assert.AreEqual(TutorialStep.Move, progress.Step);
             Assert.AreEqual(0f, progress.StepFraction);
+            Assert.IsFalse(progress.IsPassed(TutorialStep.Move));
         }
 
         private static TutorialSample Sample(double distance = 0, long dashes = 0, bool damaged = false,
-            int hazards = 0, bool modeConfirmed = false) =>
-            new(Frame, distance, dashes, damaged, hazards, modeConfirmed);
+            int hazards = 0, bool modeConfirmed = false, bool died = false) =>
+            new(Frame, distance, dashes, damaged, hazards, modeConfirmed, died);
 
         private static void Run(TutorialProgress progress, float seconds)
         {
@@ -203,7 +302,8 @@ namespace BH.Services.Shared.Tests
                         break;
                     case TutorialStep.Dash:
                         progress.Advance(Sample(distance, dashCount));
-                        progress.Advance(Sample(distance, ++dashCount));
+                        dashCount += TutorialProgress.DashesNeeded;
+                        progress.Advance(Sample(distance, dashCount));
                         break;
                     case TutorialStep.Dodge:
                         // Stops on the frame the step passes - running on would enter the next

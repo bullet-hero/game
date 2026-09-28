@@ -3,7 +3,7 @@
 ## Why
 
 `RuleAnalyzer.AnalyzeRecursive` is a reflection walk. Per object it calls
-`property.GetValue(target)` — a `PropertyInfo` invoke, boxing every value type it reads — for every
+`property.GetValue(target)` - a `PropertyInfo` invoke, boxing every value type it reads - for every
 public readable+writable property, then recurses into lists and dictionary values. The type caches
 it already keeps (`_typesCache`, `_objectRulesCache`, `_containerCache`) remove the *attribute
 lookup*; they do nothing about the invoke, which is the per-object cost.
@@ -22,13 +22,13 @@ re-runs the whole analyzer after each repair pass, so `ValidateAndFix` multiplie
 
 The precedent is in this repository and it is the same shape of fix: the generated `.blob` codec
 reads volcano in **203 ms against JSON's 9 946 ms**, and the generated JSON path cut reading from
-11 249 ms to 1 837 ms — because reflection dominates reading. Validation is the same reflection walk
+11 249 ms to 1 837 ms - because reflection dominates reading. Validation is the same reflection walk
 over the same graph, and nothing has been generated for it yet.
 
 **A compiled-accessor cache is not an option**, which is why generation is the answer rather than a
 convenience: `System.Reflection.Emit` is unavailable on IL2CPP and `Expression.Compile` degrades to
 interpretation under AOT, so any "cache a `Func<object, object>` per property" scheme is fast in the
-Editor and worthless on Android and iOS — the two platforms where a slow validation is actually felt.
+Editor and worthless on Android and iOS - the two platforms where a slow validation is actually felt.
 
 ## What shipped (2026-09-03)
 
@@ -112,7 +112,7 @@ carry no rule at all**, and all 8 are leaves - which is what refutes step 4 belo
 `BH.SDK.Roslyn`'s `ModelGenerator` writes `Copy`/`Clone`/`Reset`/`Update`/`Pull`/`Equals`/
 `GetHashCode`, the `.blob` `Write`/`Read` and the JSON `WriteJson`/`ReadJson` for every
 `[GenerateModel]` type. It already knows how to walk a model's members, and it already **refuses
-rather than degrades** — a member it cannot encode is an error naming the member. That refusal
+rather than degrades** - a member it cannot encode is an error naming the member. That refusal
 discipline is what makes a generated validator trustworthy: a rule silently not run is exactly the
 failure the rule engine exists to prevent.
 
@@ -149,24 +149,24 @@ Four properties this must keep, each of which the current walk has and is easy t
 2. **Issue order.** `RuleFixer` depends on the reverse order of issues ("what makes the reverse-order
    fix pass repair the pair first"). Object rules run **before** the property walk today; the
    generated method must emit them in that order.
-3. **Scope rebasing.** `if (target is Prefab prefab) context = context.WithScope(prefab)` — a prefab
+3. **Scope rebasing.** `if (target is Prefab prefab) context = context.WithScope(prefab)` - a prefab
    template rebases frames and parent ids for its whole subtree. The generator knows statically which
    type that is, so this becomes a compile-time branch instead of a runtime type test. It used to be
    spelled against an `IFrameScope` marker interface, deleted when a template's timeline became its
    root's span; `ValidationSpecFactory` names the concrete type instead.
-4. **Runtime subtype dispatch.** A declared property type can hold a subclass carrying its own rules
-   — `IsWalkable` is deliberately permissive about this. So `Descend` must dispatch on the **runtime**
+4. **Runtime subtype dispatch.** A declared property type can hold a subclass carrying its own rules -
+   `IsWalkable` is deliberately permissive about this. So `Descend` must dispatch on the **runtime**
    type through an interface call, not bind statically to the declared one.
 
 ## Steps
 
 1. **`IValidatable` + `RuleWalk` in the SDK, hand-written.** The walk struct owns the trace, the
    settings, the issue list and the context; `RuleWalk.Descend(object)` is the one virtual hop.
-   No generator yet — write it, and port `RuleAnalyzer` to call it reflectively, so the new seam is
+   No generator yet - write it, and port `RuleAnalyzer` to call it reflectively, so the new seam is
    proven against the existing tests before any code is generated.
 2. **Emit `Validate` for `[RuleContainer]` types**, gated the way `ModelGenerator` gates itself: a
    type that is `[RuleContainer]` but not `partial`, or carries a rule the generator cannot express,
-   is a **compile error naming the member** — never a silent skip.
+   is a **compile error naming the member** - never a silent skip.
 3. **`RuleAnalyzer` prefers the generated path**, falling back to reflection for any type without
    one. That fallback is what makes the migration incremental and is also the thing to delete last.
 4. **Transitive pruning, generated.** `entry.Walkable` answers "could a container be under this
@@ -183,7 +183,7 @@ Four properties this must keep, each of which the current walk has and is easy t
    `// TODO move to Roslyn Analyzer, this must not be in runtime` and throws `ArgumentException`
    mid-walk. Once the generator emits the call sites it validates them at compile time, and both the
    check and the pooled-buffer `finally` that exists to survive its throw can go.
-6. **Reorder the cheap guard** — `settings.Reports(rule.Group)` before `rule.IsValidType`, not after.
+6. **Reorder the cheap guard** - `settings.Reports(rule.Group)` before `rule.IsValidType`, not after.
    Retired by step 5; worth doing first because it is one line.
 
 ## Acceptance
@@ -191,14 +191,14 @@ Four properties this must keep, each of which the current walk has and is easy t
 The same standard the serialization generators were held to: **the output must not change.**
 `ValidationFacade.Validate` over the corpus (volcano, weathergirl, smoke) must produce the same
 issues, in the same order, with the same `RulePath` traces, before and after. That comparison is the
-test, and it is worth writing before step 1 — it is what makes every later step safe.
+test, and it is worth writing before step 1 - it is what makes every later step safe.
 
 Timing is reported from the corpus, never from a microbenchmark: this repository has already been
 burned by sizing an optimization from one call timed in isolation.
 
 ## Not in scope
 
-- **Parallelising the walk.** Independent per root object, and an obvious 4-6x on top — but it
+- **Parallelising the walk.** Independent per root object, and an obvious 4-6x on top - but it
   changes issue order, which `RuleFixer` depends on, so it needs a deterministic merge sort
   afterwards. Worth doing, separately, after the generated walk lands and the order is pinned by the
   acceptance test above.

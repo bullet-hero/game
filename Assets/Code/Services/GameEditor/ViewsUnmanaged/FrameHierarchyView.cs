@@ -1134,7 +1134,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             if (!SelectionApplies) return;
 
-            // Fix: was a direct indexer access (_childrenRegistry[objectId]) — threw
+            // Fix: was a direct indexer access (_childrenRegistry[objectId]) - threw
             // KeyNotFoundException whenever SelectionService selected an objectId that isn't
             // part of the CURRENTLY simulated frame's hierarchy (e.g. selected from Timeline,
             // where an object can be selected outside the frame range shown here right now).

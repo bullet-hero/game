@@ -12928,19 +12928,19 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 37211706837041181
-    m_Localized: Press the bottom face button or the right shoulder
+    m_Localized: Press the bottom face button or the right shoulder - three times
     m_Metadata:
       m_Items: []
   - m_Id: 37211706837041182
-    m_Localized: Tap the screen with a finger
+    m_Localized: Tap the screen with a finger - three times
     m_Metadata:
       m_Items: []
   - m_Id: 37211706837041183
-    m_Localized: Press the right mouse button, Space or Shift, or double click
+    m_Localized: Press the right mouse button, Space or Shift, or double click - three times
     m_Metadata:
       m_Items: []
   - m_Id: 37211706837041184
-    m_Localized: Tap with a second finger while the first one steers
+    m_Localized: Tap with a second finger while the first one steers - three times
     m_Metadata:
       m_Items: []
   - m_Id: 37211706837041185
@@ -12948,7 +12948,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 37211706837041186
-    m_Localized: Step out of the lines. Hold out 6 seconds without a hit - a hit starts the count again
+    m_Localized: Step out of the lines. Hold out 10 seconds without a hit - a hit or a death starts the count again
     m_Metadata:
       m_Items: []
   - m_Id: 37211706837041187
@@ -12964,7 +12964,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 37211706837041190
-    m_Localized: 'Six steps: move, dash, dodge, the ring and the control mode. A hit sets back only the step it happened in'
+    m_Localized: 'Six steps: move, dash, dodge, the ring and the control mode. Any step can be picked from the list, a passed one too. A hit or a death sets back only its own step and turns it red'
     m_Metadata:
       m_Items: []
   - m_Id: 37211706837041191
@@ -13052,7 +13052,10 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 37232525175676936
-    m_Localized: 'Six steps through the controls. Each one checks what you actually did, and a hit sets back only the step it happened in
+    m_Localized: 'Six steps through the controls. Each one checks what you actually did. A hit or a death sets back only the step it happened in and turns it red until that step is passed
+
+
+      Press a step to play it, a passed one too. The tutorial counts as finished only once every step is passed
 
 
       <color=#E8B04B><b>Warning:</b></color> while <b>immortal</b>, hits are not counted, so the tutorial does not see them either
@@ -13105,10 +13108,6 @@ MonoBehaviour:
     m_Localized: Sandbox
     m_Metadata:
       m_Items: []
-  - m_Id: 37247041158504448
-    m_Localized: Quick Setup
-    m_Metadata:
-      m_Items: []
   - m_Id: 37247041208836096
     m_Localized: Advanced
     m_Metadata:
@@ -13130,11 +13129,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 37247041213030404
-    m_Localized: Minimal
+    m_Localized: Off
     m_Metadata:
       m_Items: []
   - m_Id: 37247041213030405
-    m_Localized: No post-processing at all, and the avatar is one square instead of 64
+    m_Localized: Every screen effect off one by one, and the avatar does not break apart as it takes damage
     m_Metadata:
       m_Items: []
   - m_Id: 37247041213030406
@@ -13145,76 +13144,12 @@ MonoBehaviour:
     m_Localized: No glitches, grain, blur, lens distortion or colour fringing - for sensitive eyes and motion sickness
     m_Metadata:
       m_Items: []
-  - m_Id: 37247041213030408
-    m_Localized: Controls
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37247041213030409
-    m_Localized: Keyboard
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37247041213030410
-    m_Localized: The movement keys steer the avatar and the mouse is left alone
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37247041213030411
-    m_Localized: Mouse drag
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37247041213030412
-    m_Localized: Moving the mouse moves the avatar by as much, wherever the cursor is
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37247041213030413
-    m_Localized: Mouse
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37247041213030414
-    m_Localized: The avatar follows the cursor
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37247041213030415
-    m_Localized: Tilt
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37247041213030416
-    m_Localized: Tilt the device to steer, tap the screen to dash
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37247041213030417
-    m_Localized: Swipe
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37247041213030418
-    m_Localized: Slide a finger anywhere and the avatar moves as far as it does - your thumb never covers it
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37247041213030419
-    m_Localized: Finger
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37247041213030420
-    m_Localized: The avatar stands where your finger is
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37247041213030421
-    m_Localized: Joystick
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37247041213030422
-    m_Localized: An on-screen stick and a dash button
-    m_Metadata:
-      m_Items: []
   - m_Id: 37247041213030423
-    m_Localized: Your own settings - pick an option to replace them
+    m_Localized: None of these matches your current settings - pick one to replace them
     m_Metadata:
       m_Items: []
   - m_Id: 37247041213030424
     m_Localized: Done
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37247041213030425
-    m_Localized: Hand
     m_Metadata:
       m_Items: []
   - m_Id: 37247041213030426
@@ -13226,7 +13161,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 37247041213030428
-    m_Localized: A lower frame rate cap, smaller textures and no anti-aliasing - for a weak device or a longer battery
+    m_Localized: Smaller textures, no anti-aliasing and effects updated less often - for a weak device or a longer battery
     m_Metadata:
       m_Items: []
   - m_Id: 37247041213030429
@@ -13234,7 +13169,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 37247041213030430
-    m_Localized: The frame rate follows the screen and anti-aliasing is stronger. On a phone it costs battery and heat
+    m_Localized: Stronger anti-aliasing, full-size textures and effects at the screen's rate. On a phone it costs battery and heat
     m_Metadata:
       m_Items: []
   - m_Id: 37247041213030431
@@ -13243,10 +13178,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 37247041213030432
     m_Localized: What the game is set to on this kind of device out of the box
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37247041213030433
-    m_Localized: The few choices that decide how the game runs and feels. Everything else is in Settings, and what you pick here shows up there too
     m_Metadata:
       m_Items: []
   - m_Id: 37247041213030434
@@ -13259,6 +13190,70 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 37249720605728768
     m_Localized: Stick
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37276340221632512
+    m_Localized: Quick Setup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37276340267769856
+    m_Localized: Back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37276340267769857
+    m_Localized: A control scheme is easiest to choose by trying it. The tutorial in the sandbox walks through moving, dashing and dodging, and lets you pick the scheme that suits you. Fine tuning is in Settings, Controls
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37276340267769858
+    m_Localized: Default
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37276340267769859
+    m_Localized: Next
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37276340267769860
+    m_Localized: Open the tutorial
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37276340267769861
+    m_Localized: Controls
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37276340267769862
+    m_Localized: Graphics
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37276340267769863
+    m_Localized: Language and sound
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37276340267769864
+    m_Localized: Minimum
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37276340267769865
+    m_Localized: No particle effects, no post-processing and images at 512 at most - for the weakest device
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37276340267769866
+    m_Localized: The tutorial opens from the main menu - opening it here would leave what you are playing or editing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37289502501232640
+    m_Localized: Tutorial
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37289502534787072
+    m_Localized: Times completed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37289502534787073
+    m_Localized: First completed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37289502534787074
+    m_Localized: Last completed
     m_Metadata:
       m_Items: []
   references:

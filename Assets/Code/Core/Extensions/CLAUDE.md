@@ -1,6 +1,6 @@
-# CLAUDE.md — Assets/Code/Core/Extensions
+# CLAUDE.md - Assets/Code/Core/Extensions
 
-Read `Assets/Code/Core/CLAUDE.md` first — it carries the mental model, the folder index and the
+Read `Assets/Code/Core/CLAUDE.md` first - it carries the mental model, the folder index and the
 layer-wide conventions. This file is folder-local.
 
 

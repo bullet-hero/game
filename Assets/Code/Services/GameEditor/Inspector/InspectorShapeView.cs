@@ -182,7 +182,7 @@ namespace BH.Services.GameEditor.Inspector
             }
             else if (_registryManager.Textures.Indexes.TryGetValue(Object.TextureResourceId, out var entry))
             {
-                var uv = entry.UV; // (scale.x, scale.y, offset.z, offset.w) — see TextureRegistry.Register
+                var uv = entry.UV; // (scale.x, scale.y, offset.z, offset.w) - see TextureRegistry.Register
 
                 // Every game-defined texture preset shares the SAME atlas Texture (see
                 // RegistryManager.RegisterGameDefined) and only differs by `uv` - re-assigning the

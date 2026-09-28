@@ -4,7 +4,7 @@
 > section 2, and it fixed two live defects rather than a latent risk.
 
 **BUILT.** This is `PRE_RELEASE_STRUCTURAL_ANALYSIS.md` §2, carried out. It replaced
-`ModificationKey.Path` — a dotted JSON-key spelling stored in level files — with a numeric field id,
+`ModificationKey.Path` - a dotted JSON-key spelling stored in level files - with a numeric field id,
 and deleted the reflective path machinery that existed to resolve one.
 
 It was not format hygiene ahead of a rename. Two defects were measured while it was being designed,
@@ -29,7 +29,7 @@ that was not the one their model declared:
 
 `ModificationUtils.Apply` returned on the failed lookup with only a commented-out `LogWarning`. An
 author overriding Active, Layer or Pivot on a materialized prefab child got an override that was
-recorded, saved, listed by `OverrideToggle` as present — and never applied.
+recorded, saved, listed by `OverrideToggle` as present - and never applied.
 
 `KeyTrackModificationPathsTests` could not catch it: it compared two tables against **each other**,
 not against the model. Both said `Names.Pivot`; both were wrong.
@@ -46,7 +46,7 @@ OpKeyPivot                     -> "pivot"    (RectObject declares pv)
 OpKeyPivotValue                -> "pivot"
 ```
 
-Every other spelling the sweep reached was correct — three mistakes, not a systemic drift. **Nine
+Every other spelling the sweep reached was correct - three mistakes, not a systemic drift. **Nine
 sites in total carried the three wrong constants**; four of them (`InspectorRectView` twice,
 `InspectorKeyPivotView`, `KeyTrackModificationPaths`) were outside the sweep's reach because they
 feed `OverrideToggle` and the timeline's marker rather than the recorder, and were found by reading
@@ -55,7 +55,7 @@ editor's own override indicator agreed with the broken write and nothing looked 
 
 ### Four kinds of value did not survive `Apply`
 
-`Modification.Value`'s setter normalizes every integral to `long` and every float to `double` —
+`Modification.Value`'s setter normalizes every integral to `long` and every float to `double` -
 deliberately, so an override still `Equals` itself after serialization. `ModificationUtils.Apply`
 then guarded the write with `CheckTypeMatch(value.GetType(), property.PropertyType)`, i.e.
 `typeof(int).IsAssignableFrom(typeof(long))`, which is **false**. The same held for every enum, every
@@ -89,7 +89,7 @@ exists only because the field id forced the apply path to be rewritten.
 
 ## The decisions
 
-### A2 — the address is a struct of three numbers, not a path
+### A2 - the address is a struct of three numbers, not a path
 
 ```csharp
 public struct ModificationKey : IModel<ModificationKey>, IComparable<ModificationKey>
@@ -102,7 +102,7 @@ public struct ModificationKey : IModel<ModificationKey>, IComparable<Modificatio
 
 Rejected, and why:
 
-- **One int, no index.** Would close the only nesting with a concrete use — overriding element *k*
+- **One int, no index.** Would close the only nesting with a concrete use - overriding element *k*
   of a keyframe track instead of replacing the whole track. One int now costs nothing; after release
   it costs a generation bump and a migrator.
 - **A packed `long` path (4 × 8-bit id + index).** The index ceiling of 255 is below the number of
@@ -116,20 +116,20 @@ Rejected, and why:
 **The members stayed settable auto-properties rather than becoming a `readonly struct`**, and that is
 load-bearing: Newtonsoft binds a constructor by matching parameter names against the resolved
 PROPERTY names, which here are `id`, `f` and `i`. A readonly struct would bind nothing and read back
-three defaults, silently — and `JsonParityTests` compares exactly that reflective writer against the
+three defaults, silently - and `JsonParityTests` compares exactly that reflective writer against the
 generated one.
 
 **What A2 gives up, stated plainly:** an override can no longer address a field *inside* a
-polymorphic value — `fsize[0].f` in the old spelling. It addresses the keyframe itself (`FontSizes`,
+polymorphic value - `fsize[0].f` in the old spelling. It addresses the keyframe itself (`FontSizes`,
 index 0) and carries the whole `FontSizeKey` as its value. `Modification.Value` is untyped and
 `CopyValue`/`Equals` already handle a model-typed value, so the capability survives at coarser
 granularity. This is the point at which `ModificationImplementations` stopped being needed.
 
-### C2 — one flat, append-only, banded number space
+### C2 - one flat, append-only, banded number space
 
 The number belongs to the **declaration**, not to the runtime type, so inheritance falls out:
 `RectObject.Layer` is one number and every derived object uses it. Banded by declaring type exactly
-as `RandomTracks` is banded, for the same reason — a number stays readable in a log, and the
+as `RandomTracks` is banded, for the same reason - a number stays readable in a log, and the
 append-only rule is one rule rather than five.
 
 ```
@@ -156,7 +156,7 @@ append-only rule is one rule rather than five.
 | `0x0203` | `ShapeObject.ShaderType` | | |
 | `0x0204` | `ShapeObject.TextureResourceId` | | |
 
-`0` is `ModificationFields.None` — what an operation that participates in no override says, replacing
+`0` is `ModificationFields.None` - what an operation that participates in no override says, replacing
 the old `null`.
 
 **Twenty-nine numbers where there were twenty-eight strings**, and the extra one is the point:
@@ -167,10 +167,10 @@ checks out against the models: 33 serialized members across the five types, minu
 `Modifications` (what an override is expressed IN).
 
 This inverted one existing assertion on purpose. `KeyTrackModificationPathsTests` stated that the
-table "answers the same for either object — a path is a field NAME". It answers *per object type*
+table "answers the same for either object - a path is a field NAME". It answers *per object type*
 now, and the table takes the object; the fixture was rewritten rather than renamed away.
 
-### B1 — the author writes the number, the generator refuses anything else
+### B1 - the author writes the number, the generator refuses anything else
 
 Constants live in **one file of their own**, `Models/ModificationFields.cs`, in the shape of
 `RandomTracks.cs`: a band map in the header, one `public const int` per field, append-only, a number
@@ -187,11 +187,11 @@ public int Layer { get; set; }
 
 Rejected:
 
-- **Declaration order (1..N).** A member reorder — which ReSharper, a cleanup pass or a human will
-  do — silently renumbers everything. That is the fragility being removed, moved from the spelling
+- **Declaration order (1..N).** A member reorder - which ReSharper, a cleanup pass or a human will
+  do - silently renumbers everything. That is the fragility being removed, moved from the spelling
   of a key to the order of lines.
 - **Hash of the JSON key.** Re-couples the id to the spelling. Solves nothing.
-- **Hash of the C# member name.** Makes a C# rename the breaking change instead — and refactoring
+- **Hash of the C# member name.** Makes a C# rename the breaking change instead - and refactoring
   tools do that without asking. Strictly worse than the above.
 - **An `AdditionalFiles` manifest the generator reads.** This is B1 with the numbers moved out of
   sight, plus a second artifact and an Editor tool to maintain it. Worth it at hundreds of members;
@@ -205,7 +205,7 @@ Rejected:
 | `BHS1202` | a `[ModificationField]` on a member with no `[JsonProperty]`, or with no setter |
 | `BHS1203` | an id of `0`, or a band already claimed by a different declaring type |
 
-Errors, never silent skips — the same stance `BHS1003` takes.
+Errors, never silent skips - the same stance `BHS1003` takes.
 
 **`BHS1203` checks the band without holding a band map.** Rather than hardcoding
 `0x01 = RectObject`, it asserts that all ids sharing a high byte are declared on ONE type. The
@@ -270,20 +270,20 @@ An index past the end is refused rather than grown into: the override was writte
 that HAD that element, so applying it anyway would invent content.
 
 `PropertyOf` is a lazily-built dictionary, each entry emitted **literally** as
-`typeof(ShapeObject).GetProperty(nameof(ShapeObject.ShapeId))` — no assembly scan, so nothing an
+`typeof(ShapeObject).GetProperty(nameof(ShapeObject.ShapeId))` - no assembly scan, so nothing an
 IL2CPP strip can take away. It exists only so the rule-checked write survives.
 
-### `ModificationValues.TryConvert<T>` — hand-written, not generated
+### `ModificationValues.TryConvert<T>` - hand-written, not generated
 
 One small helper in the SDK, and the answer to the normalization problem: fast path `value is T`,
-otherwise back through the very serializer that gave the value its shape — a `long` that was an
+otherwise back through the very serializer that gave the value its shape - a `long` that was an
 `int`, a number that was an enum or an id, a `JToken` that was a model or a list. Chosen over
 twenty-nine hand-rolled conversions because the value reached `object` through that serializer, so
 converting it back through the same one is a definition that already applies rather than a second
 one written by hand. It never throws: a failed conversion is an override that does not land, which
 is the caller's whole answer.
 
-It allocates. The apply path runs per override per materialize — not per frame — and the fast path
+It allocates. The apply path runs per override per materialize - not per frame - and the fast path
 already covers every override applied in the session that recorded it.
 
 ---
@@ -308,7 +308,7 @@ occur because the thing that failed no longer exists. **If A2 is ever reversed, 
 back.**
 
 **What was NOT deleted:** `IsValueAllowed` / `SetValueChecked`'s *capability*. An override writes
-straight into a model and bypasses every rule the target property carries — the one hole the
+straight into a model and bypasses every rule the target property carries - the one hole the
 validation standard cannot close from the model side. Both moved onto `ModificationTable.PropertyOf`
 plus the existing `BasePropertyRuleAttribute` walk, and `ModificationCheckedWriteTests` still pins
 them. That is the only remaining caller of `PropertyOf`, and the only reflection left anywhere in
@@ -318,12 +318,12 @@ this system.
 
 ## Wire format
 
-Rule 11 applied: the stored form changed **in place** — no snapshot, no migrator, no
+Rule 11 applied: the stored form changed **in place** - no snapshot, no migrator, no
 `[ModelGeneration]` bump.
 
 **JSON.** `ModificationKey` is three numbers. `Names.PathShort` (`"p"`) is retired: a key may be
 shorter than its member but may not mean something else, and `"p"` no longer means anything.
-`Names.FieldShort = "f"` and `Names.IndexShort = "i"` replaced it — both spellings are in use on
+`Names.FieldShort = "f"` and `Names.IndexShort = "i"` replaced it - both spellings are in use on
 other models (`FrameShort`, `InShort`), which the reuse rule permits because those models can never
 co-occur with a `ModificationKey`, and neither collides with the other two keys on this one.
 
@@ -332,7 +332,7 @@ co-occur with a `ModificationKey`, and neither collides with the other two keys 
 ```
 
 **The index is written unconditionally.** Omitting it at `-1` would save eight bytes per override,
-and it is refused because `ModificationKey` has **two** writers that must agree byte for byte — the
+and it is refused because `ModificationKey` has **two** writers that must agree byte for byte - the
 reflective one (Newtonsoft over the struct's own `[JsonProperty]`s, reached through
 `DictionaryModificationsConverter`) and `JsonPrimitives.Write`. Conditional omission means
 `DefaultValueHandling` on one side and an `if` on the other, i.e. exactly the divergence
@@ -341,11 +341,11 @@ Revisit only with a measurement.
 
 **Blob.** `BlobPrimitives.Write(ref BlobWriter, ModificationKey)` is three `WriteInt`s;
 `ReadModificationKey` three `ReadInt`s. `NAMING.md`'s positional constraint applies: **the index is
-written LAST and never moves**, and `Field` took `Path`'s place rather than being appended — legal
+written LAST and never moves**, and `Field` took `Path`'s place rather than being appended - legal
 only because nothing on disk predates it.
 
 **The cost, per Rule 11:** a level saved before this change reads back with its overrides gone, and
-nothing is reported — a reader that finds no key uses the constructor's value. `TestLevels/BotCorpus`
+nothing is reported - a reader that finds no key uses the constructor's value. `TestLevels/BotCorpus`
 and any local content wants re-saving.
 
 ---
@@ -358,12 +358,12 @@ and any local content wants re-saving.
   applied, but every operation still records a track whole: a structural edit changes which elements
   exist, so the track is the only thing it can honestly capture. The index is what the address was
   widened for, and the editor is where it would be spent.
-- **It does not touch `ObjectId`.** The "which object" half of the key was not in question —
+- **It does not touch `ObjectId`.** The "which object" half of the key was not in question -
   `IDENTIFIERS.md`'s verdict is that the id types are fine.
 - **It does not add a graph-pass check that an id exists on the template object it addresses.**
   `RuleModificationKeyValidAttribute`'s header says why that needs the placement, its `PrefabId` and
   the template. It became *possible* for the first time here, since the generated table can answer
-  "does this field exist on that type" — worth its own item, not this one.
+  "does this field exist on that type" - worth its own item, not this one.
 - **It does not report a failed apply.** `Apply` answers `false` silently, which is correct at that
   layer. With a registered id and a checked index, the remaining ways to fail are a stale `ObjectId`
   and a type mismatch, and the first is already swept by `PrefabMaterializer`.
@@ -371,7 +371,7 @@ and any local content wants re-saving.
 ## The rule that changed shape with the address
 
 `RuleModificationKeyValidAttribute` used to ask whether a dotted path was non-empty and under a
-length ceiling — the most a string could be asked without the model in hand. It asks the real
+length ceiling - the most a string could be asked without the model in hand. It asks the real
 question now: is the field registered, and is an index present only on a collection field.
 
 It **declines to fix** (`HasFix => false`), which `RuleReferenceExistsAttribute` already does for the
@@ -392,5 +392,5 @@ Automated tests cannot answer these.
    value; redo puts the override back.
 4. Override a field on a child of a **nested** placement while inside Prefab Mode for the outer
    template. It records against the inner placement, not the outer one.
-5. Open a level saved before this change. Every override it held is gone and no error is shown — the
+5. Open a level saved before this change. Every override it held is gone and no error is shown - the
    expected Rule 11 outcome, and the reason `TestLevels/BotCorpus` wants re-saving.

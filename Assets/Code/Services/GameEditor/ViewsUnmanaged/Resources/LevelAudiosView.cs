@@ -28,10 +28,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private readonly AppAudioService _editorAudio;
         private readonly EditorSettings _editorSettings;
 
-        // The AudioSource currently assigned to a given row's play button — playing OR paused
-        // (a stopped/never-started row has no entry). Reused PlayEnable/PlayDisable icon pair —
+        // The AudioSource currently assigned to a given row's play button - playing OR paused
+        // (a stopped/never-started row has no entry). Reused PlayEnable/PlayDisable icon pair -
         // same "toggled on/off" convention this project already uses for e.g. CollisionEnable/
-        // CollisionDisable — there's no separate two-bar pause glyph in the sprite library.
+        // CollisionDisable - there's no separate two-bar pause glyph in the sprite library.
         private readonly Dictionary<VisualElement, AudioSource> _playing = new();
 
         // See LevelTexturesView's _resources field comment - same reason (Dictionary itemsSource
@@ -104,7 +104,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             state.OnPreviewClicked = () => TogglePlay(element, playButton, resourceId);
         }
         // Called both when a row is recycled for a different resource and when the whole view is
-        // hidden — always a full Stop (not Pause), so "leaving" always resets progress, per spec.
+        // hidden - always a full Stop (not Pause), so "leaving" always resets progress, per spec.
         protected override void UnbindPreview(VisualElement element, ItemState state)
         {
             base.UnbindPreview(element, state);

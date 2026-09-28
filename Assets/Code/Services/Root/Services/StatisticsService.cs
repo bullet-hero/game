@@ -278,6 +278,21 @@ namespace BH.Services.Root.Services
             _store.MarkGlobalDirty();
         }
 
+        /// <summary> Records that every step of the tutorial was passed. Written at once, like a
+        /// finished run - it is a moment the player would notice losing. </summary>
+        public void AddTutorialCompletion()
+        {
+            var tutorial = Global.Tutorial;
+            var now = DateTime.UtcNow;
+
+            tutorial.Completions++;
+            if (tutorial.FirstCompletedUtc == default) tutorial.FirstCompletedUtc = now;
+            tutorial.LastCompletedUtc = now;
+
+            _store.MarkGlobalDirty();
+            FlushAsync().Forget();
+        }
+
         #endregion
 
         #region Reading

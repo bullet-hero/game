@@ -85,27 +85,27 @@ The author can overturn any of these at approval.
 ## Files
 
 **New**
-- `Assets/Code/Services/Sandbox/` — `SandboxScope.cs`, `SandboxEntryPoint.cs`,
+- `Assets/Code/Services/Sandbox/` - `SandboxScope.cs`, `SandboxEntryPoint.cs`,
   `Services/SandboxArenaService.cs`, `Services/SandboxAvatarService.cs`, `Views/SandboxPanelView.cs`
   and one view per tab: `SandboxTutorialView`, `SandboxControlsView`, `SandboxAttacksView`,
   `SandboxModeView`.
-- `Assets/Code/Services/Shared/Arena/` — the attacks and hazard, moved from Menu.
-- `Assets/Code/Services/Shared/Utils/PanelSwipe*.cs` — moved from GameEditor; their tests move to
+- `Assets/Code/Services/Shared/Arena/` - the attacks and hazard, moved from Menu.
+- `Assets/Code/Services/Shared/Utils/PanelSwipe*.cs` - moved from GameEditor; their tests move to
   `Services.Shared.Tests`.
-- `Assets/Code/Services/Shared/Tutorial/` — `TutorialStep`, `TutorialProgress` (pure) and
+- `Assets/Code/Services/Shared/Tutorial/` - `TutorialStep`, `TutorialProgress` (pure) and
   `TutorialOfferView` (unmanaged, shaped like `StorageConsentView`).
 - `Assets/UI Toolkit/UXML/Sandbox/SandboxScreen.uxml` and `SandboxStyle.uss`, placed according to
   `.claude/rules/ui-toolkit.md`.
 - `Assets/Plugins/BH.SDK/Versions/V1/UserSettingsV1.cs` and
   `Versions/V1/Migrations/UserSettingsV1ToV2.cs`.
-- `Assets/StreamingAssets/levels/tutorial/` — `level.json`, `metadata.json` and `logo.jpg`.
+- `Assets/StreamingAssets/levels/tutorial/` - `level.json`, `metadata.json` and `logo.jpg`.
 - `DocsPublic/{en,ru}/docs/1_game/13_sandbox.md`.
 
 **Changed**
 - `BH.SDK/Models/UserSettings.cs`, `Models/Names.cs`, `Versions/ModelGenerations.cs`.
-- `Services/Menu/*` — uses `Services.Shared/Arena`; adds a Sandbox button to `StartMenuView` and the
+- `Services/Menu/*` - uses `Services.Shared/Arena`; adds a Sandbox button to `StartMenuView` and the
   offer in `MenuEntryPoint`.
-- `Services/GameEditor/Services/EditorPanelsService.cs` — only its usings change.
+- `Services/GameEditor/Services/EditorPanelsService.cs` - only its usings change.
 - `GamePlayer/Models/LevelPlayerInfo.cs` (the `LaunchSource` enum).
 - `Assets/StreamingAssets/levels/index.json`.
 - `DocsPublic/{en,ru}/game/*.yaml` (strings), `DocsPublic/{en,ru}/docs/1_game/3_controls.md`.

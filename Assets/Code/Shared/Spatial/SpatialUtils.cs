@@ -1,4 +1,4 @@
-﻿// SpatialUtils.cs — добавлены Assert на допустимые границы
+﻿// SpatialUtils.cs - добавлены Assert на допустимые границы
 using System.Runtime.CompilerServices;
 using Unity.Mathematics;
 using UnityEngine.Assertions;

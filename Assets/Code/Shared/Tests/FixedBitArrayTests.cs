@@ -15,7 +15,7 @@ namespace BH.Shared.Tests
     /// 3) FixedBitArray8: EnumerateTrue/False могли зависнуть в бесконечном цикле
     ///    из-за арифметического (знакового) сдвига
     /// 4) Enumerator.MoveNext() в FixedBitArray32/16/8 использовал пост-инкремент
-    ///    вместо пре-инкремента (как в FixedBitArray64) — лишняя итерация с
+    ///    вместо пре-инкремента (как в FixedBitArray64) - лишняя итерация с
     ///    CurrentIndex == Length
     /// </summary>
     public class FixedBitArrayTests
@@ -351,7 +351,7 @@ namespace BH.Shared.Tests
             }
 
             [Test]
-            [Timeout(1000)] // если баг с бесконечным циклом вернётся — тест зависнет и упадёт по таймауту
+            [Timeout(1000)] // если баг с бесконечным циклом вернётся - тест зависнет и упадёт по таймауту
             [Author(Metadata.Author.Vertoker)]
             [Category(Metadata.Category.Self)]
             [Category(Metadata.Category.Easy)]
@@ -403,7 +403,7 @@ namespace BH.Shared.Tests
             [Category(Metadata.Category.Easy)]
             public void EnumerateTrue_OnNegativeData_AllBitsSet_TerminatesAndReturnsAll()
             {
-                // _data = -1 (0xFF) — прежняя реализация здесь могла зависнуть навсегда
+                // _data = -1 (0xFF) - прежняя реализация здесь могла зависнуть навсегда
                 // из-за знакового сдвига, никогда не достигающего "0".
                 var bits = FixedBitArray8.ConstAll;
                 var result = bits.EnumerateTrue().ToArray();
@@ -434,7 +434,7 @@ namespace BH.Shared.Tests
             [Category(Metadata.Category.Normal)]
             public void GetSet_StillCorrect_ForAllIndices_RegardlessOfSignedRepresentation()
             {
-                // Get/Set сами по себе были бит-корректны и до фикса — проверяем,
+                // Get/Set сами по себе были бит-корректны и до фикса - проверяем,
                 // что рефакторинг констант/Enumerate их не сломал.
                 var bits = new FixedBitArray8(0);
                 for (var i = 0; i < FixedBitArray8.Length; i++)

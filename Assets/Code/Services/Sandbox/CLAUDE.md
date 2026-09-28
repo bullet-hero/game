@@ -1,4 +1,4 @@
-# CLAUDE.md — Assets/Code/Services/Sandbox
+# CLAUDE.md - Assets/Code/Services/Sandbox
 
 `Services.Sandbox` (asmdef) - the sandbox screen: an arena the player steers in, with one folding
 side panel that runs the tutorial, changes the control mode live, fires attacks and sets lives. The
@@ -23,10 +23,15 @@ Read root `CLAUDE.md` first. This file only adds folder-local context.
   counting. A death plays as in a run (despawn, then `Respawn` at the level-start spot, called by the
   arena at the bottom of its `CheckpointRamp`). No gate of its own: the panel lies over the screen's `control-surface`,
   and `ControlPointerGuard` is an allow-list, so a press on the panel never reaches a driver.
-- **`SandboxTutorialService`** - a thin adapter: samples the avatar's totals and the arena's hazard
-  count into `TutorialProgress`, fires what a tick asks for, and writes
-  `UserSettings.TutorialCompleted` when the last step passes. It runs from the start while that flag
-  is unset (the state a Yes to the menu's offer leaves) and otherwise only when started from the panel.
+- **`SandboxTutorialService`** - a thin adapter: samples the avatar's totals, the arena's hazard
+  count and a death into `TutorialProgress`, fires what a tick asks for (at its `Pace` - Dodge's
+  volleys run slowed, through `SandboxArenaService.Fire`'s paced spawner), and when EVERY step has
+  been passed writes `UserSettings.TutorialCompleted` and counts one completion into
+  `GameStatistics.Tutorial` (`StatisticsService.AddTutorialCompletion`, once per run). Steps can be
+  picked in any order from the panel's chips; a setback paints its chip red until the step passes. It runs from the start while that flag
+  is unset (the state a Yes to the menu's offer leaves), when Quick Setup asked for it
+  (`GameData.TutorialRequested`, a session flag spent on start), and otherwise only when started from
+  the panel.
 - **`SandboxCameraService`** - the optional free camera, OFF by default. It moves only the Unity camera,
   which plays nothing: the avatar is clamped to the LEVEL camera, hazards are parented to it, and
   `ControlService` already reads the real camera for the cursor (its `ViewRect`, there for the editor).
@@ -39,6 +44,11 @@ Read root `CLAUDE.md` first. This file only adds folder-local context.
   (`cf371660-…`, kept stable by `BuiltinLevelsSettingsScriptable`) and launched as a Menu run.
 
 ## Things that will look like mistakes
+
+- **The pause is lifted with `PlayerService.Exit`, not `Resume`.** The sandbox's level is never
+  STARTED, and `Resume` would start it (`LevelStarted`); `Exit` puts `playInframe` back and nothing
+  else. `SandboxArenaService.Dispose` unpauses for the same reason - the next screen must not inherit
+  a stopped inframe clock. Back opens the pause here rather than leaving.
 
 - **Immortal hides hits from the tutorial.** `GameCycleService` returns before raising `GameDamage`
   when `LifeCount` is 0, and the tutorial reads its hits from `GameDamage`. The panel says so; the

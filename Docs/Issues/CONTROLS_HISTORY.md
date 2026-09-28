@@ -5,7 +5,7 @@
 Design record for the rewrite of the gameplay control core, written 2026-08-14 so the work can be
 picked up in a fresh session without redoing the exploration or re-asking the author.
 
-## 0. Status — implemented 2026-08-14, with five deviations
+## 0. Status - implemented 2026-08-14, with five deviations
 
 The design below shipped in full: SDK settings tree, platform rules, the six drivers, the resolver,
 `AvatarInput`, the in-world cursor, the Controls UI, and the on-screen controls that replaced the
@@ -13,7 +13,7 @@ temporary touch layer. Five things differ from what is written further down, and
 
 1. **`UserSettings`' generation is NOT bumped.** The plan said to bump without a migration, but
    `VersionedTypeRegistry.UpgradeToLatest` throws when a step is missing, so every existing
-   `settings.json` would fail to load. Removing `ClassicControlsType` needs no bump at all — the
+   `settings.json` would fail to load. Removing `ClassicControlsType` needs no bump at all - the
    contract is `MemberSerialization.OptIn`, so an unknown key is skipped on read.
 2. **Static device capability lives in the SDK, not in the settings tree.** `Models/Controls/
    ControlDeviceInfo` + `ControlDeviceCatalog` state which modes a device implements and which scenes
@@ -21,7 +21,7 @@ temporary touch layer. Five things differ from what is written further down, and
    half went with the context abstraction below.)
 3. **Platform defaults are code, not a `ScriptableObject`.** `Core`'s `InputPlatformRules` owns the
    permitted mask, the priority order, the default mode and the default activity, plus
-   `BuildDefaultControls(PlatformKind)` — which is what `RootEntryPoint` writes when there is no
+   `BuildDefaultControls(PlatformKind)` - which is what `RootEntryPoint` writes when there is no
    settings file, and what it restores when the file has no active device left. An asset could fail to
    load; the very first settings file cannot wait for one.
 4. **One leading device per scene**, resolved every frame while every active driver is still sampled.
@@ -280,8 +280,8 @@ KeybindingsService.MoveDirection (normalized Vector2)
   -> RunData.avatarPosition += dir * speed * dt
 ```
 
-There is no cursor-driven control of any kind. Touch is a placeholder — `KeybindingsService`'s
-`VirtualMoveDirection`/`VirtualSpace` layer plus `TouchControlsView`/`TouchJoystickView` — marked
+There is no cursor-driven control of any kind. Touch is a placeholder - `KeybindingsService`'s
+`VirtualMoveDirection`/`VirtualSpace` layer plus `TouchControlsView`/`TouchJoystickView` - marked
 `// TODO temporary` in five places, and unconditionally visible on every platform.
 `ControlsSettings.ClassicControlsType {Keyboard, Mouse}` is persisted and bound in the settings UI
 but **has no consumer in gameplay at all**. There are no per-platform control defaults; the only
@@ -302,7 +302,7 @@ Recorded verbatim in intent so a later session does not re-litigate them:
 - **Devices lead the layout**, in a priority-ordered list, each with an active checkbox, and at
   least one must stay active.
 - **Device selection is an enum defaulting to `Auto`**, with a manual override.
-- **The cursor is a real inframe object in world space**, like the avatar — not a UI overlay.
+- **The cursor is a real inframe object in world space**, like the avatar - not a UI overlay.
 - **Each device gets its own mode enum**, for safety: an unsupported mode must be unrepresentable,
   and a device must be able to drop a mode or add a unique one without touching the others.
 - **Each device declares which contexts it may drive** (game / editor / menu). Many of these methods
@@ -361,7 +361,7 @@ used to carry - its touchpad and its gyro - are gone; see §0 and §12.)
 
 ## 5. Settings tree
 
-Lives in `Assets/Plugins/BH.SDK` (its own submodule, Rule 4 — edit it there).
+Lives in `Assets/Plugins/BH.SDK` (its own submodule, Rule 4 - edit it there).
 
 ```
 UserSettings.Controls : ControlsSettings
@@ -452,13 +452,13 @@ and the `UserSettings` generation bumped. No migration is written: the settings 
 local device state, not player content. `UserSettings.Reset()`/`Copy()`/`Pull()` must cover every
 new group or `SettingsView`'s Reset button silently leaves them untouched.
 
-Every group follows the SDK's existing shape — parameterless constructor with the defaults, full
+Every group follows the SDK's existing shape - parameterless constructor with the defaults, full
 constructor, `Reset()`, `Copy()`, `Pull(source)`, hand-written `Equals`/`GetHashCode`.
 `BaseDeviceControlsSettings` mirrors `BaseGraphicsSettings` in `Models/SettingGroups/Graphics/`.
 
 ## 6. Static rules and the three gates
 
-`Assets/Code/Core/Models/Controls/InputPlatformRules.cs` — pure functions, testable with no device
+`Assets/Code/Core/Models/Controls/InputPlatformRules.cs` - pure functions, testable with no device
 attached, following the `LevelPlayerSettings.GetRenderScale(bool isMobile)` precedent of taking the
 platform decision as an argument rather than reading `Application` inside:
 
@@ -533,14 +533,14 @@ public readonly struct AvatarInput
 - **The clamp is deliberately skipped during a dash.** Clamping it would make a dash with the cursor
   nearby do nothing at all, and would destroy the fixed dash distance the whole
   `dashSpeed`/`dashTime` balance is built on.
-- `GetTargetMove`, squish, eyes, effects, `_prevMove`/`_stopTime` need no change — they read only
+- `GetTargetMove`, squish, eyes, effects, `_prevMove`/`_stopTime` need no change - they read only
   `direction`/`nextMove`, which cursor mode computes as above.
 - `AvatarController.Settings` is untouched: `moveSpeed`/`dashSpeed`/`dashTime`/`dashCooldown` are
   game balance, not player settings.
 
 ### `KeybindingsService` (`Assets/Code/Services/Shared/KeybindingsService.cs`)
 
-Stays what it already is — UI actions (`Cancel`, `Delete`, `Digit1..7`, and `Space` as the editor's
+Stays what it already is - UI actions (`Cancel`, `Delete`, `Digit1..7`, and `Space` as the editor's
 play/pause). `VirtualMoveDirection`, `VirtualSpace`, `PressVirtualSpace` and `MoveDirection` are
 **removed**; their whole role moves into `IControlDriver`. The five `// TODO temporary` sites go
 away together, which is exactly what the TODO block itself asks for.
@@ -554,7 +554,7 @@ away together, which is exactly what the TODO block itself asks for.
 
 ### `EditorAvatarService` (`Assets/Code/Services/GameEditor/Services/EditorAvatarService.cs`)
 
-Nothing extra to pass — the same settings drive the preview avatar, and the editor's own tooling runs on
+Nothing extra to pass - the same settings drive the preview avatar, and the editor's own tooling runs on
 the editor's own input. The existing `UIFocusUtils.IsEditingText` guard stays, and cursor drivers
 additionally respect `EditorInputCameraView.ClaimPointer` so a gizmo drag is never also an avatar move.
 
@@ -565,8 +565,8 @@ additionally respect `EditorInputCameraView.ClaimPointer` so a gizmo drag is nev
 `_camera.rect = CameraMath.CalculateCameraTargetRect(cameraTransform.Aspect)` and forces
 `camera.aspect`. The editor camera is full-screen, which is why this has never shown up. For a
 gameplay cursor it is a constant offset the size of the letterbox bars. Add a viewport-aware
-overload and route the cursor drivers through it. `ScreenToWorld2D` is currently dead code —
-`EditorInputCameraView` hand-inlines it as `_cameraStart + entry.LocalPosition` — and the cursor
+overload and route the cursor drivers through it. `ScreenToWorld2D` is currently dead code -
+`EditorInputCameraView` hand-inlines it as `_cameraStart + entry.LocalPosition` - and the cursor
 path revives it.
 
 ### `Services.Game` - on-screen controls
@@ -583,7 +583,7 @@ mode require: `Touchscreen.Direction` gets joystick plus dash button, `DeviceGyr
 `Assets/Code/Services/Root/Services/InframeCursorService.cs`, alongside `InframeAvatarService` and
 built the same way: `LevelStateBuilder.AddInframeShape(ShapeId.Circle)`, ids from
 `InframeObjectIdPool`, position written into `LevelState.Instances.Positions` once per frame.
-**The state struct is a value type — the getter returns a copy and the write-back is mandatory**;
+**The state struct is a value type - the getter returns a copy and the write-back is mandatory**;
 `Services/Root/CLAUDE.md` records what dropping that write did to the avatar's effects last time.
 The layer comes from the reserved `ValueRules.MinLayerGizmos` band so the cursor always draws over
 level content.
@@ -628,7 +628,7 @@ Assets/UI Toolkit/UXML/Root/ControlsScreen.uxml   + ControlsStyle.uss (Rule 6 al
 No new `.asmdef` is required; everything fits existing assemblies.
 
 Registration: `ControlService`, the six drivers and `ControlDeviceResolver` are `RootScope`
-singletons like `InframeAvatarService`, **not** per-scope — last-used device and gyro calibration
+singletons like `InframeAvatarService`, **not** per-scope - last-used device and gyro calibration
 have to survive a screen swap. `InframeCursorService` likewise. `ControlsSettingsView` registers
 per-scope via `builder.RegisterView<T>(root, "controls-screen")` in `GameScope`/`MenuScope`/
 `EditorScope`, exactly as `SettingsView` does.
@@ -638,8 +638,8 @@ per-scope via `builder.RegisterView<T>(root, "controls-screen")` in `GameScope`/
 The Controls tab in `SettingsScreen.uxml` currently holds a single dropdown. It is replaced by the
 whole control tree, inline in that same tab - not a separate screen (see §0.5).
 
-**`SettingsValues` must not be extended for this.** It is flat one-field-per-line by design —
-`Services/Shared/Controls/CLAUDE.md` says outright to resist collapsing it into a reflection-driven loop —
+**`SettingsValues` must not be extended for this.** It is flat one-field-per-line by design -
+`Services/Shared/Controls/CLAUDE.md` says outright to resist collapsing it into a reflection-driven loop -
 whereas this screen needs a reorderable list and fields whose visibility depends on `Mode`. Hence a
 separate `ControlsSettingsView`.
 
@@ -674,7 +674,7 @@ Every test carries the three attributes and every `Tests/` folder owns its `Meta
 | `BH.SDK/Tests/` | round trip of every new group, `Reset`/`Copy`/`Pull`/`Equals`, `[RuleEnumValid]` on each mode enum | `Hard` |
 
 `Assets/Code/Services/Shared/Tests/` does not exist and has **no `.asmdef`**. Per Rule 5 create the
-folder and the tests anyway, and ask the author to add `Services.Shared.Tests.asmdef` separately —
+folder and the tests anyway, and ask the author to add `Services.Shared.Tests.asmdef` separately -
 do not block the work on it.
 
 ## 12. Verified package facts and open assumptions
@@ -685,7 +685,7 @@ Verified by reading `Library/PackageCache/com.unity.inputsystem@21a28c3a6c83` (v
    DualShockGamepad.cs` exposes `touchpadButton` (a `ButtonControl`) and nothing else; the file opens
    with `////TODO: speaker, touchpad`. `TouchControl` is referenced in 18 files, none of them under
    `Plugins/DualShock/`. This is why `PositionSource` is an enum carrying `RawHid` (a custom
-   `InputControlLayout` over the raw report — the byte map is present but commented out at
+   `InputControlLayout` over the raw report - the byte map is present but commented out at
    `DualShockGamepadHID.cs:1011`) and `FallbackStick`. `Auto` picks the best available. The device
    stays in the list regardless, simply reporting `Present == false` until a source exists.
    Xbox pads have no touchpad at all, so there `Present` is permanently false.
@@ -699,7 +699,7 @@ Verified by reading `Library/PackageCache/com.unity.inputsystem@21a28c3a6c83` (v
    `Touchscreen.touches` (`MaxTouches = 10`), `EnhancedTouch.Touch.activeTouches` /
    `onFingerDown`/`onFingerUp`/`onFingerMove`.
 5. **Frame ordering, pre-existing.** `LevelPlayer.Simulate` tests collisions against the player
-   position written in the *previous* frame — `PlayerService.Tick` calls `Simulate` before firing
+   position written in the *previous* frame - `PlayerService.Tick` calls `Simulate` before firing
    `LevelSimulated`, and only that event drives `OnLevelSimulated` -> `UpdateOverlap`. This rewrite
    neither fixes nor worsens it, but cursor control will make the lag more visible. Worth checking by
    hand and filing separately.
@@ -717,27 +717,27 @@ run_tests(mode: "EditMode", category_names: [
 with `BH.Services.Shared` added once its asmdef exists. Everything below is what the suite cannot
 answer:
 
-1. **PC, mouse.** Menu to level. Hold LMB — the avatar drives to the cursor and stops on it without
-   jitter. Release — it stops (`AbsoluteRequireHold`). Dash on Space and on double click. Clear
-   `AbsoluteRequireHold` — it follows without holding.
+1. **PC, mouse.** Menu to level. Hold LMB - the avatar drives to the cursor and stops on it without
+   jitter. Release - it stops (`AbsoluteRequireHold`). Dash on Space and on double click. Clear
+   `AbsoluteRequireHold` - it follows without holding.
 2. **PC, relative.** Set `KeyboardMouse.Mode = Relative`. An inframe cursor appears on the avatar,
    moves by mouse delta, the OS cursor is hidden. The cursor stops at the camera bounds instead of
    leaving them.
 3. **PC, direction.** WASD behaves as before, no cursor, dash from the current angle.
-4. **Letterbox.** Resize the window to 21:9 and to 4:3 — in Absolute mode the in-world cursor
+4. **Letterbox.** Resize the window to 21:9 and to 4:3 - in Absolute mode the in-world cursor
    coincides with the OS cursor in both. This is the check for the `CameraMath` fix.
 5. **Phone or Device Simulator.** Default is `Touchscreen.Relative`: drag anywhere and the avatar
-   follows the virtual cursor; a second finger anywhere dashes. Switch to `Absolute` — the avatar
-   sits under the finger offset by `FingerOffset`. Switch to `Direction` — joystick and dash button
+   follows the virtual cursor; a second finger anywhere dashes. Switch to `Absolute` - the avatar
+   sits under the finger offset by `FingerOffset`. Switch to `Direction` - joystick and dash button
    appear, and `Handedness` mirrors them.
-6. **Gamepad.** Plug one in mid-level without opening a menu — `Auto` switches on the first press.
-   Check both brands if available: glyphs and `DashButtons`. Unplug it — control returns to the
+6. **Gamepad.** Plug one in mid-level without opening a menu - `Auto` switches on the first press.
+   Check both brands if available: glyphs and `DashButtons`. Unplug it - control returns to the
    keyboard rather than freezing.
-7. **Priority and activity.** Clear every device but one — the last checkbox refuses to clear. Hand
-   edit `PersistentData/settings` so every `Active` is false — the game starts on platform defaults
+7. **Priority and activity.** Clear every device but one - the last checkbox refuses to clear. Hand
+   edit `PersistentData/settings` so every `Active` is false - the game starts on platform defaults
    and says so in `UserLogger`.
 8. **Editor.** Open the in-game editor. LMB pans, selects and drags gizmos; RMB drives the preview
-   avatar and nothing else. Hold RMB to steer and press LMB while holding it — panning still starts,
+   avatar and nothing else. Hold RMB to steer and press LMB while holding it - panning still starts,
    with no warning in the console. Cursor modes do not interfere with gizmos or the viewport, and
    gameplay-only methods (gyro, touchpad) never activate there at all. Leave the editor and check the
    game screen still steers on the authored button (LMB by default).

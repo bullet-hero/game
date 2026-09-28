@@ -82,6 +82,10 @@ namespace BH.Services.Menu
             {
                 _gameData.QuickSetupShown = true;
                 await _quickSetup.ShowAndWaitAsync();
+
+                // Its Controls page can open the tutorial itself; the offer would then be asked over
+                // a screen swap that already answered it.
+                if (_gameData.TutorialRequested) return;
             }
 
             await OfferTutorialAsync();

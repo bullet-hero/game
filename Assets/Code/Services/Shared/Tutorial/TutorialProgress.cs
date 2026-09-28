@@ -1,3 +1,4 @@
+using System;
 using BH.Services.Shared.Arena;
 using Unity.Mathematics;
 
@@ -9,7 +10,7 @@ namespace BH.Services.Shared.Tutorial
         /// <summary> Steer: travel a distance. </summary>
         Move = 0,
 
-        /// <summary> Dash once. </summary>
+        /// <summary> Dash a few times. </summary>
         Dash = 1,
 
         /// <summary> Survive volleys for a while without a hit - dodging by walking. </summary>
@@ -22,7 +23,7 @@ namespace BH.Services.Shared.Tutorial
         /// <summary> Pick a control mode - any confirm counts, the current one stays preselected. </summary>
         ChooseMode = 4,
 
-        /// <summary> Finished. </summary>
+        /// <summary> Finished: every step above has been passed. </summary>
         Done = 5,
     }
 
@@ -47,8 +48,11 @@ namespace BH.Services.Shared.Tutorial
         /// <summary> Whether the player confirmed a control mode since the last sample. </summary>
         public readonly bool ModeConfirmed;
 
+        /// <summary> Whether the avatar died since the last sample. </summary>
+        public readonly bool Died;
+
         public TutorialSample(float deltaTime, double distance, long dashCount, bool damaged,
-            int hazardsAlive, bool modeConfirmed)
+            int hazardsAlive, bool modeConfirmed, bool died = false)
         {
             DeltaTime = deltaTime;
             Distance = distance;
@@ -56,6 +60,7 @@ namespace BH.Services.Shared.Tutorial
             Damaged = damaged;
             HazardsAlive = hazardsAlive;
             ModeConfirmed = modeConfirmed;
+            Died = died;
         }
     }
 
@@ -70,16 +75,25 @@ namespace BH.Services.Shared.Tutorial
 
         public readonly ArenaAttackKind Attack;
 
-        /// <summary> The current step was just set back by a hit - the moment to tell the player. </summary>
+        /// <summary> The current step was just set back - by a hit, a death or a ring that ran out -
+        /// the moment to tell the player. </summary>
         public readonly bool Failed;
 
-        public TutorialTick(bool stepChanged, bool fire, ArenaAttackKind attack, bool failed = false)
+        private readonly float _pace;
+
+        public TutorialTick(bool stepChanged, bool fire, ArenaAttackKind attack, bool failed = false,
+            float pace = 1f)
         {
             StepChanged = stepChanged;
             Fire = fire;
             Attack = attack;
             Failed = failed;
+            _pace = pace;
         }
+
+        /// <summary> How fast the fired wave moves against its own tuning, 1 being unchanged. A
+        /// default tick reads 1. </summary>
+        public float Pace => _pace > 0f ? _pace : 1f;
     }
 
     // PURE ON PURPOSE: no avatar, no arena, no clock - a sample in, a tick out. That is what lets
@@ -91,9 +105,15 @@ namespace BH.Services.Shared.Tutorial
     // first sample and compares against those - the player who wandered around the arena before
     // opening the tutorial still has to do the step.
     //
-    // A HIT RESTARTS THE STEP IT HAPPENED IN, never the tutorial: Dodge's timer goes back to zero, a
-    // failed ring is fired again once the old one has cleared. Throwing the player back to Move for a
-    // hit taken while learning to dash would teach nothing.
+    // A SETBACK RESTARTS THE STEP IT HAPPENED IN, never the tutorial: Dodge's timer goes back to zero
+    // on a hit, a failed ring is fired again once the old one has cleared, and a death starts
+    // whatever step it happened in from scratch. Throwing the player back to Move for a hit taken
+    // while learning to dash would teach nothing.
+    //
+    // STEPS CAN BE PLAYED IN ANY ORDER (Select), and the tutorial is DONE only once every one of them
+    // has been passed: passing a step moves on to the next one not yet passed, wrapping round, so a
+    // player who jumped ahead is brought back to what they skipped. A setback marks its step failed
+    // until that step is passed - what the panel paints red.
 
     /// <summary> The tutorial's state machine: which step the player is on and when it is done. </summary>
     public sealed class TutorialProgress
@@ -101,15 +121,27 @@ namespace BH.Services.Shared.Tutorial
         /// <summary> World units the Move step asks for - about one arena width. </summary>
         public const float MoveDistance = 18f;
 
+        /// <summary> Dashes the Dash step asks for - one could be an accident, three are a gesture. </summary>
+        public const int DashesNeeded = 3;
+
         /// <summary> Seconds of volleys the Dodge step asks the player to survive untouched. </summary>
-        public const float DodgeSeconds = 6f;
+        public const float DodgeSeconds = 10f;
 
         /// <summary> Seconds between two volleys during Dodge. </summary>
-        public const float DodgeFireGap = 1.5f;
+        public const float DodgeFireGap = 1.8f;
+
+        /// <summary> How fast Dodge's volleys move against the arena's own tuning - slower, since
+        /// they are the first thing the player ever dodges. </summary>
+        public const float DodgePace = 0.6f;
 
         /// <summary> Seconds a fired ring may take to show up before it is fired again - an arena at
         /// its cap refuses a wave rather than queueing it. </summary>
         public const float RefireSeconds = 1f;
+
+        private const int StepCount = (int)TutorialStep.Done;
+
+        private readonly bool[] _passed = new bool[StepCount];
+        private readonly bool[] _failed = new bool[StepCount];
 
         private bool _entered;
         private double _startDistance;
@@ -131,10 +163,27 @@ namespace BH.Services.Shared.Tutorial
         /// measure; the others read 0 until they are done. </summary>
         public float StepFraction { get; private set; }
 
-        /// <summary> Back to the first step. </summary>
+        /// <summary> Whether <paramref name="step"/> has been passed since the last restart. </summary>
+        public bool IsPassed(TutorialStep step) => IsStep(step) && _passed[(int)step];
+
+        /// <summary> Whether <paramref name="step"/> was set back and has not been passed since. </summary>
+        public bool IsFailed(TutorialStep step) => IsStep(step) && _failed[(int)step];
+
+        /// <summary> Back to the first step, nothing passed. </summary>
         public void Restart()
         {
-            Step = TutorialStep.Move;
+            Array.Clear(_passed, 0, StepCount);
+            Array.Clear(_failed, 0, StepCount);
+            Select(TutorialStep.Move);
+        }
+
+        /// <summary> Jumps to <paramref name="step"/>, passed or not, and plays it from its start.
+        /// What was passed stays passed. </summary>
+        public void Select(TutorialStep step)
+        {
+            if (!IsStep(step)) return;
+
+            Step = step;
             StepFraction = 0f;
             _entered = false;
         }
@@ -144,9 +193,21 @@ namespace BH.Services.Shared.Tutorial
         {
             if (IsDone) return default;
 
+            // A death comes before everything else in the frame: it ends the attempt, whatever the
+            // same frame would otherwise have counted.
+            if (sample.Died) return SetBack();
+
             if (!_entered) Enter(sample);
             _timer += sample.DeltaTime;
 
+            var step = Step;
+            var tick = AdvanceStep(sample);
+            if (tick.Failed) _failed[(int)step] = true;
+            return tick;
+        }
+
+        private TutorialTick AdvanceStep(in TutorialSample sample)
+        {
             switch (Step)
             {
                 case TutorialStep.Move:
@@ -154,7 +215,8 @@ namespace BH.Services.Shared.Tutorial
                     return StepFraction >= 1f ? Next() : default;
 
                 case TutorialStep.Dash:
-                    return sample.DashCount > _startDashes ? Next() : default;
+                    StepFraction = math.saturate((float)(sample.DashCount - _startDashes) / DashesNeeded);
+                    return StepFraction >= 1f ? Next() : default;
 
                 case TutorialStep.Dodge:
                     return AdvanceDodge(sample);
@@ -181,7 +243,7 @@ namespace BH.Services.Shared.Tutorial
             if (_sinceFire < DodgeFireGap) return new TutorialTick(false, false, default, failed);
 
             _sinceFire = 0f;
-            return new TutorialTick(false, true, ArenaAttackKind.Volley, failed);
+            return new TutorialTick(false, true, ArenaAttackKind.Volley, failed, DodgePace);
         }
 
         // The ring's own life is the arena's business, so its measure is in stages rather than in
@@ -215,6 +277,14 @@ namespace BH.Services.Shared.Tutorial
             return new TutorialTick(false, true, ArenaAttackKind.ClosingRing, failed);
         }
 
+        private TutorialTick SetBack()
+        {
+            _failed[(int)Step] = true;
+            _entered = false;
+            StepFraction = 0f;
+            return new TutorialTick(false, false, default, failed: true);
+        }
+
         private void Enter(in TutorialSample sample)
         {
             _entered = true;
@@ -236,10 +306,27 @@ namespace BH.Services.Shared.Tutorial
 
         private TutorialTick Next()
         {
-            Step++;
+            _passed[(int)Step] = true;
+            _failed[(int)Step] = false;
+
+            Step = NextOpen(Step);
             StepFraction = IsDone ? 1f : 0f;
             _entered = false;
             return new TutorialTick(true, false, default);
         }
+
+        // The first step after `from` not yet passed, wrapping round to Move; Done once there is none.
+        private TutorialStep NextOpen(TutorialStep from)
+        {
+            for (var i = 1; i <= StepCount; i++)
+            {
+                var candidate = ((int)from + i) % StepCount;
+                if (!_passed[candidate]) return (TutorialStep)candidate;
+            }
+
+            return TutorialStep.Done;
+        }
+
+        private static bool IsStep(TutorialStep step) => step >= TutorialStep.Move && step < TutorialStep.Done;
     }
 }

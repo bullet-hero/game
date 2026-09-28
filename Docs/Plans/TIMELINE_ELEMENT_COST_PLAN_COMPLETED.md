@@ -1,17 +1,17 @@
 ﻿# Timeline rendering cost with ~1000 objects
 
 **Status:** COMPLETED (opened and executed 2026-09-20). **Verification outstanding:** the frame-time
-re-measurement (Step 5) has not been taken — it needs Play mode, which is the author's to give, and
+re-measurement (Step 5) has not been taken - it needs Play mode, which is the author's to give, and
 the manual checks at the end are undone. Every code step landed and the suite is green: 1844 passed,
 0 failed, 12.03 s (EditMode, `Services.GameEditor.Tests` + `Shared.Tests`, `1_very_easy` …
 `4_hard`).
 
 ## What landed, and what is not proved
 
-- **Steps 1–4 and 6 landed in full.** The alpha decision, `TimelineOcclusion`, the pool's cap and
+- **Steps 1-4 and 6 landed in full.** The alpha decision, `TimelineOcclusion`, the pool's cap and
   `ReleaseAll` on a hidden timeline are all in, tested and documented.
 - **Steps 0 and 5 did not run.** Step 0 was skipped on the author's call; Step 5 needs the same Play
-  mode session. So **nothing here has been shown to make the editor faster** — the mechanism is
+  mode session. So **nothing here has been shown to make the editor faster** - the mechanism is
   measured (`UI_PANEL_COST_PLAN.md`), this particular fix to it is not. No
   `Docs/Issues/TIMELINE_COST_HISTORY.md` was written, because there are no numbers to protect yet.
 - **Two things came out differently from the plan**, both recorded in place below: the cover test is
@@ -32,9 +32,9 @@ measurement should look first."*
 ## Goal
 
 Unfolding every object of a ~1000-object level leaves the editor at its vsync frame time, and
-folding back leaves nothing behind — no element survives in the panel once it is no longer drawn.
+folding back leaves nothing behind - no element survives in the panel once it is no longer drawn.
 
-The reported symptom: unfolding everything costs a 1–2 s hitch and then 40–45 ms frames; folding
+The reported symptom: unfolding everything costs a 1-2 s hitch and then 40-45 ms frames; folding
 back leaves 9 ms frames where the editor had been holding a steady 4 ms.
 
 ## Context
@@ -42,14 +42,14 @@ back leaves 9 ms frames where the editor had been holding a steady 4 ms.
 Two separate causes, and they are fixed separately.
 
 **1. Too many clips need a real `VisualElement`.** `TimelineItemsDrawer.NeedsElement` already pushes
-everything under 8 px wide into `TimelineItemsMesh`, so what is left is clips wide enough to read —
+everything under 8 px wide into `TimelineItemsMesh`, so what is left is clips wide enough to read -
 and on a level whose objects collapse onto a handful of effective layers, most of those sit on the
 same lane **on top of each other**. A clip that is entirely behind another clip costs a style
 resolution, a layout entry, a clipping context and a draw range, every frame, to render nothing.
 
 **2. A released element never leaves the panel.** `Assets/Code/Shared/Collections/TimelineElementPool.cs`
 states as its central invariant that an element is added to the hierarchy exactly once and never
-removed — "release" is `display: none`. `UI_PANEL_COST_PLAN.md` measured what that costs:
+removed - "release" is `display: none`. `UI_PANEL_COST_PLAN.md` measured what that costs:
 `display: none` takes a subtree out of layout and out of drawing but **not out of the panel**, and
 the `UpdatePanels` walk still visits it. 18 211 hidden elements were worth 3.98 ms of `UpdatePanels`
 and 4.57 ms of main thread. The pool has no cap and never shrinks, so one unfold pays for the rest
@@ -62,7 +62,7 @@ last rented, at `display: Flex`, in the panel forever.
 - **Occlusion, per lane.** A clip fully covered by another clip drawn above it is not drawn at all.
 - **Alpha is dropped as a feature for timeline items.** Every item tint is forced opaque, so
   occlusion needs no per-item transparency test. This is a deliberate visual change, not a
-  side effect — see Step 1.
+  side effect - see Step 1.
 - **The pool keeps a cap and detaches the overflow**, rather than detaching on every release.
 - **A hidden timeline releases everything and the pool shrinks**, rather than holding its last draw.
 - **Measurement is the existing `BH.UI.*` counters**, not a new throwaway harness.
@@ -72,7 +72,7 @@ last rented, at `display: Flex`, in the panel forever.
 - **Hit testing is a point query against the segment tree, never an element pick**
   (`TimelineItemsDrawer.TryResolveItemAt`). Nothing in this plan may make a culled clip unclickable:
   culling removes a drawn thing, never an indexed one.
-- **A selected clip is always a real element** — that is what lets the mesh have no notion of
+- **A selected clip is always a real element** - that is what lets the mesh have no notion of
   selection and what keeps a drag preview writing to something that exists.
 - **A gesture in flight owns its elements** (`TimelineItemsDrawer.IsGestured`). The release pass
   already spares them; the occlusion pass and the hidden-release path must too.
@@ -97,7 +97,7 @@ Modified:
 - `Assets/Code/Services/GameEditor/Timelines/Drawers/LaneTextDrawer.cs`
 - `Assets/Code/Services/GameEditor/Timelines/Drawers/MarkersDrawer.cs`
 - `Assets/Code/Services/GameEditor/Timelines/BaseTimelineView.cs`
-- `Assets/Settings/GameEditor/EditorSettings.asset` (one colour field — Step 1.4, through the Editor)
+- `Assets/Settings/GameEditor/EditorSettings.asset` (one colour field - Step 1.4, through the Editor)
 - `Assets/Code/Services/GameEditor/Timelines/CLAUDE.md`
 - `Assets/Code/Services/GameEditor/Timelines/Drawers/CLAUDE.md`
 - `Docs/Plans/FIXES_4_PLAN.md` (tick the item)
@@ -114,18 +114,18 @@ already exist.
 
 ---
 
-## Step 0 — Baseline, before touching anything
+## Step 0 - Baseline, before touching anything
 
 > **Skipped on the author's call (2026-09-20).** The baseline is the report in `FIXES_4_PLAN.md`
-> itself — 40–45 ms frames unfolded, 9 ms folded back, against a steady 4 ms (vsync) — and Step 5
+> itself - 40-45 ms frames unfolded, 9 ms folded back, against a steady 4 ms (vsync) - and Step 5
 > measures only the "after". The procedure below stands for whoever wants the counters on a clean
 > tree; it needs Play mode, which is the author's to give.
 
 The numbers this plan is judged by. Do not skip it: without a baseline Step 5 has nothing to compare
-against, and the 40–45 / 9 / 4 ms figures in `FIXES_4_PLAN.md` were read off a frame counter, not
+against, and the 40-45 / 9 / 4 ms figures in `FIXES_4_PLAN.md` were read off a frame counter, not
 off the profiler.
 
-1. Unity Editor, Play mode, editor screen. Turn on `UserSettings.Interface.StatsProfiling` — the
+1. Unity Editor, Play mode, editor screen. Turn on `UserSettings.Interface.StatsProfiling` - the
    census walk is gated on it (`Docs/PROFILING.md`, "The flag gates the walk, not the label").
 2. Load a level with roughly a thousand objects. An AfterBeat import is the shape this is about;
    `Docs/Issues/AFTERBEAT_ISSUE.md` and the bot corpus name real candidates.
@@ -137,21 +137,21 @@ off the profiler.
    - folded back again, Level tab selected;
    - switched to another bottom-panel tab after the unfold.
 4. Write the four rows into a `## Baseline` section at the end of THIS file. Editor Play mode
-   numbers are systematically inflated (`Docs/PROFILING.md`) — that is fine, both sides of the
+   numbers are systematically inflated (`Docs/PROFILING.md`) - that is fine, both sides of the
    comparison are inflated the same way. Record the Unity version and that it is Editor Play mode.
 
 **Checkable:** this file has a `## Baseline` table with four rows and no empty cells.
 
 ---
 
-## Step 1 — Every timeline item tint is opaque
+## Step 1 - Every timeline item tint is opaque
 
 Occlusion is only sound if an item that covers another actually hides it. The author's call is that
 alpha means nothing on a timeline item, so it is removed rather than tested for.
 
 ### 1.1 One choke point in the drawer
 
-`TimelineItemsDrawer` reads `_source.GetItemTint(id)` in two places — the mesh path (`AddQuad`) and
+`TimelineItemsDrawer` reads `_source.GetItemTint(id)` in two places - the mesh path (`AddQuad`) and
 the element tint pass. Replace both with one private helper:
 
 ```csharp
@@ -186,14 +186,14 @@ what kind of row it is, and a fold must not repaint it"*. That claim is now fals
 rewrite the `<summary>` to say the cast keeps the base colour's hue and is always opaque. Leave the
 two biases and the `Ordinary` / `Fold` constants exactly as they are.
 
-### 1.4 `EditorSettings.asset` — `_prefabItemTintColor`
+### 1.4 `EditorSettings.asset` - `_prefabItemTintColor`
 
 The asset currently holds `{r: 0.55, g: 0.35, b: 0.85, a: 0.85}`
 (`Assets/Settings/GameEditor/EditorSettings.asset:181`). Forcing alpha to 1 in code makes a prefab
 clip read noticeably more saturated than it does today, because today it composites 15% of the
 timeline background through itself.
 
-**This is a mutation of a serialized asset behind a live Editor — ask the author before doing it,
+**This is a mutation of a serialized asset behind a live Editor - ask the author before doing it,
 and do it through the Editor, never by writing the YAML** (`.claude/rules/unity-assets.md`: a write
 to a `.asset` while Unity runs is undone by the next `SaveAssets`). The change is one field:
 
@@ -203,7 +203,7 @@ _prefabItemTintColor: {r: 0.4893, g: 0.3193, b: 0.7449, a: 1}
 
 Those RGB values are the exact composite of the current colour over `--color-background3`
 (`rgb(37, 37, 38)`), i.e. the closest opaque match to what a prefab clip looks like today on an
-ordinary lane. It is a *starting point* — the clip actually composites over the timeline's own
+ordinary lane. It is a *starting point* - the clip actually composites over the timeline's own
 content background, not over `--color-background3`, so show the author the result and let them
 re-pick if it reads wrong. **Report the edit explicitly** whichever value lands.
 
@@ -215,7 +215,7 @@ the asset's alpha simply stops being read.
 `TimelineCollapseTint` has no fixture of its own; do not create one for a two-line change, the
 occlusion fixture in Step 2 is where the test budget goes.
 
-**`SelectionTintTests` does exist and pins the old rule** — `Invert_NeverTouchesAlpha` (two cases)
+**`SelectionTintTests` does exist and pins the old rule** - `Invert_NeverTouchesAlpha` (two cases)
 and the alpha half of `Invert_OutsideTheBand_IsItsOwnInverse`. Both have to move with the decision:
 the first becomes "always answers opaque", the second keeps its round trip on an opaque source.
 
@@ -224,15 +224,15 @@ editor draws prefab clips and folded clips with no visible background bleeding t
 
 ---
 
-## Step 2 — Deterministic z-order and per-lane occlusion
+## Step 2 - Deterministic z-order and per-lane occlusion
 
 ### 2.1 Why an order has to be defined first
 
 Today the z-order of clip elements is their sibling order in `timeline-items-layer`, which is pool
-rental order — effectively arbitrary, and unstable across sessions. Two clips on one lane overlap
+rental order - effectively arbitrary, and unstable across sessions. Two clips on one lane overlap
 and *something* wins; nothing says what. Culling requires naming the winner, so this step makes the
 order a rule. **That is a visible change**: the clip on top of a pile may not be the one that was on
-top before. It was never specified, so this is a specification, not a regression — say so in the
+top before. It was never specified, so this is a specification, not a regression - say so in the
 `Drawers/CLAUDE.md` note at Step 6.
 
 **The order, bottom to top, within one lane:**
@@ -244,7 +244,7 @@ top before. It was never specified, so this is a specification, not a regression
 4. **pinned items always on top of everything else on their lane**, in the same relative order.
    Pinned = selected, or part of the gesture in flight (`IsGestured`).
 
-Elements are never reordered in the hierarchy to achieve this — reordering hundreds of children per
+Elements are never reordered in the hierarchy to achieve this - reordering hundreds of children per
 `Draw` costs more than it saves. The order exists so that the *cull decision* is deterministic, and
 a culled clip draws nothing at all, so the region it occupied has exactly one drawn clip left in it
 and the arbitrary sibling order no longer decides anything there. Survivors that merely *partially*
@@ -262,7 +262,7 @@ below every element**. Occlusion must respect that:
 
 - A **point** item (`IsPoint(id)`) is an icon with a transparent background image. It occludes
   nothing and is never culled.
-- A drawer with an item **content slot** (`_onItemContentRefresh != null` — `AudioTimelineView`,
+- A drawer with an item **content slot** (`_onItemContentRefresh != null` - `AudioTimelineView`,
   which paints waveforms) skips the occlusion pass entirely. It has two lanes and nothing to gain.
 - A **pinned** item is never culled.
 - Everything else both occludes and may be culled.
@@ -284,10 +284,10 @@ Vertically every item on a lane has the same top and the same height, so the ver
 align and the vertical axis needs no clearance at all.
 
 **The implemented rule is the conservative reading of that**, and it culls less than a perfect test
-would rather than more — a missed cull costs one element, a wrong one loses a pixel the author
+would rather than more - a missed cull costs one element, a wrong one loses a pixel the author
 authored. Exactly two things count as complete cover:
 
-1. an occluder above with the **exact same span** — its arcs land in exactly the same places, so
+1. an occluder above with the **exact same span** - its arcs land in exactly the same places, so
    there is nothing to show through;
 2. the candidate lying inside the merged **solid interiors** of the occluders above it, each
    contributing `[LeftPx + CornerClearancePx, RightPx - CornerClearancePx]`, merged into a sorted
@@ -332,7 +332,7 @@ public static class TimelineOcclusion
 }
 ```
 
-Pure, static, no UI Toolkit types — which is what makes it testable without a panel. It lives in
+Pure, static, no UI Toolkit types - which is what makes it testable without a panel. It lives in
 `Timelines/Utils/` beside `TimelineItemGeometry` and `TimelineSnapMath`, the two other pieces of
 maths pulled out of this drawer for the same reason.
 
@@ -340,7 +340,7 @@ maths pulled out of this drawer for the same reason.
 
 Between the `_visible` build (section 2 of the existing method) and the per-id draw loop (section 3):
 
-1. Fill a reusable `List<TimelineOcclusionItem> _occlusionBuffer` field — **a field, not a local**,
+1. Fill a reusable `List<TimelineOcclusionItem> _occlusionBuffer` field - **a field, not a local**,
    for the reason `BaseTimelineView._rebuildBuffer` is one. One entry per visible id, with
    `LeftPx`/`RightPx` from the same `TimelineItemGeometry.ResolveWidthPx`/`ResolveLeftPx` calls the
    draw loop makes (hoist them so they are computed once, not twice).
@@ -349,15 +349,15 @@ Between the `_visible` build (section 2 of the existing method) and the per-id d
 4. `Occludes` = `!isPoint`.
 5. `TimelineOcclusion.Cull(_occlusionBuffer, _culled)` into a reusable `HashSet<int> _culled` field.
 6. The draw loop then iterates `_occlusionBuffer` **in the order the sweep left it** instead of
-   iterating `_visible` — a `HashSet` has no order, and the mesh's quad order is now meaningful.
+   iterating `_visible` - a `HashSet` has no order, and the mesh's quad order is now meaningful.
    `continue` on any id in `_culled`.
 7. The release pass is unchanged: a culled id is not in `_needElement`, so whatever element it had
    goes back to the pool on the same `Draw`.
 
-Skip steps 1–6 entirely (draw exactly as today, from `_occlusionBuffer` without culling) when
+Skip steps 1-6 entirely (draw exactly as today, from `_occlusionBuffer` without culling) when
 `_onItemContentRefresh != null`.
 
-### 2.7 Tests — `Assets/Code/Services/GameEditor/Tests/TimelineOcclusionTests.cs`
+### 2.7 Tests - `Assets/Code/Services/GameEditor/Tests/TimelineOcclusionTests.cs`
 
 Three attributes on every case (`.claude/rules/tests.md`), `Metadata.Category.VeryEasy` for the pure
 ones and `Easy` where a case builds a few dozen items. Cases to pin:
@@ -367,7 +367,7 @@ ones and `Easy` where a case builds a few dozen items. Cases to pin:
 - **paved by narrower clips above**: `[20, 80]` under `[0, 55]` + `[45, 100]` → culled (the two
   solid interiors merge across it);
 - **paved with a gap**: `[20, 80]` under `[0, 40]` + `[60, 100]` → NOT culled;
-- **one narrower occluder culls nothing** — it sorts above, and it cannot contain what is wider;
+- **one narrower occluder culls nothing** - it sorts above, and it cannot contain what is wider;
 - **almost identical is not identical**: `[10, 90]` under `[10, 89.5]` → NOT culled;
 - **an occluder narrower than its own two corners covers nothing**;
 - **a pinned item is never culled**, even with an identical span above it;
@@ -382,7 +382,7 @@ ones and `Easy` where a case builds a few dozen items. Cases to pin:
 
 ---
 
-## Step 3 — The pool caps what it keeps in the hierarchy
+## Step 3 - The pool caps what it keeps in the hierarchy
 
 `Assets/Code/Shared/Collections/TimelineElementPool.cs`. Its header currently states the
 never-remove invariant as the key principle; that statement is now half of the truth and must be
@@ -406,7 +406,7 @@ public TimelineElementPool(Func<T> create, int warmupCount = 0, int maxAttachedF
   element attached and push it to `_attachedFree` (it was never in a tree, so there is nothing to
   gain); otherwise `element.RemoveFromHierarchy()` and push to `_detachedFree`.
 - `public void DetachAllFree()`: drains `_attachedFree` through `Detach`. Step 4's entry point.
-- `FreeCount` keeps meaning "free, either way" — `_attachedFree.Count + _detachedFree.Count` — so
+- `FreeCount` keeps meaning "free, either way" - `_attachedFree.Count + _detachedFree.Count` - so
   no existing reader changes meaning. Add `AttachedFreeCount` and `DetachedFreeCount` beside it.
 
 The factory keeps adding the element to the view's container, exactly as today; `_container` is
@@ -414,7 +414,7 @@ learned from the first element that passes through `Detach`.
 
 ### 3.2 The header comment
 
-Rewrite it in English (the file is currently Russian — Rule 3: in-repo text is English). It has to
+Rewrite it in English (the file is currently Russian - Rule 3: in-repo text is English). It has to
 carry three things: that `display` toggling is still the cheap path and stays the default; that
 `display: none` does **not** take an element out of `UpdatePanels`, with the `UI_PANEL_COST_PLAN.md`
 numbers as the reason a cap exists at all; and that re-attaching costs one `Add` paid only by a peak
@@ -424,9 +424,9 @@ that exceeded the cap.
 
 Seven drawers construct pools. Each passes `_config.warmupCount` today; leave that and let the cap
 default from it, **except** `LaneLinesDrawer`'s accent-only pool, which passes `1` and would get a
-cap of 32 from the floor — that is fine and needs no special case. Do not add a `maxAttachedFree`
+cap of 32 from the floor - that is fine and needs no special case. Do not add a `maxAttachedFree`
 field to the serialized `Config` struct: a new field on `EditorSettings.asset` reads back as `0` out
-of the existing asset, which here would mean "derive the default" — harmless, but it buys nothing
+of the existing asset, which here would mean "derive the default" - harmless, but it buys nothing
 that a constant does not.
 
 ### 3.4 `Assets/Code/Shared/Tests/TimelineElementPoolTests.cs`
@@ -441,11 +441,11 @@ Existing cases must keep passing. Add:
 
 ---
 
-## Step 4 — A hidden timeline releases everything
+## Step 4 - A hidden timeline releases everything
 
 ### 4.1 `ITimelineDrawer`
 
-Add a default-implemented member — the interface already uses one
+Add a default-implemented member - the interface already uses one
 (`ITimelineItemsSource.GetItemTint`), so the pattern is established:
 
 ```csharp
@@ -461,17 +461,17 @@ Implement it in every drawer that owns a pool: release each active element, clea
 bookkeeping, call `DetachAllFree()` on every pool it owns (`MarkersDrawer` and `LaneTextDrawer` own
 two each). `TimelineItemsDrawer.ReleaseAll` additionally:
 
-- returns immediately if `_dragging` — a gesture owns its elements;
+- returns immediately if `_dragging` - a gesture owns its elements;
 - clears `_active`, `_needElement`, `_visible` and `_culled`;
 - calls `_mesh.BeginFrame(); _mesh.EndFrame();` so the mesh layer drops its quads too;
 - resets `_lastFrameWidth = -1f` and `_lastSourceVersion = -1`, so the next `Draw` rewrites width,
   height and text on everything it rents rather than trusting a diff taken against a discarded
-  state. `_selectedIds` is NOT cleared — it is selection, not geometry.
+  state. `_selectedIds` is NOT cleared - it is selection, not geometry.
 
-### 4.2 `BaseTimelineView` — a poll that latches both directions
+### 4.2 `BaseTimelineView` - a poll that latches both directions
 
 Today `_hiddenRetry` only starts after a `Redraw` was attempted while hidden, and stops as soon as
-the view is visible. So nothing observes the transition *into* hidden — and with the editor paused
+the view is visible. So nothing observes the transition *into* hidden - and with the editor paused
 nothing marks the view dirty either, which is exactly the state the author reported (9 ms frames
 after folding back).
 
@@ -495,35 +495,35 @@ clips and no stale labels.
 
 ---
 
-## Step 5 — Re-measure and record
+## Step 5 - Re-measure and record
 
 Repeat Step 0's four states exactly, on the same level, same Editor session shape. Append the
 results beside the baseline in this file.
 
-If the numbers hold up, lift both tables into a new `Docs/Issues/TIMELINE_COST_HISTORY.md` — that is
+If the numbers hold up, lift both tables into a new `Docs/Issues/TIMELINE_COST_HISTORY.md` - that is
 what `Docs/Plans/README.md` asks for: *"If the work produced measurements worth protecting from
 being re-run, those go into an `Issues/*_HISTORY.md`, and the plan links to it."* Follow
 `Docs/Issues/README.md` for the status line and the scope line. Link it from
 `Docs/Plans/UI_PANEL_COST_PLAN.md`'s "What is left" (the hidden-tabs bullet) and from this plan.
 
-If a number does **not** move — most plausibly because the 40–45 ms is dominated by something this
-plan never touched — **stop and say so** rather than improvising a third fix. That is the failure
+If a number does **not** move - most plausibly because the 40-45 ms is dominated by something this
+plan never touched - **stop and say so** rather than improvising a third fix. That is the failure
 the plan/execute split exists to catch.
 
 ---
 
-## Step 6 — Documentation
+## Step 6 - Documentation
 
 1. `Timelines/Drawers/CLAUDE.md`, in "Drawing a lot of clips": add the occlusion rule, the two
    z-classes, the corner-clearance number and why alpha was dropped from item tints. Correct the
    sentence that says a pooled element is only ever `display`-toggled.
 2. `Timelines/CLAUDE.md`, in the per-frame-visibility bullet at the end of "Timelines/Utils/": the
    poll now latches both ways and a hidden timeline gives its elements up.
-3. `Assets/Code/Shared/CLAUDE.md` if it documents `TimelineElementPool` — check and update the cap
+3. `Assets/Code/Shared/CLAUDE.md` if it documents `TimelineElementPool` - check and update the cap
    there rather than leaving two descriptions of one type.
 4. `Docs/Plans/FIXES_4_PLAN.md`: tick the item, with the one-line italic cause note the other
    closed items in that file carry.
-5. `CHANGELOG.md` — the client's. Use the `changelog` skill; do not hand-write the entry.
+5. `CHANGELOG.md` - the client's. Use the `changelog` skill; do not hand-write the entry.
 6. Rename this file to `TIMELINE_ELEMENT_COST_PLAN_COMPLETED.md`.
 
 ---
@@ -533,15 +533,15 @@ the plan/execute split exists to catch.
 Per `Docs/TESTING.md`, this is a **Pinpoint assemblies** run: the two assemblies this plan writes
 into, minus `5_extreme`.
 
-- `Services.GameEditor.Tests` — `TimelineOcclusionTests` is new; `TimelineCollapseRulesTests`,
+- `Services.GameEditor.Tests` - `TimelineOcclusionTests` is new; `TimelineCollapseRulesTests`,
   `TimelineItemGeometryTests`, `TimelineSnapMathTests` must not move.
-- `Shared.Tests` — `TimelineElementPoolTests`, extended.
+- `Shared.Tests` - `TimelineElementPoolTests`, extended.
 
 Report the real totals from `run_tests`; if the total did not move after adding a fixture, the
 assembly did not recompile (see `Docs/TROUBLESHOOTING.md` and the Bee log note in the root
 `CLAUDE.md`).
 
-### By hand — what the suite cannot answer
+### By hand - what the suite cannot answer
 
 Editor screen, a ~1000-object level, Play mode:
 
@@ -552,7 +552,7 @@ Editor screen, a ~1000-object level, Play mode:
    pan or zoom; a clip that pokes out from under another still shows the part that pokes out.
 3. **A click still hits what it looks like it hits.** Click a culled region: the clip that is drawn
    there is the one that gets selected, and the pick cycle (repeated clicks at one point) still
-   walks the whole stack including culled clips — hit testing is index-driven and unchanged.
+   walks the whole stack including culled clips - hit testing is index-driven and unchanged.
 4. **Selection survives culling.** Select a clip buried in a pile: it comes to the top, gets its
    border, and stays drawn.
 5. **Drag a clip out of a pile.** It must not disappear mid-gesture (the `IsGestured` path), and
@@ -560,7 +560,7 @@ Editor screen, a ~1000-object level, Play mode:
 6. **Tab away and back** with the Level timeline dense: no missing clips, no clip with the wrong
    label, no clip stuck at the wrong width after returning.
 7. **Prefab clips and folded clips** are the colours the author expects now that they are opaque.
-8. **The Beat window's strip** (not in the TabView) still draws after being closed and reopened —
+8. **The Beat window's strip** (not in the TabView) still draws after being closed and reopened -
    it is the one `BaseTimelineView` whose visibility is a window, not a tab.
 9. **Audio timeline** is untouched: waveforms still paint, since it skips occlusion entirely.
 
@@ -570,9 +570,9 @@ Editor screen, a ~1000-object level, Play mode:
   `UI_PANEL_COST_PLAN.md` already names them; this plan is the timeline only.
 - **Detaching a hidden tab's whole subtree**, the `View.DetachWhenHidden` mechanism. That is the
   other half of `UI_PANEL_COST_PLAN.md`'s "What is left" and is blocked on the timeline no longer
-  depending on the scheduler — which Step 4 makes *more* true, not less, but the work itself is a
+  depending on the scheduler - which Step 4 makes *more* true, not less, but the work itself is a
   separate plan.
-- **The 1–2 s hitch's own cause.** Unfolding rebuilds the timeline and the hierarchy from the level;
+- **The 1-2 s hitch's own cause.** Unfolding rebuilds the timeline and the hierarchy from the level;
   this plan lowers the steady-state cost and will shorten the hitch as a side effect, but it does
   not profile the rebuild path. If Step 5 shows the hitch dominating what is left, that is a new
   item, not a step here.

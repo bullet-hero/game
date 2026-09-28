@@ -185,7 +185,7 @@ namespace BH.Shared.Collections
         /// </summary>
         public void Add(TimelineItem item)
         {
-            // Безусловная проверка ДО любой мутации состояния — в отличие от UnityEngine.Assertions.Assert
+            // Безусловная проверка ДО любой мутации состояния - в отличие от UnityEngine.Assertions.Assert
             // (который компилируется в no-op без UNITY_ASSERTIONS), это гарантирует, что при дубле Id
             // мы никогда не оставим Items/LaneToSublist/Lanes в частично изменённом состоянии.
             if (IdToLane.ContainsKey(item.Id))
@@ -202,7 +202,7 @@ namespace BH.Shared.Collections
 
             // Insert into the sorted sublist (by StartX).
             // Переиспользуем тот же самый, уже проверенный в Query() алгоритм upper_bound,
-            // вместо отдельного внешнего slice.BinarySearch(...) с 3-значным компаратором —
+            // вместо отдельного внешнего slice.BinarySearch(...) с 3-значным компаратором -
             // это устраняет риск расхождения tie-break/edge-case поведения между двумя
             // независимыми реализациями бинарного поиска по одному и тому же инварианту сортировки.
             var newItem = new ItemRef(item);
@@ -323,7 +323,7 @@ namespace BH.Shared.Collections
         }
 
         // Returns the first index where StartX > val (or slice.Length if none).
-        // Используется и в Query() (для отсечения по xMax), и в Add() (как точка вставки) —
+        // Используется и в Query() (для отсечения по xMax), и в Add() (как точка вставки) -
         // единая реализация гарантирует согласованность между вставкой и поиском.
         private static int BinarySearchFirstGreater(NativeSlice<ItemRef> slice, float val)
         {

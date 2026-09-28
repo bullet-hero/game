@@ -28,7 +28,7 @@ namespace BH.Shared.Utils
             // If point is inside the triangle, return the point itself
             if (u >= 0f && v >= 0f && u + v <= 1f) return p;
 
-            // Closest point is on an edge or vertex – find the closest point on each edge
+            // Closest point is on an edge or vertex - find the closest point on each edge
             
             // Edge AB
             var closestAb = GetClosestPointOnSegment(p, a, b);

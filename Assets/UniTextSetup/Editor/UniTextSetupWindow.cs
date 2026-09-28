@@ -734,7 +734,7 @@ namespace LightSide
                     // Use the official async Client.Add (not a manual manifest edit + soft
                     // Client.Resolve, which doesn't reliably re-resolve a core package). Add
                     // writes the file: dependency AND forces a full resolve + domain reload, so
-                    // the fork actually takes over the built-in this session — not after restart.
+                    // the fork actually takes over the built-in this session - not after restart.
                     uguiBusy = true;
                     uguiStatus = $"Installing Unity UI {version} (resolving packages, the editor will reload)…";
                     uguiStatusType = MessageType.Info;
@@ -776,12 +776,12 @@ namespace LightSide
                 uguiStatus = "Reverting to the built-in Unity UI (resolving packages, the editor will reload)…";
                 uguiStatusType = MessageType.Info;
                 // Stash the folder so a domain reload (triggered by the resolve) can still finish
-                // the cleanup even though it destroys this callback — see FinishPendingUguiCleanup.
+                // the cleanup even though it destroys this callback - see FinishPendingUguiCleanup.
                 SessionState.SetString(PendingUguiCleanupKey, EmbeddedUguiPath);
 
                 // Client.Remove drops the direct file: entry and forces a real resolve back to
                 // the editor's built-in uGUI. (Manual edit + soft Client.Resolve didn't take
-                // effect until restart — that was the "Remove does nothing" bug.)
+                // effect until restart - that was the "Remove does nothing" bug.)
                 var rm = UnityEditor.PackageManager.Client.Remove(UguiPackage);
                 TrackUguiRequest(rm, () =>
                 {
@@ -842,7 +842,7 @@ namespace LightSide
         }
 
         // Polls a Package Manager request to completion. If the resolve changes assemblies it
-        // also triggers a domain reload, which kills this callback — that's expected; state is
+        // also triggers a domain reload, which kills this callback - that's expected; state is
         // recovered after the reload via DetectEmbeddedUguiVersion and FinishPendingUguiCleanup.
         private void TrackUguiRequest(UnityEditor.PackageManager.Requests.Request request, Action onComplete)
         {

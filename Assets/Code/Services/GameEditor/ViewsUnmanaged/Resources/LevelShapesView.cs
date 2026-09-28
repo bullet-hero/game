@@ -19,7 +19,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 {
     /// <summary>
     /// Lists the current level's CompositeShapes. Doesn't fit BaseLevelResourceView (no
-    /// file/URI/browse/reimport concept — shapes are pure in-editor-authored data) so it's a
+    /// file/URI/browse/reimport concept - shapes are pure in-editor-authored data) so it's a
     /// standalone View; Add/Edit both hand off to ShapeEditorView, Remove goes
     /// straight through LevelShapesService. Import/Export bridge to the device-wide
     /// ShapeLibraryService via ShapeLibraryBrowserView, same shape as LevelThemesView/
@@ -100,7 +100,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         }
 
         // Same "wire once in MakeItem, repoint via ItemState in BindItem" pattern as
-        // BaseLevelResourceView — avoids stacking click handlers on pooled/reused rows. The row
+        // BaseLevelResourceView - avoids stacking click handlers on pooled/reused rows. The row
         // itself is the "open editor" button; remove stops propagation so it doesn't also open it.
         private VisualElement MakeItem()
         {

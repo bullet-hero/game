@@ -163,7 +163,7 @@ namespace BH.Shared.Primitives
         /// <summary>
         /// Возвращает маску битов, которые были включены в prev, но выключены в next.
         /// Это diff-маска, а не состояние выбора: она НЕ обязана подчиняться
-        /// allowMultiple/allowEmpty prev — иначе легитимный "пустой" или
+        /// allowMultiple/allowEmpty prev - иначе легитимный "пустой" или
         /// многобитовый diff мог бы быть искажён валидацией состояния выбора.
         /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -176,7 +176,7 @@ namespace BH.Shared.Primitives
         }
         /// <summary>
         /// Возвращает маску битов, которые были выключены в prev, но включены в next.
-        /// См. примечание к GetDisableMask — результат намеренно строится в обход
+        /// См. примечание к GetDisableMask - результат намеренно строится в обход
         /// авто-коррекции конструктора, чтобы не терять и не подменять биты diff'а.
         /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

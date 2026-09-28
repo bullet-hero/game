@@ -1,13 +1,13 @@
-# CLAUDE.md — Assets/Code/Services/GameEditor/InspectorBeat
+# CLAUDE.md - Assets/Code/Services/GameEditor/InspectorBeat
 
-Read `Assets/Code/Services/GameEditor/CLAUDE.md` first — it carries the composition root, the folder index and the assembly-wide conventions. This file is folder-local.
+Read `Assets/Code/Services/GameEditor/CLAUDE.md` first - it carries the composition root, the folder index and the assembly-wide conventions. This file is folder-local.
 
 
 ## InspectorBeat/
 
 `InspectorBeatView`, a SIXTH right-panel tab root (`inspector-beat-tab`),
   bound to `BeatSelectionService` rather than to any keyframe routing: a beat segment is not a
-  keyframe, it has a span and sits on no track. **It is a READOUT AND A DOOR, not an editor** — one
+  keyframe, it has a span and sits on no track. **It is a READOUT AND A DOOR, not an editor** - one
   `BriefInfoView` line plus an *Open Beat window* button. It used to hold every field a segment has
   and a SECOND tapper over the shared `BeatTapService` history, and all of that moved into the Beat
   window (see `ViewsUnmanaged/BeatWindowView` below). Two things kept the tab from going with them:

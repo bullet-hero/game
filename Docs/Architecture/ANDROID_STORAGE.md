@@ -17,7 +17,7 @@ foundation.
 
 ## `SafContentStore` is the THIRD `IContentStore`
 
-After the SDK's directory and memory ones — which is exactly what that interface's own header
+After the SDK's directory and memory ones - which is exactly what that interface's own header
 promised would be possible. Everything above it (`LevelPackageBuilder`, `LevelPackageWriter`,
 `LevelPackageReader`, `TarGzService`) reaches Android with no Android in it, and **the SDK gains
 nothing at all**: it stays `noEngineReferences` and stays shippable as a server DLL.
@@ -27,8 +27,8 @@ EditMode tests against a fake with no device attached.
 
 ## `Services.Shared`'s `Storage/` is the seam
 
-`PickedLocation` answers "is this string a path or a uri" — a REAL scheme test, since `C:\Levels`
-carries a colon exactly where a scheme's would be — and `PickedLocationStores` is **the only thing
+`PickedLocation` answers "is this string a path or a uri" - a REAL scheme test, since `C:\Levels`
+carries a colon exactly where a scheme's would be - and `PickedLocationStores` is **the only thing
 allowed to open a picked location**. That exclusivity is what lets `FileSystemService` keep returning
 a bare `string`: the string can lie about being a path, and one funnel is the guard.
 
@@ -51,7 +51,7 @@ task, so no desktop gesture changed.
 
 That is also what hands `LevelPackageReader` the SEEKABLE stream it requires and a content provider
 cannot give, and it makes `OpenWriteAsync`'s "complete once the stream is disposed" contract
-literally true — the commit IS the dispose.
+literally true - the commit IS the dispose.
 
 The store's methods run on a THREAD-POOL thread (`LevelPackageService` drives the pipeline through
 `UniTask.RunOnThreadPool`), so `SafNative` attaches the calling thread to the JVM and never detaches.
@@ -69,10 +69,10 @@ generation moved.
 They are two because giving and taking back are different acts.
 
 - `Services.Shared`'s **`StorageConsentView`** explains the ask ONCE per install, before the first
-  system picker (`FileSystemService.ConsentedAsync`, flagged in `PlayerPrefs` — a bool about the
+  system picker (`FileSystemService.ConsentedAsync`, flagged in `PlayerPrefs` - a bool about the
   system's own grants has no business in `settings.json`). The flag is written only on ACCEPT, so
   backing out asks again rather than locking the player out.
-- `Services.Root`'s **`StorageAccessView`** — Settings > Other, beside the cache sweeps — lists the
+- `Services.Root`'s **`StorageAccessView`** - Settings > Other, beside the cache sweeps - lists the
   grants the system still holds and gives one back. It is **absent** rather than empty on desktop, it
   caches nothing (a folder can be deleted or revoked from Android's own settings without the game
   hearing), and revoking goes through `DangerousActionView` while consenting does not: taking access

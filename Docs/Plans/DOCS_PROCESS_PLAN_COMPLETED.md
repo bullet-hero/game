@@ -1,4 +1,4 @@
-# Documentation process — Plans folder, split contexts, three extracted documents
+# Documentation process - Plans folder, split contexts, three extracted documents
 
 ## Goal
 
@@ -12,7 +12,7 @@ and three bodies of knowledge that were either inline or nowhere (test run modes
 Ported from `vertoker_template` (`D:/Projects/Unity/vertoker_template`), the author's Unity project
 template, whose `Docs/Plans/README.md` and `Docs/Issues/README.md` are the source for the two
 convention documents. The template names files `lowercase_snake_case`; this repository names them
-`UPPER_SNAKE_CASE` and keeps doing so — 43 files in `Docs/Issues/` and every reference to them from
+`UPPER_SNAKE_CASE` and keeps doing so - 43 files in `Docs/Issues/` and every reference to them from
 `CLAUDE.md`, `.claude/rules/` and the skills would otherwise have to move.
 
 What it must not break:
@@ -32,9 +32,9 @@ whose folder does not exist. Nothing of that skill is ported, because there is n
 
 Created:
 
-- `Docs/Plans/README.md` — done before this plan was written; the plan's own format comes from it
-- `Docs/Plans/DOCS_PROCESS_PLAN.md` — this file
-- `Docs/Plans/ISSUES_STATUS_LINES_PLAN.md` — the follow-up pass over 43 `Docs/Issues/` files
+- `Docs/Plans/README.md` - done before this plan was written; the plan's own format comes from it
+- `Docs/Plans/DOCS_PROCESS_PLAN.md` - this file
+- `Docs/Plans/ISSUES_STATUS_LINES_PLAN.md` - the follow-up pass over 43 `Docs/Issues/` files
 - `Docs/Issues/README.md`
 - `Docs/TESTING.md`
 - `Docs/TROUBLESHOOTING.md`
@@ -53,7 +53,7 @@ Moved:
 | `Docs/` + `LICENSING-ENFORCEMENT-PLAN.md` | `Docs/Plans/LICENSING_ENFORCEMENT_PLAN.md` |
 | `Docs/Issues/` + `VALIDATION_GENERATOR_PLAN.md` | `Docs/Plans/VALIDATION_GENERATOR_PLAN.md` |
 | `Docs/Issues/` + `HYBRID_BOT_SPEC.md` | `Docs/Plans/HYBRID_BOT_SPEC_CANCELLED.md` |
-| `Docs/Issues/` + `BUILTIN_LEVELS_PLAN.md` | **not recoverable — see step 1** |
+| `Docs/Issues/` + `BUILTIN_LEVELS_PLAN.md` | **not recoverable - see step 1** |
 
 The paths in this table are split around the `/` on purpose: this file is rewritten by the same
 search-and-replace that step 3 runs over the repository, and a whole old path written here would be
@@ -69,17 +69,17 @@ Modified: `CLAUDE.md`, `.claude/settings.json`, 22 `.cs` files and 8 `.md` files
 hyphens to underscores on the way; the `LICENSING-*` documents that stay in `Docs/` keep theirs.
 
 `BUILTIN_LEVELS_PLAN.md` **cannot be moved and was not.** It exists only as an index entry staged
-added-then-deleted, and the blob it points at (`e36e64a`) is not in the object database — `git
+added-then-deleted, and the blob it points at (`e36e64a`) is not in the object database - `git
 cat-file` answers `could not get object info`. Nothing was restored and the author's index was left
 exactly as it is. The loss is small: `Docs/Issues/BUILTIN_LEVELS_HISTORY.md` is the design record for
 the same subject and the feature shipped (`Assets/Code/Core/Editor/Builtin/`), so the plan had
-already done its job. Delete the stale index entry when convenient — it is the author's index, not
+already done its job. Delete the stale index entry when convenient - it is the author's index, not
 this plan's to touch.
 
 Verify: `ls Docs/Plans/` lists eight files including `README.md`; `ls Docs/*_PLAN.md` finds nothing.
 
 **2. Mark the statuses.** Only one of the seven is not active: `HYBRID_BOT_SPEC` was built and
-reverted whole on 2026-08-28 by the author's call, which its own first paragraph already records — it
+reverted whole on 2026-08-28 by the author's call, which its own first paragraph already records - it
 takes `_CANCELLED` in step 1 and needs no edit. The other six stay active, which is spelled by having
 no suffix.
 
@@ -89,16 +89,16 @@ rather than an oversight.
 
 Verify: `grep -rl "Status" Docs/Plans/*.md` includes `TESTING_COVERAGE_PLAN.md`.
 
-**3. Rewrite the references.** Point every old path at its new one across `.cs` and `.md` — the four
+**3. Rewrite the references.** Point every old path at its new one across `.cs` and `.md` - the four
 that were cited (the multiplayer, panel-cost, validation-generator and enforcement plans), each in
 both the `Docs/Issues/` and the `Docs/issues/` spelling, since the repository uses both and Windows
 does not care. Bare `MULTIPLAYER_PLAN.md` mentions (two, in
-`PRE_RELEASE_STRUCTURAL_ANALYSIS.md`) stay bare — they name the file, not a path.
+`PRE_RELEASE_STRUCTURAL_ANALYSIS.md`) stay bare - they name the file, not a path.
 `LICENSING_ENFORCEMENT_PLAN.md` is cited from `CLAUDE.md:490`, `LICENSING-STRATEGY.md:221` and
 `VERSIONS_HISTORY.md:318` and changes name as well as folder, so those three take the new spelling.
 
 One of the 22 `.cs` files is `Assets/Plugins/BH.SDK/Tests/Rules/RuleContainerCoverageTests.cs`,
-inside the SDK submodule — it is edited like any other file (rule 4), and it lands in that
+inside the SDK submodule - it is edited like any other file (rule 4), and it lands in that
 submodule's own working tree.
 
 Verify: `grep -rn "Docs/MULTIPLAYER_PLAN\|Docs/UI_PANEL_COST_PLAN\|Docs/issues/VALIDATION_GENERATOR_PLAN\|LICENSING-ENFORCEMENT-PLAN" --include=*.cs --include=*.md .` returns nothing.
@@ -115,7 +115,7 @@ prints a JSON object containing `"permissionDecision":"allow"`; with `{"permissi
 it prints nothing. Both exit 0.
 
 **5. Extract `Docs/TESTING.md`.** Move the whole `## Running tests` section of `CLAUDE.md`
-(lines 358–417, four run modes, the two filter kinds, the `vertoker.*` exclusion) into the new file
+(lines 358-417, four run modes, the two filter kinds, the `vertoker.*` exclusion) into the new file
 unchanged. In `CLAUDE.md` leave a four-line stub: the four mode names, that the choice is made by
 what the session is doing, and the pointer. Add the row to the map.
 
@@ -132,11 +132,11 @@ Verify: `grep -n "How work gets done" CLAUDE.md` finds one line.
 existing suffixes as this repository actually uses them (`_HISTORY`, `_ANALYSIS`, `_SPEC`, and
 `AFTERBEAT_ISSUE.md` as the one-off it is), the status line as the first line of every file, and the
 refutations section with its **mandatory scope line**. Note that `_PLAN` is no longer one of the
-suffixes here — those live in `Docs/Plans/` now.
+suffixes here - those live in `Docs/Plans/` now.
 
 Verify: `grep -n "Scope:" Docs/Issues/README.md` finds the template line.
 
-**8. Write `Docs/TROUBLESHOOTING.md`** — symptom on the left, cause on the right, the causes drawn
+**8. Write `Docs/TROUBLESHOOTING.md`** - symptom on the left, cause on the right, the causes drawn
 from `.claude/rules/mcp-usage.md`'s five traps, the root `CLAUDE.md`, and the session memory at
 `~/.claude/projects/C--Projects-Unity-Bullet-Hero/memory/`. The entries that belong to the repository
 rather than to one session: empty console with `total: 0` means the assembly never compiled and the
@@ -145,7 +145,7 @@ tests; `refresh_unity` returns early; a lost `job_id` is not a hung Editor; a `.
 the Rider watcher; `--` inside a `.uxml` comment; the repository's mixed CRLF/LF; a write to a
 `.asset` behind a live Editor being undone by the next `SaveAssets`.
 
-`.claude/rules/mcp-usage.md` keeps its traps — it loads always and is the shorter surface. The new
+`.claude/rules/mcp-usage.md` keeps its traps - it loads always and is the shorter surface. The new
 file is where the ones with a longer cause go, and it links back.
 
 Verify: `grep -c "^|" Docs/TROUBLESHOOTING.md` is at least 10.
@@ -162,7 +162,7 @@ row and the map row.
 often as they are documents, several layer files say "per-subfolder, that file is the index", and an
 empty one is a reserved slot. Keep the template's threshold test.
 
-**11. Write the `execute-plan` skill** — not in the template, and the gap it closes is that nothing
+**11. Write the `execute-plan` skill** - not in the template, and the gap it closes is that nothing
 there says who renames the file. Procedure: read the plan and `Docs/Plans/README.md`, work top to
 bottom, run each step's own verification before moving on, stop and report rather than improvise when
 the plan is wrong, and rename the file to its outcome at the end. It must also say that rule 2 holds:
@@ -171,7 +171,7 @@ the skill never commits.
 Verify for both skills: the frontmatter parses, `name` matches the folder, `description` says when to
 use it.
 
-**12. Write `Docs/Plans/ISSUES_STATUS_LINES_PLAN.md`** — the follow-up pass that puts a status line on
+**12. Write `Docs/Plans/ISSUES_STATUS_LINES_PLAN.md`** - the follow-up pass that puts a status line on
 each of the 43 files in `Docs/Issues/` and a scope line on every refutation they already contain.
 That is a reading job across 43 documents and does not belong inside this one.
 
@@ -190,7 +190,7 @@ node .claude/hooks/plan_mode_autoapprove.mjs  # with the two stdin payloads abov
 ```
 
 No test run is needed: nothing outside comments changes in any `.cs` file, and no asset is touched.
-A compile is still worth having, because a mangled comment is a compile error — the Editor's console
+A compile is still worth having, because a mangled comment is a compile error - the Editor's console
 after a `refresh_unity`, or `dotnet build` on `BH.SDK.csproj` for the submodule's one file.
 
 ## Out of scope

@@ -18,7 +18,6 @@ namespace BH.Services.Menu.Views
         private readonly Button _multiplayer;
         private readonly Button _editor;
         private readonly Button _sandbox;
-        private readonly Button _quickSetup;
         private readonly Button _settings;
 
         // THE CORNER BUTTON, and it is deliberately outside the safe area. It is marked
@@ -42,7 +41,6 @@ namespace BH.Services.Menu.Views
             _multiplayer = Root.Q<Button>("multiplayer");
             _editor = Root.Q<Button>("editor");
             _sandbox = Root.Q<Button>("sandbox");
-            _quickSetup = Root.Q<Button>("quick-setup");
             _settings = Root.Q<Button>("settings");
             _quit = Root.Q<Button>("quit");
         }
@@ -55,7 +53,6 @@ namespace BH.Services.Menu.Views
             _multiplayer.RegisterCallback<ClickEvent>(OpenMultiplayer);
             _editor.RegisterCallback<ClickEvent>(OpenEditor);
             _sandbox.RegisterCallback<ClickEvent>(OpenSandbox);
-            _quickSetup.RegisterCallback<ClickEvent>(OpenQuickSetup);
             _settings.RegisterCallback<ClickEvent>(OpenSettings);
             _quit.RegisterCallback<ClickEvent>(OpenQuit);
         }
@@ -67,7 +64,6 @@ namespace BH.Services.Menu.Views
             _multiplayer.UnregisterCallback<ClickEvent>(OpenMultiplayer);
             _editor.UnregisterCallback<ClickEvent>(OpenEditor);
             _sandbox.UnregisterCallback<ClickEvent>(OpenSandbox);
-            _quickSetup.UnregisterCallback<ClickEvent>(OpenQuickSetup);
             _settings.UnregisterCallback<ClickEvent>(OpenSettings);
             _quit.UnregisterCallback<ClickEvent>(OpenQuit);
         }
@@ -111,10 +107,6 @@ namespace BH.Services.Menu.Views
         private void OpenSandbox(ClickEvent e)
         {
             _scopeManager.Load("Sandbox");
-        }
-        private void OpenQuickSetup(ClickEvent e)
-        {
-            Manager.Show<QuickSetupView>();
         }
         private void OpenSettings(ClickEvent e)
         {

@@ -1,5 +1,5 @@
     Three numbers in this project are versions someone deliberately raises: the client (`gv`), the SDK as
-a library (`sv`) and the model format's generation (`mg`). This file is the procedure for each — every
+a library (`sv`) and the model format's generation (`mg`). This file is the procedure for each - every
 file to touch, in order, and how to know it worked.
 
 It is not the design record. `Assets/Plugins/BH.SDK/Docs/VERSIONING.md` says what each axis
@@ -11,9 +11,9 @@ to raise it, what do I do".
 
 | I changed… | Axis | Typical part |
 |---|---|---|
-| anything a player will see or run — features, fixes, content | `gv` | minor for features, patch for a hotfix |
-| the SDK's public API — a type, a signature, a member's meaning | `sv` | major breaks, minor adds, patch fixes |
-| the on-disk SHAPE of a model — a key renamed, a member added, moved or removed, a new enum variant | `mg` | `Current + 1` for the domain that moved, see below |
+| anything a player will see or run - features, fixes, content | `gv` | minor for features, patch for a hotfix |
+| the SDK's public API - a type, a signature, a member's meaning | `sv` | major breaks, minor adds, patch fixes |
+| the on-disk SHAPE of a model - a key renamed, a member added, moved or removed, a new enum variant | `mg` | `Current + 1` for the domain that moved, see below |
 
 They are independent. A release usually moves `gv` alone. An SDK refactor moves `sv` alone. `mg`
 moves on its own schedule: once per model change, never for a release on its own.
@@ -45,7 +45,7 @@ The push order is not cosmetic:
 
 ---
 
-## `gv` — the client
+## `gv` - the client
 
 ### 1. Raise it in the Editor, not in the file
 
@@ -67,15 +67,15 @@ UnityEditor.AssetDatabase.SaveAssets();
 The permission covers this and nothing else - no other menu item, no Play mode, no other editor
 mutation. Read both values back in the same snippet and report them.
 
-### 2. Raise the Android version code — ALWAYS, in the same edit
+### 2. Raise the Android version code - ALWAYS, in the same edit
 
 **`PlayerSettings.Android.bundleVersionCode` goes up by one every time `gv` moves.** Not "when an
-Android build is planned" — always, in the same edit, so the two can never be out of step.
+Android build is planned" - always, in the same edit, so the two can never be out of step.
 
 It is a single integer shared by Google Play, RuStore and the free Android build, it must strictly
 increase, and a number that has been uploaded once can never be reused. Deciding per release whether
 this is "an Android build" is exactly how it gets forgotten, and the failure surfaces at upload time
-against a store that has already seen that number — long after the commit it belonged to. An unused
+against a store that has already seen that number - long after the commit it belonged to. An unused
 integer costs nothing; a burnt one costs a re-tag.
 
 ### 3. Apple build numbers, before an App Store upload
@@ -83,10 +83,10 @@ integer costs nothing; a burnt one costs a re-tag.
 | Channel | Field | API |
 |---|---|---|
 | App Store (iOS) | Build | `PlayerSettings.iOS.buildNumber` |
-| App Store (macOS) — `Spec_MACOS_APPSTORE` is a real channel | Build | `PlayerSettings.macOS.buildNumber` |
+| App Store (macOS) - `Spec_MACOS_APPSTORE` is a real channel | Build | `PlayerSettings.macOS.buildNumber` |
 
 These are **separate from the version string** too, but unlike Android's they are monotonic only
-WITHIN one version string — a new `gv` may start over from the same number. So they move when an
+WITHIN one version string - a new `gv` may start over from the same number. So they move when an
 upload is actually being prepared, not on every bump. Steam, VK Play and the independent builds need
 none of these.
 
@@ -122,9 +122,9 @@ nothing automated pushes tags.
 
 ---
 
-## `sv` — the SDK as a library
+## `sv` - the SDK as a library
 
-Semver over the **public API of `BH.SDK`** — what the site, the server, external tools and modders
+Semver over the **public API of `BH.SDK`** - what the site, the server, external tools and modders
 compile against. It is not about the file format, and it is not about the game.
 
 ### 1. Change all three copies to the same string
@@ -135,9 +135,9 @@ None of the three can see the others, so all three move together:
 |---|---|
 | `Assets/Plugins/BH.SDK/SdkVersion.cs` | `SdkVersion.Value`, read at runtime |
 | `Assets/Plugins/BH.SDK/package.json` | a package manager |
-| `Assets/Plugins/BH.SDK/BH.SDK.csproj` — `<Version>` | the DLL a `dotnet build` stamps |
+| `Assets/Plugins/BH.SDK/BH.SDK.csproj` - `<Version>` | the DLL a `dotnet build` stamps |
 
-`SdkVersion.Value` stays **`static readonly`, never `const`** — a `const` is inlined into each
+`SdkVersion.Value` stays **`static readonly`, never `const`** - a `const` is inlined into each
 consumer at its own compile time, so a tool built against the old number would keep reporting it
 after being handed a newer DLL.
 
@@ -156,10 +156,10 @@ of the SDK's GitHub Release, word for word. Format and voice are the `changelog`
 run_tests(mode: "EditMode", test_names: ["BH.Services.Shared.Tests.SdkVersionAgreementTests"])
 ```
 
-### 4. Tags — in the SDK's OWN repository
+### 4. Tags - in the SDK's OWN repository
 
 The SDK is its own git repository (`github.com/bullet-hero/sdk`) checked out at
-`Assets/Plugins/BH.SDK`. Its tags live there and are pushed from there — the main repo's own
+`Assets/Plugins/BH.SDK`. Its tags live there and are pushed from there - the main repo's own
 `gv*` tags have nothing to do with them, which is why "push all tags" from the project root never
 produces any:
 
@@ -177,7 +177,7 @@ tag whose commit has no `## sv X.Y.Z` section fails before anything is published
 and move the tag onto the new commit (`git tag -f`, `git push -f origin sv<X.Y.Z>`) - only safe
 because nothing was released from the old one.
 
-**`sv` starts at 0.5.5 and there is no history before it** — `SdkVersion.cs` did not exist until the
+**`sv` starts at 0.5.5 and there is no history before it** - `SdkVersion.cs` did not exist until the
 commit that introduced it, so the library genuinely had no version to tag. `sv0.5.5` through
 `sv1.0.0` exist.
 
@@ -197,13 +197,13 @@ git rm --cached -r Assets/Plugins/BH.SDK   # index only, the disk is untouched
 git add Assets/Plugins/BH.SDK              # writes the 160000 gitlink back
 ```
 
-Commit the SDK and push it FIRST — the pointer records whatever commit is checked out, and a commit
+Commit the SDK and push it FIRST - the pointer records whatever commit is checked out, and a commit
 that is not on the SDK's origin makes the link unclonable. Verify with
 `git ls-files -s Assets/Plugins/BH.SDK`, which must print one line starting `160000`.
 
 ---
 
-## `mg` — the model format's generation
+## `mg` - the model format's generation
 
 Until 1.0.0 the format changed in place and `mg` stayed at 1 for every domain; since the release,
 every model change follows the procedure below (root `CLAUDE.md` Rule 11).
@@ -233,16 +233,16 @@ Then, for the domain that is moving:
    (`ObjectType`, `FloatType`, `VectorType`, a licence form) alike - a file carrying a generation
    newer than a build knows is refused by that build (`NewerGenerationException`), so a change that
    did not bump would be read by an older build as a shape it does not have.
-2. **Name it** in `Assets/Plugins/BH.SDK/Versions/ModelGenerations.cs` — a new constant, and
+2. **Name it** in `Assets/Plugins/BH.SDK/Versions/ModelGenerations.cs` - a new constant, and
    move `Current` onto it. No attribute may carry a bare digit.
 3. **Freeze the old shape** as `Versions/V<old>/<Domain>V<old>.cs`, carrying
-   `[ModelGeneration(ModelDomains.X, <old>)]` — its own old number, not the new one. Read
+   `[ModelGeneration(ModelDomains.X, <old>)]` - its own old number, not the new one. Read
    `Versions/README.md` first: a nested property inside a snapshot stays typed as the **current**
    class, and a snapshot skips the `IModel<T>` contract.
 4. **Write the migrator** at `Versions/V<old>/Migrations/<Domain>V<old>ToV<new>.cs`, deriving from
    `ModelMigration<From, To>`. One class, one `Migrate`.
 5. **Raise the live type's attribute** to the new constant.
-6. **Re-bake and re-save** — migration handles files that exist, but builtin levels and the corpus
+6. **Re-bake and re-save** - migration handles files that exist, but builtin levels and the corpus
    are better regenerated than migrated on every load:
    - re-bake the builtin levels (`Core/Editor/Builtin/BuiltinLevelBaker`), which carry envelopes;
    - re-save `TestLevels/BotCorpus` - it is not in git, so nothing restores it. `ValidationParityTests`
@@ -287,16 +287,16 @@ before 1.0.0 it was, which is why every domain sat at generation 1 through dozen
 
 Raising them by analogy is the mistake this section exists to prevent.
 
-- **`LevelMeta.LevelVersion`** (key `vrs`, a `System.Version`) — the **author's** version of their
+- **`LevelMeta.LevelVersion`** (key `vrs`, a `System.Version`) - the **author's** version of their
   own level, not the format's. The game never RAISES it, but it does read it: every statistics record
   copies the value the level carried when the run happened, which is why `BestRun` and
   `LevelStatistics` carry the same field under the same key. Today nothing writes it either - no
   editor field exposes it and it stays at the constructor's `1.0` - so a level author has no way to
   raise it yet. That is a gap in the editor, not a version to bump here.
-- **`BlobFormat.Generation`** — the `.blob` CODEC's byte layout, currently 1. Raise it when the
+- **`BlobFormat.Generation`** - the `.blob` CODEC's byte layout, currently 1. Raise it when the
   encoding itself changes shape, never because a domain moved. It seeds the payload hash, so raising
   it invalidates every `.blob` immediately, which is the intent.
-- **`ReflexRingKey.LevelVersion`** — an `int` the HOST raises whenever a level's content changed
+- **`ReflexRingKey.LevelVersion`** - an `int` the HOST raises whenever a level's content changed
   under a playhead that did not move (an edit, an undo, a history jump, a reseed), so the reflex bot
   drops its lookahead cache. The bot only reads it. Nothing on disk, and nothing to do with a
   release.

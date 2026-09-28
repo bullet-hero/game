@@ -2,8 +2,6 @@ using System;
 using System.Collections.Generic;
 using BH.Core.Models.Controls;
 using BH.SDK.Models;
-using BH.SDK.Models.Enums.Controls;
-using BH.SDK.Models.Enums.Controls.Modes;
 using BH.SDK.Models.Enums.Settings;
 using BH.SDK.Models.SettingGroups;
 using BH.Services.Root.Services;
@@ -17,17 +15,21 @@ namespace BH.Services.Root.Utils
     // a new member of UserSettings, i.e. a generation bump (root Rule 11), to record something the
     // settings themselves already answer.
     //
-    // THE AXES DO NOT OVERLAP, and that is the property the tests pin: Performance owns frame rate,
-    // resolution scale, anti-aliasing, texture budget and the effects' own frame rate; Comfort owns
-    // the post-processing switches and the shatter; Controls owns the primary device's mode and the
-    // motion sensor's Active. Applying one axis can never move another axis' answer, which is what
-    // lets three rows sit on one screen without fighting.
+    // THE QUESTIONS DO NOT OVERLAP, and that is the property the tests pin: Performance owns frame
+    // rate, resolution scale, anti-aliasing, texture budget and the two master switches that cost
+    // the most (effects, post-processing); Comfort owns the twelve post-processing effects one by one
+    // and the avatar's shatter. Answering one question can never move another question's answer,
+    // which is what lets them share a page without fighting. Minimum turning post-processing off
+    // leaves Comfort's answer standing - it decides what comes back when the switch is on again.
     //
     // THE PLATFORM DEFAULT IS ALWAYS ONE OF THE OPTIONS and it is built from the same seed a fresh
-    // install writes (a new group + GameSavesFlow.ApplyPlatformGraphics / InputPlatformRules), never
-    // restated as numbers here - so a default that moves in the SDK moves the Recommended preset with it.
+    // install writes (a new group + GameSavesFlow.ApplyPlatformGraphics), never restated as numbers
+    // here - so a default that moves in the SDK moves the Recommended preset with it.
+    //
+    // Controls are not asked here at all: a scheme is chosen by trying it, which is what the
+    // tutorial's Choose-mode step is for, so the Quick Setup page only points there.
 
-    /// <summary> One button of a Quick Setup row: a localized caption and the patch behind it. </summary>
+    /// <summary> One answer to a Quick Setup question: a localized caption and the patch behind it. </summary>
     public sealed class QuickSetupPreset
     {
         public QuickSetupPreset(string id, string captionKey, string noteKey,
@@ -59,7 +61,7 @@ namespace BH.Services.Root.Utils
         public bool IsDefault { get; }
     }
 
-    /// <summary> The Quick Setup rows, per platform. </summary>
+    /// <summary> The Quick Setup questions that are presets, per platform. </summary>
     public static class QuickSetupPresets
     {
         private const string Prefix = "settings_quick-setup_";
@@ -78,9 +80,9 @@ namespace BH.Services.Root.Utils
         //  Performance
         // ============================================================
 
-        // Everything the performance row owns, in one value, so Apply and Matches cannot disagree
-        // about which fields that is. RenderScale is null where the platform does not honour it (a
-        // phone has one window and it is the screen - see DisplayModeUtils), and a null field is
+        // Everything the performance question owns, in one value, so Apply and Matches cannot
+        // disagree about which fields that is. RenderScale is null where the platform does not honour
+        // it (a phone has one window and it is the screen - see DisplayModeUtils), and a null field is
         // neither written nor compared.
         private readonly struct PerformanceProfile
         {
@@ -90,12 +92,14 @@ namespace BH.Services.Root.Utils
             public readonly AntiAliasingType AntiAliasing;
             public readonly MsaaType Msaa;
             public readonly TextureSizeLimit TextureSize;
+            public readonly bool EffectsRender;
             public readonly FramerateTarget EffectsFpsTarget;
             public readonly int EffectsFpsFixed;
+            public readonly bool PostProcessingRender;
 
             public PerformanceProfile(FramerateTarget fpsTarget, int fpsFixed, float? renderScale,
-                AntiAliasingType antiAliasing, MsaaType msaa, TextureSizeLimit textureSize,
-                FramerateTarget effectsFpsTarget, int effectsFpsFixed)
+                AntiAliasingType antiAliasing, MsaaType msaa, TextureSizeLimit textureSize, bool effectsRender,
+                FramerateTarget effectsFpsTarget, int effectsFpsFixed, bool postProcessingRender)
             {
                 FpsTarget = fpsTarget;
                 FpsFixed = fpsFixed;
@@ -103,15 +107,18 @@ namespace BH.Services.Root.Utils
                 AntiAliasing = antiAliasing;
                 Msaa = msaa;
                 TextureSize = textureSize;
+                EffectsRender = effectsRender;
                 EffectsFpsTarget = effectsFpsTarget;
                 EffectsFpsFixed = effectsFpsFixed;
+                PostProcessingRender = postProcessingRender;
             }
 
             public static PerformanceProfile Of(GraphicsSettings graphics, bool withRenderScale) => new(
                 graphics.FpsTarget, graphics.FpsFixed,
                 withRenderScale ? graphics.Display.RenderScale : null,
                 graphics.AntiAliasing.Type, graphics.AntiAliasing.MSAA, graphics.Textures.SizeLimit,
-                graphics.Effects.FpsTarget, graphics.Effects.FpsFixed);
+                graphics.Effects.Render, graphics.Effects.FpsTarget, graphics.Effects.FpsFixed,
+                graphics.PostProcessing.Render);
 
             public void ApplyTo(GraphicsSettings graphics)
             {
@@ -121,12 +128,14 @@ namespace BH.Services.Root.Utils
                 graphics.AntiAliasing.Type = AntiAliasing;
                 graphics.AntiAliasing.MSAA = Msaa;
                 graphics.Textures.SizeLimit = TextureSize;
+                graphics.Effects.Render = EffectsRender;
                 graphics.Effects.FpsTarget = EffectsFpsTarget;
                 graphics.Effects.FpsFixed = EffectsFpsFixed;
+                graphics.PostProcessing.Render = PostProcessingRender;
             }
 
-            // A fixed number only means something while its target is Fixed, so a preset that does
-            // not pick Fixed ignores whatever number is stored - otherwise typing 75 into a disabled
+            // A number only means something while the switch above it selects it, so a preset that
+            // does not select it ignores whatever is stored - otherwise typing 75 into a disabled
             // field would silently turn Recommended into Custom.
             public bool Matches(GraphicsSettings graphics)
             {
@@ -137,6 +146,10 @@ namespace BH.Services.Root.Utils
                 if (graphics.AntiAliasing.Type != AntiAliasing) return false;
                 if (AntiAliasing == AntiAliasingType.Msaa && graphics.AntiAliasing.MSAA != Msaa) return false;
                 if (graphics.Textures.SizeLimit != TextureSize) return false;
+                if (graphics.PostProcessing.Render != PostProcessingRender) return false;
+                if (graphics.Effects.Render != EffectsRender) return false;
+                if (!EffectsRender) return true;
+
                 if (graphics.Effects.FpsTarget != EffectsFpsTarget) return false;
                 if (EffectsFpsTarget == FramerateTarget.Fixed && graphics.Effects.FpsFixed != EffectsFpsFixed)
                     return false;
@@ -148,37 +161,57 @@ namespace BH.Services.Root.Utils
         /// <summary> Whether this platform lets the player set the render scale at all. </summary>
         private static bool HonoursRenderScale(PlatformKind platform) => platform != PlatformKind.Mobile;
 
-        /// <summary> Economy / Recommended / Max. </summary>
+        /// <summary> Minimum / Economy / Recommended / Max. </summary>
         public static IReadOnlyList<QuickSetupPreset> Performance(PlatformKind platform)
         {
             var scale = HonoursRenderScale(platform);
+            var mobile = platform == PlatformKind.Mobile;
 
             var fresh = new GraphicsSettings();
             GameSavesFlow.ApplyPlatformGraphics(fresh, platform);
             var recommended = PerformanceProfile.Of(fresh, scale);
 
-            // ECONOMY IS A BATTERY ON A PHONE AND A WEAK GPU ON A DESKTOP. A phone caps at 30 and keeps
-            // its textures to 1024; a desktop keeps 60 - a bullet hell below that stops being readable
-            // on a monitor - and buys its headroom from the resolution instead, which is the one lever
-            // a phone does not have.
-            var economy = platform == PlatformKind.Mobile
-                ? new PerformanceProfile(FramerateTarget.Fixed, 30, null, AntiAliasingType.None,
-                    recommended.Msaa, TextureSizeLimit.Side1024, FramerateTarget.Fixed, 30)
-                : new PerformanceProfile(FramerateTarget.Fixed, 60, 0.75f, AntiAliasingType.None,
-                    recommended.Msaa, TextureSizeLimit.Side2048, FramerateTarget.Fixed, 30);
+            // EVERY PRESET RUNS AT THE SCREEN'S RATE. A preset exists to buy frames, never to cap them:
+            // a fixed ceiling only lowers the rate a device that could do better reaches, while the
+            // levers below lower what a frame COSTS, which is what lets a weak device reach its screen.
+            // The fixed number is carried over from the defaults and ignored while the target is not
+            // Fixed (PerformanceProfile.Matches), so a player's own ceiling reads as Custom.
+            const FramerateTarget rate = FramerateTarget.ScreenHz;
+            var fps = recommended.FpsFixed;
+
+            // MINIMUM IS "ANY DEVICE AT ALL": the two switches that cost the most per frame go off -
+            // particle effects and the post-processing pass - and images load at the ladder's floor.
+            // Level text stays: it is content, and a level can say something only in words.
+            var minimum = mobile
+                ? new PerformanceProfile(rate, fps, null, AntiAliasingType.None,
+                    recommended.Msaa, TextureSizeLimit.Side512, false, FramerateTarget.Fixed, 30, false)
+                : new PerformanceProfile(rate, fps, 0.5f, AntiAliasingType.None,
+                    recommended.Msaa, TextureSizeLimit.Side512, false, FramerateTarget.Fixed, 30, false);
+
+            // ECONOMY IS A WEAK GPU OR A BATTERY. A phone keeps its textures to 1024; a desktop buys its
+            // headroom from the resolution as well, which is the one lever a phone does not have. The
+            // effects run at their own lower rate, and both keep whatever the platform draws by default.
+            var economy = mobile
+                ? new PerformanceProfile(rate, fps, null, AntiAliasingType.None,
+                    recommended.Msaa, TextureSizeLimit.Side1024, recommended.EffectsRender,
+                    FramerateTarget.Fixed, 30, recommended.PostProcessingRender)
+                : new PerformanceProfile(rate, fps, 0.75f, AntiAliasingType.None,
+                    recommended.Msaa, TextureSizeLimit.Side2048, recommended.EffectsRender,
+                    FramerateTarget.Fixed, 30, recommended.PostProcessingRender);
 
             // MAX never raises the render scale above 1: supersampling is the one knob that can halve a
             // frame rate by itself, and a preset a player picks without reading should not do that.
-            var max = platform == PlatformKind.Mobile
-                ? new PerformanceProfile(FramerateTarget.ScreenHz, recommended.FpsFixed, null,
-                    AntiAliasingType.Msaa, MsaaType.X2, TextureSizeLimit.Auto, FramerateTarget.ScreenHz,
-                    recommended.EffectsFpsFixed)
-                : new PerformanceProfile(FramerateTarget.ScreenHz, recommended.FpsFixed, 1f,
-                    AntiAliasingType.Msaa, MsaaType.X4, TextureSizeLimit.Auto, FramerateTarget.ScreenHz,
-                    recommended.EffectsFpsFixed);
+            var max = mobile
+                ? new PerformanceProfile(rate, fps, null,
+                    AntiAliasingType.Msaa, MsaaType.X2, TextureSizeLimit.Auto, recommended.EffectsRender,
+                    FramerateTarget.ScreenHz, recommended.EffectsFpsFixed, recommended.PostProcessingRender)
+                : new PerformanceProfile(rate, fps, 1f,
+                    AntiAliasingType.Msaa, MsaaType.X4, TextureSizeLimit.Auto, recommended.EffectsRender,
+                    FramerateTarget.ScreenHz, recommended.EffectsFpsFixed, recommended.PostProcessingRender);
 
             return new[]
             {
+                Performance("minimum", minimum, false),
                 Performance("economy", economy, false),
                 Performance("recommended", recommended, true),
                 Performance("max", max, false),
@@ -200,43 +233,35 @@ namespace BH.Services.Root.Utils
         {
             return new[]
             {
-                new QuickSetupPreset("full", Prefix + "comfort-full", Prefix + "comfort-full-note",
-                    settings => SetComfort(settings, true, true, true),
-                    settings => IsComfort(settings, true, true, true),
-                    true),
+                Comfort("full", true, true, true, true),
 
                 // SOFT turns off exactly the effects that flash, shake or smear the picture - the six a
                 // photosensitive player or one prone to motion sickness asks about - and keeps the
                 // ones that only grade colour, since those change nothing from one frame to the next.
-                new QuickSetupPreset("soft", Prefix + "comfort-soft", Prefix + "comfort-soft-note",
-                    settings => SetComfort(settings, true, false, true),
-                    settings => IsComfort(settings, true, false, true),
-                    false),
+                Comfort("soft", false, true, true, false),
 
-                // MINIMAL writes only the two master switches and leaves every effect below them as
-                // it was, so switching back to Full or Soft is the only thing that decides those.
-                new QuickSetupPreset("minimal", Prefix + "comfort-minimal", Prefix + "comfort-minimal-note",
-                    settings =>
-                    {
-                        settings.Graphics.PostProcessing.Render = false;
-                        settings.Graphics.Avatar.Render = false;
-                    },
-                    settings => !settings.Graphics.PostProcessing.Render && !settings.Graphics.Avatar.Render,
-                    false),
+                // MINIMAL is every effect off one by one, never the master switch: that switch is
+                // Performance's, and a comfort answer that flipped it would un-press Minimum.
+                Comfort("minimal", false, false, false, false),
             };
         }
 
-        private static void SetComfort(UserSettings settings, bool render, bool motion, bool shatter)
+        private static QuickSetupPreset Comfort(string id, bool motion, bool grading, bool shatter, bool isDefault) =>
+            new(id, Prefix + "comfort-" + id, Prefix + "comfort-" + id + "-note",
+                settings => SetComfort(settings, motion, grading, shatter),
+                settings => IsComfort(settings, motion, grading, shatter),
+                isDefault);
+
+        private static void SetComfort(UserSettings settings, bool motion, bool grading, bool shatter)
         {
             var post = settings.Graphics.PostProcessing;
-            post.Render = render;
 
-            post.RenderBloom = true;
-            post.RenderVignette = true;
-            post.RenderColorCurves = true;
-            post.RenderLiftGammaGain = true;
-            post.RenderShadowsMidtonesHighlights = true;
-            post.RenderWhiteBalance = true;
+            post.RenderBloom = grading;
+            post.RenderVignette = grading;
+            post.RenderColorCurves = grading;
+            post.RenderLiftGammaGain = grading;
+            post.RenderShadowsMidtonesHighlights = grading;
+            post.RenderWhiteBalance = grading;
 
             post.RenderChroma = motion;
             post.RenderLens = motion;
@@ -248,105 +273,19 @@ namespace BH.Services.Root.Utils
             settings.Graphics.Avatar.Render = shatter;
         }
 
-        private static bool IsComfort(UserSettings settings, bool render, bool motion, bool shatter)
+        private static bool IsComfort(UserSettings settings, bool motion, bool grading, bool shatter)
         {
             var post = settings.Graphics.PostProcessing;
-            return post.Render == render
-                   && post.RenderBloom && post.RenderVignette && post.RenderColorCurves
-                   && post.RenderLiftGammaGain && post.RenderShadowsMidtonesHighlights && post.RenderWhiteBalance
-                   && post.RenderChroma == motion && post.RenderLens == motion && post.RenderGrain == motion
-                   && post.RenderMotionBlur == motion && post.RenderAnalogGlitch == motion
-                   && post.RenderDigitalGlitch == motion
-                   && settings.Graphics.Avatar.Render == shatter;
-        }
-
-        // ============================================================
-        //  Controls
-        // ============================================================
-
-        /// <summary> The device a platform is played with, whose mode this row picks. Every other
-        /// device keeps whatever it has - they still take over by recency the moment one is used. </summary>
-        public static ControlDevice PrimaryDevice(PlatformKind platform) =>
-            platform == PlatformKind.Mobile ? ControlDevice.Touchscreen : ControlDevice.KeyboardMouse;
-
-        /// <summary> The primary device's three modes, plus tilt on a phone that has the sensor. </summary>
-        public static IReadOnlyList<QuickSetupPreset> Controls(PlatformKind platform, bool hasMotionSensor)
-        {
-            var primary = PrimaryDevice(platform);
-            var defaultMode = InputPlatformRules.GetDefaultMode(platform, primary);
-            var presets = new List<QuickSetupPreset>(4);
-
-            // The platform's default mode first, so the preselected button is also the leftmost one.
-            presets.Add(Mode(platform, primary, defaultMode, true));
-            foreach (ControlMode mode in Enum.GetValues(typeof(ControlMode)))
-                if (mode != defaultMode)
-                    presets.Add(Mode(platform, primary, mode, false));
-
-            // TILT IS OFFERED ONLY WHERE IT CAN WORK: a desktop does not permit the sensor at all
-            // (InputPlatformRules), and a phone without one would be offered a scheme that steers
-            // nothing. The touchscreen stays on, since a tap is still how a tilting player dashes.
-            if (hasMotionSensor && InputPlatformRules.IsPermitted(platform, ControlDevice.DeviceGyro))
-            {
-                presets.Add(new QuickSetupPreset("tilt", Prefix + "controls-tilt", Prefix + "controls-tilt-note",
-                    settings =>
-                    {
-                        var gyro = settings.Controls.DeviceGyro;
-                        gyro.Active = true;
-                        InputPlatformRules.SetMode(gyro, ControlMode.Direction);
-                    },
-                    settings => settings.Controls.DeviceGyro.Active,
-                    false));
-            }
-
-            return presets;
-        }
-
-        private static QuickSetupPreset Mode(PlatformKind platform, ControlDevice device, ControlMode mode,
-            bool isDefault)
-        {
-            var id = Id(device, mode);
-            var gyroPermitted = InputPlatformRules.IsPermitted(platform, ControlDevice.DeviceGyro);
-
-            return new QuickSetupPreset(id, Prefix + "controls-" + id, Prefix + "controls-" + id + "-note",
-                settings =>
-                {
-                    var group = settings.Controls.GetDevice(device);
-                    group.Active = true;
-                    InputPlatformRules.SetMode(group, mode);
-
-                    // Leaving tilt is part of picking a touch scheme - otherwise the sensor keeps
-                    // taking the lead from the thumb the player just chose.
-                    if (gyroPermitted) settings.Controls.DeviceGyro.Active = false;
-                },
-                settings =>
-                {
-                    var group = settings.Controls.GetDevice(device);
-                    if (!group.Active || group.GeneralMode != mode) return false;
-                    return !gyroPermitted || !settings.Controls.DeviceGyro.Active;
-                },
-                isDefault);
-        }
-
-        private static string Id(ControlDevice device, ControlMode mode)
-        {
-            // Named for what the player does, not for the mode: Direction on a keyboard is the keys, on
-            // a touchscreen it is the on-screen stick.
-            if (device == ControlDevice.Touchscreen)
-            {
-                return mode switch
-                {
-                    ControlMode.Absolute => "touch-finger",
-                    ControlMode.Relative => "touch-drag",
-                    _ => "touch-joystick",
-                };
-            }
-
-            return mode switch
-            {
-                ControlMode.Absolute => "mouse-follow",
-                ControlMode.Relative => "mouse-drag",
-                _ => "keys",
-            };
+            return post.RenderBloom == grading && post.RenderVignette == grading
+                                               && post.RenderColorCurves == grading &&
+                                               post.RenderLiftGammaGain == grading
+                                               && post.RenderShadowsMidtonesHighlights == grading &&
+                                               post.RenderWhiteBalance == grading
+                                               && post.RenderChroma == motion && post.RenderLens == motion &&
+                                               post.RenderGrain == motion
+                                               && post.RenderMotionBlur == motion && post.RenderAnalogGlitch == motion
+                                               && post.RenderDigitalGlitch == motion
+                                               && settings.Graphics.Avatar.Render == shatter;
         }
     }
 }

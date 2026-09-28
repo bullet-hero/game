@@ -1,4 +1,4 @@
-# UI sound — design record
+# UI sound - design record
 
 > **Status:** built and shipped; recorded 2026-09-11.
 
@@ -16,20 +16,20 @@ SDK, the **UI** slider was on Settings → Audio and wrote `settings.json` acros
 
 So this was not "add sound", it was "write the half that was deliberately left out".
 
-The material was already in the build, too. The two Kenney sets (`AudioResourceId` 1–100
-`kenney_interface-sounds`, 101–121 `kenney_ui-audio`) ship as game audio presets reachable from
+The material was already in the build, too. The two Kenney sets (`AudioResourceId` 1-100
+`kenney_interface-sounds`, 101-121 `kenney_ui-audio`) ship as game audio presets reachable from
 `GameResources.AudioPresets`, are CC0, and are already described in `Assets/Settings/Licensing`. An
-interface sound therefore costs **zero additional bytes** and zero additional licensing work — which
+interface sound therefore costs **zero additional bytes** and zero additional licensing work - which
 is also the argument against shopping for "nicer" clips: anything else has to be packed.
 
 ## The four decisions
 
 **1. One service for every non-level sound, not a second one for the interface.**
-`EditorAudioService` was already a pool of `AudioSource`s for auditioning a level's audio resources
-— the one thing in the project that owned an `AudioSource` outside a level — and it was registered
+`EditorAudioService` was already a pool of `AudioSource`s for auditioning a level's audio resources -
+the one thing in the project that owned an `AudioSource` outside a level - and it was registered
 in `EditorScope`, so it died with the editor screen. It was promoted whole to `RootScope` as
 `AppAudioService`: same pool over `GameResources.TrackPrefab`, same `ITickable` sweep, same
-`Finished` observable (its three preview consumers depend on the exact contract — `Play` hands back
+`Finished` observable (its three preview consumers depend on the exact contract - `Play` hands back
 the live source and they drive Pause/Resume/Stop through it). A pool owned by a screen cannot make
 the sound of leaving that screen.
 
@@ -48,7 +48,7 @@ them in the editor, plus rows built at runtime.
 A player meets a menu button a few times a session; an author meets the editor's toolbar, inspector
 rows, timeline clips and hierarchy rows for hours, and the same rate of feedback is fatigue rather
 than information. So the editor says: it saved, it refused, it stepped back, it removed something,
-it changed mode — and nothing else. No click, no hover, no open, no close.
+it changed mode - and nothing else. No click, no hover, no open, no close.
 
 Deliberately silent there: viewport clicks, gizmo drags, timeline drags and scrubbing, hierarchy
 rows, field edits, the transport, and beat tapping. The first group is a stream of events rather
@@ -66,7 +66,7 @@ What replaced it, and the two things that changed shape with it:
 | Role | Was | Is | Gain |
 |---|---|---|---|
 | Click | `click1` | `click_002` | 1.0 |
-| Hover | `rollover1` | **silent** | — |
+| Hover | `rollover1` | **silent** | - |
 | Back | `back_001` | `tick_002` | 0.85 |
 | Switch | `switch1` | `click_004` | 1.0 |
 | Select | `select_001` | unchanged | 0.9 |
@@ -101,8 +101,8 @@ their roles were already set. Nine clips are preloaded, one per audible role.
 ## Two things that were nearly built wrong
 
 **The editor gate was almost duplicated.** It started as a `Silent` check inside `UiSoundRouter`,
-which was fine until three other callers appeared — the shared modals announce themselves,
-`BusyGateService` sounds its refusal, `DeleteSelectionService` sounds a removal — all reachable from
+which was fine until three other callers appeared - the shared modals announce themselves,
+`BusyGateService` sounds its refusal, `DeleteSelectionService` sounds a removal - all reachable from
 both the shell and the editor. A gate in the router would have been a rule with three holes in it.
 `UiSoundPolicy` is asked inside `AppAudioService.PlayUi` instead, past which nothing can make an
 interface sound, and the router carries no gate of its own.
@@ -110,7 +110,7 @@ interface sound, and the router carries no gate of its own.
 **Error had no channel until `UserLogger` turned out to be one.** There is no single "something was
 refused" observable in this project: `BusyGateService.Changed` reports the slot, not the refusal;
 `ErrorReportService` is exceptions only. But every refusal already goes through
-`UserLogger.WarnKey`/`ErrorKey` — a cancelled load, a rejected value, a paste that landed nothing —
+`UserLogger.WarnKey`/`ErrorKey` - a cancelled load, a rejected value, a paste that landed nothing -
 and until now only two views inside the editor screen subscribed, so a warning raised anywhere else
 was invisible *and* inaudible. Subscribing at `Warn` and above covers the menu and the editor with
 one channel, and it is the one thing this feature does that the editor genuinely gains from.
@@ -149,7 +149,7 @@ outcomes. Nothing about it was a bug in the router, the classifier or the policy
 the button wears `.btn-check1` like every other two-state control, the classifier resolves that to
 `UiSound.Switch`, and `Switch` is on the editor's allowed list because `PrefabModeService` and
 `GizmosModeService` say "it is in a different mode now" with exactly that role. One role, two
-meanings — and the editor's whole toolbar is built out of `.btn-check1`, so the same hole covered
+meanings - and the editor's whole toolbar is built out of `.btn-check1`, so the same hole covered
 every tool button, not just the transport.
 
 **A second axis rather than a longer list of roles.** `UiSoundOrigin` (`Outcome` = 0, `Control` = 1)
@@ -157,7 +157,7 @@ is passed into `AppAudioService.PlayUi` and asked by `UiSoundPolicy` before the 
 editor a `Control` sound is refused whatever it is. `UiSoundRouter`'s five input callbacks pass
 `Control`; its `OnLogged` and every direct caller (the shared modals, `BusyGateService`,
 `DeleteSelectionService`, `EditorSoundService`) keep the default. The gate therefore stays in the
-one place the section above put it — the router still carries no scale check of its own.
+one place the section above put it - the router still carries no scale check of its own.
 
 The alternatives, and why not: dropping `Switch` from the editor's list would have silenced the mode
 changes that are the reason it is on it; giving the transport a class of its own would have said
@@ -169,7 +169,7 @@ control wearing the same class.
 
 `BusyGateService.TryEnter` returning false was documented as "meant to be dropped silently: the
 author pressed the same button twice, they did not ask for a second save". Right about not starting
-a second write, wrong about saying nothing at all — no save and no answer is indistinguishable from
+a second write, wrong about saying nothing at all - no save and no answer is indistinguishable from
 a button that does not work. It sounds `Error` now, and only on a BUSY refusal: a disposed gate is a
 torn-down session and nobody is waiting on an answer.
 
@@ -187,13 +187,13 @@ none of them can build a pool of `AudioSource`s.
   own volume is the CATEGORY alone; multiplying the master in again would square it.
 - **The preset map is built from `GameResources.AudioPresets`, not from `RegistryManager.Audios`**,
   which holds the same pairs. That registry is filled by `PlayerService.InitGame`, which
-  `RootEntryPoint` reaches after two awaits — a sound made during the boot would find it empty.
+  `RootEntryPoint` reaches after two awaits - a sound made during the boot would find it empty.
 - **`UiSoundScale` is the third thing pushed by `RootChildService`**, after `ShortcutContext` and
   `OrientationContext`, sourced from a `protected virtual` on `RootChildLifetimeScope`. Two members
   rather than `OrientationContext`'s three: a running level's HUD is the shell's interface drawn
   over a level and answers exactly as the menu does.
-- **Hover is resolved off `PointerMove`, not `PointerEnter`** — only a bubbling event reaches one
-  root registration — and the retrigger guard is the resolved CONTROL, not the event target, since
+- **Hover is resolved off `PointerMove`, not `PointerEnter`** - only a bubbling event reaches one
+  root registration - and the retrigger guard is the resolved CONTROL, not the event target, since
   crossing a button's own label changes the target twice without leaving the button. Mouse only
   (`evt.pointerType`), the trick `HintRouter` already uses.
 - **The throttle is a correctness guard.** Several presses land in one frame with nothing wrong
@@ -203,12 +203,12 @@ none of them can build a pool of `AudioSource`s.
   frame, so each of those frames raises `UndoApplied`; the walk sets that flag, which makes the
   whole jump silent and leaves only the author's own Ctrl+Z audible.
 - **`preloadAudioData` was off on every clip.** With `loadInBackground` also off, the first sound of
-  each role loaded synchronously — a hitch on the first click. The nine clips the catalog names are
+  each role loaded synchronously - a hitch on the first click. The nine clips the catalog names are
   now preloaded, decompressed on load and forced to mono; the other 112 are untouched.
 
 ## What was removed
 
-`Assets/Art/Audio/Presets/freesound/` — two `.wav` files whose GUIDs appeared nowhere in `Assets/`
+`Assets/Art/Audio/Presets/freesound/` - two `.wav` files whose GUIDs appeared nowhere in `Assets/`
 or `ProjectSettings/`, credited in `CREDITS.md` and referenced by nothing. The 121-preset catalog
 was left exactly as it is: ids are frozen by hand and pinned by `Core.Tests`' `GamePresetCatalog`.
 
@@ -220,12 +220,12 @@ was left exactly as it is: ids are frozen by hand and pinned by `Core.Tests`' `G
   Close via the `.btn-icon--close` class). There is no single hook for modal open/close: `View.Show`
   is the one entry point every modal passes through, but it is non-virtual, raises nothing, and 20
   of the root-registered views bypass `ViewManager` entirely. Adding an observable to the vendored
-  `SimpleUITK.ViewManager` was considered and rejected — it would cover only the two managed views.
+  `SimpleUITK.ViewManager` was considered and rejected - it would cover only the two managed views.
 - **Sliders, scrolling, text entry and every editor drag surface stay silent by design**, not by
   omission.
 - Nothing about the localization is outstanding any more. The two new keys were minted by importing
   `Strings.csv` into the string table, the table was re-exported over the CSV, and the CSV was
-  pushed to the Google Sheet once the author re-ran `sheet_sync.py auth` — `diff` now reads `none`
+  pushed to the Google Sheet once the author re-ran `sheet_sync.py auth` - `diff` now reads `none`
   on all three lines. That push also carried up a batch of earlier table-only edits the sheet had
   never seen (`enum_*` shortenings, `settings_interface-stats_*`, `settings_other_made-by`,
   `editor_inspector-audio_enabled-*`, the `confirm-reset` rewordings); every one of them was checked

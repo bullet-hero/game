@@ -1,6 +1,6 @@
-# CLAUDE.md — Assets/Code/Services/GameEditor/InspectorAudio
+# CLAUDE.md - Assets/Code/Services/GameEditor/InspectorAudio
 
-Read `Assets/Code/Services/GameEditor/CLAUDE.md` first — it carries the composition root, the folder index and the assembly-wide conventions. This file is folder-local.
+Read `Assets/Code/Services/GameEditor/CLAUDE.md` first - it carries the composition root, the folder index and the assembly-wide conventions. This file is folder-local.
 
 
 ## InspectorAudio/

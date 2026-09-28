@@ -9,7 +9,7 @@ paths:
 
 # Editing Unity serialized assets
 
-`.cs` code and text content (mostly `.md`) stay the primary medium — write a change there whenever it
+`.cs` code and text content (mostly `.md`) stay the primary medium - write a change there whenever it
 can live there. This file governs the case where it cannot.
 
 ## What is allowed without asking
@@ -17,7 +17,7 @@ can live there. This file governs the case where it cannot.
 Only **small, inconsequential** edits: wiring up a reference, repairing a broken or dangling
 reference, correcting a number, setting one field or array element.
 
-**Report every such edit explicitly** — name the file and what changed, every time, no exceptions.
+**Report every such edit explicitly** - name the file and what changed, every time, no exceptions.
 
 ## What needs the author's permission first
 
@@ -34,8 +34,8 @@ referenced it.
 
 ## A write behind a live Editor is undone
 
-Any write to a `.asset` while the Unity Editor is running — `git checkout` as much as `Edit`/`Write`
-— is reverted by the Editor's next `SaveAssets`. Go through the Editor instead, and check the enum's
+Any write to a `.asset` while the Unity Editor is running - `git checkout` as much as `Edit`/`Write` -
+is reverted by the Editor's next `SaveAssets`. Go through the Editor instead, and check the enum's
 real values rather than assuming the ordinals.
 
 ## Measure the asset, not the comment

@@ -16,10 +16,10 @@ using UnityEngine.UIElements;
 namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 {
     /// <summary>
-    /// Big modal editor for one CompositeShape — opened fresh to author a new shape, or pre-loaded
+    /// Big modal editor for one CompositeShape - opened fresh to author a new shape, or pre-loaded
     /// (into a local working graph) to edit an existing one. Every edit touches only that graph;
     /// nothing becomes a LevelEditorOperation until Save, which is the one and only point this talks
-    /// to LevelShapesService — a full create or a full replace, never per-edit.
+    /// to LevelShapesService - a full create or a full replace, never per-edit.
     /// </summary>
     public class ShapeEditorView : View
     {
@@ -169,7 +169,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             SetMode(ShapeMeshCanvas.Mode.Points);
             Show();
         }
-        /// <summary> Opens the editor pre-loaded with an existing shape (into a local graph — nothing
+        /// <summary> Opens the editor pre-loaded with an existing shape (into a local graph - nothing
         /// here touches the level until Save). </summary>
         public void OpenExisting(ShapeId shapeId, string shapeName,
             IReadOnlyList<Vector2Value> vertices, IReadOnlyList<int> indices, Action onSaved = null)

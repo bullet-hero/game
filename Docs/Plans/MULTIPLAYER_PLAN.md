@@ -1,6 +1,6 @@
 # MULTIPLAYER_PLAN
 
-A plan for work not yet done, not a record of work finished — the `Docs/Issues/*_HISTORY.md` files are
+A plan for work not yet done, not a record of work finished - the `Docs/Issues/*_HISTORY.md` files are
 where a landed subsystem is written up. There is one section here so far, the avatar's lifecycle,
 because it surfaced as a side question while the spawn and death animations were being built and its
 shape is already clear. Everything else (transport, authority, level synchronisation, lobbies) gets
@@ -53,7 +53,7 @@ menu arena and the editor preview lose their avatars the same way when their sco
 
 `InframeAvatarService` grows a lifecycle instead of two immediate operations:
 
-- `CreateAvatar()` returns an avatar already in `Spawning` — today the phase is started by
+- `CreateAvatar()` returns an avatar already in `Spawning` - today the phase is started by
   `AvatarController.Reset()`, which is the right place for single player, since every route back
   into a run goes through it, but a networked avatar is not created that way;
 - `DestroyAvatar(id)` becomes a **request**: it marks the avatar as leaving and returns;
@@ -88,7 +88,7 @@ avatar (the game, the editor preview, the menu arena) inherit the behaviour with
 ### What NOT to do
 
 - Do not add a second set of constants for a "networked" spawn. `AvatarRules.SpawnTime` is one number
-  for both sides, exactly as `DashCooldown` is one number for a player and a bot — `Docs/Bots/README.md`
+  for both sides, exactly as `DashCooldown` is one number for a player and a bot - `Docs/Bots/README.md`
   records why that promise exists at all.
 - Do not make removal an observable that reports after the fact. What a caller needs is a predictable
   moment, not a subscription: whoever asked for the removal already knows when it happens, because it

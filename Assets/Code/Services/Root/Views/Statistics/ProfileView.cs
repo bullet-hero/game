@@ -52,6 +52,10 @@ namespace BH.Services.Root.Views.Statistics
         private readonly Label _dashes;
         private readonly Label _distance;
 
+        private readonly Label _tutorialCompletions;
+        private readonly Label _tutorialFirst;
+        private readonly Label _tutorialLast;
+
         private readonly Label _levelsCreated;
         private readonly Label _levelsDeleted;
         private readonly Label _objects;
@@ -94,6 +98,10 @@ namespace BH.Services.Root.Views.Statistics
             _dashes = root.Q<Label>("profile-dashes");
             _distance = root.Q<Label>("profile-distance");
 
+            _tutorialCompletions = root.Q<Label>("profile-tutorial-completions");
+            _tutorialFirst = root.Q<Label>("profile-tutorial-first");
+            _tutorialLast = root.Q<Label>("profile-tutorial-last");
+
             _levelsCreated = root.Q<Label>("profile-levels-created");
             _levelsDeleted = root.Q<Label>("profile-levels-deleted");
             _objects = root.Q<Label>("profile-objects");
@@ -117,6 +125,7 @@ namespace BH.Services.Root.Views.Statistics
             PushTotals(stats.Totals);
             PushStreaks(stats.Streaks);
             PushAvatar(stats.Avatar);
+            PushTutorial(stats.Tutorial);
             PushEditor(stats.Editor);
             PushDevices(stats.Devices);
         }
@@ -162,6 +171,13 @@ namespace BH.Services.Root.Views.Statistics
             // something next to a level that is twenty units across. Nothing converts it to metres,
             // because a level has no metres.
             SetText(_distance, avatar.TotalDistanceMoved.ToString("0", CultureInfo.InvariantCulture));
+        }
+
+        private void PushTutorial(TutorialStatistics tutorial)
+        {
+            SetText(_tutorialCompletions, Count(tutorial.Completions));
+            SetText(_tutorialFirst, Date(tutorial.FirstCompletedUtc));
+            SetText(_tutorialLast, Date(tutorial.LastCompletedUtc));
         }
 
         private void PushEditor(EditorTotalsStatistics editor)

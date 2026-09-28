@@ -1,7 +1,7 @@
-Bullet Hero — Client License
+Bullet Hero - Client License
 Copyright (c) 2026 Kostya Churakov. All rights reserved.
 
-This license covers the Bullet Hero game client — everything in this repository
+This license covers the Bullet Hero game client - everything in this repository
 except the parts listed in section 4.
 
 The client is closed today and is intended to be opened later, under a permissive
@@ -23,7 +23,7 @@ rights.
 
 You may:
 
-  (a) read this source, and — while this repository is public — fork it on the
+  (a) read this source, and - while this repository is public - fork it on the
       hosting platform, under that platform's own terms;
 
   (b) build and run it locally, modified or unmodified, for the sole purpose of
@@ -48,8 +48,8 @@ from a copy already obtained under them.
 
 3. CONTRIBUTIONS
 
-By submitting a contribution — a pull request, a patch, or any other material
-offered for inclusion — you grant the copyright holder a perpetual, worldwide,
+By submitting a contribution - a pull request, a patch, or any other material
+offered for inclusion - you grant the copyright holder a perpetual, worldwide,
 non-exclusive, irrevocable, royalty-free, sublicensable and transferable license
 to use, reproduce, modify, distribute, and RELICENSE that contribution under any
 terms, including open source terms and proprietary terms, and you confirm that
@@ -67,21 +67,21 @@ afterwards.
 The following carry their own terms, and nothing in this file grants any right
 to them:
 
-  - Assets/Plugins/BH.SDK — MIT, see its own LICENSE. Separate repository
+  - Assets/Plugins/BH.SDK - MIT, see its own LICENSE. Separate repository
     (git submodule).
-  - Assets/Plugins/UnityIntervalTree, Assets/Plugins/UnityCollisionDetection2D —
+  - Assets/Plugins/UnityIntervalTree, Assets/Plugins/UnityCollisionDetection2D -
     MIT, see each one's own repository. Git submodules.
   - Assets/Plugins/URPGlitch, Assets/Plugins/SimpleUITK,
-    Assets/Plugins/StandaloneFileBrowser — third-party code, under the license
+    Assets/Plugins/StandaloneFileBrowser - third-party code, under the license
     shipped alongside each.
   - The NuGet packages listed in Assets/packages.config, restored into
-    Assets/Packages/ at build time — under their own licenses.
+    Assets/Packages/ at build time - under their own licenses.
   - The Unity Engine, the packages in Packages/manifest.json, and anything Unity
-    itself supplies — under Unity's own terms.
+    itself supplies - under Unity's own terms.
   - Art, audio, icons, fonts, UI designs and other non-code content, part of
     which originates with third parties and which the copyright holder therefore
     cannot relicense at all. See Docs/CREDITS.md.
-  - Levels, including the ones shipped with the game — user content, licensed as
+  - Levels, including the ones shipped with the game - user content, licensed as
     described in Assets/Plugins/BH.SDK/UGC-LICENSING-POLICY.md.
 
 

@@ -178,7 +178,7 @@ namespace BH.Shared.Primitives
             }
         
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            public bool MoveNext() => ++_index < Length; // было _index++ (пост-инкремент) — лишняя итерация с CurrentIndex == Length
+            public bool MoveNext() => ++_index < Length; // было _index++ (пост-инкремент) - лишняя итерация с CurrentIndex == Length
         
             public bool CurrentBit
             {

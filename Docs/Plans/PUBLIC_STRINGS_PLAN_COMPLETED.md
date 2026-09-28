@@ -1,4 +1,4 @@
-# Public UI strings as YAML in DocsPublic — plan
+# Public UI strings as YAML in DocsPublic - plan
 
 ## Goal
 
@@ -8,7 +8,7 @@ Sheet, `sheet_sync.py`, the OAuth asset and `Strings.csv` are gone.
 
 ## Context
 
-Today there are three copies — the Google Sheet, the Unity table assets, `Strings.csv` — synced by
+Today there are three copies - the Google Sheet, the Unity table assets, `Strings.csv` - synced by
 `Helpers/LocalizationSync/sheet_sync.py` (OAuth) and Unity's `GoogleSheetsExtension`
 (`Assets/Addressables/Strings/Strings.asset` lines ~19-54). The whole procedure and its traps are
 `Assets/Addressables/CLAUDE.md` and the `localization-sync` skill.
@@ -16,7 +16,7 @@ Today there are three copies — the Google Sheet, the Unity table assets, `Stri
 The author's decisions:
 - **A1**: Unity Localization stays the runtime. The 1246 UXML bindings by numeric id
   (`entry="Id(…)"`) are untouched; ids stay private in `Strings Shared Data.asset`.
-- **Location `DocsPublic/strings/`**, one file per language — **not** under `DocsPublic/<lang>/`,
+- **Location `DocsPublic/strings/`**, one file per language - **not** under `DocsPublic/<lang>/`,
   which is the site's content. The site does not route `strings/`.
 - **Format YAML**: a flat `key: value` map; multi-line values as a `|-` block, so the hint bodies
   (~190 KB of multi-paragraph rich text) read cleanly in a GitHub pull request.
@@ -24,13 +24,13 @@ The author's decisions:
 Measured: 3117 keys, en and ru fully filled, all three comment columns empty (nothing lost by
 dropping them). Values contain rich text (`<b>`, `<color=#…>`, `<link="…">`), smart-string braces
 `{…}`, quotes, colons and `#`. 134 values are multi-line. **This plan runs after
-`IN_GAME_DOCS_REMOVAL_PLAN_COMPLETED.md`**, which deletes the 97 `guide_*`, 32 `term_*` and ~4 Guidelines-tab keys — expect ~2980 keys (measure).
+`IN_GAME_DOCS_REMOVAL_PLAN_COMPLETED.md`**, which deletes the 97 `guide_*`, 32 `term_*` and ~4 Guidelines-tab keys - expect ~2980 keys (measure).
 
 **Security**: `Assets/Addressables/Localization/Google Sheets Service.asset` holds an OAuth client
 secret and is tracked in git. Deleting the file does not remove it from history; the author must
 revoke it in Google Cloud Console (project `bullet-hero-506219`). Tell the author at the end.
 
-Must not break: BuildSpec texts (`Services.Shared`'s `Build/`) never enter the table or the YAML —
+Must not break: BuildSpec texts (`Services.Shared`'s `Build/`) never enter the table or the YAML -
 they are deliberately per-build (`Assets/Addressables/CLAUDE.md` §2). `LocalizationTable`'s rule
 "tools create entries, never delete" stays; deletion becomes an explicit separate action.
 
@@ -38,20 +38,20 @@ they are deliberately per-build (`Assets/Addressables/CLAUDE.md` §2). `Localiza
 
 Created:
 - `DocsPublic/strings/en.yaml`, `DocsPublic/strings/ru.yaml`
-- `DocsPublic/strings/README.md` — for translators (English)
-- `Assets/Code/Services/Editor/Localization/StringsYaml.cs` — reader + writer for the subset
-- `Assets/Code/Services/Editor/Localization/StringsSync.cs` — menu items
-- `Assets/Code/Services/Shared/Tests/StringsYamlTests.cs` — writer/reader round trip
-- `Assets/Code/Services/Shared/Tests/StringsYamlParityTests.cs` — table == YAML
+- `DocsPublic/strings/README.md` - for translators (English)
+- `Assets/Code/Services/Editor/Localization/StringsYaml.cs` - reader + writer for the subset
+- `Assets/Code/Services/Editor/Localization/StringsSync.cs` - menu items
+- `Assets/Code/Services/Shared/Tests/StringsYamlTests.cs` - writer/reader round trip
+- `Assets/Code/Services/Shared/Tests/StringsYamlParityTests.cs` - table == YAML
 
-(Check first that `Services.Shared.Tests` already references `Services.Editor` — the existing
+(Check first that `Services.Shared.Tests` already references `Services.Editor` - the existing
 `LocalizationTableTests` calls `LocalizationKeyAudit`, so it does. If it does not, stop and ask:
 rule 5, no new asmdef edits.)
 
 Modified:
 - `Assets/Code/Services/Editor/Localization/LocalizationTable.cs` (header comment, line ~14-16)
 - `Assets/Code/Services/Shared/Tests/LocalizationStyleTests.cs:14`, `Assets/Code/Core/Utils/LevelCopyNaming.cs:17` (sheet mentions)
-- `Assets/Addressables/CLAUDE.md` — "Google project" block, §4, §5, §6, §8, §13, §14 and any other
+- `Assets/Addressables/CLAUDE.md` - "Google project" block, §4, §5, §6, §8, §13, §14 and any other
   sheet/CSV section
 - `.claude/skills/localization-sync/SKILL.md`
 - `.claude/rules/mcp-usage.md` (the localization exception)
@@ -113,7 +113,7 @@ table's `LocaleIdentifier.Code` (`en`, `ru`).
   `IsSmart` for `{…}`). A YAML file with no matching table → error "add the locale first".
   Keys in the table but in no YAML → listed in the log as "not in YAML (kept)". Marks dirty and
   `AssetDatabase.SaveAssets()`.
-- `Tools/Localization/Remove Keys Missing From YAML`: explicit deletion — shows
+- `Tools/Localization/Remove Keys Missing From YAML`: explicit deletion - shows
   `EditorUtility.DisplayDialog` with the count and the first 20 keys; on confirm removes them from
   shared data and every table. This is the only path that deletes.
 - Both import and export log a one-line summary: files, keys, added, changed, unchanged.
@@ -126,13 +126,13 @@ table's `LocaleIdentifier.Code` (`en`, `ru`).
    `LocalizationTable.Find()` values for all keys → 0 differences. Also compare against
    `Strings.csv` parsed with Python `csv` (`utf-8-sig`) → 0 differences. Any difference: stop.
 3. Write `DocsPublic/strings/README.md`: what the files are; translators edit **values only**;
-   keys are added by the game's developers; keep every `<tag>` and `{placeholder}` exactly — the
+   keys are added by the game's developers; keep every `<tag>` and `{placeholder}` exactly - the
    allowed tags are the ones in `Assets/Addressables/TEXT-STYLE.md` (copy its tag list in, since
    the game repo is private); a new language = a new `<code>.yaml`, and it needs an issue first,
    as for docs.
 4. Delete the files under Deleted. Remove the `GoogleSheetsExtension` from `Strings.asset` through
    the Editor (`execute_code`: `collection.RemoveExtension(ext)` then `SaveAssets`), with the
-   author's permission — never edit the `.asset` by hand behind a live Editor (memory
+   author's permission - never edit the `.asset` by hand behind a live Editor (memory
    `revert-asset-then-reimport`).
 5. `grep -rn "sheet_sync\|Google Sheet\|BH_SHEETS\|Strings.csv\|1lDXgD5QF8peluFOFSmnFa5ec1lgwy63SDIsHON7biRA" .`
    excluding `Library/`, `Docs/Plans/*_COMPLETED.md`, `Docs/Issues/` → only the lines this plan
@@ -148,8 +148,8 @@ never an ignore). Failure message lists the first 20 differing keys.
 ### 5. Docs
 
 - `Assets/Addressables/CLAUDE.md`: replace the "Google project" block with "Source files"
-  (`DocsPublic/strings/<lang>.yaml`); §4 becomes two copies — YAML (edited) → table (what the game
-  reads) — with the three menu items; delete §5 (sync tool) and the sheet-specific traps; keep the
+  (`DocsPublic/strings/<lang>.yaml`); §4 becomes two copies - YAML (edited) → table (what the game
+  reads) - with the three menu items; delete §5 (sync tool) and the sheet-specific traps; keep the
   key grammar, the numeric-id binding, the BuildSpec exception, the `IsSmart` trap. Fix the stale
   counts ("~2000 keys" → the real count; the "171 entries" line).
 - `localization-sync` skill: rewrite to YAML ↔ table: edit YAML → Import; a tool added keys to the
@@ -157,7 +157,7 @@ never an ignore). Failure message lists the first 20 differing keys.
 - `.claude/rules/mcp-usage.md`: the localization exception now covers `execute_menu_item` on the
   three `Tools/Localization/* Strings*` items **except** `Remove Keys Missing From YAML`, which
   still needs permission.
-- `LOCALIZATION_HISTORY.md` §10: one closing paragraph — the sheet was retired on this date, why,
+- `LOCALIZATION_HISTORY.md` §10: one closing paragraph - the sheet was retired on this date, why,
   and that the secret was revoked (or is pending).
 - `DocsPublic/CLAUDE.md`: layout gains `strings/` ("UI strings of the game, one YAML per language,
   not routed by the site"); a rule for editing them (values only, tags and placeholders kept, same
@@ -171,21 +171,21 @@ never an ignore). Failure message lists the first 20 differing keys.
 
 - Refresh Unity, wait for the domain reload, then Pinpoint (`Docs/TESTING.md`):
   `StringsYamlTests`, `StringsYamlParityTests`, `LocalizationTableTests`, `LocalizationStyleTests`,
-  `LocalizationKeyFormatTests` — report numbers; `total` must have grown by the new cases.
+  `LocalizationKeyFormatTests` - report numbers; `total` must have grown by the new cases.
 - Edit one value in `DocsPublic/strings/ru.yaml`, run Import → the log says `changed: 1`; Export →
   `git -C DocsPublic diff` shows no change beyond that edit (idempotence). Revert the edit and
   import again.
 - `git -C DocsPublic diff --stat` after the first export: two new YAML files, nothing under `en/`
   or `ru/`.
-- Manual for the author: play in the Editor with en and ru — menus, settings and a hint window read
+- Manual for the author: play in the Editor with en and ru - menus, settings and a hint window read
   as before; revoke the OAuth client in Google Cloud Console.
 
 ## Out of scope
 
-- Replacing Unity Localization (A2 — rejected).
+- Replacing Unity Localization (A2 - rejected).
 - Level content strings (`IString` inside levels) and BuildSpec texts.
-- A translation platform (Weblate, Crowdin) — the format allows it later.
-- Rewriting git history to purge the secret — revocation is the fix.
+- A translation platform (Weblate, Crowdin) - the format allows it later.
+- Rewriting git history to purge the secret - revocation is the fix.
 - Committing, in either repo (rule 2).
 
 ## Execution notes (2026-09-25)

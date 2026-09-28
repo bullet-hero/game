@@ -14,15 +14,15 @@ namespace BH.Services.GameEditor.Timelines.Drawers
     /// Draws frame number labels on the horizontal ruler (containerHorizontal).
     ///
     /// Virtualization: only Labels within the viewport (+ overscan) are alive, the rest
-    /// are hidden in the pool. Label step is adaptive — 1/2/5 × 10^k — so at any zoom,
+    /// are hidden in the pool. Label step is adaptive - 1/2/5 × 10^k - so at any zoom,
     /// labels don't overlap, and the number of visible Labels is always
     /// ~ViewportWidth / MinLabelSpacingPx (a couple of dozen), regardless of the timeline length.
     ///
-    /// Step and range are calculated using the shared TimelineRulerMath — the same values
+    /// Step and range are calculated using the shared TimelineRulerMath - the same values
     /// are used by FrameLinesDrawer, so grid lines match labels by construction.
     ///
     /// Labels live in their own layer (CreateHorizontalLayer) rather than being added
-    /// directly to the container — this guarantees any later drawer registered above
+    /// directly to the container - this guarantees any later drawer registered above
     /// this one (e.g. TimeArrowDrawer's handle) stays on top even as this pool lazily
     /// grows during scroll (see BaseTimelineView.CreateContentLayer for the full reasoning).
     /// </summary>
@@ -42,7 +42,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         private readonly List<int> _releaseBuffer = new(); // cannot mutate _active inside a foreach over it
 
         private readonly Dictionary<int, string>
-            _textCache = new(); // int.ToString() cache — zero allocations when scrolling back and forth
+            _textCache = new(); // int.ToString() cache - zero allocations when scrolling back and forth
 
         private readonly List<BarLabel> _barLabels = new(); // one redraw's bar labels, reused
 
@@ -135,7 +135,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                     _needed.Add(TimelineRulerMath.MarkFrame(frame));
             }
 
-            // 1) return to pool — everything that left the viewport or doesn't match the new grid step (zoom)
+            // 1) return to pool - everything that left the viewport or doesn't match the new grid step (zoom)
             _releaseBuffer.Clear();
             foreach (var kv in _active)
                 if (!_needed.Contains(kv.Key))
@@ -305,7 +305,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 UsageHints.DynamicTransform; // hint to renderer: element is frequently moved via transform
             label.style.position = new StyleEnum<Position>(Position.Absolute);
 
-            // Into our OWN layer — EXACTLY ONCE. Thereafter only style.translate.
+            // Into our OWN layer - EXACTLY ONCE. Thereafter only style.translate.
             _layer.Add(label);
             return label;
         }
@@ -319,7 +319,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             /// <summary> Width of one frame in pixels at Scale = 1. </summary>
             public float pixelsPerFrame;
 
-            /// <summary> Minimum distance between labels in px — the adaptive step is calculated from it. </summary>
+            /// <summary> Minimum distance between labels in px - the adaptive step is calculated from it. </summary>
             public float minLabelSpacingPx;
 
             /// <summary> Gutter kept between two neighbouring labels in px; the rest of the step is

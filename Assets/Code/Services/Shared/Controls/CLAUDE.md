@@ -1,17 +1,17 @@
-# CLAUDE.md — Assets/Code/Services/Shared/Controls
+# CLAUDE.md - Assets/Code/Services/Shared/Controls
 
-Read `Assets/Code/Services/Shared/CLAUDE.md` first — it carries the mental model, the folder index and the
+Read `Assets/Code/Services/Shared/CLAUDE.md` first - it carries the mental model, the folder index and the
 layer-wide conventions. This file is folder-local.
 
 
-- **`Controls/`** — the control core: `ControlService` plus four drivers, the device resolver,
+- **`Controls/`** - the control core: `ControlService` plus four drivers, the device resolver,
   the pointer guard and the cursor math. It is the biggest thing in this assembly and has its own
   section below. Note the lifetime exception: `ControlService` is registered in `RootScope`, not per
   screen, because "which device is leading" must survive a screen swap.
 
 ## The control core (`Controls/`)
 
-Everything that turns hardware into avatar movement. `ControlService` is the front door —
+Everything that turns hardware into avatar movement. `ControlService` is the front door -
 everything above it (the avatar services, the on-screen controls, the settings screen) asks that one
 type, and everything below it (four drivers, the resolver, the cursor math) is reached from nowhere
 else. This is the subsystem the bot substitutes into (`Docs/Bots/README.md` §3), so its shape
@@ -23,7 +23,7 @@ matters to more than the settings screen.
   calibration of its own; it has none any more (see `GyroTiltMath` below).
 - **Every active driver is sampled every frame; exactly one of them steers, and ALL of them may
   dash.** Sampling all of them is what makes hot switching work with no menu; steering with one is
-  what stops two modes from fighting over one avatar — `Absolute` and `Direction` are not values
+  what stops two modes from fighting over one avatar - `Absolute` and `Direction` are not values
   that can be summed. A dash is an edge with no mode, so `ControlService.GetInput` ORs it over every
   eligible sample: a pad button dashes while the mouse steers. **A dash never counts as use**
   (`ControlSample.HasInput`), or that press would hand steering to a stick resting at zero and stop
@@ -33,16 +33,16 @@ matters to more than the settings screen.
   they were what players found hardest in the Controls tab): the leader is the device that last
   reported real input, and `InputPlatformRules.GetDefaultPriority` decides only the first frame and
   a tie. A switch lands on the frame a device reports real input, measured on
-  `ControlSample.HasInput` — an untouched pad reporting zeroes never counts as used, so there is
+  `ControlSample.HasInput` - an untouched pad reporting zeroes never counts as used, so there is
   nothing left for a debounce to protect. Three gates, all required: **Active** (the player's own
   checkbox), **Permitted** (this platform, `Core`'s `InputPlatformRules`) and **Present** (the
   hardware right now, `IControlDriver.IsPresent`, asked every frame since a pad is unplugged
   mid-level).
 - **`IControlDriver` is deliberately tiny**: read hardware, report a normalized `ControlSample`. It
   decides nothing about who is in charge, owns no cursor, and never touches the avatar. Four of
-  them, one per `ControlDevice` — `KeyboardMouseDriver`, `TouchscreenDriver`, `GamepadDriver`,
+  them, one per `ControlDevice` - `KeyboardMouseDriver`, `TouchscreenDriver`, `GamepadDriver`,
   `DeviceGyroDriver` (the SDK's own enum records why a gamepad is ONE device and not three).
-- **A driver reads `ControlContextData` and nothing else** — no `GameData`, no `LevelPlayer`, no
+- **A driver reads `ControlContextData` and nothing else** - no `GameData`, no `LevelPlayer`, no
   scope-local service. That is what lets the same four drivers serve the game screen and the
   editor's preview avatar without either knowing about the other, and what makes a driver testable
   by handing it a struct.
@@ -54,7 +54,7 @@ matters to more than the settings screen.
   `camera.rect` of that screen (`GameCameraService` letterboxes to the level's authored aspect every
   frame). A driver that skips either step is off by the bars, upside down, or both.
 - **`ControlPointerGuard` is an ALLOW-LIST, not a deny-list.** A press that lands on the UI belongs
-  to the UI, and nothing in the input stack says so on its own — a driver reads the mouse one
+  to the UI, and nothing in the input stack says so on its own - a driver reads the mouse one
   layer below UI Toolkit, so the click opening the pause menu would also walk the avatar onto the
   button. A deny-list has to name what counts as interactive and is wrong somewhere (the editor's
   timelines take drags without being focusable); an allow-list is told once per screen where the
@@ -63,7 +63,7 @@ matters to more than the settings screen.
   the one thing a player cannot do during the knockback is steer, and a cursor left drawn there is a
   target the avatar is visibly refusing to chase. A cursor the player is HOLDING is left alone; one
   they are not is hidden and comes back **under the avatar** wherever the knockback carried it; and
-  grabbing the cursor at any point ends the suppression at once — an explicit gesture outranks a
+  grabbing the cursor at any point ends the suppression at once - an explicit gesture outranks a
   state this type inferred. Pointer devices only.
 - **`OnScreenLayout` is shared by the touch driver and the view that draws the controls**, on
   purpose: two copies of that arithmetic means a button a player can see but not press, or the
@@ -89,14 +89,14 @@ matters to more than the settings screen.
   stored-centre trio made "centre" mean however the phone was held at some earlier moment, which
   players read as a broken sensor. Sensitivity 1 is full deflection at
   `ControlsRules.DefaultTiltAngle` (20°). Screen rotation is the Input System's job
-  (`compensateForScreenOrientation`, warned about once if off) — rotating again here would rotate
+  (`compensateForScreenOrientation`, warned about once if off) - rotating again here would rotate
   twice. The angular-velocity Relative mode is gone with the calibration (no absolute up, drifts).
 - **A gamepad's buttons are fixed**: every button but Start and Select dashes
   (`GamepadDriver.DashButtons`), Start toggles the pause (`Services.Game`'s `GameView`), and the
-  game screen ignores a pad's Cancel, which resolves to East — a dash in play, Back again inside
+  game screen ignores a pad's Cancel, which resolves to East - a dash in play, Back again inside
   the pause window.
-- **`ControlBindings` reads the SDK's masks by POSITION, not by symbol** — South, not Cross or A
-  — so a player switching pad brands keeps the binding and only the glyph changes. Edges use
+- **`ControlBindings` reads the SDK's masks by POSITION, not by symbol** - South, not Cross or A -
+  so a player switching pad brands keeps the binding and only the glyph changes. Edges use
   `WasPressedThisFrame`: a dash is an edge, and reading the level would re-fire it every held frame.
 - The player-facing surface is `Services.Root`'s `Controls*View` set (seven views, one foldout per device, registered by all
   three screen scopes); the authored model is the SDK's `ControlsSettings`.

@@ -10,27 +10,27 @@ Ctrl+C/Ctrl+V/Ctrl+D plus the toolbar's own Copy/Paste buttons.
   **A PASTE is routed by the ACTIVE TIMELINE, a COPY by the SELECTION**, and the asymmetry is the
   design rather than an oversight: a paste has to land *somewhere* and the only honest answer is the
   timeline the author is looking at, while a copy has a source, so it takes a Delete-style
-  most-specific answer (`EditorInputRoles.ResolveCopyDomain` — the active tab wins whenever it has
+  most-specific answer (`EditorInputRoles.ResolveCopyDomain` - the active tab wins whenever it has
   something of its own, and the chain answers only when it does not; inside Prefab Mode the object
   selection fills `PrefabObjects` rather than `Objects`, since the selection is scope-relative and a
   template's objects paste back into a template). Reading the tab for BOTH is what made
   `Ctrl+C` on an object selected while the Local tab was open copy nothing at all. `Ctrl+D` resolves
   the same way, since its source is the selection too.
-  Five tabs, five independent buffers — copied clips can never be pasted over keyframes, because a
+  Five tabs, five independent buffers - copied clips can never be pasted over keyframes, because a
   paste never leaves its own domain (the paste routing itself is
   `EditorInputRoles.ResolveClipboardDomain`; `Utils/ClipboardDomainPolicy` keeps everything about
   what a buffer HOLDS, and is extracted for the same reason the table is: `KeybindingsService`
   resolves its `InputAction`s at field-init, so the service itself is out of reach in EditMode). All five buffers live in ONE
   `BH.SDK.Models.Clipboard.ClipboardData`, which is also exactly what the modal serializes.
   Four things worth knowing before touching it:
-  - **Buffers are session state, cleared on `PlayerService.LevelInitialized`** — every id, resource
+  - **Buffers are session state, cleared on `PlayerService.LevelInitialized`** - every id, resource
     reference and frame number in them is answered by the level that was open when they were filled.
   - **`Ctrl+D` writes to no buffer**: it is a copy and a paste of the same snapshot, and clobbering
     what the author copied earlier is the surprise every other editor avoids by keeping the two apart.
   - **A DUPLICATE keeps the parent, a PASTE does not**, and that is the one place the two snapshots
     differ (`CollectSelectedObjects(keepParents:)` → `Core`'s
-    `ObjectSubtreeUtils.CollectKeepingParents`). A paste has to survive landing anywhere — another
-    scope, a template, an imported clipboard whose ids belong to a level that is not even open — so
+    `ObjectSubtreeUtils.CollectKeepingParents`). A paste has to survive landing anywhere - another
+    scope, a template, an imported clipboard whose ids belong to a level that is not even open - so
     its roots go in parentless and land at the top level. A duplicate is the same object beside
     itself: torn out to the top level the copy reads a different transform, a different effective
     layer and a different lifetime than the original, which is not what "duplicate" says. A kept id
@@ -38,7 +38,7 @@ Ctrl+C/Ctrl+V/Ctrl+D plus the toolbar's own Copy/Paste buttons.
     changed - except for one thing a paste now keeps, below. Two consequences worth knowing: the free-layer hunt runs on the EFFECTIVE layer per root
     (`LayerMath.FindFreeLayerOffset` takes the sums already resolved, which is the only form it has
     now), and "root of this paste" is now "its parent
-    is not also in this paste" rather than "it has no parent" — the old test selected nothing at all
+    is not also in this paste" rather than "it has no parent" - the old test selected nothing at all
     for a duplicate.
   - **A RESERVED parent survives a PASTE too**, and it is the only reference one keeps.
     `Camera` and `LocalPlayer` are fixed addresses of runtime objects every level has rather
@@ -64,7 +64,7 @@ Ctrl+C/Ctrl+V/Ctrl+D plus the toolbar's own Copy/Paste buttons.
     hunt at all: the second half keeps the layer of the object it was cut from.
   - **A copy's name is renumbered, not carried over.** A trailing `_<digits>` is the object's own id
     (`CreateObjectOperation` writes `Shape_12`, an unnamed audio track lists as `Track_3`), so
-    `Core`'s `NameIdSuffix.Rewrite` puts the NEW id there — otherwise two objects both claim to be
+    `Core`'s `NameIdSuffix.Rewrite` puts the NEW id there - otherwise two objects both claim to be
     Shape_12. It never invents a suffix for a name that has none, and never touches one that is not
     purely digits (`Wave_2b` survives). Objects and audio tracks both, and the split gets it too,
     since its second half is a new object as well.

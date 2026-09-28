@@ -30,16 +30,16 @@ namespace BH.Services.GameEditor.Services
     /// <summary>
     /// Add/remove/reimport a single custom (user) resource on the currently open level.
     /// RegistryManager only supports bulk load-everything/unload-everything (see
-    /// PlayerService.InitLevel/DisposeLevel) — this fills the gap for editing an already-open
+    /// PlayerService.InitLevel/DisposeLevel) - this fills the gap for editing an already-open
     /// level, keeping GameData.Level.Resources (the persisted model, saved via
     /// EditorService.Save) and RegistryManager's in-memory registries in sync, and routes the
     /// persisted-data half of Add/Remove through the undo/redo operation buffer.
     ///
     /// Add validates by actually loading the resource (RegistryManager.AddUserX) BEFORE creating
-    /// the operation — if loading fails, nothing is recorded. Since operations must run
+    /// the operation - if loading fails, nothing is recorded. Since operations must run
     /// synchronously but loading is inherently async, the async half only happens outside the
     /// operation: Undo of an Add / Redo of a Remove synchronously unload (safe, no I/O), but Redo
-    /// of an Add after an Undo / Undo of a Remove do NOT reload into memory — use Reimport to
+    /// of an Add after an Undo / Undo of a Remove do NOT reload into memory - use Reimport to
     /// recover from that specific sequence (see the operations themselves for details).
     /// </summary>
     public class LevelResourcesService
@@ -341,7 +341,7 @@ namespace BH.Services.GameEditor.Services
         }
 
         // User resource ids must be negative (TypedResourceId.MaxUserDefinedValue = -1 is the
-        // least-negative legal value) — allocate the next free one below whatever's already used.
+        // least-negative legal value) - allocate the next free one below whatever's already used.
         // Generic over the concrete id type so callers never have to wrap/unwrap through
         // TypedResourceId just to compute the next free id.
         private static TId NextUserResourceId<TId>(IEnumerable<TId> existingIds) where TId : struct, IPrimitiveInt
@@ -417,9 +417,9 @@ namespace BH.Services.GameEditor.Services
 
         // LevelPath is resolved relative to the level's own folder: if the given path already
         // sits inside it, the uri is just the relative path; otherwise the file is copied in
-        // (always under a fresh, non-colliding name — no same-content detection, this is meant
+        // (always under a fresh, non-colliding name - no same-content detection, this is meant
         // to be basic) and the uri becomes the copied file's relative path. AbsolutePath/DirectUrl
-        // pass through untouched — nothing is ever copied for those.
+        // pass through untouched - nothing is ever copied for those.
         //
         // WHAT ARRIVES MAY NOT BE A PATH AT ALL. On Android the Browse button fills the field with a
         // `content://` document uri, so the copy goes through `PickedLocationStores` rather than

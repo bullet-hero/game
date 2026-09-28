@@ -30,7 +30,7 @@ Why weathergirl collapses (code):
 - `Interop/AfterBeat/Maps/ABLayerMap.cs` `Auto` mode ranks only by depth `d`; 466 objects share the
   default `d = 20` → one layer. Time is never considered.
 - Every placement gets own `Layer = 0` (`Import/ABPrefabImporter.cs` `ResolveLayer`, ~:346).
-- Children get `effective − parentEffective` (`Import/ABObjectImporter.cs` `ApplyLayer`, ~:1257) —
+- Children get `effective − parentEffective` (`Import/ABObjectImporter.cs` `ApplyLayer`, ~:1257) -
   687 negative child layers.
 
 Why export turns into mush (code):
@@ -47,11 +47,11 @@ Why export turns into mush (code):
 - Children / template contents: ordinal own Layer 1..N (subtree-aware, see Step 3).
 - Import-time prefab creation: restore expanded instances (`pre_iid`) **on by default**; repeated
   subtree extraction and duplicate-template merging are **generator options, off by default**.
-- **No nested prefabs** in anything this converter produces (Afterbeat's `.vgp` `pobjs` do nest —
-  `Models/VgpPrefab.cs` `Placements` — but the author rules nesting out; nested source placements get
+- **No nested prefabs** in anything this converter produces (Afterbeat's `.vgp` `pobjs` do nest -
+  `Models/VgpPrefab.cs` `Placements` - but the author rules nesting out; nested source placements get
   flattened into their template instead of dropped).
 
-**Must not break:** the on-disk BH format — nothing here touches a model, so no generation bump
+**Must not break:** the on-disk BH format - nothing here touches a model, so no generation bump
 (Rule 11). Old `ABLayerImport` modes stay selectable (`OnlyDepth` must stay the exact inverse of
 export for `ABRoundTripTests`). The SDK must stay Unity-free (`.claude/rules/sdk-format.md`).
 
@@ -61,25 +61,25 @@ All paths below are relative to `Assets/Plugins/BH.SDK/` unless they start with 
 ## Files
 
 Modified:
-- `AB/ABOptions.cs`, `AB/ABEnums.cs` — new mode + options.
-- `AB/Maps/ABLayerMap.cs` — keep; `Packed` mode delegates to the new packer.
+- `AB/ABOptions.cs`, `AB/ABEnums.cs` - new mode + options.
+- `AB/Maps/ABLayerMap.cs` - keep; `Packed` mode delegates to the new packer.
 - `AB/Import/ABLevelImporter.cs` (`ResolveLayers` ~:133, `ImportPrefabs` ~:322),
   `AB/Import/ABObjectImporter.cs` (`ApplyLayer`), `AB/Import/ABPrefabImporter.cs`
   (`ResolveLayer`, `ImportTemplate`, nested handling ~:72), `AB/Import/ABImportContext.cs`.
 - `AB/Export/ABLevelExporter.cs` (`ExportPrefabs`, `ExportPlacements`),
   `AB/Export/ABObjectExporter.cs` (`ApplyDrawOrder` ~:484, `ApplyEditorRow` ~:524),
   `AB/Export/ABExportContext.cs` (`ToParentId`).
-- `Generators/Interop/ABLevelGenerator.cs` (`gen_level_afterbeat`) — expose the new options.
+- `Generators/Interop/ABLevelGenerator.cs` (`gen_level_afterbeat`) - expose the new options.
 - `Docs/Issues/AFTERBEAT_ISSUE.md` §2.5 (stale: describes `LayerSpread`, removed long ago) and §10.11;
   `AB/README.md`.
 
 Created:
-- `AB/Maps/ABLayoutPacker.cs` — the packer (pure, operates on a small DTO list, unit-testable).
-- `AB/Import/ABPrefabExtractor.cs` — `pre_iid` restore, repeated subtrees, duplicate templates.
-- `AB/Export/ABPlacementExporter.cs` — placement → `VgdPrefabPlacement` or flatten fallback.
+- `AB/Maps/ABLayoutPacker.cs` - the packer (pure, operates on a small DTO list, unit-testable).
+- `AB/Import/ABPrefabExtractor.cs` - `pre_iid` restore, repeated subtrees, duplicate templates.
+- `AB/Export/ABPlacementExporter.cs` - placement → `VgdPrefabPlacement` or flatten fallback.
 - Tests in `Tests/Interop/AfterBeat/`: `ABLayoutPackerTests.cs`, `ABPrefabExtractorTests.cs`,
   `ABPlacementExportTests.cs` (the folder already has its `Metadata.cs`; every test carries
-  `[Author]` + two `[Category]` — `.claude/rules/tests.md`).
+  `[Author]` + two `[Category]` - `.claude/rules/tests.md`).
 
 ## Steps
 
@@ -90,9 +90,9 @@ Created:
 - `ABLevelGenerator`: expose all four + keep `LayerImport`. Remove `PlacementLayerOffset` from the
   generator's surface when mode is `Packed` (placements get packed rows; the offset only applies to
   legacy modes).
-- Check: SDK compiles headless — `dotnet build Assets/Plugins/BH.SDK/BH.SDK.csproj`.
+- Check: SDK compiles headless - `dotnet build Assets/Plugins/BH.SDK/BH.SDK.csproj`.
 
-### 2. Prefab structure on import (runs BEFORE layering — layering needs the final entry set)
+### 2. Prefab structure on import (runs BEFORE layering - layering needs the final entry set)
 In `ABPrefabExtractor`, operating on the parsed `.vgd` model (`VgdObject`, `VgpPrefab`,
 `VgdPrefabPlacement`) before BH objects are minted:
 
@@ -103,9 +103,9 @@ a. **Nested source placements** (`VgpPrefab.Placements`, currently reported `pre
 
 b. **Expanded instances** (`RestoreExpandedInstances`): group level objects by
    `SourcePrefabInstanceId` (`pre_iid`, `VgdObject.cs` ~:40) with non-empty `SourcePrefabId`
-   (`pre_id`). Before coding, read how Afterbeat expands and places an instance —
+   (`pre_id`). Before coding, read how Afterbeat expands and places an instance -
    `C:\Users\vertoker\Desktop\AB_Dump\ObjectManager.cs` `AddPrefabToLevel` and
-   `ObjectEditor.cs` ~:2577 (expand) — to learn exactly how instance time/pos/scale/rot were baked
+   `ObjectEditor.cs` ~:2577 (expand) - to learn exactly how instance time/pos/scale/rot were baked
    into the copies (it outranks the wiki; memory `afterbeat-decompile-dump`). A group becomes one
    `VgdPrefabPlacement` of `pre_id` when every object matches its template object (by
    `prefabSourceObjectID` if present, else by name + relative order) with only the baked
@@ -127,20 +127,20 @@ d. **Duplicate templates** (`MergeDuplicateTemplates`, off by default): same has
 e. Respect `LevelRules.MaxPrefabs` (64): created templates are ranked by objects saved
    (`size × (placements − 1)`, forks last); the rest stay expanded, reported `prefabs_over_cap`.
 
-- Check: `ABPrefabExtractorTests` — (1) three `pre_iid` groups of one template → one template, three
+- Check: `ABPrefabExtractorTests` - (1) three `pre_iid` groups of one template → one template, three
   placements; (2) an edited group → forked template; (3) nested `pobjs` → flattened, zero nested
   placements in output; (4) options off → input unchanged. Plus weathergirl via corpus (Step 7).
 
 ### 3. The packer (`ABLayoutPacker`)
 Pure function over DTOs: `Entry { id, parentId, isPlacement, start, end (resolved, half-open),
-band (Background/Default/AbovePlayer/Parallax), depth (0..60), children }`. Runs once per SCOPE —
+band (Background/Default/AbovePlayer/Parallax), depth (0..60), children }`. Runs once per SCOPE -
 the level, and each template separately.
 
 a. **Units.** A unit = a root entry and its visible subtree in Partial mode: an ordinary object with
    all its non-placement descendants; a placement is a unit of its own (its copies are hidden, its
-   own non-copy children are rare — treat them as part of its subtree).
+   own non-copy children are rare - treat them as part of its subtree).
 
-b. **Inside a unit — ordinal children.** Sort siblings by depth descending (farther first = lower),
+b. **Inside a unit - ordinal children.** Sort siblings by depth descending (farther first = lower),
    tie by start then source order. Child k's own Layer =
    `1 + Σ_{j<k} (height_j + 1)` where `height(leaf) = 0`, `height(n) = last child offset + its height`.
    For all-leaf children this is exactly 1..N (new-zero-demo shape); deeper trees stack instead of
@@ -148,12 +148,12 @@ b. **Inside a unit — ordinal children.** Sort siblings by depth descending (fa
 
 c. **Two heights.** `rowHeight` = rows the unit occupies on the timeline (placement: 0).
    `renderTop` = highest effective offset its content draws at (placement: its template's
-   `rowHeight`, computed when that template was packed — pack templates first).
+   `rowHeight`, computed when that template was packed - pack templates first).
 
 d. **Bands.** AbovePlayer packs upward from layer 1; Default packs downward from layer 0;
    Background packs downward below Default's lowest used row; Parallax below that
    (`ParallaxLayerOffset` keeps its meaning). A unit's block `[L, L + renderTop]` must stay inside its
-   band — Default needs `L + renderTop ≤ 0`. Band of a unit = band of its nearest rendered object
+   band - Default needs `L + renderTop ≤ 0`. Band of a unit = band of its nearest rendered object
    (`rl`); a template mixing bands packs by majority, report `band_mixed`.
 
 e. **Greedy placement, strict order.** Unit key = depth of its nearest rendered object.
@@ -161,7 +161,7 @@ e. **Greedy placement, strict order.** Unit key = depth of its nearest rendered 
      HIGHEST `L` such that rows `[L, L + rowHeight]` are free over `[start, end)` AND
      `L + renderTop < min L` of every already-placed, time-overlapping unit with strictly smaller
      depth.
-   - AbovePlayer: mirror — farthest-first, LOWEST `L ≥ 1`, above every overlapping farther unit's
+   - AbovePlayer: mirror - farthest-first, LOWEST `L ≥ 1`, above every overlapping farther unit's
      `L + renderTop`.
    - Equal depth: rows must not overlap in time; relative order is free.
    Round-robin reuse of rows falls out of first-fit. Use an interval list per row
@@ -171,15 +171,15 @@ e. **Greedy placement, strict order.** Unit key = depth of its nearest rendered 
 f. **Clamp.** Effective result must lie in `ValueRules.MinLayer..MaxLayer` (±1000); on overflow clamp
    and report `layers_clamped` with the count. Where a unit's internal child depth order contradicts
    an unrelated overlapping unit's (unavoidable with contiguous blocks), report
-   `draw_order_approximated` with the count — never silently.
+   `draw_order_approximated` with the count - never silently.
 
 g. **Output.** Own `Layer` per entry: root unit → `L` (or `L − parentEffective` for a placement
-   parented to an object — placements are units, their parent is outside the unit only when it is the
+   parented to an object - placements are units, their parent is outside the unit only when it is the
    camera; for a camera child `parentEffective = 0`); child → ordinal offset. Templates: contents
    under `Prefab.Root` get their ordinals / packed rows starting at 1 (Root is 0, pinned by
    `RulePrefabRootFixed`).
 
-- Check: `ABLayoutPackerTests` — (1) N non-overlapping same-depth units → all on one row;
+- Check: `ABLayoutPackerTests` - (1) N non-overlapping same-depth units → all on one row;
   (2) N overlapping same-depth → N distinct rows, reused after they end (round-robin);
   (3) overlapping units of different depth → layer order equals depth order;
   (4) 3 leaf children → own layers 1,2,3; nested child stacks without row collision;
@@ -190,10 +190,10 @@ g. **Output.** Own `Layer` per entry: root unit → `L` (or `L − parentEffecti
 ### 4. Wire the packer into import
 - `ABLevelImporter.ResolveLayers`: in `Packed` mode build `Entry` lists from the post-extraction
   model (templates first, then level), call the packer, store results in the context
-  (`ABImportContext` — add a per-object own-layer table next to `SetEffectiveLayer`).
+  (`ABImportContext` - add a per-object own-layer table next to `SetEffectiveLayer`).
 - `ABObjectImporter.ApplyLayer` and `ABPrefabImporter.ResolveLayer`: in `Packed` mode read the own
   layer from the table instead of `effective − parentEffective` / `0`. Legacy modes unchanged.
-- Spans for packing = resolved spans (anchors applied, clipped to parent, `FrameSpanFitMath` rules —
+- Spans for packing = resolved spans (anchors applied, clipped to parent, `FrameSpanFitMath` rules -
   CLAUDE.md "Frames, spans and the timeline"); the stored span stays authored.
 - Check: existing `ABLayerMapTests`, `ABImportTests`, `ABRoundTripTests` still green in their legacy
   modes (set the mode explicitly in any test that relied on `Auto` being the default).
@@ -215,7 +215,7 @@ g. **Output.** Own `Layer` per entry: root unit → `L` (or `L − parentEffecti
   Tracks = [pos, scale, rot] }` and its materialized copies are NOT exported as objects.
   Otherwise → today's flatten path, report `placement_flattened:<reason>` (one reason per rule, so
   the report tells the author what to change).
-- Check: `ABPlacementExportTests` — (1) static placement → one `prefab_objects` entry, zero copies in
+- Check: `ABPlacementExportTests` - (1) static placement → one `prefab_objects` entry, zero copies in
   `objects`; (2) animated placement → flattened, reason reported; (3) template root children →
   no `parent_unresolvable`; (4) import→export→import of a level with placements keeps placement count
   and template object count. Extend `Assets/Code/Core/Tests/ABFlatExportTests.cs` (the only test with
@@ -223,22 +223,22 @@ g. **Output.** Own `Layer` per entry: root unit → `L` (or `L − parentEffecti
 
 ### 6. Export: draw order and editor rows from the BH layout
 - `ApplyDrawOrder`: per band, collect distinct effective layers used; if they fit the legacy linear
-  mapping (`d = −layer` within 0..60 for Default etc.) keep it — this preserves `OnlyDepth`'s exact
-  round trip. Otherwise map monotonically by rank into 0..60 (quantised evenly; ties allowed —
+  mapping (`d = −layer` within 0..60 for Default etc.) keep it - this preserves `OnlyDepth`'s exact
+  round trip. Otherwise map monotonically by rank into 0..60 (quantised evenly; ties allowed -
   Afterbeat tolerates equal depth). Template objects: map inside the template scope the same way.
 - `ApplyEditorRow`: row = rank of the entry's effective layer counted from the highest layer
   (top row first), `ed.l = row / 15 + 1`, `ed.b = row % 15` (keep `FirstEditorLayer = 1`). Placements
   get their own `ed` the same way. Result: Afterbeat's editor shows the same packed layout.
-- Check: `ABRoundTripTests` in `OnlyDepth` unchanged; new test — packed layers −1..−120 export to
+- Check: `ABRoundTripTests` in `OnlyDepth` unchanged; new test - packed layers −1..−120 export to
   monotonic `d` within 0..60.
 
 ### 7. Corpus and real-level verification
 - SDK headless: `dotnet test Assets/Plugins/BH.SDK/Tests/BH.SDK.Tests.csproj` (memory
-  `sdk-tests-run-headless-via-dotnet`) — expect the current count + new tests, 0 failures.
+  `sdk-tests-run-headless-via-dotnet`) - expect the current count + new tests, 0 failures.
 - Corpus: set `BH_AFTERBEAT_CORPUS=C:\Program Files (x86)\Steam\steamapps\workshop\content\440310`
   and run `ABCorpusTests` (unset = passes having checked nothing).
 - Measure weathergirl with the analysis recipe (effective layer = own + ancestors; per-layer sweep of
-  resolved spans): **targets** — max simultaneous live entries per layer ≤ 2 (reference: 2), no layer
+  resolved spans): **targets** - max simultaneous live entries per layer ≤ 2 (reference: 2), no layer
   holding hundreds of entries, zero negative child own layers, `instances_restored` ≥ 14 source
   instances. Record the before/after numbers in `Docs/Issues/AFTERBEAT_ISSUE.md`.
 - Unity: Pinpoint mode for the new SDK fixtures and `ABFlatExportTests` (`Docs/TESTING.md`); refresh

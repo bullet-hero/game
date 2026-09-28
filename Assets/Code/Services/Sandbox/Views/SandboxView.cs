@@ -19,6 +19,7 @@ using BH.Services.Shared.Controls;
 using BH.Services.Shared.Tutorial;
 using BH.Services.Shared.UI;
 using BH.Services.Shared.Utils;
+using BH.Shared.Extensions;
 using BH.Shared.Localization;
 using BH.Shared.Logging;
 using Cysharp.Threading.Tasks;
@@ -30,14 +31,17 @@ using VContainer.Unity;
 
 namespace BH.Services.Sandbox.Views
 {
-    // ONE VIEW FOR THE WHOLE PANEL, four pages inside it. The pages are sections of one surface rather
+    // ONE VIEW FOR THE WHOLE PANEL, five pages inside it. The pages are sections of one surface rather
     // than screens of their own - none of them is ever shown without the others one tap away - so
     // they are plain elements this view toggles, not Views in the ViewManager's stack.
     //
     // THE PANEL IS A WIDTH, exactly like the editor's side panels, and it uses the same pieces
     // (Services.Shared's PanelSwipeHandle and PanelSwipeState, Docs/Editor/PANELS.md): a click on the
     // handle toggles it animated, a swipe drags it. It opens on the Tutorial page while the tutorial
-    // runs and on Attacks otherwise, since those are the two reasons to be here.
+    // runs and on the home page otherwise, at its narrowest open width.
+    //
+    // THE PAUSE IS THE RUN'S PAUSE (SandboxArenaService.SetPaused) with the game's window over it, and
+    // Back opens it rather than leaving - leaving is the window's own button, or the panel's Exit.
     //
     // A CONTROL MODE IS WRITTEN FOR THE DEVICE STEERING RIGHT NOW (ControlService.ActiveDevice) - the
     // one whose mode the player is feeling. Nothing else changes, and every write is saved the way the
@@ -55,8 +59,9 @@ namespace BH.Services.Sandbox.Views
         private static readonly LevelId TutorialLevelId = new("cf371660-1266-4ef6-978b-b45465e036c1");
 
         // Wide enough that the attack grid's two columns and a slider with its readout and its "?" fit
-        // on a phone held sideways; the old 28% cut them.
-        private static readonly PanelRange PanelWidth = new(38f, 44f, 70f);
+        // on a phone held sideways; the old 28% cut them. It OPENS at that narrowest width, leaving
+        // the arena as much room as it can.
+        private static readonly PanelRange PanelWidth = new(38f, 38f, 70f);
 
         private readonly GameData _gameData;
         private readonly ILocalizedText _text;
@@ -78,7 +83,6 @@ namespace BH.Services.Sandbox.Views
         private readonly Dictionary<Button, VisualElement> _pages = new();
         private readonly Button _tabHome;
         private readonly Button _tabTutorial;
-        private readonly Button _homeStartTutorial;
         private readonly Button _tabAttacks;
 
         private readonly Label _stepTitle;
@@ -112,6 +116,15 @@ namespace BH.Services.Sandbox.Views
 
         private readonly Button _settings;
         private readonly Button _exit;
+
+        private readonly Button _pause;
+        private readonly VisualElement _pauseView;
+        private readonly VisualElement _pauseOverlay;
+        private readonly Button _pauseClose;
+        private readonly Button _pauseContinue;
+        private readonly Button _pauseSettings;
+        private readonly Button _pauseMenu;
+        private IDisposable _pauseBackdrop;
 
         private readonly CompositeDisposable _disposables = new();
         private readonly CancellationTokenSource _cancellation = new();
@@ -147,7 +160,6 @@ namespace BH.Services.Sandbox.Views
             _tabHome = Root.Q<Button>("sandbox-tab-home");
             _tabTutorial = Root.Q<Button>("sandbox-tab-tutorial");
             _tabAttacks = Root.Q<Button>("sandbox-tab-attacks");
-            _homeStartTutorial = Root.Q<Button>("sandbox-home-start-tutorial");
             _pages[_tabHome] = Root.Q("sandbox-page-home");
             _pages[_tabTutorial] = Root.Q("sandbox-page-tutorial");
             _pages[Root.Q<Button>("sandbox-tab-controls")] = Root.Q("sandbox-page-controls");
@@ -209,6 +221,14 @@ namespace BH.Services.Sandbox.Views
 
             _settings = Root.Q<Button>("sandbox-settings");
             _exit = Root.Q<Button>("sandbox-exit");
+
+            _pause = Root.Q<Button>("sandbox-pause");
+            _pauseView = Root.Q("sandbox-pause-view");
+            _pauseOverlay = Root.Q("sandbox-pause-overlay");
+            _pauseClose = Root.Q<Button>("sandbox-pause-close");
+            _pauseContinue = Root.Q<Button>("sandbox-pause-continue");
+            _pauseSettings = Root.Q<Button>("sandbox-pause-settings");
+            _pauseMenu = Root.Q<Button>("sandbox-pause-menu");
         }
 
         protected override void InitializeImpl()
@@ -233,7 +253,6 @@ namespace BH.Services.Sandbox.Views
 
             _confirmMode.clicked += _tutorial.ConfirmMode;
             _restart.clicked += StartTutorial;
-            _homeStartTutorial.clicked += StartTutorial;
             _camera.SetSurface(ControlPointerGuard.FindSurface(Root));
             _playLevel.clicked += () => PlayTutorialLevelAsync().Forget();
 
@@ -289,7 +308,15 @@ namespace BH.Services.Sandbox.Views
             _settings.clicked += () => Manager.Show<SettingsView>();
             _exit.clicked += Exit;
 
+            _pause.clicked += () => SetPaused(true);
+            _pauseClose.clicked += () => SetPaused(false);
+            _pauseContinue.clicked += () => SetPaused(false);
+            _pauseSettings.clicked += () => Manager.Show<SettingsView>();
+            _pauseMenu.clicked += Exit;
+            _pauseBackdrop = _pauseOverlay.SubscribeBackdropClose(() => SetPaused(false));
+
             _tutorial.StepChanged.Subscribe(_ => RefreshTutorial()).AddTo(_disposables);
+            _tutorial.StepFailed.Subscribe(_ => RefreshTutorial()).AddTo(_disposables);
             _text.LanguageChanged.Subscribe(_ =>
             {
                 _shownDevice = null;
@@ -317,7 +344,8 @@ namespace BH.Services.Sandbox.Views
             RefreshControls();
             RefreshLives();
 
-            _cancelSubscription = _keybindings.SubscribeCancelWindow(Exit);
+            SetPaused(_arena.Paused);
+            _cancelSubscription = _keybindings.SubscribeCancelWindow(OnCancel);
         }
 
         protected override void HideImpl()
@@ -331,6 +359,7 @@ namespace BH.Services.Sandbox.Views
         {
             base.DisposeImpl();
             _cancelSubscription?.Dispose();
+            _pauseBackdrop?.Dispose();
             _gesture?.Dispose();
             _cancellation.Cancel();
             _cancellation.Dispose();
@@ -359,6 +388,30 @@ namespace BH.Services.Sandbox.Views
             _tutorial.Begin();
             SelectPage(_tabTutorial);
         }
+
+        private void SelectStep(TutorialStep step)
+        {
+            _tutorial.Select(step);
+            SelectPage(_tabTutorial);
+        }
+
+        #region Pause
+
+        // Back from a pad does not OPEN the window, as in a run (GameView.OnCancel): East is a button a
+        // thumb rests near while steering. It does close it.
+        private void OnCancel()
+        {
+            if (_arena.Paused) SetPaused(false);
+            else if (!_keybindings.CancelFromGamepad) SetPaused(true);
+        }
+
+        private void SetPaused(bool paused)
+        {
+            _arena.SetPaused(paused);
+            _pauseView.EnableInClassList("sandbox-pause-view--open", paused);
+        }
+
+        #endregion
 
         #region Camera
 
@@ -412,6 +465,8 @@ namespace BH.Services.Sandbox.Views
             _handle.style.left = Length.Percent(percent);
             _handle.EnableInClassList("sandbox-handle--inset", percent > 0f);
             _handle.style.rotate = new Rotate(Angle.Degrees(PanelSwipeMath.Rotation(percent, PanelWidth.Min)));
+            _pause.style.left = Length.Percent(percent);
+            _pause.EnableInClassList("sandbox-handle--inset", percent > 0f);
         }
 
         private void SelectPage(Button tab)
@@ -452,15 +507,19 @@ namespace BH.Services.Sandbox.Views
             _playLevel.style.display = done ? DisplayStyle.Flex : DisplayStyle.None;
             _restart.style.display = running ? DisplayStyle.None : DisplayStyle.Flex;
 
+            // Rebuilt only when a step moves or fails - five chips, never per frame. A chip is a button:
+            // pressing one plays that step, passed or not.
             _stepList.Clear();
             for (var s = TutorialStep.Move; s < TutorialStep.Done; s++)
             {
-                var row = new Label(_text.Get(StepKeyPrefix + StepSlug(s) + "_title"));
+                var captured = s;
+                var row = new Button(() => SelectStep(captured)) { text = _text.Get(StepKeyPrefix + StepSlug(s) + "_title") };
                 row.AddToClassList("text1");
                 row.AddToClassList("runtime-text");
                 row.AddToClassList("sandbox-step");
-                row.EnableInClassList("sandbox-step--done", done || (running && s < step));
+                row.EnableInClassList("sandbox-step--done", _tutorial.IsPassed(s));
                 row.EnableInClassList("sandbox-step--current", running && s == step);
+                row.EnableInClassList("sandbox-step--failed", _tutorial.IsFailed(s));
                 _stepList.Add(row);
             }
 

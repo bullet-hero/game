@@ -4,18 +4,18 @@
 > `Docs/NAMING.md` - read that one before naming a key.
 
 The design record for the one deliberate break of the on-disk key names. It exists because the
-format's keys were never audited as a **set** — each was chosen where it was written, against the
+format's keys were never audited as a **set** - each was chosen where it was written, against the
 model it sat on, and the drift only becomes visible when all of them are listed side by side.
 
-**This is the history. The standing policy is `Docs/NAMING.md`** — read that one before naming or
+**This is the history. The standing policy is `Docs/NAMING.md`** - read that one before naming or
 renaming a key; this file is why it says what it says.
 
 It took three passes, and the second and third are where the useful thinking is:
 
-1. **By frequency** — a measured threshold, the misspellings and the capitals.
-2. **By class** — SINGLE vs MULTIPLE, which replaced the threshold with a rule a person can apply
+1. **By frequency** - a measured threshold, the misspellings and the capitals.
+2. **By class** - SINGLE vs MULTIPLE, which replaced the threshold with a rule a person can apply
    without a profiler, and then took the underscores out of the MULTIPLE half.
-3. **By absence** — teaching the format to say "this is not here" cheaply, which is what the first
+3. **By absence** - teaching the format to say "this is not here" cheaply, which is what the first
    two passes made necessary and possible.
 
 ## How this was measured
@@ -23,24 +23,24 @@ It took three passes, and the second and third are where the useful thinking is:
 Nothing here is an impression. `Models/Names.cs` holds ~950 `const string`s, and every
 `[JsonProperty]` in the SDK resolves to one of them; that mapping was extracted mechanically (209
 models, 853 attribute sites, 573 distinct keys) and joined against a **key-frequency count over the
-real corpus** — `TestLevels/BotCorpus`, volcano (16.5 MB, 1 365 856 keys) plus weathergirl (3.4 MB,
+real corpus** - `TestLevels/BotCorpus`, volcano (16.5 MB, 1 365 856 keys) plus weathergirl (3.4 MB,
 267 554 keys).
 
 Two facts from that measurement shape everything below:
 
-- **Keys are 9.82 MB of the corpus' 18.93 MB — 52% of a level file is property names.** Every
+- **Keys are 9.82 MB of the corpus' 18.93 MB - 52% of a level file is property names.** Every
   argument about size in this document is an argument about that half.
 - **`.blob` is positional.** `ModelBlobEmitter` writes no names at all, so key length costs exactly
   nothing there. Renaming is a `.json`-only trade, and `.json` is the format the longevity promise
-  is about (see the root CLAUDE.md) — which is why it is worth spending a break on.
+  is about (see the root CLAUDE.md) - which is why it is worth spending a break on.
 
 ## The rules this was audited against
 
-1. JSON puts **readability above size** — except where rule 4 overrides it, which the author
+1. JSON puts **readability above size** - except where rule 4 overrides it, which the author
    settled explicitly: at the top of the frequency distribution, size wins.
 2. `snake_case` always, one word where a word will do.
 3. An abbreviation must carry a readable meaning, unless rule 4 forces it shorter.
-4. **The more objects there are, the shorter the name** — down to one or two letters.
+4. **The more objects there are, the shorter the name** - down to one or two letters.
 
 Rules 1 and 4 collide head-on at the top of the distribution, and the resolution is a **frequency
 threshold**, not a judgment per key: a key appearing more than ~10 000 times in a real level is
@@ -49,7 +49,7 @@ reproducible instead of a matter of taste, and it is why the frequency column be
 
 ## Scope of the break
 
-**One break, not a staged one**, and **no migration for it** — root `CLAUDE.md` Rule 11: the game is
+**One break, not a staged one**, and **no migration for it** - root `CLAUDE.md` Rule 11: the game is
 in development, nothing on anyone's disk is worth preserving, so the format changes in place and no
 `[DataVersion]` moves. Every domain stays exactly where it was (`UserSettings` 2.0,
 `PostProcessingEvents` 1.1, everything else 1.0). Those two-part numbers are what the format used at
@@ -59,18 +59,18 @@ the time; a generation is one integer now (`[ModelGeneration]`,
 That decision is worth recording with its alternative, because the alternative was built and then
 thrown away. **A versioned snapshot cannot express a rename below a root**: a snapshot restates
 the ROOT's own properties and types everything beneath it with the CURRENT class (`Versions/
-README.md` states that as a rule), so a renamed key on `RectObject` or `Keyframe` — neither of which
-is a root — would be read by the current reader, find nothing and fall back to a default. Carrying
+README.md` states that as a rule), so a renamed key on `RectObject` or `Keyframe` - neither of which
+is a root - would be read by the current reader, find nothing and fall back to a default. Carrying
 this properly therefore meant a key-rewrite pass over the payload plus a version bump on all twenty
 domains, which is a second description of the format to keep in step. Not worth it before there are
 players; mandatory after.
 
 **The cost is real and silent**, so it is stated rather than discovered: a level, `settings.json` or
-statistics file written before this pass reads back with defaults wherever a key moved — nothing
+statistics file written before this pass reads back with defaults wherever a key moved - nothing
 throws. `TestLevels/BotCorpus` is exactly such content and has to be regenerated.
 
 Out of scope, and deliberately: `Interop/AfterBeat/ABNames.cs` (184 sites) mirrors another game's
-format and is not ours to name, and the `Versions/V0_0` snapshots must never track current naming —
+format and is not ours to name, and the `Versions/V0_0` snapshots must never track current naming -
 that is the whole point of a snapshot, and it is why they still spell their placeholder keys the way
 their own generation did.
 
@@ -81,13 +81,13 @@ both existed to migrate versions that no longer exist. Every domain reads `(1, 0
 
 Four conventions, each applied everywhere rather than case by case:
 
-- **`src` everywhere** — `Resource.Sources` wrote `src` while `ResourceMeta` and `PublishProfile`
+- **`src` everywhere** - `Resource.Sources` wrote `src` while `ResourceMeta` and `PublishProfile`
   wrote `sources`, for one concept.
-- **`fps` everywhere** — `fps`, `fps_target`, `fps_fixed`; the members follow (`LevelSettings.Fps`,
+- **`fps` everywhere** - `fps`, `fps_target`, `fps_fixed`; the members follow (`LevelSettings.Fps`,
   `FpsTarget`, `FpsFixed`).
-- **min/max is always a PREFIX** — `min_anc`/`max_anc`, `min_start_velocity`, `minor_radius`,
+- **min/max is always a PREFIX** - `min_anc`/`max_anc`, `min_start_velocity`, `minor_radius`,
   matching the `min_aspect`/`min_size`/`minx` already there.
-- **`cursor_` leads its own keys** — `cursor_hide_abs`, not `hide_cursor_abs`.
+- **`cursor_` leads its own keys** - `cursor_hide_abs`, not `hide_cursor_abs`.
 - **The member is right where the key says something DIFFERENT** (a wrong number, a dropped word,
   another term). Deliberate rule-4 abbreviations and the singular key on a plural keyframe track
   (`pos` ← `Positions`) are not disagreements and stay.
@@ -96,12 +96,12 @@ Four conventions, each applied everywhere rather than case by case:
 ---
 
 > **The six Tiers below record the FIRST pass and are not the current state.** Several of their
-> decisions were superseded — the frequency threshold by the SINGLE/MULTIPLE rule, and a number of
+> decisions were superseded - the frequency threshold by the SINGLE/MULTIPLE rule, and a number of
 > the spellings by the two passes after it (`crv_mstr` is `crvmstr`, `intensity` is `intns`). They
 > are kept because the reasoning is what the later passes were argued against. For what a key looks
 > like today, read `Docs/NAMING.md`.
 
-## Tier 0 — defects
+## Tier 0 - defects
 
 These are not naming preferences. Each is wrong on its own terms and would be fixed with or without
 the rest of this document.
@@ -110,13 +110,13 @@ the rest of this document.
 |---|---|---|
 | `Angular = "aglular"` | `Names.cs:156`; keys `aglular_velocity_min` / `_max` on `EffectObjectForces` | misspelling baked into the on-disk format |
 | `Tilling = "tilling"` + `UVKey.Tilling` | `Names.cs:248`, `UVKey.cs`, 9 further sites in `Assets/Code` | misspelling of `tiling`, in the key **and** the C# member |
-| `Subling = "sbl"`, `SublingIndex = "sbl_index"` | `Names.cs:236,867` | misspelling of `sibling`, and referenced by nothing — delete rather than fix |
+| `Subling = "sbl"`, `SublingIndex = "sbl_index"` | `Names.cs:236,867` | misspelling of `sibling`, and referenced by nothing - delete rather than fix |
 | `Logo = "Logo"` | `LevelMeta.LevelLogo` | the only capitalised whole-word key in the format |
-| `K` / `V` | `DictionaryAsPairListConverter.cs:17-18` | capitals, no `[JsonProperty]`, bypasses `Names` entirely — **5 578 occurrences in weathergirl alone** |
+| `K` / `V` | `DictionaryAsPairListConverter.cs:17-18` | capitals, no `[JsonProperty]`, bypasses `Names` entirely - **5 578 occurrences in weathergirl alone** |
 | `clr_B` `clr_T` `clr_L` `clr_R` `clr_BL` `clr_BR` `clr_TL` `clr_TR` | `Color4X4Key`, `ColorVerticalKey`, `ColorHorizontalKey` (`Alignment* = "B"/"TL"/…`) | capitals inside otherwise-lowercase keys |
 | `EffectObjectCore.Loop` serialised as `"local"` | its own doc comment calls the key legacy | the key states a meaning the field does not have |
 
-## Tier 1 — frequency (rule 4)
+## Tier 1 - frequency (rule 4)
 
 Compressions, ordered by measured saving over volcano + weathergirl. `e` is free (`EndShort` is
 declared and used nowhere); `a`, `l` are likewise already declared (`ActiveShort`, `LayerShort`) and
@@ -139,7 +139,7 @@ declared and used nowhere); `a`, `l` are likewise already declared (`ActiveShort
 | `h_alignment` / `v_alignment` | `ha` / `va` | 1 051 ×2 | 18 KB |
 | `font_res_id` / `effect_id` / `prefab_id` | `fid` / `eid` / `pfid` | small | 17 KB |
 
-**Total: 2.26 MB of 18.93 MB — 11.9% of a level file**, and 23% of the bytes its keys occupy.
+**Total: 2.26 MB of 18.93 MB - 11.9% of a level file**, and 23% of the bytes its keys occupy.
 
 Two notes on the collapse of `flt`/`int`/`bool`/`vec2`/`vec3`/`vec4` into one `v`:
 
@@ -153,7 +153,7 @@ Two notes on the collapse of `flt`/`int`/`bool`/`vec2`/`vec3`/`vec4` into one `v
 What is deliberately **not** compressed: `name` (25 179) is human content, and `f` / `x` / `y` / `r`
 / `g` / `b` / `sp` / `id` / `pid` / `shid` / `cid` are already at the floor.
 
-## Tier 2 — glued words (rule 2)
+## Tier 2 - glued words (rule 2)
 
 Split where the split reads better; leave the settled technical terms alone, and keep the
 coordinate atoms glued because splitting them costs 146 KB on the corpus for nothing.
@@ -163,17 +163,17 @@ same model already carries `dry_level` and `mix_level`), `decay_hfratio` → `de
 `roomhf`/`roomlf` → `room_hf`/`room_lf`, `hfref`/`lfref` → `hf_ref`/`lf_ref`.
 
 **Keep glued:** `minx` `miny` `minz` `minw` `maxx` `maxy` `maxz` `maxw` (36 479 ×4), `minr` `ming`
-`minb` `mina` and their `max*` twins — coordinate/channel atoms, read as units.
+`minb` `mina` and their `max*` twins - coordinate/channel atoms, read as units.
 
 **Keep as domain terms:** `highpass`, `lowpass`, `fftsize`, `parameq`, `pitchshifter`,
-`postprocessing`, `makeup_gain` — these are the spellings the audio APIs use, and inventing a
+`postprocessing`, `makeup_gain` - these are the spellings the audio APIs use, and inventing a
 project-local variant of a term an author will look up elsewhere is worse than the glue.
 
-## Tier 3 — abbreviations (rules 3 + 4)
+## Tier 3 - abbreviations (rules 3 + 4)
 
 The decision here is **compress everywhere, and fix the ones that read as a different word**. The
-post-processing settings singleton keeps its three-letter keys — uniformity with the keyframe side
-beats the handful of bytes a settings file spends — but three abbreviations currently name something
+post-processing settings singleton keeps its three-letter keys - uniformity with the keyframe side
+beats the handful of bytes a settings file spends - but three abbreviations currently name something
 they are not:
 
 | now | reads as | proposed |
@@ -186,7 +186,7 @@ Left as they are, now consistent with the settings side: `shw` `mtn` `hlt` (shad
 highlights), `blm` `chr` `vgn` `lns` `grn` `mbr` `ccv` `lgg` `smh` `wbl` `agl` `dgl`, `wm` `tm`,
 `iface`, `aa`, `f_dur`, `sens`, `abs` / `rel`, `vts` / `idxs`.
 
-## Tier 4 — one meaning, two spellings
+## Tier 4 - one meaning, two spellings
 
 Every row is the same concept written two ways in two models. Each needs one answer, applied both
 places.
@@ -197,13 +197,13 @@ places.
   `minx` (glued), `radius_major` (suffix), `top_radius` (prefix)
 - `h_alignment` / `v_alignment` vs `horizontal_shake` / `vertical_jump`
 - the value payload: `flt` `int` `bool` `vec2` `clr` (keyframes) vs `v` (`FloatValue`, `IntValue`,
-  `StringValue`, `Alignment`) — resolved by Tier 1, which merges both into `v`
+  `StringValue`, `Alignment`) - resolved by Tier 1, which merges both into `v`
 - word order: `cursor_visible` / `cursor_recenter` vs `hide_cursor_abs` / `hide_cursor_rel`
 - the dropped preposition: `open_menu_on_lose` keeps "on", `dash_double_click` and
   `calibrate_start` drop it
 - the dropped "by": `deaths_bucket`, `deaths_checkpoints` vs `deaths_before_checkpoints`
 
-## Tier 5 — key disagrees with its member
+## Tier 5 - key disagrees with its member
 
 Neither side is authoritative here; each pair needs the two brought into line.
 
@@ -217,7 +217,7 @@ Neither side is authoritative here; each pair needs the two brought into line.
 | `sca_x` / `sca_y` | `ScaleA` / `ScaleB` |
 | `max_*` in keys | `Longest*` / `Most*` in members |
 
-## Tier 6 — C# names, no format impact
+## Tier 6 - C# names, no format impact
 
 - `ColorCurveses`, `ShadowsMidtonesHighlightses` (double plural), `Visibles`
 - acronym casing, three conventions: `Msaa` `Hdr` `Bpm` vs `UI` `VSync` vs `FFTSize` `RoomHF`
@@ -257,8 +257,8 @@ all MULTIPLE, and all of them were still spelling `intensity`, `multiplier`, `pi
 **Which class an atom belongs to was computed, not guessed.** Every `Names` constant was joined
 against the models that carry it: 252 are owned only by MULTIPLE models and could be shortened in
 place, 311 only by SINGLE ones and were left alone, and **25 are shared by both**. Those 25 are the
-whole reason the pass needed care — compressing `Active` for a track would have turned a settings
-key into `a_default` — so each of them grew a short variant that only the numerous model points at
+whole reason the pass needed care - compressing `Active` for a track would have turned a settings
+key into `a_default` - so each of them grew a short variant that only the numerous model points at
 (`Active`/`ActiveShort`, `Mode`/`ModeShort`, `Type`/`TypeShort`, `Render`/`RenderShort`,
 `Loop`/`LoopShort`, `Level`/`LevelShort`, `Threshold`/`ThresholdShort`, `Pitch`/`PitchShort`).
 
@@ -287,21 +287,21 @@ to say "this is not here"**, so it said it with values: a sentinel per case, and
 existed, a default object written out in full.
 
 `LevelTrackEffects` was the worst of it and the reason this pass happened. Eleven DSP effects, one
-slot each, all always present, with `MixLevel = -80 dB` standing in for "off" — **806 bytes per
+slot each, all always present, with `MixLevel = -80 dB` standing in for "off" - **806 bytes per
 track of pure default**, in every track of every level, whether or not one effect was in use. The
 sentinel had to be invented, which is the smell the policy now names.
 
 ### Null is cheap only if an absent key costs nothing
 
-So the generated writer learnt to omit a null sub-model **whole, name included** — writing
+So the generated writer learnt to omit a null sub-model **whole, name included** - writing
 `"crvmstr":null` eight times per `ColorCurves` keyframe had made the third state cost more than the
 sentinel it was meant to replace. Three decisions shape it:
 
 - **Only sub-models are skipped, never collections.** An empty list and a missing one are different
   states the blob codec keeps apart (`BlobFormat`'s own header says so), and dropping a null list
   would make JSON the one format that cannot say which it had.
-- **The reflective path had to learn the same rule**, or `JsonParityTests` — which compares the two
-  writers byte for byte — would have failed. The test is "the member's type is an `IModel<T>`",
+- **The reflective path had to learn the same rule**, or `JsonParityTests` - which compares the two
+  writers byte for byte - would have failed. The test is "the member's type is an `IModel<T>`",
   which is exactly what the generator calls a Model or a PolymorphicModel: every concrete model
   implements it and so does every polymorphic value interface, while `List<T>` and `Dictionary<,>`
   do not. One rule, expressed twice, in the only two places that write JSON.
@@ -313,14 +313,14 @@ sentinel it was meant to replace. Three decisions shape it:
 
 The criterion the pass settled on, now in `Docs/NAMING.md`:
 
-- **Two states take a sentinel.** The field has a natural "off" inside its own domain —
+- **Two states take a sentinel.** The field has a natural "off" inside its own domain -
   `ShapeId.Null` draws nothing, `ColliderId.Null` is decoration, `LevelRules.NullSeed` is 0 because
   0 was never a legal seed. Cheap, and already the convention.
 - **Three states take null.** "The author never touched this" is distinct from every legal value and
   the consumer must supply its own default. No value can encode it. `ColorCurvesKey`'s eight curves
   were already this, correctly, before any of the rest.
 
-`LevelTrackEffects`' eleven slots are born null now. **`MixLevel` deliberately stayed a sentinel** —
+`LevelTrackEffects`' eleven slots are born null now. **`MixLevel` deliberately stayed a sentinel** -
 −80 dB is the bottom of a real range, and it answers "how loud", where null answers "is it here at
 all". Keeping them separate is what preserves the behaviour an author expects: an effect dialled in
 and then switched off keeps its object and its settings, while one never touched is simply absent.
@@ -337,7 +337,7 @@ Measured, on one track:
 | | bytes |
 |---|---:|
 | untouched track, whole chain | `"eff":{"vlm":[],"stpan":[],"a":false}` |
-| one effect dialled in | +35 — only that one is written |
+| one effect dialled in | +35 - only that one is written |
 | all eleven present | 955 |
 | **saved per untouched track** | **806** |
 
@@ -364,7 +364,7 @@ dominate on a level built out of them. The rule is about what a level CAN hold, 
 three happen to.
 
 **The third pass is not in that number, and on this corpus it beats it per track.** Dropping the
-eleven default DSP effects is 806 bytes on every track — these levels carry one track each, so it is
+eleven default DSP effects is 806 bytes on every track - these levels carry one track each, so it is
 a rounding error here and would be 80 KB on a level with a hundred. The two measurements answer
 different questions: the rename shrinks what a level DOES contain, null removes what it never
 contained in the first place.
@@ -383,12 +383,12 @@ outlives this pass.
 
 Two tests were rewritten rather than relaxed, and both were right to fail. `EveryModel_
 WritesTheMembersItsContractDeclares` caught a default `ColorCurvesKey` no longer writing its eight
-null curves — it now excludes properties that are null on the very instance under test AND carry
+null curves - it now excludes properties that are null on the very instance under test AND carry
 `NullValueHandling.Ignore`, which is what the reflective writer would do, so the assertion stayed
 strong and grew to cover the new rule. `AFourComponentColour_WrittenBeforeThis_StillReadsBack`
 pinned `lift_clr` as a literal "to pin a file somebody already has on disk"; under Rule 11 there is
-no such file, and what the test is actually worth — a payload carrying one component too many still
-reads back — survives with the keys taken from the constants.
+no such file, and what the test is actually worth - a payload carrying one component too many still
+reads back - survives with the keys taken from the constants.
 
 One test came within 1% of failing and is worth watching rather than fixing:
 `DeserializeEnvelope_Blob_IsSeveralTimesFasterThanJson` asserts `.blob` reads more than 3x faster

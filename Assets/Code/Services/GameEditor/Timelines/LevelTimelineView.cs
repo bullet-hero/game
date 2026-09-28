@@ -76,7 +76,7 @@ namespace BH.Services.GameEditor.Timelines
         private readonly TimelineTimeFormatBinding _timeFormat;
 
         // Geometry: objectId -> TimelineItem (the same as stored in the tree). With real data
-        // there's no separate "timelineId" space anymore — the tree is keyed directly by
+        // there's no separate "timelineId" space anymore - the tree is keyed directly by
         // objectId (see RebuildFromLevelState). _bindings/_objectIdToTimelineId are still going
         // through BindItem(id, id) as a pass-through, kept only so the rest of the click/
         // selection wiring below doesn't need to change if a genuinely separate id space is
@@ -235,7 +235,7 @@ namespace BH.Services.GameEditor.Timelines
             SetupTimeArrowSync();
 
             // === (real data) === rebuild whenever the level is (re)loaded, and whenever any
-            // edit lands in the undo/redo buffer (covers Add/Undo/Redo — anything that could
+            // edit lands in the undo/redo buffer (covers Add/Undo/Redo - anything that could
             // change frame ranges, layers, or which objects exist at all).
             // Only a freshly-(re)loaded level also resets the scroll to Layer 0 / frame 0 - every
             // AnyApplied edit still rebuilds, but must NOT yank the view back to the start on every
@@ -263,7 +263,7 @@ namespace BH.Services.GameEditor.Timelines
 
         /// <summary>
         /// Full rebuild of the timeline's items/lanes from BH.Core.GameData.LevelState.
-        /// Called on level load and on every OperationBuffer change (see InitializeImpl) —
+        /// Called on level load and on every OperationBuffer change (see InitializeImpl) -
         /// intentionally a full rebuild rather than an incremental diff for now, matching the
         /// fact that this view's own index is filled by a batch Build rather than item by item.
         /// </summary>
@@ -301,7 +301,7 @@ namespace BH.Services.GameEditor.Timelines
             {
                 var obj = pair.Value;
                 if (!obj.ObjectId.IsValid()) continue;
-                // user objects only — camera/local-player/inframes aren't written via AddDefault anyway
+                // user objects only - camera/local-player/inframes aren't written via AddDefault anyway
 
                 // Folded away by an ancestor: no clip, exactly as for an object a parent has
                 // clipped out of existence below. Both are rows this timeline does not have, so
@@ -327,7 +327,7 @@ namespace BH.Services.GameEditor.Timelines
                 var item = new TimelineItem(objectIdValue, played.StartFrame, duration, globalLayer);
                 _items[objectIdValue] = item;
 
-                // objectId doubles as timelineId for real data — see field comments above
+                // objectId doubles as timelineId for real data - see field comments above
                 BindItem(objectIdValue, obj.ObjectId);
             }
 
@@ -908,7 +908,7 @@ namespace BH.Services.GameEditor.Timelines
         // ==================== Time cursor <-> PlayData ====================
 
         private const int
-            TimeSyncIntervalMs = 33; // ~30Hz — PlayData.timeLevel changes every simulation Tick, outside any UI event
+            TimeSyncIntervalMs = 33; // ~30Hz - PlayData.timeLevel changes every simulation Tick, outside any UI event
 
         private void SetupTimeArrowSync()
         {
@@ -922,7 +922,7 @@ namespace BH.Services.GameEditor.Timelines
 
         private void OnArrowFrameChanged(int frame)
         {
-            if (_gameData.Level == null) return; // no level loaded yet — nothing to write into
+            if (_gameData.Level == null) return; // no level loaded yet - nothing to write into
 
             var framerate = _gameData.Level.Settings.Fps;
             _playData.timeLevel = FrameUtils.ToTime(frame, framerate);
@@ -934,7 +934,7 @@ namespace BH.Services.GameEditor.Timelines
 
             var frame = _playData.frameLevel;
             if (frame == _timeArrowDrawer.CurrentFrame)
-                return; // already correct — SetFrame() below would also no-op, but skip the call entirely for clarity
+                return; // already correct - SetFrame() below would also no-op, but skip the call entirely for clarity
 
             // WithoutNotify: this direction is the clock driving the cursor, and reporting it back
             // would have OnArrowFrameChanged snap the clock onto the frame grid - see
@@ -1008,7 +1008,7 @@ namespace BH.Services.GameEditor.Timelines
 
         int ITimelineLaneSource.Version => _dataVersion;
 
-        // Lane == Layer value now, not an arbitrary track index — label it as such.
+        // Lane == Layer value now, not an arbitrary track index - label it as such.
         // THE LANE IS A LAYER, AND A LAYER IS A NUMBER. The label used to read "Layer 3", which
         // spent the whole gutter on a word that is the same on every row - and on a phone the word
         // is all that fit, so the number it was labelling was the part that got truncated away.

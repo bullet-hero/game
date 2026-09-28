@@ -77,7 +77,7 @@ The Game scope is `Assets/Code/Services/Game/GameScope.cs`, not `.../Game/Servic
 
 ## Steps
 
-### 0. The instrument has to survive the fix — done 2026-09-23
+### 0. The instrument has to survive the fix - done 2026-09-23
 
 `BH.Camera.RectGrow` / `RectShrink` fire when the viewport's PIXEL SIZE moves, and step 3 stops the
 viewport from ever moving - so the markers this plan's Verification section named would report

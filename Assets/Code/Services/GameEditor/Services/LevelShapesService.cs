@@ -18,9 +18,9 @@ namespace BH.Services.GameEditor.Services
 {
     /// <summary>
     /// Add/remove/update a CompositeShape on the currently open level. Unlike textures/fonts/audios,
-    /// shapes are pure data authored in-editor (see ShapeEditorView) — no file/URI, no async
-    /// load/validation step — so this is just operation dispatch + id allocation.
-    /// AddFromLibrary/ExportToLibrary are the exception — they bridge to ShapeLibraryService's
+    /// shapes are pure data authored in-editor (see ShapeEditorView) - no file/URI, no async
+    /// load/validation step - so this is just operation dispatch + id allocation.
+    /// AddFromLibrary/ExportToLibrary are the exception - they bridge to ShapeLibraryService's
     /// device-wide file library (see that class).
     /// </summary>
     public class LevelShapesService

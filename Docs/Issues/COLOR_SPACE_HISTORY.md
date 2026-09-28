@@ -21,7 +21,7 @@ per-platform override for it, so that one line is the entire authority.
   typed: it arrives in the shader as a DOTS-instanced `float4` (`_ColorBL/BR/TL/TR`), the four
   corners are lerped in the vertex stage, the fragment does `texColor * color`, and that is the
   output. In Linear every one of those numbers would need converting somewhere.
-- **Nothing here is what Linear is for.** Both shape shaders are `Unlit` — there is no lighting in
+- **Nothing here is what Linear is for.** Both shape shaders are `Unlit` - there is no lighting in
   this game at all. HDR is off on every platform by its own decision (root `CLAUDE.md`), and URP's
   colour grading is `m_ColorGradingMode: 0` (LDR) to match. `GraphicsSettings.asset`'s
   `m_LightsUseLinearIntensity: 0` is consistent with the same answer. Linear buys correct lighting
@@ -44,13 +44,13 @@ per-platform override for it, so that one line is the entire authority.
 **Alpha blending of overlapping translucent content is mathematically wrong in Gamma**, and this
 game is the case where that shows: the menu background alone draws 1000 shapes at alpha 0.1-0.3, and
 dense bullet overlap is the genre. Linear blending of the same content is smoother and generally
-darker. This is a real loss and the only one — it is not a readability regression so much as a
+darker. This is a real loss and the only one - it is not a readability regression so much as a
 different look, and authors tune alpha against what they see either way.
 
 Bloom is applied to gamma-encoded values, so it spreads harder than its physical equivalent. With
 HDR off the effect is already an approximation, so this changes a look rather than a correctness.
 
-## The audit — everything colour-space dependent, and how it stands
+## The audit - everything colour-space dependent, and how it stands
 
 Every item below was checked against the Gamma answer. All are consistent; the last one was not, and
 was fixed.
@@ -58,20 +58,20 @@ was fixed.
 | What | State | Verdict |
 |---|---|---|
 | `ProjectSettings.asset:49` | `m_ActiveColorSpace: 0` | the single authority, Gamma |
-| `GraphicsSettings.asset:77` | `m_LightsUseLinearIntensity: 0` | consistent (and moot — no lights) |
+| `GraphicsSettings.asset:77` | `m_LightsUseLinearIntensity: 0` | consistent (and moot - no lights) |
 | `UniversalRP.asset:79` | `m_ColorGradingMode: 0` (LDR) | the mode that matches Gamma; HDR grading is the Linear-space one |
 | `Unlit2D_Opaque` / `Unlit2D_Transparent` | colour in as instanced `float4`, lerped per corner, `texColor * color` out | no conversion, which is what Gamma requires |
-| `ReleaseOpaque.mat` / `ReleaseTransparent.mat` | every colour property `(1,1,1,1)` | 1.0 is 1.0 in both spaces — neutral |
+| `ReleaseOpaque.mat` / `ReleaseTransparent.mat` | every colour property `(1,1,1,1)` | 1.0 is 1.0 in both spaces - neutral |
 | `OverlayUIPanelService.cs` UI render texture | `GraphicsFormat.R8G8B8A8_UNorm` | non-sRGB, correct under Gamma; would need `_SRGB` under Linear |
-| Texture import settings | exactly one asset in the project is non-sRGB — `UniText/Materials/UniTextNoise.png` | a data texture, correct in any space |
+| Texture import settings | exactly one asset in the project is non-sRGB - `UniText/Materials/UniTextNoise.png` | a data texture, correct in any space |
 | `TextureDecoder.cs` blits | `RenderTextureReadWrite.sRGB` | no-op under Gamma, and the correct intent if it ever moves |
-| `GeneratorExternalInputsService.ToPixelTexture` | **was** `RenderTextureReadWrite.Linear` | the one inconsistency — see below |
+| `GeneratorExternalInputsService.ToPixelTexture` | **was** `RenderTextureReadWrite.Linear` | the one inconsistency - see below |
 
 **The one finding.** `GeneratorExternalInputsService.ToPixelTexture` blits an author's image through
 a temporary render texture and reads the pixels back to become level content. It asked for
 `RenderTextureReadWrite.Linear` where `TextureDecoder` asks for `sRGB`. Under Gamma
 `RenderTextureReadWrite` is ignored entirely, so there was no live defect and no output ever
-differed — but the intent that conversion has to keep is *the byte in the author's image becomes the
+differed - but the intent that conversion has to keep is *the byte in the author's image becomes the
 byte in the object's colour*, and `Linear` is the option that would silently stop doing that the day
 the project's colour space moved. Changed to `sRGB`, which is a no-op today and states the right
 thing.

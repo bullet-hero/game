@@ -18,22 +18,22 @@ chronology is deliberately gone.
 Six things, and they are one change rather than six:
 
 1. **`BH.SDK.Roslyn`'s `ModelGenerator`** writes the whole `IModel<T>` contract for every type
-   carrying `[GenerateModel]` — 203 of them.
+   carrying `[GenerateModel]` - 203 of them.
 2. **`.blob`**, a first-class binary level format whose codec is generated onto the models
    themselves, with a per-domain envelope and an integrity hash.
-3. **The JSON codec is generated too** — the same models write and read their own JSON, byte for
+3. **The JSON codec is generated too** - the same models write and read their own JSON, byte for
    byte identical to what the reflective path wrote, and 6x faster to read.
-4. **The level cache is deleted** — `Services/Cache/` (four files), `LevelCacheService`,
+4. **The level cache is deleted** - `Services/Cache/` (four files), `LevelCacheService`,
    `PathUtils.GetLevelCacheDirectoryInfo`, `FileNames.CacheDirectory`, `LevelCacheTests`.
 5. **BSON is deleted**, its enum member retired rather than reused.
-6. **`LevelUtils.PullObject` is deleted** — the generator writes that dispatcher now.
+6. **`LevelUtils.PullObject` is deleted** - the generator writes that dispatcher now.
 
 ---
 
 ## 2. The numbers
 
 **On the real corpus** (`TestLevels/BotCorpus`, not in git), minimum of three passes, through
-`SerializationService`, verified `Level.Equals`-identical each way —
+`SerializationService`, verified `Level.Equals`-identical each way -
 `Core.Tests.CorpusLoadCostTests.Load_OfEveryCorpusLevel_ComparesJsonAgainstBlob` reproduces it:
 
 | level | `level.json` | JSON read | `.blob` | blob read | speedup | size |
@@ -45,7 +45,7 @@ Six things, and they are one change rather than six:
 Writing volcano: **9.6 s → 147 ms**.
 
 **And the JSON path, which is what an AUTHOR opens**, same corpus, same three-pass minimum,
-verified byte for byte against the reflective path each time —
+verified byte for byte against the reflective path each time -
 `CorpusLoadCostTests.EveryCorpusLevel_IsWrittenAndReadIdenticallyByBothJsonPaths`:
 
 | level | read, reflective | read, generated | speedup | write |
@@ -59,13 +59,13 @@ volcano. Reflection dominates READING, where every member is looked up and bound
 is dominated by `JsonTextWriter` turning numbers into text, which both paths do identically. Do not
 go looking for a write win on this path - it is not there to be had.
 
-**203 ms is essentially the floor.** `Level.Copy()` — a hand-written deep clone of the same graph,
-no reflection anywhere — was measured at 131 ms on a 13.8 MB level, and that was the number this
+**203 ms is essentially the floor.** `Level.Copy()` - a hand-written deep clone of the same graph,
+no reflection anywhere - was measured at 131 ms on a 13.8 MB level, and that was the number this
 work set out to approach. A reader cannot be much faster than a copy of what it produces.
 
 **Why the JSON path costs what it does, measured before any of this**: on a 4.7k-object level the
 objects subtree took 1421 ms with this project's converters against 295 ms for the same contract
-resolver with no converters — the converter layer is 79% of it, and `ContractResolver` is innocent
+resolver with no converters - the converter layer is 79% of it, and `ContractResolver` is innocent
 (295 against a stock Newtonsoft 279 is noise). The underlying cost is Newtonsoft binding members by
 reflection plus a converter dispatch per value. `.blob` removes both rather than tuning either.
 
@@ -95,7 +95,7 @@ That is also the point of the third bullet: micro-benchmarks predicted two of th
 **`[GenerateModel]` is opt-in, not discovery.** Taking every `IModel<T>` would be right for 203 of
 205 types and would leave "this one is hand-written on purpose" with no way to be said. The three
 that opt out: `FrameSpan` and `ModificationKey` are structs, and C# 9 gives a struct no
-parameterless constructor body — so "back to what the constructor built" means nothing for them;
+parameterless constructor body - so "back to what the constructor built" means nothing for them;
 `Modification` holds an untyped `object` whose copy is not an assignment (a whole-track override
 stores a `List<TKeyframe>`, which would alias) and whose equality is not `object.Equals` (a `List`
 has none).
@@ -103,13 +103,13 @@ has none).
 **`Reset()` reads its defaults from a FRESH instance, not from a shared prototype.** The prototype
 was the obvious design and it is wrong: `LevelMeta`'s constructor calls `LevelId.NewId()`, so one
 prototype would hand every reset the same id. `ModelResetContractTests` proved the invariant it
-rests on — Reset restores exactly what the constructor builds — held for all 203 models before a
+rests on - Reset restores exactly what the constructor builds - held for all 203 models before a
 line of it was generated, and now locks it. Fifteen constructors that used to CALL `Reset()` had
 their bodies inlined: a generated Reset that builds `new T()` recurses forever otherwise, and the
 constructor has to be the single source of the defaults either way.
 
 **Reset keeps instances.** A reset object is the same object, so whatever holds its nested models
-and its collections still holds them — every hand-written Reset cleared in place for that reason.
+and its collections still holds them - every hand-written Reset cleared in place for that reason.
 `ModelUtils.PullFrom` and the new `ResetTo` reproduce it. A POLYMORPHIC field is the deliberate
 exception: a `Vector2Rect` cannot be reset into the `Vector2Value` its constructor wanted.
 
@@ -132,8 +132,8 @@ this one, and writes the `{x,y}` payload from generated code. Put it first and e
 the format silently loses its tag.
 
 **A dispatcher is only demanded where something is actually read through a base.** Six of the seven
-hierarchies are never met polymorphically — every keyframe member is a concrete `List<PosKey>`,
-every audio effect its own field, every resource dictionary typed by its subtype — and only
+hierarchies are never met polymorphically - every keyframe member is a concrete `List<PosKey>`,
+every audio effect its own field, every resource dictionary typed by its subtype - and only
 `RectObject` and the value-family interfaces are. Demanding a discriminator from the rest failed 58
 types for nothing the first time it was tried.
 
@@ -148,7 +148,7 @@ rather than migrated, and that is honest rather than a gap: no build has ever wr
 none of an older generation can exist. The tags are there so the day a domain bumps there is
 somewhere to attach the machinery.
 
-**The hash is xxHash64, not a cryptographic digest.** What is checked is corruption — a truncated
+**The hash is xxHash64, not a cryptographic digest.** What is checked is corruption - a truncated
 download, a file half-written when the process died, a failing card. Forgery is already answered
 where it belongs: a protected level goes through OpenPGP SEIPD, which authenticates its own payload.
 64 bits rather than CRC32's 32 for the same money, on files that reach 18 MB and sit on disk for
@@ -156,7 +156,7 @@ years.
 
 **`Bson = 1` is retired, never reissued.** An old `settings.json` holding 1 lands on an undefined
 value that `RuleEnumValid` repairs to `Json`, rather than silently meaning something new. The cost
-is that `SerializationModeUtils`' dropdown index is no longer the enum's own number — order is what
+is that `SerializationModeUtils`' dropdown index is no longer the enum's own number - order is what
 that class promises, and equality was a coincidence of the members happening to be 0, 1, 2.
 
 ---
@@ -167,9 +167,9 @@ that class promises, and equality was a coincidence of the members happening to 
   of them, eight expression-bodied (`public X() => Reset();`) and easy to miss with a line-oriented
   search.
 - **Every id struct implements `IPrimitiveInt.Value` EXPLICITLY.** Reaching it through the interface
-  boxes the struct — once per value, in the hottest loop the format has. The generator resolves the
+  boxes the struct - once per value, in the hottest loop the format has. The generator resolves the
   public field beside it instead, by looking for it rather than assuming its name.
-- **`ModelUtils.CopyArray` was constrained `where T : ICopyable<T>` and did `array.CopyTo`** — a
+- **`ModelUtils.CopyArray` was constrained `where T : ICopyable<T>` and did `array.CopyTo`** - a
   shallow copy. Correct for a struct element, silently wrong for a class one: `ThemeData.Matrix` is
   `Color4Value[64]` and `Color4Value` is a class, so a copied theme shared all sixty-four colours
   with the theme it came from. Undo snapshots, autosave and prefab materialization all copy. It is
@@ -177,7 +177,7 @@ that class promises, and equality was a coincidence of the members happening to 
   so the wrong call is a compile error.
 - **A test folder under an asmdef compiles INTO that asmdef.** `Roslyn/Tests/` would have pulled
   NUnit into `BH.SDK.Roslyn.Src`, which declares `overrideReferences` with five precompiled
-  references. The folder is `Roslyn/Tests~/` — the tilde is the only mechanism Unity offers for "a
+  references. The folder is `Roslyn/Tests~/` - the tilde is the only mechanism Unity offers for "a
   real folder the Editor must not look into".
 - **The contract is OptOut in practice, not OptIn.** The resolver sets
   `contract.MemberSerialization` AFTER `base.CreateObjectContract` has already collected the
@@ -211,7 +211,7 @@ that class promises, and equality was a coincidence of the members happening to 
 
 ## 6. What is deliberately not done
 
-- **Migrating an older `.blob`.** See §4 — there are none.
+- **Migrating an older `.blob`.** See §4 - there are none.
 - **Deleting the reflective path.** The twelve `DictionaryAsListConverter` subclasses and the
   seventeen `JsonConverterCustomType` ones are still registered and still work; `[GenerateModelKeyed]`
   records the same knowledge the twelve hold rather than replacing them. They are what

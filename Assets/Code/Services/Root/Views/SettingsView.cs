@@ -52,6 +52,7 @@ namespace BH.Services.Root.Views
         // why these two and not the other five.
         private const string ConfirmResetControlsKey = "settings_controls_confirm-reset";
         private const string ConfirmResetAllKey = "settings_other_confirm-reset";
+        private const string QuickSetupButtonKey = "settings_general_quick-setup";
 
         // The confirmation is the label itself for a second and a bit, the way ErrorView answers a
         // copy - a screen whose whole job is fields has no other free surface, and a toast for one
@@ -177,6 +178,12 @@ namespace BH.Services.Root.Views
 
         private readonly AsyncRunner _anyChangedRunner;
 
+        // QUICK SETUP OPENS FROM HERE, over this screen, and writes the same settings behind its back -
+        // so its close is the one moment every field here may be stale, and the whole screen is
+        // re-pushed then, exactly as a reset re-pushes it.
+        private readonly QuickSetupView _quickSetup;
+        private readonly Button _quickSetupButton;
+
         private readonly CompositeDisposable _disposables;
 
         public SettingsView(KeybindingsService keybindings, GameData gameData,
@@ -186,8 +193,9 @@ namespace BH.Services.Root.Views
             ProfileView profileView, CacheCleanupView cacheCleanupView, ILocalizedText loc,
             DangerousActionView dangerousAction, FullscreenToggleService fullscreen,
             BuildSpecService buildSpec, GameSavesService saves, GameSavesFlow savesFlow,
-            LaunchArgsService launchArgs, VisualElement root) : base(root)
+            LaunchArgsService launchArgs, QuickSetupView quickSetup, VisualElement root) : base(root)
         {
+            _quickSetup = quickSetup;
             _saves = saves;
             _savesFlow = savesFlow;
             _loc = loc;
@@ -208,6 +216,7 @@ namespace BH.Services.Root.Views
             _madeBy = Root.Q<Label>("made-by");
             _madeBy.enableRichText = true;
             _openFolder = Root.Q<Button>("general-open-folder");
+            _quickSetupButton = Root.Q<Button>("general-quick-setup");
             _resetControls = Root.Q<Button>("controls-reset");
             _resetGeneral = Root.Q<Button>("general-reset");
             _resetAudio = Root.Q<Button>("audio-reset");
@@ -280,6 +289,11 @@ namespace BH.Services.Root.Views
             _back.SubscribeCallback<ClickEvent>(Close).AddTo(_disposables);
             _reset.SubscribeCallback<ClickEvent>(Reset).AddTo(_disposables);
             _openFolder.SubscribeCallback<ClickEvent>(OpenFolder).AddTo(_disposables);
+            _quickSetupButton.SubscribeCallback<ClickEvent>(_ => Manager.Show<QuickSetupView>()).AddTo(_disposables);
+            _quickSetup.Closed.Subscribe(_ =>
+            {
+                if (IsVisible) PushAll();
+            }).AddTo(_disposables);
             _resetControls.SubscribeCallback<ClickEvent>(ResetControls).AddTo(_disposables);
             _resetGeneral.SubscribeCallback<ClickEvent>(ResetGeneral).AddTo(_disposables);
             _resetAudio.SubscribeCallback<ClickEvent>(ResetAudio).AddTo(_disposables);
@@ -297,6 +311,8 @@ namespace BH.Services.Root.Views
             _suppressSaves.SubscribeCallbackValue<bool>(OnSuppressSavesChanged).AddTo(_disposables);
             _saves.SuppressedChanged.Subscribe(_ => PushSaves()).AddTo(_disposables);
             _loc.LanguageChanged.Subscribe(_ => PushSaves()).AddTo(_disposables);
+            _loc.LanguageChanged.Subscribe(_ => PushQuickSetupButton()).AddTo(_disposables);
+            PushQuickSetupButton();
 
             // Forgets the rate it last wrote, so the next Tick rewrites the readout in the new language.
             _loc.LanguageChanged.Subscribe(_ => _framerateShown = -1).AddTo(_disposables);
@@ -519,6 +535,8 @@ namespace BH.Services.Root.Views
             autosave.SetEnabled(!forced);
             autosave.tooltip = forced ? _loc.Get("settings_game-editor_autosave-forced") : string.Empty;
         }
+
+        private void PushQuickSetupButton() => _quickSetupButton.text = _loc.Get(QuickSetupButtonKey);
 
         private void OnSuppressSavesChanged(ChangeEvent<bool> e) => SetSuppressAsync(e.newValue).Forget();
 

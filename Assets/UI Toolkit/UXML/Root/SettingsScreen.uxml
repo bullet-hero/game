@@ -116,6 +116,7 @@
                         </ui:Toggle>
                         <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_general-show-all-found-content" class="hint-btn--field"/>
                     </ui:VisualElement>
+                    <ui:Button text="Quick Setup" name="general-quick-setup" icon-image="project://database/Assets/Art/Sprites/Vector/Palette.svg?fileID=7388822144124034973&amp;guid=573668d698955b741af7beff7ee4c2ac&amp;type=3#Palette" class="btn1 runtime-text" style="width: 100%;"/>
                     <ui:Button text="Open Game Folder" name="general-open-folder" icon-image="project://database/Assets/Art/Sprites/Vector/Folder.svg?fileID=7388822144124034973&amp;guid=7a0face4a6366f44c82ab762cdb4730c&amp;type=3#Folder" class="btn1" style="width: 100%;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264729837569)"/>

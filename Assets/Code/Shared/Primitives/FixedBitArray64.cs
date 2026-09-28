@@ -150,7 +150,7 @@ namespace BH.Shared.Primitives
         public static FixedBitArray64 operator ~ (FixedBitArray64 a) => new(~a.Value);
 
         
-        // Единая реализация через Get(bitIndex) вместо "сдвигай, пока не станет 0" —
+        // Единая реализация через Get(bitIndex) вместо "сдвигай, пока не станет 0" -
         // прежняя версия EnumerateFalse использовала условие остановки EnumerateTrue
         // без инверсии и возвращала неполный/пустой результат.
         public IEnumerable<int> EnumerateTrue()

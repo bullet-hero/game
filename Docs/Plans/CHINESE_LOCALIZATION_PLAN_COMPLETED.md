@@ -1,7 +1,7 @@
 # Chinese localization plan
 
-**Goal**: every build, whatever store or region it ships to, can show Chinese — UI and level text, Simplified and
-Traditional — with the CJK fonts cut to what "Chinese in general" needs, and a `zh` UI locale that translators can
+**Goal**: every build, whatever store or region it ships to, can show Chinese - UI and level text, Simplified and
+Traditional - with the CJK fonts cut to what "Chinese in general" needs, and a `zh` UI locale that translators can
 start filling.
 
 ## Context
@@ -9,7 +9,7 @@ start filling.
 - Locale codes (fixed by the author): `zh` = Simplified, `zh-Hant` = Traditional. `LocalizationService.SystemLanguageCode`
   already maps devices to `zh-Hans`/`zh-Hant`, and `SettingsApplier.ApplyUnityLocale` retries with the primary subtag,
   so a `zh-Hans` device finds a shipped `zh`.
-- Already landed (uncommitted work of the same session): Noto Sans SC/TC as UI Toolkit fallbacks —
+- Already landed (uncommitted work of the same session): Noto Sans SC/TC as UI Toolkit fallbacks -
   `Assets/Art/Fonts/Sources/NotoSans{SC,TC}-{Regular,Bold}.ttf` (static instances, wght 400/700, cut from Google's
   variable files with `fontTools.varLib.instancer`), `Assets/UI Toolkit/Text/NotoSans{SC,TC}-{Regular,Bold} SDF.asset`
   (dynamic, Bold in weight slot 700 of its Regular), `Assets/UI Toolkit/Text/PanelTextSettings.asset` (fallbacks SC,
@@ -17,7 +17,7 @@ start filling.
   Traditional reader (`IsTraditionalChinese`, tested by `Services.Root.Tests/HanFallbackOrderTests`).
 - **Constraint from the author**: repository size does not matter; BUILD size must shrink; every build stays
   language-universal (no per-region builds, no downloadable language packs). The design that follows: bundle the
-  COMMON set of each script, and let the OS font cover the long tail — both text engines already end their fallback
+  COMMON set of each script, and let the OS font cover the long tail - both text engines already end their fallback
   chain in the OS (UI Toolkit: "Dynamic OS fallback"; UniText: `SystemFont.Default`, `systemFontDisabled: 0`).
 - Today the four TTFs are 35.5 MB and ship whole (`Game.unity` → `RootScope._panelSettings` → `PanelSettings` →
   `PanelTextSettings` → SDF assets → TTFs, `includeFontData: 1`).
@@ -27,7 +27,7 @@ start filling.
 - Level text resolves fonts through `TextsProvider.SetFont` (only `.Font` is set); `GameText.prefab` has
   `fontStack: {fileID: 0}`, so a stack assigned there is the fallback under EVERY preset and every level font.
   `UniTextFontStack.FontFamily.preferredLanguage` + `UniTextSettings.Language` (project-wide BCP 47 tag) choose
-  between SC and TC forms — the UniText counterpart of the UI Toolkit reorder.
+  between SC and TC forms - the UniText counterpart of the UI Toolkit reorder.
 - Unity Localization today: `m_UseFallback: 0`, no Fallback Locale metadata. An untranslated `zh` key would show
   "No translation found…". The language dropdown (`SettingsValues.BuildLanguageChoices`) is built from
   `AvailableLocales` and shows raw codes by design.
@@ -41,7 +41,7 @@ start filling.
 | (not chosen) SC | GB2312 ∪ Big5 | 5.73 MB |
 
 Faces do not each need the union: a character missing from TC is found in SC and vice versa, since both are in the
-chain. Union coverage is 15431 hanzi. Expected UI font total ≈ 15 MB (was 35.5), plus ≈ 5–6 MB zstd for UniText.
+chain. Union coverage is 15431 hanzi. Expected UI font total ≈ 15 MB (was 35.5), plus ≈ 5-6 MB zstd for UniText.
 
 ## Files
 
@@ -54,7 +54,7 @@ Created:
 - `Assets/Code/Services/Shared/Tests/LocalizationParityTests.cs`
 
 Modified:
-- `Assets/Art/Fonts/Sources/NotoSans{SC,TC}-{Regular,Bold}.ttf` (overwritten in place — GUIDs stay)
+- `Assets/Art/Fonts/Sources/NotoSans{SC,TC}-{Regular,Bold}.ttf` (overwritten in place - GUIDs stay)
 - `Assets/UI Toolkit/Text/NotoSans*-* SDF.asset` (dynamic data cleared)
 - `Assets/Art/Fonts/GameText.prefab` (`fontStack`)
 - `Assets/Code/GamePlayer/Providers/TextCharacterCache.cs` (`CreateSlot` copies `FontStack`)
@@ -70,42 +70,42 @@ Modified:
 1. Download the originals into `Helpers/Fonts/Sources/`:
    `https://github.com/google/fonts/raw/main/ofl/notosanssc/NotoSansSC%5Bwght%5D.ttf` and
    `https://github.com/google/fonts/raw/main/ofl/notosanstc/NotoSansTC%5Bwght%5D.ttf`, saved as
-   `NotoSans{SC,TC}-VariableFont_wght.ttf`. Check: `fontTools` reports a `wght` axis 100–900, default 100.
+   `NotoSans{SC,TC}-VariableFont_wght.ttf`. Check: `fontTools` reports a `wght` axis 100-900, default 100.
 2. Write `Helpers/Fonts/build_cjk_fonts.py` (Python 3 + `fontTools`, stdlib only otherwise, no network):
    - `instancer.instantiateVariableFont` at `wght=400` and `700`, `updateFontNames=True`.
    - Character sets built from stdlib codecs, not from a downloaded list:
-     - `COMMON` = U+2000–206F, U+3000–303F, U+3040–30FF, U+3100–312F, U+31A0–31BF, U+FE10–FE1F, U+FE30–FE4F,
-       U+FF00–FFEF.
-     - SC = every char decoding from GB2312 rows lead 0xB0–0xF7 × trail 0xA1–0xFE, plus `COMMON`.
-     - TC = every char decoding from Big5 lead 0xA4–0xF9 × trail 0x40–0x7E, 0xA1–0xFE that lies in U+4E00–9FFF,
+     - `COMMON` = U+2000-206F, U+3000-303F, U+3040-30FF, U+3100-312F, U+31A0-31BF, U+FE10-FE1F, U+FE30-FE4F,
+       U+FF00-FFEF.
+     - SC = every char decoding from GB2312 rows lead 0xB0-0xF7 × trail 0xA1-0xFE, plus `COMMON`.
+     - TC = every char decoding from Big5 lead 0xA4-0xF9 × trail 0x40-0x7E, 0xA1-0xFE that lies in U+4E00-9FFF,
        plus `COMMON`.
    - `fontTools.subset` with `layout_features=['*']` (keeps `locl`, `vert`), `name_IDs=['*']`, `notdef_outline=True`,
      `hinting=False` (SDF rendering does not use hinting).
    - Write to `Assets/Art/Fonts/Sources/NotoSans{SC,TC}-{Regular,Bold}.ttf`, overwriting (keeps the `.meta` GUIDs the
      SDF assets reference).
-   - Print per output: hanzi count, file size, and a PROBE — the first code point in U+4E00–9FFF covered by neither set
+   - Print per output: hanzi count, file size, and a PROBE - the first code point in U+4E00-9FFF covered by neither set
      (the OS-fallback test character used in step A5).
 3. Run it. Expected: SC files ≤ 2.5 MB each, TC files ≤ 5.1 MB each (hinting off makes them smaller than the table).
-   **If any file is larger than that, stop and report** — the charset code is wrong.
+   **If any file is larger than that, stop and report** - the charset code is wrong.
 4. In the Editor: `refresh_unity`, then for each of the four `Assets/UI Toolkit/Text/NotoSans*-* SDF.asset` call
-   `FontAsset.ClearFontAssetData(true)` and save — glyph indices change when a font is subset, so any glyph cached from
+   `FontAsset.ClearFontAssetData(true)` and save - glyph indices change when a font is subset, so any glyph cached from
    the full file is stale. Check: `m_GlyphTable` and `m_CharacterTable` are empty in each asset's YAML.
 5. Play mode, add a Label with `设置 退出遊戲 Settings 12345` plus the PROBE character (use the `__cjk_test` overlay
    approach: `UIElementsRuntimeUtility.GetSortedPlayerPanels` via reflection, add a Label, capture with
-   `ScreenCapture.CaptureScreenshot` — NOT `manage_camera screenshot`, which renders the UI composite upside down).
+   `ScreenCapture.CaptureScreenshot` - NOT `manage_camera screenshot`, which renders the UI composite upside down).
    Expected: every ideograph drawn, the PROBE drawn too (from the OS font), no boxes.
 
 ### B. Level text (UniText)
 
 1. Select `Assets/Art/Fonts/Sources/NotoSansSC-Regular.ttf`, `Assets > Create > UniText > Fonts > Font Asset`
    (`UniTextMenu.Create.FontAsset`, handler `UniTextFontEditor.cs:456`); move the result to
-   `Assets/Art/Fonts/Fallback/NotoSansSC-Regular.asset`. Same for TC. Bold faces are NOT created — level bold uses
+   `Assets/Art/Fonts/Fallback/NotoSansSC-Regular.asset`. Same for TC. Bold faces are NOT created - level bold uses
    UniText's synthetic bold, to keep the second copy small.
 2. Create `Assets/Art/Fonts/Fallback/CJKFallbackStack.asset` (`Font Stack (Combined)` from both fonts, or a new
    `UniTextFontStack`): family 0 = SC with `preferredLanguage` `zh-Hans`, family 1 = TC with `zh-Hant`, `name` empty,
    `fallbackStack` none.
 3. `Assets/Art/Fonts/GameText.prefab`: set `fontStack` to `CJKFallbackStack`. Do NOT add it to
-   `GameResources._fontPresets` — it is a fallback, not a font an author picks.
+   `GameResources._fontPresets` - it is a fallback, not a font an author picks.
 4. `TextCharacterCache.CreateSlot` (`Assets/Code/GamePlayer/Providers/TextCharacterCache.cs:108-118`): copy
    `FontStack` from the prefab next to the existing `RenderMode` copy (`:72`), so warm-up rasterizes CJK into the Noto
    atlas instead of the OS font's.
@@ -143,7 +143,7 @@ Use `unity_reflect` to confirm each Localization API before calling it; these ar
    - the set of `{…}` placeholders and of `[UPPER_CASE]` placeholders;
    - `<link="…">` targets, with a `https://bullethero.space/<lang>/` segment normalized away; `hint_*` link targets
      must match exactly.
-   One test per rule, `Normal`. **If `ru` already fails any rule, stop and report the failing keys** — do not edit
+   One test per rule, `Normal`. **If `ru` already fails any rule, stop and report the failing keys** - do not edit
    `ru.yaml` to make it pass.
 2. `HintSiteLinksTests`: a locale with no `DocsPublic/<code>/` folder (the site has no pages in it) must link with the
    `en` segment to an existing `DocsPublic/en/` page; a locale with a folder keeps today's rule. Empty values pass.
@@ -164,9 +164,9 @@ Use `unity_reflect` to confirm each Localization API before calling it; these ar
 - Tests (Pinpoint assemblies, see `Docs/TESTING.md`): `Services.Root.Tests` and `Services.Shared.Tests`, plus
   `GlyphAtlasWarmTests`/`TextComposeJobTests` in `GamePlayer.Tests` for step B4. Report the real numbers.
 - Steps A5, B7, C5 are Play mode checks with a captured Game view image each.
-- Build size (author — builds need permission): a Windows build before and after; compare the `Bullet Hero_Data`
+- Build size (author - builds need permission): a Windows build before and after; compare the `Bullet Hero_Data`
   folder size and the fonts in the Editor.log Build Report. Expected: fonts ≈ 20 MB total instead of ≈ 35.5 MB.
-- Hand checks for the author: Linux/Steam Deck, Android, iOS, macOS — `设置 退出遊戲` plus the PROBE character render.
+- Hand checks for the author: Linux/Steam Deck, Android, iOS, macOS - `设置 退出遊戲` plus the PROBE character render.
 
 ## Out of scope
 
@@ -174,10 +174,10 @@ Use `unity_reflect` to confirm each Localization API before calling it; these ar
   the Steam store page. Separate track.
 - `zh-Hant` locale: repeat C and D with code `zh-Hant` once its translation starts.
 - Site pages in Chinese, `SiteLinks.SiteLanguages`, `CommunityLink_docs.asset` URLs.
-- Bounded glyph warm-up for CJK-heavy levels (`Docs/Issues/GLYPH_WARM_ANALYSIS.md`) — only once such levels exist.
+- Bounded glyph warm-up for CJK-heavy levels (`Docs/Issues/GLYPH_WARM_ANALYSIS.md`) - only once such levels exist.
 - Native language names in the dropdown (codes are shown by design).
 - Forcing a panel repaint when the Han order flips; UniText bold faces; Japanese/Korean coverage beyond kana.
-- No model format change: `StringLanguage.LanguageCode` is a free string — no Rule 11 bump.
+- No model format change: `StringLanguage.LanguageCode` is a free string - no Rule 11 bump.
 
 ## Execution record (2026-09-28)
 

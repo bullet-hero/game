@@ -42,7 +42,7 @@ namespace BH.Shared.Tests
 
             using var results = new NativeList<int>(Allocator.Temp);
 
-            // Height=1 действительно покрывает ТОЛЬКО лейн 2 (старое место item'а) —
+            // Height=1 действительно покрывает ТОЛЬКО лейн 2 (старое место item'а) -
             // корректная проверка, что старая позиция пуста
             tree.Query(new TimelineViewport(10f, 2, 20f, 1), results);
             Assert.AreEqual(0, results.Length);
@@ -136,7 +136,7 @@ namespace BH.Shared.Tests
             tree.Query(new TimelineViewport(7f, 0, 1f, 1), results);
             Assert.AreEqual(count, results.Length);
 
-            // удаляем все по очереди — не должно падать/терять элементы
+            // удаляем все по очереди - не должно падать/терять элементы
             for (var i = 0; i < count; i++)
                 tree.Remove(i);
 
@@ -158,7 +158,7 @@ namespace BH.Shared.Tests
 
             using var results = new NativeList<int>(Allocator.Temp);
             tree.Query(new TimelineViewport(-60f, 4, 20f, 1), results); // [-60, -40]
-            // должен захватить только item с StartX=-50 (EndX=-45) — пересекает [-60,-40]
+            // должен захватить только item с StartX=-50 (EndX=-45) - пересекает [-60,-40]
             var arr = results.ToArray(Allocator.Temp);
             CollectionAssert.AreEquivalent(new[] { 1 }, arr);
             arr.Dispose();
@@ -215,7 +215,7 @@ namespace BH.Shared.Tests
             using var tree = new TimelineSegmentTree(Allocator.Persistent);
             tree.Add(new TimelineItem(1, 10f, 2f, 0));
 
-            // дубликат Id, но на СОВЕРШЕННО НОВОМ лейне — если бы проверка выполнялась
+            // дубликат Id, но на СОВЕРШЕННО НОВОМ лейне - если бы проверка выполнялась
             // после мутации (как раньше через Assert), для этого лейна могла бы успеть
             // создаться сироткая запись в LaneToSublist/Items до броска исключения
             Assert.Throws<ArgumentException>(() =>
@@ -405,7 +405,7 @@ namespace BH.Shared.Tests
 
             tree.Query(new TimelineViewport(90f, 5, 20f, 1), results);
 
-            // если бы Query дописывал, а не заменял — тут было бы 2 элемента
+            // если бы Query дописывал, а не заменял - тут было бы 2 элемента
             Assert.AreEqual(1, results.Length);
             Assert.AreEqual(2, results[0]);
         }
@@ -440,7 +440,7 @@ namespace BH.Shared.Tests
         public void ManyInsertsOnOneLane_AcrossCapacityBoundaries_DoesNotCorruptNeighborLane()
         {
             // Специально маленькая начальная capacity лейна (1), чтобы за 200 добавлений
-            // пройти множество границ удвоения (1->2->4->8->...->256) — именно этот сценарий
+            // пройти множество границ удвоения (1->2->4->8->...->256) - именно этот сценарий
             // изначально порождал баг с некорректным Lanes.Count в самом первом разборе.
             using var tree = new TimelineSegmentTree(4, 1, Allocator.Persistent);
 

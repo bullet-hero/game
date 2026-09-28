@@ -55,7 +55,7 @@ namespace BH.GameEditor.Operations.Resources
             if (_cachedResource == null) return;
 
             level.Resources.Textures.Add(_textureResourceId, _cachedResource);
-            // NOTE: does not reload into RegistryManager — reloading is async and Undo must stay
+            // NOTE: does not reload into RegistryManager - reloading is async and Undo must stay
             // synchronous. Use Reimport to actually get it back into memory after undoing this.
             // Symmetric with Redo, and it is the state right after this Undo that has to be right:
             // the texture's opacity entry is still gone, so the objects on it stay transparent

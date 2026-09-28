@@ -1,6 +1,6 @@
 # Profiling
 
-The project measures itself. Every marker sits in one `ProfilerCategory` — **`"Bullet Hero"`** — so
+The project measures itself. Every marker sits in one `ProfilerCategory` - **`"Bullet Hero"`** - so
 the whole set is selectable as a group in the Profiler window and readable in one `get_counters` call
 over MCP, without being picked out of the engine's thousands by name.
 
@@ -22,18 +22,18 @@ Release pays nothing, in three layers:
 
 1. **Whole types are absent.** `PanelCensusService` is `#if`-ed out entirely and `RootScope` never
    registers it. Nothing is created, ticked or allocated.
-2. **`[Conditional]` on every void helper** — the compiler does not emit the call site. Two
+2. **`[Conditional]` on every void helper** - the compiler does not emit the call site. Two
    attributes, because `[Conditional]` is OR-ed: `[Conditional("BH_PROFILING"),
    Conditional("UNITY_EDITOR")]`.
 3. **`ProfileScope` is an empty struct** where a scope is needed anyway. `using` cannot be removed by
    an attribute (it returns a value), so what remains in release is a constructor and a `Dispose`
-   with no bodies on a `readonly struct` — inlined away.
+   with no bodies on a `readonly struct` - inlined away.
 
 **`Profile.Available` is a `const`**, so a caller's `if (Profile.Available)` folds away with
 everything inside it. That is what keeps the overlay's profiling block out of a release build.
 
 **`BuildProfileAuditTests.DebugShipsProfiling_AndReleaseDoesNot` is the enforcement.** If the symbol
-ever lands in a Release profile, that test fails — rather than every player paying for markers
+ever lands in a Release profile, that test fails - rather than every player paying for markers
 nobody reads.
 
 ## Two forms, and when to use which
@@ -48,17 +48,17 @@ nobody reads.
 
 ## What is instrumented
 
-**Core** (`GamePlayer`) — the pipeline stage by stage, following the numbered comments already in
+**Core** (`GamePlayer`) - the pipeline stage by stage, following the numbered comments already in
 `LevelPlayer.Simulate`: `BuildFrame`, `Regrow` (the overflow rebuild, its own marker so a
 double-cost frame reads as an event rather than a mystery spike), `ApplyEffects`, `ApplyTexts`,
-`ApplyPostProcessing`, `ApplyAudio`, `Collision`. Plus the synchronous waits — `EffectsProvider`,
-`TextsProvider`, `OverlapDetectionProvider` — because a `Complete()` is where the main thread
+`ApplyPostProcessing`, `ApplyAudio`, `Collision`. Plus the synchronous waits - `EffectsProvider`,
+`TextsProvider`, `OverlapDetectionProvider` - because a `Complete()` is where the main thread
 actually stalls.
 
 **Not instrumented: `RenderInstancesSystem`.** It is a `[BurstCompile]` `ISystem`, and managed code
 cannot run inside a Burst-compiled method. Unity already names the job by its type.
 
-**UI** — every view, from one place. `View.Initialize/Show/Hide/Dispose` open a `StageScope`, so all
+**UI** - every view, from one place. `View.Initialize/Show/Hide/Dispose` open a `StageScope`, so all
 190+ views appear by name without a line in any of them.
 
 **The plugin reaches UP rather than being called down into.** `BulletHeroUI.asmdef` references
@@ -73,13 +73,13 @@ release the hooks stay null and the cost is one null check per show.
 ## The panel census
 
 **A timer cannot produce this number.** UI Toolkit's per-frame `UpdatePanels` walk visits every
-element in the panel, hidden subtrees included, and it runs INSIDE the engine — no marker this
+element in the panel, hidden subtrees included, and it runs INSIDE the engine - no marker this
 project can place wraps it. What explains that cost is the SIZE of the tree, and counting is the only
 way to get it.
 
 `Services.Shared`'s `PanelCensus` is the pure half (counts elements, and how many sit in
 `display: none` subtrees); `Services.Root`'s `PanelCensusService` drives it. It publishes
-`BH.UI.Elements`, `BH.UI.HiddenElements` and `BH.UI.DetachedViews` as profiler counters — so the
+`BH.UI.Elements`, `BH.UI.HiddenElements` and `BH.UI.DetachedViews` as profiler counters - so the
 numbers survive into a `.raw` capture from a phone and come back through `get_counters`.
 
 **The flag gates the walk, not the label**: the census is O(elements) over a tree that holds
@@ -92,7 +92,7 @@ editor screen held 18 318 elements with 18 211 in closed windows, worth 4.6 ms o
 ## The overlay
 
 `UserSettings.Interface.StatsProfiling` (default off) adds a fourth block to `StatsOverlayView`,
-beside frame objects, level and memory. On a phone this is the only comfortable readout — the
+beside frame objects, level and memory. On a phone this is the only comfortable readout - the
 Profiler window attaches over the network and distorts what it measures.
 
 **It reads the same markers the Profiler window does**, through `Profile.TrySampleReadout`. A readout
@@ -111,7 +111,7 @@ off by default and its tooltip says so.
   name even when it is not in the category listing.
 - **On a device**: the overlay, or a `.raw` capture from a Debug build.
 
-**Editor Play mode numbers are systematically inflated** — the Profiler window itself is drawn
+**Editor Play mode numbers are systematically inflated** - the Profiler window itself is drawn
 through UI Toolkit and lands in the same markers. During the session that prompted this work it
 accounted for about 4.5 ms of apparent UI cost. Honest numbers come from a Debug build on the device;
 in the Editor, trust DIFFERENCES between two states rather than absolutes.

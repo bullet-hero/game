@@ -229,7 +229,7 @@ namespace BH.Core.Services
         // (LoadUserDefined/UnloadUserDefined above only support loading/unloading everything at
         // once, on level open/close). Callers are responsible for keeping the level model's
         // LevelResources lists (the persisted source of truth, saved via LevelLoaderService) in
-        // sync — these methods only manage the runtime registration/registries.
+        // sync - these methods only manage the runtime registration/registries.
 
         public async UniTask<bool> AddUserTexture(TextureResource resource, ResourceContext context,
             CancellationToken token = default)
@@ -274,7 +274,7 @@ namespace BH.Core.Services
 
         public void RemoveUserTexture(TextureResourceId textureResourceId)
         {
-            // Unregister unconditionally (registry state), unload only if it was actually loaded —
+            // Unregister unconditionally (registry state), unload only if it was actually loaded -
             // a resource that failed to load never made it into _textureId2Id (see LoadTexturesAsync),
             // so unconditionally unloading here would just log a spurious "resource not found" warning.
             if (_textureId2Id.Remove(textureResourceId, out var resourceId))

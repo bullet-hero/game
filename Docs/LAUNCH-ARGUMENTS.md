@@ -48,7 +48,7 @@ Those records carry what they measured; reproducing a run means reintroducing th
 
 ## In the Unity Editor
 
-The process's own command line is not read — it describes Unity. Play mode reads
+The process's own command line is not read - it describes Unity. Play mode reads
 `Assets/Settings/Editor/LaunchArgsScriptable.asset` instead: one toggle, one line of arguments.
 Off (the default) means Play mode behaves as an ordinary launch.
 
@@ -57,17 +57,17 @@ exactly one such asset in the project; nothing references it, so do not point a 
 
 ## Code
 
-- `Services.Shared/Launch/` — `LaunchScreen`, `LaunchArgs`, `LaunchArgsParser`,
+- `Services.Shared/Launch/` - `LaunchScreen`, `LaunchArgs`, `LaunchArgsParser`,
   `LaunchTargetMatcher`, `LaunchArgsResolver`. Tests: `Services.Shared.Tests`'
   `LaunchArgsParserTests`, `LaunchTargetMatcherTests`.
-- `Services.Shared/UI/SettingsTab.cs` — the tabs and their names. Its ordinals are the settings
+- `Services.Shared/UI/SettingsTab.cs` - the tabs and their names. Its ordinals are the settings
   screen's authored page order, pinned by `Services.Root.Tests`' `SettingsTabLayoutTests`.
-- `Services.Root/Services/LaunchArgsService.cs` — reads the line once, hands out each request once.
-- `Services.Editor/Launch/` — the override asset and its resolver.
-- `Specifics.Android/AndroidLaunchArgsInstaller.cs` — the intent extra, installed into
+- `Services.Root/Services/LaunchArgsService.cs` - reads the line once, hands out each request once.
+- `Services.Editor/Launch/` - the override asset and its resolver.
+- `Specifics.Android/AndroidLaunchArgsInstaller.cs` - the intent extra, installed into
   `LaunchArgsResolver.PlatformArgs`.
 - `Services.Root/Services/FrameStatsReporter.cs` (registered per screen by `RootChildLifetimeScope`)
-  and `Shared/Utils/FrameTimeSummary.cs` — `--frame-stats`.
+  and `Shared/Utils/FrameTimeSummary.cs` - `--frame-stats`.
 
 The boot picks only the first screen (`ScopeManager.Boot(key)`); the level browser that opens is what
 resolves `--level` and spends the request. Turning `--level` into a level means scanning every

@@ -1,6 +1,6 @@
 ---
 name: add-test-assembly
-description: Set up a new test assembly for a layer that has none. Use when a test needs to live in an assembly that does not exist yet, when a Tests/ folder has no .asmdef, when a new PlayMode test assembly is needed, or when tests compile into a runtime assembly and drag NUnit into the build. Only the author creates .asmdef files, so this ends in an ask — but everything around the ask still gets done.
+description: Set up a new test assembly for a layer that has none. Use when a test needs to live in an assembly that does not exist yet, when a Tests/ folder has no .asmdef, when a new PlayMode test assembly is needed, or when tests compile into a runtime assembly and drag NUnit into the build. Only the author creates .asmdef files, so this ends in an ask - but everything around the ask still gets done.
 ---
 
 # Adding a test assembly
@@ -18,15 +18,15 @@ left sitting in a folder that has no asmdef and no pending request.
 
 ## The full checklist, in order
 
-1. **`.asmdef`** — the author adds it. `defineConstraints: ["UNITY_INCLUDE_TESTS"]`. For an EditMode
+1. **`.asmdef`** - the author adds it. `defineConstraints: ["UNITY_INCLUDE_TESTS"]`. For an EditMode
    assembly, `includePlatforms: ["Editor"]`.
-2. **The AssemblyBuilder asset** in `Assets/Code/Architecture/` — reference changes go through the
+2. **The AssemblyBuilder asset** in `Assets/Code/Architecture/` - reference changes go through the
    Unity Editor menu tool, never by hand-editing generated `.asmdef` GUID lists, so the two stay in
    sync.
-3. **`Metadata.cs`** in the new `Tests/` folder — a verbatim copy of
+3. **`Metadata.cs`** in the new `Tests/` folder - a verbatim copy of
    `Assets/Plugins/BH.SDK/Tests/Metadata.cs` with the `namespace` changed and `Category.Self`
    set to that namespace minus the trailing `.Tests`. See `.claude/rules/tests.md`.
-4. **Register the folder in `AsyncDisciplineTests.TestRoots`** — otherwise the project-wide async
+4. **Register the folder in `AsyncDisciplineTests.TestRoots`** - otherwise the project-wide async
    discipline check silently does not cover the new assembly.
 
 ## PlayMode
@@ -43,6 +43,6 @@ test assemblies; `Specifics.Android` / `Specifics.Steam` cannot be tested at all
 
 ## After the asmdef exists
 
-**A new `.cs` may never join it** — `assetType Unknown`, zero compile errors, `total: 0` from the
+**A new `.cs` may never join it** - `assetType Unknown`, zero compile errors, `total: 0` from the
 runner. Rename the file to force the import, and confirm the total test count moved by exactly the
 number of cases added.

@@ -26,9 +26,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 {
     /// <summary>
     /// Common list/add/remove/reimport/preview wiring for a single level resource category
-    /// (Textures, Fonts, Audios — see LevelTexturesView/LevelFontsView/LevelAudiosView).
+    /// (Textures, Fonts, Audios - see LevelTexturesView/LevelFontsView/LevelAudiosView).
     /// Subclasses only supply the type-specific glue (which list, how to read/label an entry,
-    /// which LevelResourcesService calls to make, and — optionally — a preview, since not every
+    /// which LevelResourcesService calls to make, and - optionally - a preview, since not every
     /// resource type has one; the default BindPreview/UnbindPreview are no-ops). Generic over the
     /// concrete resource id type (AudioResourceId/FontResourceId/TextureResourceId, ...) so
     /// subclasses work with their own id end-to-end, no TypedResourceId wrap/unwrap at the boundary.
@@ -56,7 +56,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private readonly AsyncRunner<ClickEvent> _addRunner;
         private readonly CompositeDisposable _disposables = new(16);
 
-        // Every VisualElement MakeItem ever produced — the ListView pool reuses these for the
+        // Every VisualElement MakeItem ever produced - the ListView pool reuses these for the
         // lifetime of the view, so this is also "every currently-existing row", used to force
         // preview cleanup (e.g. stop playing audio) when the whole view is hidden, not just when
         // an individual row is unbound.
@@ -151,7 +151,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         }
 
         // The remove/reimport/preview click handlers are wired ONCE per pooled element here (not
-        // in BindItem, which runs every time a row is rebound to a different index/resource) —
+        // in BindItem, which runs every time a row is rebound to a different index/resource) -
         // wiring `clicked +=` directly inside BindItem would stack a new handler on every rebind
         // without ever removing the old one. BindItem only repoints ItemState's delegates.
         private VisualElement MakeItem()
@@ -365,14 +365,14 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         protected abstract UniTask Reimport(TId resourceId);
 
-        /// <summary> Not every resource type has a preview (e.g. fonts don't — see LevelFontsView) — default
+        /// <summary> Not every resource type has a preview (e.g. fonts don't - see LevelFontsView) - default
         /// is a no-op, the shared template's preview elements just stay hidden. </summary>
         protected virtual void BindPreview(VisualElement element, ItemState state, TId resourceId)
         {
         }
 
         /// <summary> Called when a row is recycled for a different resource, AND when the whole view is
-        /// hidden — must fully reset any live preview state (e.g. stop playing audio), not just pause it. </summary>
+        /// hidden - must fully reset any live preview state (e.g. stop playing audio), not just pause it. </summary>
         protected virtual void UnbindPreview(VisualElement element, ItemState state)
         {
             state.OnPreviewClicked = null;

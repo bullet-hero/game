@@ -1,6 +1,6 @@
-# CLAUDE.md — Assets/Code/Services/GameEditor/Services/Search
+# CLAUDE.md - Assets/Code/Services/GameEditor/Services/Search
 
-Read `Assets/Code/Services/GameEditor/CLAUDE.md` first — it carries the composition root, the folder map and the assembly-wide conventions. This file is folder-local.
+Read `Assets/Code/Services/GameEditor/CLAUDE.md` first - it carries the composition root, the folder map and the assembly-wide conventions. This file is folder-local.
 
 
 ## Search (two surfaces, one engine)
@@ -24,11 +24,11 @@ being edited), `SearchNavigationService`, `EditorCommand`/`EditorCommandIds`/`Ed
 separates them is not the search but what choosing a row DOES.
 
 - **Content search** (`SearchPaletteView` in `SearchPaletteMode.Content`, the `search-content`
-  button and Ctrl+F) — every object of the active scope plus every audio track. Choosing selects the
+  button and Ctrl+F) - every object of the active scope plus every audio track. Choosing selects the
   thing and takes the playhead to it (`SearchNavigationService.GoToObject`/`GoToAudioTrack`).
 - **Command search** (the same view in `SearchPaletteMode.Commands`, `search-commands` and
-  Ctrl+Shift+P) — `EditorCommandRegistry` and nothing else. Choosing runs it.
-- **The pickers** (`SearchPickerView`, one modal for nine domains) — locked to one domain by whoever
+  Ctrl+Shift+P) - `EditorCommandRegistry` and nothing else. Choosing runs it.
+- **The pickers** (`SearchPickerView`, one modal for nine domains) - locked to one domain by whoever
   opened it. Choosing hands a payload back to the caller; nothing in the editor moves.
 
 Four things about the shape of this are decisions, and three of them are things that were REMOVED:

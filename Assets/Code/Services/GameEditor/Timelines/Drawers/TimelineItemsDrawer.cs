@@ -16,10 +16,10 @@ namespace BH.Services.GameEditor.Timelines.Drawers
     /// Draws timeline items (clips) on top of TimelineSegmentTree:
     ///   pixel viewport -> viewport in frames/lanes -> QueryTimeline -> diff by Id -> pool.
     ///
-    /// The visual appearance of a clip is defined by a UXML/USS template (Config.Template) — the drawer
+    /// The visual appearance of a clip is defined by a UXML/USS template (Config.Template) - the drawer
     /// manages only position, size and text; visuals (background, corners, states) are the
     /// artist's responsibility in the asset itself. When the source Version changes, texts and sizes
-    /// of all living elements are updated in a single Draw — covering the case "data mutated,
+    /// of all living elements are updated in a single Draw - covering the case "data mutated,
     /// but diff by Id doesn't see it".
     ///
     /// Convention: the tree stores items in FRAMES and LANES, zoom is just a multiplier
@@ -28,10 +28,10 @@ namespace BH.Services.GameEditor.Timelines.Drawers
     /// Also resolves "click on item": subscribes to BaseTimelineView.Clicked and, for clicks
     /// in the Main area, converts the click's content-space position into frame/lane using its
     /// own config and resolves the item under the cursor via a zero-width point query against
-    /// the same tree used for viewport queries — raising ItemClicked(id) for external subscribers.
+    /// the same tree used for viewport queries - raising ItemClicked(id) for external subscribers.
     ///
     /// Hover/Focus: clips use pickingMode = Position (not Ignore) so the native :hover USS
-    /// pseudo-class works out of the box. :focus is driven explicitly through SetItemSelected —
+    /// pseudo-class works out of the box. :focus is driven explicitly through SetItemSelected -
     /// intentionally NOT left to native click-to-focus, because selection state comes from
     /// SelectionService (which can change from other UI, e.g. FrameHierarchy) and must stay in
     /// sync even for items this drawer never directly received a click on.
@@ -69,7 +69,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         private readonly List<TimelineOcclusionItem> _occlusionBuffer = new(256);
         private readonly HashSet<int> _culled = new();
 
-        // ids currently marked as selected, independent of whether they're in _active right now —
+        // ids currently marked as selected, independent of whether they're in _active right now -
         // needed so a pooled element correctly resyncs :focus the moment it becomes visible again
         private readonly HashSet<int> _selectedIds = new();
 
@@ -95,14 +95,14 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         /// click here adds a meaning to a press rather than replacing one. </summary>
         public IObservable<int> ItemDoubleClicked => _itemDoubleClicked;
 
-        /// <summary> Raised when a click (not a drag) in the Main area resolves onto NOTHING — empty space, at that (frame, lane). </summary>
+        /// <summary> Raised when a click (not a drag) in the Main area resolves onto NOTHING - empty space, at that (frame, lane). </summary>
         public IObservable<(float frame, int lane)> EmptyAreaClicked => _emptyAreaClicked;
 
         /// <summary>
         /// Raised once, on pointer-up, after dragging one or more already-selected items past a
-        /// small pixel threshold (see OnItemPointerDown/Move/Up) — ids is every currently
+        /// small pixel threshold (see OnItemPointerDown/Move/Up) - ids is every currently
         /// selected item, deltaFrame/deltaLane the rounded whole-frame/whole-lane offset dragged.
-        /// Not raised for a plain click (no movement) on a selected item — that still resolves as
+        /// Not raised for a plain click (no movement) on a selected item - that still resolves as
         /// an ordinary ItemClicked, see OnItemPointerUp.
         /// </summary>
         public IObservable<(int[] ids, int deltaFrame, int deltaLane)> ItemsDragged => _itemsDragged;
@@ -375,7 +375,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
             foreach (var id in _visible)
             {
-                if (!_source.TryGetItem(id, out var item)) continue; // Id exists in index but no data — skip
+                if (!_source.TryGetItem(id, out var item)) continue; // Id exists in index but no data - skip
 
                 var isPoint = IsPoint(id);
                 var widthPx = TimelineItemGeometry.ResolveWidthPx(item.Width, frameWidth,
@@ -432,7 +432,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                     element = _pool.Rent();
                     _active.Add(id, element);
 
-                    // Pooled elements get reused across different ids over time — always resync
+                    // Pooled elements get reused across different ids over time - always resync
                     // :checked on rent, otherwise a reused element could keep showing :checked left
                     // over from whatever id it represented before.
                     element.Container.SetCheckedPseudoState(_selectedIds.Contains(id));
@@ -441,7 +441,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 element.CurrentId =
                     id; // kept in sync every Draw so the drag handlers below always know their current id
 
-                // Position — every Draw, cheap (transform, layout not touched). +startPad shifts
+                // Position - every Draw, cheap (transform, layout not touched). +startPad shifts
                 // from real frame space into content-local pixel space (see BaseTimelineView.StartPadFrames).
                 element.style.translate = new Translate(itemLeftPx, itemTopPx);
 
@@ -455,7 +455,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                     element.TextStale = false;
                 }
 
-                // width/height/text INVALIDATE layout — we touch only when there is a reason:
+                // width/height/text INVALIDATE layout - we touch only when there is a reason:
                 // new rental, zoom or data version change (geometry/text/bindings mutation)
                 if (isNew || scaleChanged || sourceChanged)
                 {
@@ -641,7 +641,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         }
 
         /// <summary>
-        /// Marks a timeline item as selected/deselected — drives the :checked USS pseudo-class
+        /// Marks a timeline item as selected/deselected - drives the :checked USS pseudo-class
         /// (the "selected" highlight) via VisualElement.SetCheckedPseudoState, NOT real panel
         /// focus (:focus was the original approach but conflicts with genuine keyboard/field
         /// focus elsewhere in the UI - see TimelineStyle.uss). Safe to call for items that are
@@ -665,7 +665,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         // Point-query the same tree used for viewport queries, at the exact frame/lane under
         // the click. Uses zero width (StartX <= frame <= EndX matches exactly the items
         // spanning that frame) and height=1 (Query treats Height==0 as "nothing", see guard
-        // in TimelineSegmentTree.Query). Reuses _queryResults — clicks and Draw never overlap
+        // in TimelineSegmentTree.Query). Reuses _queryResults - clicks and Draw never overlap
         // on the same call stack (single-threaded UI dispatch), so sharing the buffer is safe.
         private void OnViewClicked(BaseTimelineView.TimelineClickEvent e)
         {
@@ -834,7 +834,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         /// Converts a content-pixel position (BaseTimelineView.TimelineClickEvent.ContentPosition
         /// / BaseTimelineView.ContextMenuClickPosition, Main area) into this drawer's own
         /// (frame, lane) domain units, using its own Config (pixelsPerFrame/laneHeight) and the
-        /// view's current Scale/MinLane — the same conversion OnViewClicked uses for empty-area
+        /// view's current Scale/MinLane - the same conversion OnViewClicked uses for empty-area
         /// clicks. Exposed so a context-menu action (e.g. "create object here") can resolve the
         /// saved click position into a frame/lane without duplicating this math.
         /// </summary>
@@ -857,7 +857,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         #region Drag (move selected items)
 
         // Only starts if `element` is already selected (a first click always just selects,
-        // matching common editor UX) — captures the pointer on Container and stops propagation
+        // matching common editor UX) - captures the pointer on Container and stops propagation
         // so BaseTimelineView's own pan-drag (registered on the ScrollView) doesn't also engage
         // for this gesture. Actual drag-vs-click disambiguation happens in OnItemPointerMove/Up.
         // Time.realtimeSinceStartup rather than the event's own timestamp: the two click paths
@@ -998,7 +998,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                     return; // a cut has no drag of its own
             }
 
-            // Cosmetic-only live preview on whichever selected items are currently rented —
+            // Cosmetic-only live preview on whichever selected items are currently rented -
             // virtualized-away selected items still move correctly once ItemsDragged commits.
             // allowVerticalDrag/allowHorizontalDrag = false drops that axis entirely so the
             // preview never suggests a move OnItemPointerUp won't actually commit.
@@ -1127,7 +1127,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
             if (!wasDragging)
             {
-                // No movement — an ordinary (re)selection click on an already-selected item.
+                // No movement - an ordinary (re)selection click on an already-selected item.
                 // Propagation was stopped in OnItemPointerDown, so the usual view-level click
                 // path (OnViewClicked -> tree query -> ItemClicked) never ran for this gesture.
                 var clickedId = _dragItemId;
@@ -1227,7 +1227,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         private ItemElement CreateElement()
         {
             var element = new ItemElement(_config.template);
-            _layer.Add(element); // in its OWN layer — z-order relative to lines/other layers is fixed
+            _layer.Add(element); // in its OWN layer - z-order relative to lines/other layers is fixed
 
             element.Container.RegisterCallback<PointerDownEvent>(e => OnItemPointerDown(e, element));
             element.Container.RegisterCallback<PointerMoveEvent>(e => OnItemPointerMove(e, element));
@@ -1242,10 +1242,10 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         }
 
         /// <summary>
-        /// Clip. Visuals come entirely from the UXML template via CloneTree — the template content
+        /// Clip. Visuals come entirely from the UXML template via CloneTree - the template content
         /// is cloned INSIDE this element (not into a separate TemplateContainer), so
         /// the ItemElement itself can be positioned/resized directly, and background/borders/corners
-        /// are no longer hardcoded in code — the artist defines them in the template's USS.
+        /// are no longer hardcoded in code - the artist defines them in the template's USS.
         /// Text is found automatically as the first Label in the cloned tree.
         /// </summary>
         private sealed class ItemElement : VisualElement
@@ -1266,7 +1266,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             public readonly Label Text;
 
             /// <summary>
-            /// The actual visual "skin" of the clip — found by name ("timeline-item-container")
+            /// The actual visual "skin" of the clip - found by name ("timeline-item-container")
             /// inside the cloned template, or created in the fallback path. :checked is driven
             /// HERE, not on the outer ItemElement, since the background lives on this container
             /// (per the USS) - TimelineItemsDrawer calls SetCheckedPseudoState on Container, not
@@ -1298,15 +1298,15 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
             public ItemElement(VisualTreeAsset template)
             {
-                // "timeline-item" carries the :hover USS rule — applied here regardless of
+                // "timeline-item" carries the :hover USS rule - applied here regardless of
                 // template, since CloneTree clones the template's CONTENT into this element,
                 // not its own root class list.
                 AddToClassList("timeline-item");
 
                 // Position (not Ignore): needed for the native :hover pseudo-class to work at all,
                 // and so click-to-target resolution sees this element. Pan/drag over an
-                // UNselected clip still works as a pan (its own PointerDown callbacks — see
-                // TimelineItemsDrawer.OnItemPointerDown — no-op and don't StopPropagation unless
+                // UNselected clip still works as a pan (its own PointerDown callbacks - see
+                // TimelineItemsDrawer.OnItemPointerDown - no-op and don't StopPropagation unless
                 // the clip is already selected, in which case the gesture becomes a drag instead).
                 pickingMode = PickingMode.Position;
 
@@ -1346,13 +1346,13 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 }
 
                 // Covers both "no template at all" AND "template doesn't have a
-                // timeline-item-container" — either way we need SOME element to own :checked.
+                // timeline-item-container" - either way we need SOME element to own :checked.
                 Container ??= CreateFallbackContainer();
 
                 Text ??= CreateFallbackLabel();
             }
 
-            // Triggered only if Template is not set or didn't have a timeline-item-container —
+            // Triggered only if Template is not set or didn't have a timeline-item-container -
             // so clips aren't invisible/textless while the asset hasn't been created yet.
             private VisualElement CreateFallbackContainer()
             {
@@ -1393,9 +1393,9 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         public struct Config
         {
             /// <summary>
-            /// UXML template for the clip. Expects a root VisualElement (background/corners/borders —
+            /// UXML template for the clip. Expects a root VisualElement (background/corners/borders -
             /// up to the artist, defined in the template's USS) and one nested Label somewhere
-            /// inside the tree — it is found automatically (first Label, Q&lt;Label&gt;()).
+            /// inside the tree - it is found automatically (first Label, Q&lt;Label&gt;()).
             /// null = minimal default visuals (see ItemElement.CreateFallbackVisuals).
             /// </summary>
             public VisualTreeAsset template;

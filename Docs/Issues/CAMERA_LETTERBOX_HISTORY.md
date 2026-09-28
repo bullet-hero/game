@@ -112,7 +112,7 @@ whatever it pays. `LevelFramePresenter` strips the camera of everything a camera
 cannot use - post-processing, AA, shadows, depth and colour copies, dithering, the volume stack - and
 the table above is the state BEFORE that strip.
 
-## In a RELEASE build the fix costs the frame rate — 2026-09-24
+## In a RELEASE build the fix costs the frame rate - 2026-09-24
 
 The table above is a development build, where the CPU ran a frame in ~20 ms and hid the GPU behind it.
 A release build (gv0.16.1, same device, 2400x1080, MSAA 2x, target 60) moves the bottleneck: **the GPU

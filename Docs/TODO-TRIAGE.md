@@ -3,15 +3,15 @@
 Every `// TODO` in `Assets/Code` and `Assets/Plugins/BH.SDK`, plus the two free-form
 `TODO.md` files, sorted by **how a session should approach it** rather than by where it lives.
 
-- **Auto** — local, the shape of the fix is already decided, no design question. Just do it.
-- **Plan** — cross-cutting, or the decision itself is the work. Enter plan mode first.
-- **After 1.0.0** — real features, deliberately not in the 1.0.0 release. Do not start one uninvited.
+- **Auto** - local, the shape of the fix is already decided, no design question. Just do it.
+- **Plan** - cross-cutting, or the decision itself is the work. Enter plan mode first.
+- **After 1.0.0** - real features, deliberately not in the 1.0.0 release. Do not start one uninvited.
 
 ## How to maintain this file
 
 - Fixed an entry? Delete its bullet here **and** the `// TODO` it points at.
 - An entry that turns out to be already done or no longer true: delete it, and delete the stale
-  comment in the source too — a TODO that outlived its problem is worse than no TODO.
+  comment in the source too - a TODO that outlived its problem is worse than no TODO.
 - Line numbers drift. The quoted comment text is the real anchor; grep for it.
 - New TODO written in code? Add it here in the right bucket, in the same one-line-why shape.
 - Do not restate design records here. `Docs/Issues/*_HISTORY.md` owns the reasoning; this file
@@ -36,7 +36,7 @@ forgotten.
 
 ### Distribution
 
-- **Steam workshop folder** — `LevelSourceKind.SteamWorkshop` in
+- **Steam workshop folder** - `LevelSourceKind.SteamWorkshop` in
   `Assets/Code/Services/Shared/Build/LevelSourceAsset.cs`. **Blocked on the Steamworks wrapper**,
   which this project does not have: `SteamApps.GetAppInstallDir` is the answer that is correct by
   construction, and both ways of guessing it without one (walking up to a `steamapps` folder, or
@@ -54,19 +54,19 @@ Not queue items. Listed so nobody rediscovers them as "missing".
 
 ### Recorded in code
 
-- **Achievements** — `GameStatistics.cs:64`. An eighth statistics group, keyed by a stable id. The
+- **Achievements** - `GameStatistics.cs:64`. An eighth statistics group, keyed by a stable id. The
   comment already says where it goes.
-- **Velocity points** — `VelocityPoint.cs:14`. The format reserves a force keyframe that pushes/pulls
+- **Velocity points** - `VelocityPoint.cs:14`. The format reserves a force keyframe that pushes/pulls
   the avatar; the player does not read it. Waits on the event/trigger system below.
-- **Avatar damage effect** — `AvatarController.cs:230`: a "shattered" look for low health, via a
+- **Avatar damage effect** - `AvatarController.cs:230`: a "shattered" look for low health, via a
   future universal shader with a feature mask.
-- **Emotes** — `AvatarEmote.cs:57`: unfinished, wants animations and a generic shape.
-- **Avatar skins** — `AvatarSkin.cs`, already marked post-alpha in its own summary; nothing
+- **Emotes** - `AvatarEmote.cs:57`: unfinished, wants animations and a generic shape.
+- **Avatar skins** - `AvatarSkin.cs`, already marked post-alpha in its own summary; nothing
   references the type.
 
 ### From `Assets/Code/TODO.md`
 
-- Full runtime SVG support (level content, not the UI — the UI is already SVG).
+- Full runtime SVG support (level content, not the UI - the UI is already SVG).
 - Integrating `MemoryPack` / `ZLinq` / `ZString` / `MagicOnion`.
 
 ### Platform verification (after 1.0.0 on the author's call, 2026-09-06)
@@ -75,7 +75,7 @@ A check rather than a feature, and it needs something this machine does not have
 the plan bucket above, since the author is doing it in its own context. (BouncyCastle on Android was
 the second item here; the author verified it on a device, 2026-09-23.)
 
-- **`LevelPackageReader` server-side** — meant to accept a package with no file system anywhere. The
+- **`LevelPackageReader` server-side** - meant to accept a package with no file system anywhere. The
   2026-09-06 interop run exercised it against real `FileStream`s and a `DirectoryContentStore`,
   which is the other axis; there is still no server, so its own case stays unrun.
 
@@ -87,7 +87,7 @@ the second item here; the author verified it on a device, 2026-09-23.)
   resources in this level" checkbox, a formal ToS/EULA carrying `DocsPublic/en/notes/ugc-licensing-policy.md`, and a
   decision on iOS. See `Docs/LICENSING-STRATEGY.md`'s Status section.
 - Difficulty metadata (osu!-style).
-- A trigger/event system — the big one, modelled on GD more than PA.
+- A trigger/event system - the big one, modelled on GD more than PA.
 - Timed custom sounds (the JSaB tutorial-level effect).
 - JPG/PNG/SVG import wherever textures are used.
 - Per-object tags as editor-only metadata.
@@ -111,7 +111,7 @@ Recorded decisions that read like open work and are not. Do not reopen without n
   both text prefabs and from `TextsProvider`'s header, which now records why a per-text
   `SortingOrder` must not be reached for if it ever misbehaves again.
 
-- **`UniversalVFX`'s three defects** — all closed on 2026-09-06, two by fixes and the third by
+- **`UniversalVFX`'s three defects** - all closed on 2026-09-06, two by fixes and the third by
   SCOPE, on the author's call. The seed is written on an identity change alone and the replay's head
   step is quantized (so a backward scrub neither reseeds nor reshuffles), and the parameter-push cost
   was measured in the efficiency pass. The third - a world-space effect emitting its whole replay
@@ -119,14 +119,14 @@ Recorded decisions that read like open work and are not. Do not reopen without n
   carries no world/local field, so no level can reach `UniversalVFX_World.vfx`; that asset is the
   GAME's, for debug work and its own in-world effects. Recorded in that model's header, in
   `EffectCoreState.isLocal`, in `GamePlayer`'s CLAUDE.md and in `Docs/Issues/EFFECTS_HISTORY.md` §7.
-- **Custom SRP** (`Assets/Code/TODO.md`) — rejected. Post-processing templates, VFX Graph and UniText
+- **Custom SRP** (`Assets/Code/TODO.md`) - rejected. Post-processing templates, VFX Graph and UniText
   integration would all need reimplementing, and fragment cost does not depend on the render path.
-- **Random access inside a package** (`Assets/Plugins/BH.SDK/TODO.md`) — gone with ZIP and not
+- **Random access inside a package** (`Assets/Plugins/BH.SDK/TODO.md`) - gone with ZIP and not
   coming back; documents are packed first so a listing reads the leading entries.
-- **A pivot of a composite shape's own** — rejected in `CompositeShape.cs`'s own header while this
+- **A pivot of a composite shape's own** - rejected in `CompositeShape.cs`'s own header while this
   file was being maintained: `RectObject.Pivot` is the one pivot, and a shape carrying a second one
   gives an object whose `ShapeId` and `ColliderId` differ two answers for one transform.
-- **`ScreenAspect` orientation metadata** — rejected in `Docs/Issues/ORIENTATION_HISTORY.md`;
+- **`ScreenAspect` orientation metadata** - rejected in `Docs/Issues/ORIENTATION_HISTORY.md`;
   `LevelSettings.Orientation` answers it once for the whole level, and `ScreenLimits` being a keyframe
   track would make the metadata animatable. The reason now sits in `ScreenAspect.cs` itself.
 
@@ -221,7 +221,7 @@ that is more than a few days old.
 
 **`hint_settings_graphics-audio-render` describes a toggle that does not exist**, found in passing
 on 2026-09-17 while the audio load mode was split. It promises "draw the audio waveform in the
-editor's timeline", but nothing reads `Settings.Graphics.Audio.Render` for the waveform — that
+editor's timeline", but nothing reads `Settings.Graphics.Audio.Render` for the waveform - that
 flag is `BaseGraphicsSettings.Render` and mutes the audio outright, and the waveform is drawn
 whenever an audio clip element exists. Either the hint is stale or the gate was never built; one
 line of text or one `if`, and nobody has decided which

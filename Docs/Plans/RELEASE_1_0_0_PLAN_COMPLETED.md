@@ -1,4 +1,4 @@
-# Release 1.0.0 — preparation
+# Release 1.0.0 - preparation
 
 **Status:** COMPLETED 2026-09-23 - Steps 1-7 executed and verified; Step 7 on the author's explicit
 go-ahead. The version bump itself is still the author's. See "Execution record" at the end.
@@ -30,8 +30,8 @@ step turns out to be wrong against the code, stop and say so (`Docs/Plans/README
 
 | Item | Why |
 |---|---|
-| **The version bump itself** (`gv`, `sv`, `bundleVersionCode`, closing `CHANGELOG.md`) | The author does it separately, at the very end, with the `version-bump` skill. Background for when it happens: `sv` goes to 1.0.0 together with `gv`, but **without an API-stability promise yet** — the SDK moves with the game. `mg` stays 1 |
-| Licensing Stages 1–4, publish gate, age rating, ToS/EULA, DMCA contact, notices | Publishing belongs to the next (multiplayer/integration) update and the author's server. 1.0.0 distributes through Steam Workshop. The licensing fields already exist in the model, so UI added later is not a format change |
+| **The version bump itself** (`gv`, `sv`, `bundleVersionCode`, closing `CHANGELOG.md`) | The author does it separately, at the very end, with the `version-bump` skill. Background for when it happens: `sv` goes to 1.0.0 together with `gv`, but **without an API-stability promise yet** - the SDK moves with the game. `mg` stays 1 |
+| Licensing Stages 1-4, publish gate, age rating, ToS/EULA, DMCA contact, notices | Publishing belongs to the next (multiplayer/integration) update and the author's server. 1.0.0 distributes through Steam Workshop. The licensing fields already exist in the model, so UI added later is not a format change |
 | Steam Workshop folder resolver | Client-side. An update fixes it |
 | Re-baking builtin levels, re-saving `BotCorpus` | No model change happened, so they load as they are |
 | Editor field for `LevelMeta.LevelVersion` | The field exists; not a format question. Nothing raises it today, neither the editor nor the SDK |
@@ -48,7 +48,7 @@ Already done in the conversation that wrote this plan, listed so nobody redoes i
 ## Order
 
 Step 1 → 2 → 3 → 4 → 5 → 6. **Step 7 needs the author's explicit go-ahead before it starts**; ask
-when 1–6 are done and verified. Steps 2 and 3 share the startup path (`RootEntryPoint`): do 2 first.
+when 1-6 are done and verified. Steps 2 and 3 share the startup path (`RootEntryPoint`): do 2 first.
 
 ---
 
@@ -72,7 +72,7 @@ nested half possible"). Every nested domain carries its own `[ModelGeneration]` 
   which reader does it (`VersionedEnvelopeConverter` for a root, `ReadEnveloped` or the blob root for
   a nested one).
 
-## Step 2. A newer file is REFUSED — one rule replaces forward compatibility
+## Step 2. A newer file is REFUSED - one rule replaces forward compatibility
 
 From 1.0.0 on:
 
@@ -96,7 +96,7 @@ The two `.blob` rules in `VERSIONING.md` and `sdk-format.md` go away:
   Declaring a new member last stays as hygiene only, because it keeps a snapshot a prefix of the live
   class.
 
-### 2a. SDK — `NewerGenerationException`
+### 2a. SDK - `NewerGenerationException`
 
 The SDK is a future server DLL: BCL only, no `UnityEngine` (`.claude/rules/sdk-format.md`).
 
@@ -137,7 +137,7 @@ The SDK is a future server DLL: BCL only, no `UnityEngine` (`.claude/rules/sdk-f
   (`.claude/rules/tests.md`).
 - `dotnet test Tests/BH.SDK.Tests.csproj` runs the SDK suite with no Unity.
 
-### 2b. Client — who catches it and what each path does
+### 2b. Client - who catches it and what each path does
 
 **`FileLoaderService` must stop swallowing it.** Every funnel turns any exception into
 `default`/`Damaged` today:
@@ -257,8 +257,8 @@ A global mode in which the game **writes none of its own saves**:
 ### 3c. The startup modal
 
 It appears when settings or global statistics are newer. It has two actions:
-- **"Keep saves suppressed"** — the default and the focused button. The mode stays on.
-- **"Overwrite data"** — styled `.btn-dangerous1` (`Assets/UI Toolkit/USS/Style.uss:456`).
+- **"Keep saves suppressed"** - the default and the focused button. The mode stays on.
+- **"Overwrite data"** - styled `.btn-dangerous1` (`Assets/UI Toolkit/USS/Style.uss:456`).
   - It writes defaults to `settings.json` and to the global statistics file, then turns the mode
     off. The session continues on defaults.
   - Newer `LevelStatistics` files are left untouched. With the mode off, each one is overwritten
@@ -282,7 +282,7 @@ keep the "Download" button (2c) in it as well.
   - **Turning it off while settings or global statistics are newer** opens the startup modal (3c)
     instead. Without confirming "Overwrite data" the mode stays on.
   - **Turning it off otherwise**: current settings are written immediately. Statistics accumulated
-    while suppressed are **discarded** — reload `GameStatistics` and cached `LevelStatistics` from
+    while suppressed are **discarded** - reload `GameStatistics` and cached `LevelStatistics` from
     disk, or drop the pending writes. What was played anonymously never reaches the disk.
   - Turning it on stops the three funnels from the next write on.
 - **Settings header** (`settings-header`, SettingsScreen.uxml ~:13-90, beside `settings-title` or the
@@ -303,7 +303,7 @@ keep the "Download" button (2c) in it as well.
   (`EditorSavingsSettings.Autosave`). While suppressed, like any setting, a change lives in memory
   for the session.
 - **With `--autosave` given**, the toggle shows the forced value, is disabled, and its hint says the
-  launch argument set it — the same treatment as the suppress toggle. Today the override is applied
+  launch argument set it - the same treatment as the suppress toggle. Today the override is applied
   silently at `AutosaveService.cs:134` and the checkbox still shows the user's own value.
 - Autosave and backups are not affected by SuppressGameSaves.
 
@@ -356,8 +356,8 @@ work. It publishes nothing.
      SDK's `README.md`.
    - **Also check the refusal from Step 2**: feed it a level whose `"g"` is raised by one; it must
      report `NewerGenerationException` and exit non-zero, not crash.
-3. **Pack metadata** in `BH.SDK.csproj` (keep `<Version>` as is — the bump is separate):
-   - `PackageId`: use `BulletHero.SDK` unless the author says otherwise — check on nuget.org that
+3. **Pack metadata** in `BH.SDK.csproj` (keep `<Version>` as is - the bump is separate):
+   - `PackageId`: use `BulletHero.SDK` unless the author says otherwise - check on nuget.org that
      the id is free and report it;
    - `Authors` = `vertoker`, `Description`, `PackageLicenseExpression` = `MIT` (the repo's `LICENSE`),
      `RepositoryUrl` = `https://github.com/bullet-hero/sdk`, `PackageReadmeFile` = `README.md`
@@ -379,7 +379,7 @@ work. It publishes nothing.
 - `Docs/TODO-TRIAGE.md` → "Platform verification", and `Assets/Plugins/BH.SDK/TODO.md` →
   "Level packages": remove the BouncyCastle item. The author verified it on a device.
 
-## Step 7. Mark the game as released — ONLY after the author's explicit go-ahead
+## Step 7. Mark the game as released - ONLY after the author's explicit go-ahead
 
 **Ask first, and wait.** This step turns every forward-facing document from "unreleased" to
 "released", and from then on no session may change the format in place.
@@ -396,7 +396,7 @@ work. It publishes nothing.
   - `Docs/VERSION-BUMP.md` ("Before release: DO NOT raise it" shrinks to one historical line);
   - `Docs/Plans/README.md` (its last paragraph: "a step proposing a migrator is a step to delete");
   - `Docs/NAMING.md`, `Docs/Architecture/TEXTURE_LOADING.md`, `Docs/TODO-TRIAGE.md`;
-  - `Assets/Plugins/BH.SDK/Docs/VERSIONING.md` ("Before release — which is now");
+  - `Assets/Plugins/BH.SDK/Docs/VERSIONING.md` ("Before release - which is now");
   - `Assets/Plugins/BH.SDK/Versions/README.md`;
   - `Assets/Plugins/BH.SDK/{Models/Resources,Models/SettingGroups,Serialization,Utils}/CLAUDE.md`.
 - **Everywhere else that says the game is unreleased.** Grep for "in development", "no players",
@@ -412,7 +412,7 @@ work. It publishes nothing.
 ## Verification
 
 - `dotnet test Assets/Plugins/BH.SDK/Tests/BH.SDK.Tests.csproj`, then a Broad Unity run
-  (`Docs/TESTING.md`) after Steps 2–3. Report the real numbers; nothing red that was not red before.
+  (`Docs/TESTING.md`) after Steps 2-3. Report the real numbers; nothing red that was not red before.
 - Step 5: the build, pack and console-app outputs, quoted.
 - After Step 7: the grep finds no forward-facing file outside `Docs/Issues/` that still says the
   format may change in place.
@@ -441,7 +441,7 @@ work. It publishes nothing.
 ## Out of scope
 
 - Writing any migrator. Nothing moves at 1.0.0.
-- The version bump, `CHANGELOG.md`, tags, commits, the NuGet push — all the author's.
+- The version bump, `CHANGELOG.md`, tags, commits, the NuGet push - all the author's.
 - Everything in "NOT part of this plan" above.
 
 ## Execution record (2026-09-23)

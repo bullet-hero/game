@@ -1,6 +1,6 @@
-# CLAUDE.md — Assets/Code/Services/Root/Services
+# CLAUDE.md - Assets/Code/Services/Root/Services
 
-Read `Assets/Code/Services/Root/CLAUDE.md` first — it carries the mental model, the folder index and the
+Read `Assets/Code/Services/Root/CLAUDE.md` first - it carries the mental model, the folder index and the
 layer-wide conventions. This file is folder-local.
 
 
@@ -67,7 +67,7 @@ much as a screen is.
 **The UI is not a screen-space overlay panel.** UI Toolkit's rendering is broken in the presence of
 URP post-processing, Bloom most sharply, and *neither* way of drawing an overlay panel survives it:
 
-- Drawn by URP (`DrawScreenSpaceUIPass`), its stencil-based clipping silently fails — a `ScrollView`
+- Drawn by URP (`DrawScreenSpaceUIPass`), its stencil-based clipping silently fails - a `ScrollView`
   or an open dropdown is laid out and clickable but invisible or unclipped. Only once the camera
   needs an intermediate texture, i.e. only with post-processing on, which is why the menu was fine
   and Game/Editor were not.
@@ -81,10 +81,10 @@ plus `OverlayUIComposite.shader` composite it. Those two headers record every al
 and rejected. Cost: one full-screen RGBA + depth-stencil target and one composite pass per frame.
 
 **The composite pass owns its viewport and paints the letterbox bars.** It runs at `AfterRendering`,
-which URP records after `FinalBlitPass` — so it inherits that blit's viewport, `camera.pixelRect`,
+which URP records after `FinalBlitPass` - so it inherits that blit's viewport, `camera.pixelRect`,
 and on a letterboxed screen (`GameCameraService` writes `camera.rect` every frame for `ScreenLimit`)
 render graph merged the two and squeezed the UI into the game frame while the panel's layout and
-hit-testing stayed full-screen. **Camera bounds letterbox the LEVEL, never the UI** — the HUD,
+hit-testing stayed full-screen. **Camera bounds letterbox the LEVEL, never the UI** - the HUD,
 Settings and the loading screen all span the whole screen, which is also the only shape that works
 while a modal covers a still-running game. The bars are painted by the same pass because nothing else
 clears them: URP imports the backbuffer with `clearOnFirstUse` off, so the region outside the frame
@@ -102,66 +102,66 @@ that, is out because it keeps URP's post-processing pass scheduled on levels who
 (see `AntiAliasingApplier` below), for edges a ~400 ppi panel barely shows. A settings file already
 on disk keeps whatever it holds. **MSAA** is the model's default and the desktop's,
 and the reason is the shape rework rather than taste: level content is per-shape baked geometry, so
-every edge that aliases is a real geometric edge — the one case multisampling resolves exactly, at
+every edge that aliases is a real geometric edge - the one case multisampling resolves exactly, at
 full sharpness, on every platform this ships to. It would have bought nothing back when a shape was
 alpha-painted into a quad.
 
 **FXAA** is the alternative offered, for one reason: its cost is a single full-screen pass no matter
 how much the level overdraws, while MSAA's blending resolves per sample and therefore grows with
-transparent overdraw — the trade a weak phone running the 1000-shape menu background actually faces.
+transparent overdraw - the trade a weak phone running the 1000-shape menu background actually faces.
 
 **TAA/STP are deliberately not offered at all**: ghosting behind fast-moving bullets is a readability
 problem in this genre, and the jitter fights the Glitch effects. HDR ships **off** everywhere
 (nothing drawn needs values above 1, and it doubles the bandwidth MSAA multiplies). Depth priming
-stays off unconditionally — measured as a loss on this content — so URP's "no priming under MSAA"
+stays off unconditionally - measured as a loss on this content - so URP's "no priming under MSAA"
 rule costs nothing here.
 
-- `Services/ErrorReportService.cs` — app-wide crash/error catcher, registered **first** in
+- `Services/ErrorReportService.cs` - app-wide crash/error catcher, registered **first** in
   `RootScope` for eager exception-hook wiring (see Composition root above). Hooks three sources:
   `Application.logMessageReceived` (`LogType.Exception`), `AppDomain.CurrentDomain
   .UnhandledException` (marshalled onto the captured `SynchronizationContext` since it isn't
   guaranteed main-thread), and `UniTaskScheduler.UnobservedTaskException`. Keeps its own rolling
   `CircularBuffer<string>` of every log line since launch (capped by `UserLoggerSettings
-  .MaxReportEntries`) — separate from `UserLogger`'s buffer, which only fills from explicit
+  .MaxReportEntries`) - separate from `UserLogger`'s buffer, which only fills from explicit
   `Debug`/`Info`/`Warn`/... calls and stays empty outside `GameEditor`. Publishes `Models/
   ErrorReport.cs` (`ErrorSource` enum: Exception/UnhandledException/UnobservedTaskException, plus
   `Message`/`StackTrace`/`Time`/`FullText`) via `OnError` (UniRx `Subject`) for `ErrorView` to show.
 - `Services/ThemeLibraryService.cs` / `EffectLibraryService.cs` / `ColliderLibraryService.cs` /
-  `PrefabLibraryService.cs` — device-wide (not per-level) shared libraries of reusable Themes/
+  `PrefabLibraryService.cs` - device-wide (not per-level) shared libraries of reusable Themes/
   Effects/Colliders/Prefabs, backed by `PersistentData/resources/<kind>/<Id>.json|bson`. Same shape
   as `LevelsCache`: `Fetch()` scans a folder, dedupes by id, appends to `List` incrementally (firing
   `EntriesUpdated` per entry so a bound `ListView` can grow via `RefreshItems()` without a full
-  rebuild, and a large folder doesn't block a frame); plus `Save<X>` (throws on an existing id — no
+  rebuild, and a large folder doesn't block a frame); plus `Save<X>` (throws on an existing id - no
   silent overwrite) / `Delete<X>`. `PrefabLibraryService`'s own doc comment notes prefabs have no
   game-defined preset tier (unlike Theme/Effect/Collider), so this is the only cross-level sharing
-  mechanism for prefabs — consumed by `Services.GameEditor`'s `Level*Service`s'
+  mechanism for prefabs - consumed by `Services.GameEditor`'s `Level*Service`s'
   `AddFromLibrary`/`ExportToLibrary`.
-- `Services/ShapeLibraryService.cs` — the same shape again for `CompositeShapes`
+- `Services/ShapeLibraryService.cs` - the same shape again for `CompositeShapes`
   (`PersistentData/resources/shapes/<ShapeId>.json|bson`), including the incremental
   `List`/`EntriesUpdated`-per-item design. Listed separately only because a shape is also a
   COLLIDER: one library feeds both of `ShapeObject`'s two ids.
-- `Services/LocalizationTextService.cs` — **the one path from a key NAME to localized text in
+- `Services/LocalizationTextService.cs` - **the one path from a key NAME to localized text in
   C#**. It lives here because this is the layer that already reaches `UnityEngine.Localization`
   (`SettingsApplier` mirrors the language into it), it outlives every screen swap, and all three
   screen assemblies reference the interface it implements. UXML binds by numeric entry id and needs
-  nothing from here; everything a screen builds in CODE does — a generator's `NameKey`, an
+  nothing from here; everything a screen builds in CODE does - a generator's `NameKey`, an
   operation's `OperationNameKey`, a rule's message, an enum dropdown's choices. `HintService` was
   this path for hints alone and is now one caller among many. It consults `BuildSpecService` first
   and the string table second, which is how a build answers a key no other build may contain (root
   CLAUDE.md, "Build specifications").
-- `Services/LevelProtectionService.cs` — the passphrase cache for protected levels, and it never
+- `Services/LevelProtectionService.cs` - the passphrase cache for protected levels, and it never
   touches a disk. A protected level would otherwise ask on every open: once for the menu and once
-  more for the editor, and again every time autosave fires. **What is NOT here is the point** —
+  more for the editor, and again every time autosave fires. **What is NOT here is the point** -
   nothing serializes it (no settings file, no save), nothing logs it (no bug report, no console),
   and it is a `char[]` rather than a `string` so it can be ZEROED. Session-lifetime only. See root
   CLAUDE.md, "Level packages".
-- `Services/InframeCursorService.cs` — the cursor is **a real inframe object in world space**,
+- `Services/InframeCursorService.cs` - the cursor is **a real inframe object in world space**,
   exactly like the avatar, not a UI overlay: it is drawn by the same renderer as the level, so it
   letterboxes with the level, scales with the camera, sits at a layer relative to level content, and
   cannot drift away from the thing it is steering the moment the camera zooms. It exists only while
-  the leading device is in a cursor mode — a `Direction`-mode device has no cursor by definition,
+  the leading device is in a cursor mode - a `Direction`-mode device has no cursor by definition,
   and drawing one there would be a dot that never moves independently.
-- `Services/WorldCoverService.cs` — **turns the world camera off while a `covers-world` element is
+- `Services/WorldCoverService.cs` - **turns the world camera off while a `covers-world` element is
   displayed** (Settings, the error screen, the editor's settings screens and its generator and beat
   windows). Candidates are found in the panel TREE once per screen swap (`ScopeManager.OnLoad` /
   `OnUnloaded` mark them stale), not in the ViewManager stack - two of them are unmanaged views.
@@ -171,26 +171,26 @@ rule costs nothing here.
   `GameCameraService`'s presenter does (stale level frame + UI), everywhere else this owns a
   presenter that clears and composites. Exactly one of the two, decided every frame off
   `OverlayUICompositeFeature.LevelFrame`, or the UI is composited twice.
-- `Services/CameraColorService.cs` — keeps the real `Camera`'s background in step with whichever
+- `Services/CameraColorService.cs` - keeps the real `Camera`'s background in step with whichever
   screen is up, off `ScopeManager` + `GameResources`. `Services.Game`'s `GameCameraService` takes
   the same field over while a level plays; this is what answers for every screen that has no level.
-- `Services/InframeAvatarService.cs` — `CreateAvatar()`/`DestroyAvatar(id)`/`GetAvatar(id)`/
+- `Services/InframeAvatarService.cs` - `CreateAvatar()`/`DestroyAvatar(id)`/`GetAvatar(id)`/
   `SetAvatar(id, data)`, owns a `Dictionary<int, AvatarData>` keyed by an incrementing counter.
   **`AvatarData` is a struct, so `GetAvatar` returns a COPY and every mutation must be stored back
-  with `SetAvatar`** — the avatar writes per-frame bookkeeping into itself (`_moveCurveScales`/
+  with `SetAvatar`** - the avatar writes per-frame bookkeeping into itself (`_moveCurveScales`/
   `_dashCurveScales`, the "what did I last write the scale curves with" guard), and dropping that
   write made `SyncScaleCurves` rebuild the curves and bump the effect's `StateVersion` every single
-  frame, which made `EffectsProvider` `Reinit` and replay the graph at frame rate — the avatar's move
+  frame, which made `EffectsProvider` `Reinit` and replay the graph at frame rate - the avatar's move
   trail could never outlive one frame of simulation. A ref-returning getter would remove the round
   trip, but `CollectionsMarshal.GetValueRefOrNullRef` is not in Unity's .NET profile. each avatar's `AvatarData`
   (`Services.Shared.Avatars`) takes/returns ids from `InframeObjectIdPool`/`InframeEffectIdPool` and
   is added/removed against `GameData.LevelState` via `LevelStateBuilder`. Registered as a true
   app-wide singleton (unlike the old per-scope `Services.Game`-local `AvatarService`) so both
   `Services.Game` and `Services.GameEditor` can share it.
-- `Services/PlayerService.cs` — the frame-simulation driver, `ITickable`. Two lifecycles layered on
-  top of each other: **game** (`InitGame`/`DisposeGame`, once per app session — registers/unregisters
+- `Services/PlayerService.cs` - the frame-simulation driver, `ITickable`. Two lifecycles layered on
+  top of each other: **game** (`InitGame`/`DisposeGame`, once per app session - registers/unregisters
   game-defined resources, creates/disposes `GameData.LevelState`) and **level**
-  (`InitLevel`/`DisposeLevel`, once per level load — loads level resources, adds/removes the level
+  (`InitLevel`/`DisposeLevel`, once per level load - loads level resources, adds/removes the level
   into `LevelState`, resets `PlayData` loop-range fields). Also owns level *playback* state machine
   (`Restart`/`Resume`/`Pause`/`Exit`/`Stop`, plus `RestartFrom(frame)`/`SeekFrame(frame)` - the two
   ways back to a checkpoint, and which one a caller wants is decided by whether the run ENDED:
@@ -201,14 +201,14 @@ rule costs nothing here.
   polling `IsInitialized`/`IsStarted`. `Tick()` always simulates the player every frame (even before
   a level is loaded, with an empty `FrameData`) so time-driven UI (menu background, etc.) keeps
   animating; loop-range wrapping/pausing (`ApplyLoop`) only applies once `_data.loopRangeActive` is
-  set (only `GameEditor.EditorPanelsService` sets it — see that folder's CLAUDE.md).
+  set (only `GameEditor.EditorPanelsService` sets it - see that folder's CLAUDE.md).
   `InitLevel` also preallocates the player's per-frame buffers for the level being loaded
   (`LevelCapacityUtils.GetPeakUsage` + the level's own advisory `LevelHints.Limits` hint + an
   inframe reserve → `LevelPlayer.EnsureCapacity`), and `DisposeLevel` drops them back
-  (`ResetCapacity`) — see `GamePlayer`'s CLAUDE.md "Frame capacities". This service is also what
+  (`ResetCapacity`) - see `GamePlayer`'s CLAUDE.md "Frame capacities". This service is also what
   surfaces `LevelPlayer.CapacityLimitReached` to the player through `UserLogger`, since `GamePlayer`
   sits below it and can't reach that.
-  `ResumeExistingLevel(LevelPlayerInfo)` is the Editor→Game round-trip fast path — skips
+  `ResumeExistingLevel(LevelPlayerInfo)` is the Editor→Game round-trip fast path - skips
   `InitLevel`'s disk/registry reload when the level is already loaded, ties into
   `GameData.IsEditorRoundTrip` (`Services.Game`'s `GameEntryPoint` is the caller).
   **Both paths resolve the random seed**, and it is the one thing the fast path cannot skip:
@@ -217,24 +217,24 @@ rule costs nothing here.
   `SettingsGroup.ResolveSeed` (the editor session already resolved a different one). See `Core`'s
   CLAUDE.md "Determinism" for the three tiers. `CurrentSeed`/`RegenerateSeed` expose that resolved
   value to UI (the editor's Core tab shows it read-only): `RegenerateSeed` ignores **both** authored
-  tiers on purpose — it is "roll another one", which would do nothing on a seeded level otherwise —
+  tiers on purpose - it is "roll another one", which would do nothing on a seeded level otherwise -
   writes only `LevelState`, and is not undoable, since a runtime seed is playback state rather than
   level content.
-- `Services/Bots/` — the bot layer. `IBotDriver` is the whole contract (`Invalidate` +
+- `Services/Bots/` - the bot layer. `IBotDriver` is the whole contract (`Invalidate` +
   `bool TryGetInput`), `BotService` is the dispatcher and the ONLY thing that knows there is more
   than one bot, `ReflexBotDriver` is Reflex Bot v1's host half, `WarmBotDriver` is a kind that
-  declines. **`false` is a legal answer** — the player keeps their own device for that frame — which
+  declines. **`false` is a legal answer** - the player keeps their own device for that frame - which
   is what lets a kind ship before its implementation does. Registered `AsSelf()` only, deliberately:
   an interface sweep would construct it eagerly and a session that never autoplays must allocate no
   lookahead. `BotService` owns the per-frame cache (keyed on frame AND kind, since an Editor → Game
   round trip has two avatar services asking within one frame), every invalidation subscription, and
   the lazy per-kind construction; `CreateDriver` is static over a `BotDependencies` value so the
   mapping is checkable without a loaded level. `Docs/Bots/` is the record for all of it.
-- `Services/ScopeManager.cs` — swaps the active child scope by string key, driven off
+- `Services/ScopeManager.cs` - swaps the active child scope by string key, driven off
   `ScopeManagerSettings` (`BootKey` + `Key → LifetimeScope prefab` map). `Load(key)` always
   `Unload()`s first (only one child scope alive at a time), then
   `_rootScope.CreateChildFromPrefab(scopePrefab)`. This is the *only* way Menu/Game/Editor screens
-  are switched — never instantiate a screen scope prefab directly.
+  are switched - never instantiate a screen scope prefab directly.
   **A screen swap no longer touches the panel at all**, which is what closed the black frame between
   two screens: `Load` used to destroy the outgoing screen's `PanelRenderer` and wait frames for the
   incoming one's, and in that gap the loading indicator had nowhere to draw however loud the loading
@@ -248,12 +248,12 @@ rule costs nothing here.
   and the wait is cancelled on quit so nothing is built into a container that is going away.
   **`Boot` bypasses all of it** and calls `Open` directly: there is no outgoing screen, so there is
   nothing to cover and no reason to spend the frames.
-  **A load can now be ABANDONED** — `LoadToken`/`CancelLoad`/`LoadCancelled`, one
+  **A load can now be ABANDONED** - `LoadToken`/`CancelLoad`/`LoadCancelled`, one
   `CancellationTokenSource` per swap, offered to the player through
   `LoadingScreenService.BeginScreenLoad(stage, cancel)`. Two things about it are decisions:
   **cancelling only cancels the token**, because where to go afterwards genuinely differs per caller
   (a game screen whose level never loaded has to leave; the editor abandoning an open stays where it
-  is) — the one case this class answers itself is a cancel arriving during the two painting frames,
+  is) - the one case this class answers itself is a cancel arriving during the two painting frames,
   where nothing has been torn down and staying on the live screen is free. And the source is
   **replaced rather than disposed** per load: a load's token outlives `Swap`, since the incoming
   entry point links to it for the whole of Reading/Resources/Building.
@@ -261,7 +261,7 @@ rule costs nothing here.
   are correctness requirements rather than tidiness.** The visual tree belongs to that one
   `PanelRenderer` fed by the shared `PanelSettings`, and `OverlayUIPanelService.Dispose` clears the
   asset's `targetTexture`, which makes UI Toolkit release every element of the panel. VContainer
-  disposes in reverse registration order, so `ScopeManager` goes first — either the screen unloads
+  disposes in reverse registration order, so `ScopeManager` goes first - either the screen unloads
   there, while the tree is alive, or its views are disposed against a released one ("You can't modify
   a VisualElement after its resources are released", thrown once per view whose teardown touches its
   own elements, e.g. `SourcesEditorView.ClearRows`).
@@ -276,44 +276,44 @@ rule costs nothing here.
   something else did: `QuitProcessTerminator` was placed in `OnApplicationQuit` precisely to run
   after the disk writes and would have run before them. `Application.quitting` is the LAST hook
   before teardown, which is exactly why `StatisticsStore.FlushBlocking` belongs there. `ErrorView`
-  additionally ignores a report whose panel is already gone — reports keep arriving from the log
+  additionally ignores a report whose panel is already gone - reports keep arriving from the log
   callback during teardown, and writing to a released element raised a second exception inside the
   handler for the first.
-- `Services/UserLogger.cs` — in-game (player-facing) log ring buffer (`CircularBuffer<Entry>`,
+- `Services/UserLogger.cs` - in-game (player-facing) log ring buffer (`CircularBuffer<Entry>`,
   capacity from `UserLoggerSettings`), separate from `BH.Shared.Logging.BHLogger` (which is the
-  dev/Editor-facing logger — `UserLogger.Entry.GetNotifyText` internally calls `BHLogger.Log` too,
+  dev/Editor-facing logger - `UserLogger.Entry.GetNotifyText` internally calls `BHLogger.Log` too,
   so logging through `UserLogger` still reaches the Editor console). `OnLogged` (UniRx `Subject`)
   drives toast/notification UI; `GetEnumerator(startLimit)` gives a reverse (newest-first)
   enumerator for a "recent log" panel. `Type` severities (Debug/Info/Warn/Error/Fatal/Trace) map to
-  `_settings.Colors`/`_settings.Textures` by enum index — keep the two arrays in sync with the enum
+  `_settings.Colors`/`_settings.Textures` by enum index - keep the two arrays in sync with the enum
   if it ever changes.
-- `Services/StatisticsStore.cs` + `Services/StatisticsService.cs` — the player's own statistics,
+- `Services/StatisticsStore.cs` + `Services/StatisticsService.cs` - the player's own statistics,
   split the way `LevelBackupService` and `AutosaveService` are: one owns FILES, the other owns WHEN.
-  Root-lifetime for `ControlService`'s reason — three of the things measured (time in the app, time
+  Root-lifetime for `ControlService`'s reason - three of the things measured (time in the app, time
   per screen, which control device is leading) are precisely what no single screen can measure about
   itself. `RootEntryPoint` reads the device-wide file after the settings and before the first screen,
   since the menu draws level cards with progress on them.
   - **The flow of data is strictly upwards.** This assembly cannot see `Services.Game` or
     `Services.GameEditor`, so the screens call `Submit*`; what goes back down is
     `ILevelProgressSource` (`Services.Shared`), which the level browser reads without naming this
-    type at all — and which the EDITOR is simply never handed, so it opens no statistics file.
+    type at all - and which the EDITOR is simply never handed, so it opens no statistics file.
   - **It does not use `FileLoaderService.DebounceSave`.** That method holds one process-wide
     `CancellationTokenSource` and cancels it before writing, reaching the token a DIFFERENT caller's
     write is already running under; with statistics writing every thirty seconds it would eventually
     truncate `settings.json` mid-write. Every write here goes through `SaveAtomic` (temp file plus
     `File.Replace`, since losing this file loses the player's whole history) on its own token.
   - **`FlushBlocking` on `Application.quitting` is not tidiness.** That event fires before any
-    `OnDestroy`, and an awaited write started there never resumes — the editor tears the domain down
+    `OnDestroy`, and an awaited write started there never resumes - the editor tears the domain down
     and a build exits the process. It is the only moment a synchronous write is both possible and
     necessary, which is what `FileLoaderService.SaveBlocking` exists for.
-- `Services/LevelDeleteService.cs` — deleting a level the player is NOT editing, which is a
+- `Services/LevelDeleteService.cs` - deleting a level the player is NOT editing, which is a
   different operation from `EditorService.Delete`: there is no open level to dispose, only a row, a
   folder and whatever the player ticked to take with it. Busy slot, `LoadingStage.Deleting`, the
   folder FIRST (a process that dies midway then leaves orphans the Settings cleanup sweeps, rather
   than a level that plays and has silently lost its history), then the optional statistics and
   backups, then `LevelsCache.Clear()` **plus** `LevelsExplorer.Fetch` - `Fetch` only ADDS, so the
   row for a level that is gone would otherwise stay listed.
-- `Services/LevelCacheCleanupService.cs` + `ViewsUnmanaged/CacheCleanupView.cs` — the four buttons
+- `Services/LevelCacheCleanupService.cs` + `ViewsUnmanaged/CacheCleanupView.cs` - the four buttons
   on **Settings > Other**. Statistics and backups live outside the level folder on purpose, so they
   outlive it and nothing ever collected what was left behind. **The plan is resolved BEFORE the
   confirmation and applied after it**: the question names a count, and counting again on confirm
@@ -329,7 +329,7 @@ rule costs nothing here.
   `TryGetBadge` answers a browser out of it, and `FlushAsync` would write it straight back over the
   file that was just removed. `StatisticsService` wraps them only to announce `BadgeUpdated`, and
   `Global` is `Reset()`, never reassigned, for the reason `LoadAsync` already records.
-- `Services/LevelsCache.cs` / `Services/LevelsExplorer.cs` — level browser data source pair.
+- `Services/LevelsCache.cs` / `Services/LevelsExplorer.cs` - level browser data source pair.
   `LevelsExplorer.IsWritable(info)` is the one answer to "may this level be written to" - edited in
   place, or deleted - and it lives here because this is the type holding both halves of it: the
   source list, and (through the cache) which source each level came from. The rule itself is
@@ -345,27 +345,27 @@ rule costs nothing here.
   composes them in. `Clear(metaInfo)` is the special case used right after loading a level into the
   editor: it keeps only that one entry cached (so re-opening the level browser doesn't need to
   re-scan disk) while unloading every other cached entry's resources.
-- `Services/SettingsApplier.cs` — the only consumer of `GameData.OnSettingsChanged` for
+- `Services/SettingsApplier.cs` - the only consumer of `GameData.OnSettingsChanged` for
   engine-level (non-gameplay) settings: `GraphicsSettings`' target framerate (and forcing
   `vSyncCount = 0`, since framerate is controlled manually), the effect switches, the language, the
   authored render scale, and the anti-aliasing group through `AntiAliasingApplier` below. Add new
   engine-level settings reactions here, not by having UI code poke `Application`/`QualitySettings`
-  directly. Two things it applies at **boot** as well as on change — the render scale and the
-  anti-aliasing group — because settings are read from disk before this initializes and never raise
+  directly. Two things it applies at **boot** as well as on change - the render scale and the
+  anti-aliasing group - because settings are read from disk before this initializes and never raise
   `OnSettingsChanged` for them.
-- `Services/AntiAliasingApplier.cs` — writes `GraphicsSettings.AntiAliasing` out to the three places
+- `Services/AntiAliasingApplier.cs` - writes `GraphicsSettings.AntiAliasing` out to the three places
   it actually lands: the MSAA sample count and the HDR switch on the shared
   `UniversalRenderPipelineAsset` (through `GamePlayer`'s `AntiAliasingUtils`, same
   mutate-and-restore contract as `RenderScaleUtils`), and the method itself on the game camera.
-  Registered as a plain singleton with **no** interfaces — `SettingsApplier` owns when it applies
+  Registered as a plain singleton with **no** interfaces - `SettingsApplier` owns when it applies
   and restores, and a second `Initialize`/`Dispose` on top of that would fight it.
   **MSAA is the default** because every shape in this game is real geometry, so multisampling
   resolves exactly the edges that alias, at full sharpness, on every platform; FXAA is offered
   because its cost is one full-screen pass regardless of overdraw, which is the trade a weak phone
-  running a 1000-shape menu faces. TAA/STP are deliberately absent — a bullet-hell's fast movement
+  running a 1000-shape menu faces. TAA/STP are deliberately absent - a bullet-hell's fast movement
   makes their ghosting a readability problem, not a look preference.
   The one non-obvious coupling: **FXAA rides in URP's post-processing pass**, which
-  `PostProcessingProvider` mirrors off the level's own `Active` data every frame — so the applier
+  `PostProcessingProvider` mirrors off the level's own `Active` data every frame - so the applier
   also sets `LevelPlayer.PostProcessingCameraPassRequired`, which keeps that pass scheduled while
   the stack itself is off. Without it the player's anti-aliasing would vanish on exactly the levels
   and devices that turn post-processing off.

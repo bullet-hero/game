@@ -11,14 +11,14 @@ namespace BH.Services.GameEditor.Timelines.Drawers
     /// <summary>
     /// Lane labels in the vertical panel (containerVertical): one Label per visible lane.
     /// The same virtualization pattern as FrameTextDrawer, but along the Y axis and without adaptive
-    /// step — lanes are discrete, each visible lane gets a label. Label height = lane height,
+    /// step - lanes are discrete, each visible lane gets a label. Label height = lane height,
     /// text centered vertically, so the label sits exactly opposite its lane
     /// in the main container at any zoom.
     ///
-    /// Texts come via ITimelineLaneSource with a version — when Version changes, labels
+    /// Texts come via ITimelineLaneSource with a version - when Version changes, labels
     /// of already visible lanes are reread (track renaming, etc.).
     ///
-    /// Labels live in their own layer (CreateVerticalLayer), consistent with FrameTextDrawer —
+    /// Labels live in their own layer (CreateVerticalLayer), consistent with FrameTextDrawer -
     /// guarantees stable z-order regardless of when the pool lazily grows.
     /// </summary>
     public sealed class LaneTextDrawer : ITimelineDrawer
@@ -82,7 +82,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
             // === (fix) === Раньше firstLane принудительно клэмпился к 0 (`max(firstLane, 0)`),
             // а maxLane считался как "0-based количество" (ContentSize.y/laneHeight - 1). Это
-            // работало только пока лейны шли от 0 вверх (тестовые данные). Теперь лейн — это
+            // работало только пока лейны шли от 0 вверх (тестовые данные). Теперь лейн - это
             // реальный Layer объекта и может быть отрицательным (см. ValueRules.MinLayer/MaxLayer),
             // поэтому весь диапазон считается относительно view.MinLane/MaxLane, а не нуля.
             var firstLane = (int)math.floor((context.ViewportPosition.y - _config.overscanPx) / laneHeight) +
@@ -91,7 +91,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
             firstLane = math.max(firstLane, _view.MinLane);
             lastLane = math.min(lastLane,
-                _view.MaxLane - 1); // MaxLane эксклюзивен, последний реальный лейн — MaxLane - 1
+                _view.MaxLane - 1); // MaxLane эксклюзивен, последний реальный лейн - MaxLane - 1
 
             var scaleChanged = !Mathf.Approximately(laneHeight, _lastLaneHeight);
             var sourceChanged = _source.Version != _lastSourceVersion;
@@ -102,7 +102,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             for (var lane = firstLane; lane <= lastLane; lane++)
                 _needed.Add(lane);
 
-            // 1) return to pool — lanes that left the viewport
+            // 1) return to pool - lanes that left the viewport
             _releaseBuffer.Clear();
             foreach (var kv in _active)
                 if (!_needed.Contains(kv.Key))
@@ -131,7 +131,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
                 label.style.translate = new Translate(0f, (lane - _view.MinLane) * laneHeight);
 
-                // Label height = lane height (for vertical centering) — only on zoom/rent
+                // Label height = lane height (for vertical centering) - only on zoom/rent
                 if (isNew || scaleChanged)
                 {
                     label.style.height = laneHeight;
@@ -203,7 +203,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             label.style.paddingLeft = centered ? 0f : 4f;
             label.style.paddingRight = centered ? 0f : 4f;
 
-            // Into our OWN layer — EXACTLY ONCE, thereafter only style.translate.
+            // Into our OWN layer - EXACTLY ONCE, thereafter only style.translate.
             _layer.Add(label);
             return label;
         }

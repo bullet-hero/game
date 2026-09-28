@@ -191,6 +191,37 @@
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement class="profile-group">
+            <ui:Label text="Tutorial" class="text1 profile-group-title">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37289502501232640)"/>
+                </Bindings>
+            </ui:Label>
+            <ui:VisualElement class="profile-row">
+                <ui:Label text="Times completed" class="text2 profile-row-label">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37289502534787072)"/>
+                    </Bindings>
+                </ui:Label>
+                <ui:Label text="—" name="profile-tutorial-completions" class="text1 runtime-text profile-row-value"/>
+            </ui:VisualElement>
+            <ui:VisualElement class="profile-row">
+                <ui:Label text="First completed" class="text2 profile-row-label">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37289502534787073)"/>
+                    </Bindings>
+                </ui:Label>
+                <ui:Label text="—" name="profile-tutorial-first" class="text1 runtime-text profile-row-value"/>
+            </ui:VisualElement>
+            <ui:VisualElement class="profile-row">
+                <ui:Label text="Last completed" class="text2 profile-row-label">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37289502534787074)"/>
+                    </Bindings>
+                </ui:Label>
+                <ui:Label text="—" name="profile-tutorial-last" class="text1 runtime-text profile-row-value"/>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement class="profile-group">
             <ui:Label text="Editor" class="text1 profile-group-title">
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26168739291455512)"/>

@@ -6,7 +6,7 @@ in this file is open. Every item below carries
 its measured cause rather than a guess - the reconnaissance was done before any of it was written.
 
 The author's fifth pass over the in-game editor, written the same way as
-`Docs/Plans/FIXES_4_PLAN_COMPLETED.md`. Like `TODO-TRIAGE.md` this is a **queue, not a plan** — it
+`Docs/Plans/FIXES_4_PLAN_COMPLETED.md`. Like `TODO-TRIAGE.md` this is a **queue, not a plan** - it
 sorts the items by how a session should approach them, and an item becomes a plan in `Docs/Plans/`
 only when someone takes it and it needs steps.
 
@@ -27,23 +27,23 @@ moves into a window past **300 characters**.
 - [x] **New levels are already horizontal.** `LevelSettings` assigns
       `Orientation = LevelOrientation.Horizontal` in both constructors, `LevelOrientation.Horizontal`
       documents itself as the default, and no generator under `Generators/` or `Interop/` assigns
-      `Orientation` at all — a new level inherits it. Pinned by
+      `Orientation` at all - a new level inherits it. Pinned by
       `OrientationMathTests.ResolveLock_WithTheShippedDefaults_FreesEverythingButTheLevelAndTheEditor`;
       the design record is `Docs/Issues/ORIENTATION_HISTORY.md`.
 - [x] **The collapse rung on a freshly opened level is the author's own setting, not a bug.**
-      `EditorInterfaceSettings.ResetOwn` gives `Partial` to both surfaces — that is what `FIXES_4`
+      `EditorInterfaceSettings.ResetOwn` gives `Partial` to both surfaces - that is what `FIXES_4`
       closed, and it noted then that "an existing `settings.json` keeps its old values". The file on
       this machine holds `hierarchy_expansion: 2` (Collapsed) and `timeline_expansion: 0` (Expanded),
       the old pair. `ExpansionService.OnSettingsChanged` applies a moved rung immediately, so the two
       dropdowns under Settings → Game Editor → Interface are the whole answer.
 
-## Easy — auto mode, one batch
+## Easy - auto mode, one batch
 
 Localized, single-surface changes. No design decision left to make.
 
 - [x] The Delete button overflows its row in all four library modals. The button is `btn1` carrying
       an `icon-image`, so its content is `max(icon 34, text 30) = 34`, plus 20 padding, 8 border and
-      4 margin — **66px** of outer height inside a `fixed-item-height="60"` whose usable area is 48.
+      4 margin - **66px** of outer height inside a `fixed-item-height="60"` whose usable area is 48.
       A size modifier beside `.btn1` (`padding: 2px; border-width: 2px; margin: 2px` → 46px) on the
       Delete button of `EffectLibraryItem`, `ThemeLibraryItem`, `ColliderLibraryItem` and
       `PrefabLibraryItem`. Row heights stay; the in-level lists are unaffected at 90.
@@ -62,13 +62,13 @@ Localized, single-surface changes. No design decision left to make.
       author cares to type and sits in the one panel the report named. `.toggle1`, `.field1`,
       `.slider1` and `.dropdown2` already carried it. 23 ScrollViews took the backstop; the
       timelines' own three were left alone, since they scroll horizontally on purpose.*
-- [x] `--autosave on/off`, optional — unset means the user's setting. Five points: the nullable field
+- [x] `--autosave on/off`, optional - unset means the user's setting. Five points: the nullable field
       and constructor in `LaunchArgs`, a `case` plus an on/off reader in `LaunchArgsParser` (**not**
-      inside the "run options apply to `--game` only" block — this one is about the editor), the
+      inside the "run options apply to `--game` only" block - this one is about the editor), the
       hand-written argument list in `LaunchArgsScriptable`'s tooltip, the table in
       `Docs/LAUNCH-ARGUMENTS.md`, and `AutosaveService.Tick`, which reads
       `Args.Autosave ?? settings.Autosave`. The project spells bool arguments as a pair of flags
-      (`--checkpoints` / `--no-checkpoints`) and this one deliberately does not — the author asked
+      (`--checkpoints` / `--no-checkpoints`) and this one deliberately does not - the author asked
       for a value.
       *The exemption from the "run options apply to `--game` only" rule is the part worth
       remembering, and it is written on the field itself: the others override a control the player
@@ -84,7 +84,7 @@ Localized, single-surface changes. No design decision left to make.
       parameter asking for an effect is not obliged to accept None. New subtitle key
       `editor_search-option_no-effect`.*
 
-## Medium — plan mode, one batch
+## Medium - plan mode, one batch
 
 Cross-surface behaviour: one gesture, one load order, one keybinding pair. They share few files but
 all three are about something firing at the wrong moment.
@@ -102,8 +102,8 @@ all three are about something firing at the wrong moment.
       added for, starting from the moment the drag is recognised instead of from the press.*
 - [x] **Switching levels inside the editor leaves the timeline and the object list stale.** Two
       independent holes. `PlayerService.InitLevel` emits `LevelInitialized` one line *before* it sets
-      `levelInitialized = true`, and every surface that guards on that flag — the hierarchy's
-      `UpdateFrame` among them — returns early and never rebuilds, while `LevelTimelineView` survives
+      `levelInitialized = true`, and every surface that guards on that flag - the hierarchy's
+      `UpdateFrame` among them - returns early and never rebuilds, while `LevelTimelineView` survives
       because it happens to guard on a different flag. Separately, `PrefabModeService` subscribes to
       nothing and `EditorService.DisposeLevel` never resets the active scope, so a prefab session
       outlives the level it belongs to and the Pfb tab rebuilds against a dead template.
@@ -116,8 +116,8 @@ all three are about something firing at the wrong moment.
       service and fires while the old level is going away rather than after the new one arrived. It
       became `IInitializable, IDisposable` in the process and now disposes its three Subjects.*
 - [x] **Shortcuts for "drop the selection" and "leave Prefab Mode".** Both already have working
-      buttons — `multi-select-status` clears all four selection domains including keys, and three
-      separate buttons leave Prefab Mode — but neither has a key. Escape only clears under the
+      buttons - `multi-select-status` clears all four selection domains including keys, and three
+      separate buttons leave Prefab Mode - but neither has a key. Escape only clears under the
       Marquee tool and otherwise opens the editor settings. The existing
       `EditorCommandIds.SelectionSummary` command is the one to hang the first shortcut on; it has a
       null `ShortcutId` today.
@@ -128,17 +128,17 @@ all three are about something firing at the wrong moment.
       `settings_keybindings_editor_prefab_exit` as well. Recorded in `KEYBINDINGS.md`, including why
       neither is Escape.*
 
-## Hard — one plan each
+## Hard - one plan each
 
 Every item here gets its **own** plan in `Docs/Plans/`. Do not merge them.
 
 - [ ] **What "missing" means for a resource, and how a dead reference reads.** The author asked for
-      two things — an effect whose resource is gone should say so, and a timeline clip holding a dead
+      two things - an effect whose resource is gone should say so, and a timeline clip holding a dead
       reference should draw in a different colour (red, but not a shouting one). Both are the same
       question, because the concept barely exists: the runtime falls back to `EffectState.Default`
       *by design*, the only real status is the Effect tab's brief line, and the object box merely
       greys its fields. Shapes are the one resource with a `(missing)` placeholder; textures, audio
-      and prefabs have nothing. The timeline half is mechanically ready — `GetItemTint` with the set
+      and prefabs have nothing. The timeline half is mechanically ready - `GetItemTint` with the set
       collected in `RebuildFromLevelState`, the way `_prefabTaggedIds` and `_inactiveIds` already
       are, and a code-side tint rather than a new field in `EditorSettings.asset`. What needs
       deciding first is the answer for every resource kind at once, and the editor/runtime
@@ -148,12 +148,12 @@ Every item here gets its **own** plan in `Docs/Plans/`. Do not merge them.
       by Guid rather than by name, so the author's "an effect with that name" and the model disagree
       and that has to be said out loud. The row cannot tell whether an entry exists without fetching
       the library, which only the browser modal does. Overwriting library content is destructive and
-      has no undo, so it needs its own policy — confirmation, what happens to a copy already imported
-      elsewhere — and the same answer has to cover themes, shapes and prefabs, whose export is
+      has no undo, so it needs its own policy - confirmation, what happens to a copy already imported
+      elsewhere - and the same answer has to cover themes, shapes and prefabs, whose export is
       identical.
 - [ ] **Tooltips past 300 characters move into hint windows.** Measured over `Strings.csv`: 251
       tooltips, median ~100 characters, longest 718; the threshold catches about sixteen, headed by
-      screen orientation, vsync, window mode and render scale. The mechanism is ready — swap
+      screen orientation, vsync, window mode and render scale. The mechanism is ready - swap
       `HintTooltipButton` for `HintWindowButton` and replace the single entry with a `_header` /
       `_body` pair. What makes it a plan is the text: a sentence written as a tooltip reads badly as
       a window, so sixteen texts have to be split into a title and a body in two languages, in the

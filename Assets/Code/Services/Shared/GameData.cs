@@ -212,5 +212,9 @@ namespace BH.Services.Shared
 
         /// <summary> Whether the first-launch Quick Setup was already shown this session. </summary>
         public bool QuickSetupShown { get; set; }
+
+        /// <summary> Set by Quick Setup right before it opens the sandbox: start the tutorial there even
+        /// when it was finished before. The sandbox clears it on start. </summary>
+        public bool TutorialRequested { get; set; }
     }
 }

@@ -5,7 +5,7 @@ Split out of the project's root `CLAUDE.md`, which keeps the summary and links h
 One value, one place, and eleven constants nobody may retune. `Docs/Issues/MOVEMENT_HISTORY.md` is
 the design record.
 
-- **`BH.SDK.Rules.AvatarRules` is the balance, frozen as `public const`** — walk and dash speed, the
+- **`BH.SDK.Rules.AvatarRules` is the balance, frozen as `public const`** - walk and dash speed, the
   dash/cooldown/i-frame/knockback windows, the damage timeout, the avatar's scale and its hitbox
   fraction. **`GameSettings` was deleted along the way**: it was a `ScriptableObject` holding the
   timeout and nothing else, and four scopes carried a `[SerializeField]` for it. It was ten
@@ -17,29 +17,29 @@ the design record.
 - **Why frozen rather than tuned**: levels are authored against `DashSpeed * DashTime` = 7.5 world
   units, the bot corpus compares runs across sessions, and `Docs/Bots/README.md` promises a bot and a
   player share these. None of that survives a number anyone can drag in an inspector. What stays on
-  the asset is exactly the cosmetics — squish, eyes, eyelids, hands, shadows, effects, emotes.
+  the asset is exactly the cosmetics - squish, eyes, eyelids, hands, shadows, effects, emotes.
   **The player-facing statement of all of it is `DocsPublic/en/docs/1_game/6_avatar.md`**, which carries every
   value and the rules they produce in the reader's terms; this file is the mechanism behind it.
 - **A DASH IS ONE SHAPE SCALED BY ONE NUMBER, `AvatarMovement.DashFraction`.** A dash aimed at a
-  point nearer than its reach is not a full dash braking early — it is a proportionally SHORTER dash,
+  point nearer than its reach is not a full dash braking early - it is a proportionally SHORTER dash,
   and shorter in all three respects at once: travel, i-frames and cooldown. `ResolveDashFraction`
   (SDK, so the game and the warm bot's verifier ask it identically) turns a distance into that
   number: beyond the reach it saturates at 1, inside it it is `distance / reach`, and below
-  `AvatarRules.MinDashFraction` — now `AvatarRules.ArrivedDistance` (0.01 u of the 7.5 u reach,
-  moved down from one avatar body, 0.5 u, 2026-09-28) — it is **zero, meaning no dash at all**. The
+  `AvatarRules.MinDashFraction` - now `AvatarRules.ArrivedDistance` (0.01 u of the 7.5 u reach,
+  moved down from one avatar body, 0.5 u, 2026-09-28) - it is **zero, meaning no dash at all**. The
   floor is effectively gone: a cursor target nearer than `ArrivedDistance` is not dashed to because
   the avatar already stands on it, anything farther gets a dash that ends on the cursor, and at the
-  bottom of the range the dash's own windows run far shorter than a frame — the only rate limiter
+  bottom of the range the dash's own windows run far shorter than a frame - the only rate limiter
   left is `ExposedSinceDash`'s one observed touchable frame, so the ceiling is a dash at most every
   other frame rather than a duration anyone can compute in seconds. See
   `Docs/Issues/MOVEMENT_HISTORY.md` §20. Two half dashes
   cost exactly what one full dash costs and cover the same ground, which is what keeps a cursor
-  player and a direction player on the same terms — the short dash buys precision, and pays one extra
+  player and a direction player on the same terms - the short dash buys precision, and pays one extra
   touchable frame per dash for it.
 - **A DASH WITH NO DIRECTION IS NOT TAKEN**, and the same rule answers both inputs: a direction
   player holding nothing, and a cursor player standing on their own cursor. It cost nothing to
-  refuse (no cooldown, no window, no statistic) and it deleted `AvatarController.ResolveDashDirection`
-  — a `HashRandom` channel that flew a standstill dash somewhere arbitrary-but-replayable. A
+  refuse (no cooldown, no window, no statistic) and it deleted `AvatarController.ResolveDashDirection` -
+  a `HashRandom` channel that flew a standstill dash somewhere arbitrary-but-replayable. A
   reproducible random direction is still a direction the player did not choose.
 - **A DASH IS STEERED FRAME BY FRAME, in both inputs**, and the launch direction is gone from the
   value entirely. It was kept because a re-aimed dash oscillated around a point it had overshot; a
@@ -48,15 +48,15 @@ the design record.
   track mid-dash.
 - **Dash spam is never immunity, and the window that says so is now ONE SAMPLED FRAME.**
   `DashCooldown` (0.30) is measured from the dash's LAUNCH and **equals** `DashInvulnerabilityTime`
-  (0.30), so there is no gap in seconds at all — the exposure is the single frame between one dash's
+  (0.30), so there is no gap in seconds at all - the exposure is the single frame between one dash's
   i-frames lapsing and the next dash launching, and it is produced by the ORDER three types run in
   rather than by the clock: `BaseAvatarService.DriveAvatar` launches the dash, `AvatarController
   .UpdateAvatar` steps and then calls `Observe`, and `GameAvatarService` sizes the collider
   afterwards off the same window. The frame the i-frames lapse is refused a dash (`ExposedSinceDash`
   is still false), counted as exposure, and sampled REAL by the narrowphase. **Move the launch after
   `Observe` and the window silently becomes zero.** What remains irreducible is
-  `i-frames > dash` — the i-frames must outlast the travel for dashing THROUGH a solid obstacle to
-  work — and `cooldown >= i-frames`, since i-frames outlasting the cooldown would mean no frame is
+  `i-frames > dash` - the i-frames must outlast the travel for dashing THROUGH a solid obstacle to
+  work - and `cooldown >= i-frames`, since i-frames outlasting the cooldown would mean no frame is
   ever observed touchable, which IS literal immunity. See `Docs/Issues/MOVEMENT_HISTORY.md` 13. The
   duration was worth nothing on its own anyway: the
   collision pass is a per-frame POINT SAMPLE (`GameAvatarService` sizes an i-framed avatar's collider
@@ -70,7 +70,7 @@ the design record.
 - **`BH.SDK.Avatars.AvatarMovement` is the mechanism**, a `readonly struct` owning the position, the
   dash and damage timers and both directions, with `Step` on it. It is a VALUE because the warm bot's
   repair pass rewinds by restoring one wholesale; the game just reassigns its copy each frame.
-- **It touches no Unity runtime** — no `Time`, `Transform`, `Camera`, `Screen` or `UnityEngine.Random`.
+- **It touches no Unity runtime** - no `Time`, `Transform`, `Camera`, `Screen` or `UnityEngine.Random`.
   The clock arrives as a `float`. That is what lets the game (level clock, bent by playback speed and
   the checkpoint ramp) and the bake (the frame being replayed) share one implementation.
 - **It replaced THREE copies of the same state machine**: the controller's loose fields, the per-frame

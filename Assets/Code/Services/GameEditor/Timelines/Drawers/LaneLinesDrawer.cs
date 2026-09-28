@@ -9,16 +9,16 @@ using UnityEngine.UIElements;
 namespace BH.Services.GameEditor.Timelines.Drawers
 {
     /// <summary>
-    /// Horizontal grid lines in the main container, one per lane — the lane-axis counterpart to
+    /// Horizontal grid lines in the main container, one per lane - the lane-axis counterpart to
     /// FrameLinesDrawer. Register right after FrameLinesDrawer (before TimelineItemsDrawer) so
     /// lines stay BEHIND items regardless of pool lazy-growth order (same z-order reasoning as
     /// FrameLinesDrawer's own doc comment).
     ///
     /// Two placement modes share one class since positioning is the only thing that differs:
-    ///   Centered — one line through the middle of each real lane [MinLane, MaxLane).
+    ///   Centered - one line through the middle of each real lane [MinLane, MaxLane).
     ///     Used by LocalTimelineView (Config.Default) to mark each field track's center row.
-    ///   Boundaries — one line at every lane edge, INCLUDING the two outer edges (top of
-    ///     MinLane, bottom of MaxLane - 1) — MaxLane - MinLane + 1 lines total.
+    ///   Boundaries - one line at every lane edge, INCLUDING the two outer edges (top of
+    ///     MinLane, bottom of MaxLane - 1) - MaxLane - MinLane + 1 lines total.
     ///     Used by LevelTimelineView (Config.DefaultBoundaries) to separate Layer rows.
     /// </summary>
     public sealed class LaneLinesDrawer : ITimelineDrawer
@@ -159,7 +159,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                     line.style.backgroundColor = accent ? AccentColor : _config.lineColor;
                 }
 
-                // width = full content width; changes only on zoom/resize — we touch it then. The
+                // width = full content width; changes only on zoom/resize - we touch it then. The
                 // lane strip has no content width of its own and is sized by its container instead.
                 if (_accentOnly) continue;
                 if (isNew || widthChanged)
@@ -195,7 +195,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             line.style.backgroundColor = _config.lineColor;
             if (_accentOnly) line.style.width = new StyleLength(Length.Percent(100f));
 
-            _layer.Add(line); // in its OWN layer, not directly into the container — z-order is fixed by layers
+            _layer.Add(line); // in its OWN layer, not directly into the container - z-order is fixed by layers
             return line;
         }
 

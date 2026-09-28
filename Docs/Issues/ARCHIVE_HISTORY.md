@@ -1,4 +1,4 @@
-# ARCHIVE_HISTORY.md — level import, export, archiving and password protection
+# ARCHIVE_HISTORY.md - level import, export, archiving and password protection
 
 > **Status:** built and shipped, 2026-09-06; ZIP added as a second container 2026-09-16, when the
 > feature was also renamed from "archive" to "archive" throughout. Supersedes four earlier
@@ -8,7 +8,7 @@ Design record for the level **archive** feature: exporting a level as a folder o
 (optionally password-protected), importing one back as a level generator, and keeping a level's
 document encrypted on disk.
 
-**The feature used to be called a "archive"** — in the code, in the strings and in this file's own
+**The feature used to be called a "archive"** - in the code, in the strings and in this file's own
 name. One word for one thing: a level travels as an ARCHIVE, and the two containers that carry it
 are named by the formats everyone already knows. The rename touched the types
 (`LevelPackage*` → `LevelArchive*`, `Services/Package/` → `Services/LevelArchive/`), the report
@@ -18,7 +18,7 @@ codes (`archive.*` → `archive.*`), every localization key and the generator id
 **This file supersedes four earlier documents and is the only one left.** They were written in this
 order and each replaced the one before it; all three are now deleted and their reasoning is folded
 in below, under "Rejected alternatives", because the container and encryption formats are
-*permanent* choices — player-data longevity is a stated reason the SDK is open — and a reader who
+*permanent* choices - player-data longevity is a stated reason the SDK is open - and a reader who
 finds an abandoned plan has no way to tell it from the live one.
 
 | Deleted | It chose | Why it is gone |
@@ -40,7 +40,7 @@ Three artifacts, and the test of every one of them is that something other than 
 | Password-protected archive | `<name>.tar.gz.gpg` | `gpg -d <file> \| tar -xz` |
 | Password-protected level | `level.json.gpg` / `level.blob.gpg` | `gpg -d level.json.gpg` |
 
-**Open standards only** — no in-house container. That is the author's decision, and it is what
+**Open standards only** - no in-house container. That is the author's decision, and it is what
 killed the `BHENC` design recorded below.
 
 ### The layers, bottom up
@@ -93,7 +93,7 @@ POSIX ustar inside gzip: `TarOutputStream` over the BCL's `GZipStream` at `Compr
 **Unpacking performs four checks, and one of them is new relative to ZIP:**
 
 1. The entry name is validated (`..`, rooted paths, `\`, drive letters).
-2. The resulting path must resolve inside the store's root — with `DirectoryContentStore` that is a
+2. The resulting path must resolve inside the store's root - with `DirectoryContentStore` that is a
    property of the type rather than a line of code.
 3. Caps on entry count, per-entry size and total uncompressed size (a tar bomb and a gzip bomb). On
    the backend this cap is the only thing standing between an upload and the disk.
@@ -106,10 +106,10 @@ POSIX ustar inside gzip: `TarOutputStream` over the BCL's `GZipStream` at `Compr
 **Correction found during implementation: entry names are capped at 100 bytes, not ustar's
 100 + 155.** SharpZipLib's `TarHeader` writes the name field and has no way to fill the `prefix`
 field, so a longer name would be silently truncated into a different file. `LevelPackageBuilder`
-renames what does not fit and reports it — and it does so for a folder export too, because two
+renames what does not fit and reports it - and it does so for a folder export too, because two
 exports that disagree about what a file is called are two different levels.
 
-### `.gpg` — OpenPGP symmetric
+### `.gpg` - OpenPGP symmetric
 
 Exactly what `gpg --symmetric --cipher-algo AES256` produces: SKESK v4, S2K type 3 (iterated and
 salted) with SHA-256; SEIPD **v1** (CFB + MDC) with AES-256; inside, a Literal Data packet of format
@@ -129,18 +129,18 @@ failing obscurely.
   `AddMethod`/`GetDataStream` encode the passphrase byte-per-`char`, while gpg treats a passphrase as
   UTF-8. For an ASCII passphrase there is no difference; for a Cyrillic one a file encrypted by the
   game will not open in gpg and vice versa. The audience is Russian-speaking, so this is a default
-  failure, not an edge case — and it is silent, since both sides simply report a wrong passphrase.
+  failure, not an edge case - and it is silent, since both sides simply report a wrong passphrase.
 - **`Verify()` is always called.** The MDC is what separates "wrong passphrase" (BouncyCastle throws
   `PgpDataValidationException` out of `GetDataStreamUtf8`) from "the file was altered". Those are two
   different messages in the UI, and the distinction is the practical reason encrypt-then-authenticate
   matters here at all. A message carrying **no** integrity packet is refused outright rather than
   opened unauthenticated.
-- `.asc` (ASCII armor) is not used — a third larger for nothing.
+- `.asc` (ASCII armor) is not used - a third larger for nothing.
 
 **Correction found during implementation: BouncyCastle's `itCount` parameter is the CODED S2K
-octet (0–255), not a count of anything.** Nothing in its own documentation says so, and any honest
-number throws `ArgumentOutOfRangeException`. The SDK's API speaks in bytes — which is the unit S2K
-work is genuinely measured in — and `PgpSymmetricService.ToCodedS2K` rounds up to the nearest rung
+octet (0-255), not a count of anything.** Nothing in its own documentation says so, and any honest
+number throws `ArgumentOutOfRangeException`. The SDK's API speaks in bytes - which is the unit S2K
+work is genuinely measured in - and `PgpSymmetricService.ToCodedS2K` rounds up to the nearest rung
 the format can express. The shipped default is 16 MB of SHA-256, a quarter of gpg's own, chosen
 because what this protects is a level file on the player's own disk and the game runs on phones.
 
@@ -152,7 +152,7 @@ is this" without a header byte or a guess.
 
 Added 2026-09-16, and it is a **second first-class container rather than a fallback**: the export
 dropdown offers both, the reader accepts either, and neither is the "real" one. The reason is the
-same one that chose tar.gz — what opens it without this game — pointed at a different person.
+same one that chose tar.gz - what opens it without this game - pointed at a different person.
 `tar -xzf` is what a shell opens; a zip is what Windows Explorer opens on a double click, with
 nothing installed and nothing explained, and that is the person a level is usually sent to.
 
@@ -162,8 +162,8 @@ names, and the same reproducibility rules the tar path follows: `1980-01-01 UTC`
 entry, unix host system, mode `0644`, no extra fields.
 
 **One rule is the zip's own, and it exists because of where a level is written from.**
-`ZipOutputStream` writes a DIFFERENT FILE depending on whether its destination can seek — a patched
-local header when it can, a data descriptor when it cannot — and a desktop export writes to a
+`ZipOutputStream` writes a DIFFERENT FILE depending on whether its destination can seek - a patched
+local header when it can, a data descriptor when it cannot - and a desktop export writes to a
 `FileStream` while an Android SAF export does not. So every zip goes through `NonSeekableWrite`, a
 wrapper whose only job is to answer `CanSeek => false`, and one input produces one output on every
 platform. Without it "the same level packed twice is the same bytes" would quietly mean "on the same
@@ -171,7 +171,7 @@ operating system".
 
 **The four unpack checks are the same four, and two of them are harder here.** Names are validated
 by the same `ContentPath`, the store is still rooted by construction, and an entry that is not a
-plain file or a directory is refused — a symlink lives in the high 16 bits of
+plain file or a directory is refused - a symlink lives in the high 16 bits of
 `ExternalFileAttributes` rather than in a type flag, and is refused there. What tar has no shape
 for:
 
@@ -185,7 +185,7 @@ for:
 
 **Two readers, on purpose.** `ZipFile` is the main one: it reads the central directory, cross-checks
 each local header against it, and decrypts AES. `ZipInputStream` is used only where a forward-only
-pass is wanted and **cannot read an AES entry at all** — that is a property of the library, not a
+pass is wanted and **cannot read an AES entry at all** - that is a property of the library, not a
 preference, and it is why the seekable reader is the default rather than the fallback.
 
 Legacy ZipCrypto is **read** (`ZipFile` does it for free, and somebody's old archive should open)
@@ -199,7 +199,7 @@ be read out of a 50 MB ZIP without touching the audio, which is what a level bro
 and an import preview all want. `tar.gz` is a stream format and structurally cannot do this; the
 same goes for "replace one texture without rewriting the archive".
 
-**That capability is no longer given up — it is a property of one of the two containers.**
+**That capability is no longer given up - it is a property of one of the two containers.**
 `LevelArchiveReader.PeekMetaAsync` answers "what level is this" before an import commits to
 anything: out of the central directory for a zip, and out of the leading entries for a tar.gz, which
 works only because the writer puts the two documents first. Same method, same answer, different
@@ -212,7 +212,7 @@ anyway.
 
 ---
 
-## Password protection — two schemes
+## Password protection - two schemes
 
 OpenPGP is the only scheme that covers all three shapes (a single document, a folder, a whole
 archive) with one implementation, and it is what a protected FOLDER still uses, since nothing else
@@ -250,11 +250,11 @@ and survives being sent to somebody.
 
 - SharpZipLib takes the password as a `string`, which cannot be zeroed the way the `char[]` every
   other path here carries can. It is built as late as possible, inside `ZipService`, and dropped
-  immediately — a mitigation, not a fix.
+  immediately - a mitigation, not a fix.
 - **Windows Explorer refuses an AES zip outright.** The one tool the option exists for a person to
   already have is 7-Zip, not the shell.
 - AE-2 is a vendor extension, so "it opens in everything" is weaker here than for `.gpg`.
-- An AES archive is **never byte-reproducible** — the salt is random, exactly as it is for a `.gpg`.
+- An AES archive is **never byte-reproducible** - the salt is random, exactly as it is for a `.gpg`.
 - AE-2's password verifier is two bytes, so **one wrong password in 65536 reaches the HMAC** and is
   reported as a damaged archive rather than a wrong password. A property of the format.
 
@@ -273,8 +273,8 @@ is in the sniffer and `.7z` is in the picker's filter although no code opens one
 **Why it is not built.** A managed 7z implementation with no new dependency does not exist:
 
 - **`SharpCompress`** reads 7z (it cannot write one) but pulls `Microsoft.Bcl.AsyncInterfaces` and
-  `System.Text.Encoding.CodePages` on every netstandard target — the same `CS0433` class of
-  breakage `System.Threading.Tasks.Extensions` already caused here — and its 1.0.0 no longer
+  `System.Text.Encoding.CodePages` on every netstandard target - the same `CS0433` class of
+  breakage `System.Threading.Tasks.Extensions` already caused here - and its 1.0.0 no longer
   targets netstandard2.1 at all.
 - **`SevenZipSharp`, `SharpSevenZip`, `Squid-Box.SevenZipSharp`, `SevenZipExtractor`** are all
   wrappers over a native `7z.dll`. That is not a NuGet-only dependency, and it does not ship to
@@ -283,17 +283,17 @@ is in the sniffer and `.7z` is in the picker's filter although no code opens one
   codec and **no container**: the assembly holds `SevenZip.Compression.LZMA` and nothing that reads
   a `.7z` header.
 
-So building it means writing the container by hand on top of that codec — a signature header, a
+So building it means writing the container by hand on top of that codec - a signature header, a
 NextHeader that is itself LZMA-compressed, StreamsInfo/Folders/coders, and then the same again for
 writing. That is a week of work and a format this project would then own, for a container the two
-it already writes cover. **Revisit if a measurable share of imports turn out to be 7z** — which the
+it already writes cover. **Revisit if a measurable share of imports turn out to be 7z** - which the
 refusal above is what would let anybody notice.
 
 ---
 
 ## Rejected alternatives
 
-- **An in-house binary container** — a `BHENC\0` magic, PBKDF2-HMAC-SHA256, AES-256-CBC then
+- **An in-house binary container** - a `BHENC\0` magic, PBKDF2-HMAC-SHA256, AES-256-CBC then
   HMAC-SHA256, an authenticated header carrying the KDF parameters and a `payloadKind` byte. It was
   a careful design, modelled on Fernet, age, RFC 8018's PBES2 and JWE, and it is gone for one
   reason: **it opens in nothing**. Open standards mean the artifacts stay openable by tools people
@@ -301,34 +301,34 @@ refusal above is what would let anybody notice.
 - **AES-GCM instead of CBC+HMAC.** `System.Security.Cryptography.AesGcm` exists in the Editor's Mono
   but whether it is backed on IL2CPP/Android/iOS is a bet a shipped game should not make in the
   crypto path. Moot now that the format is OpenPGP.
-- **`PgpCore`** — a wrapper over the same BouncyCastle plus a layer of its own. BouncyCastle's API is
+- **`PgpCore`** - a wrapper over the same BouncyCastle plus a layer of its own. BouncyCastle's API is
   enough here, and an extra dependency in the SDK costs more than the convenience.
-- **`Sodium.Core` / `NSec.Cryptography`** — the official packages carry no native binaries for iOS
+- **`Sodium.Core` / `NSec.Cryptography`** - the official packages carry no native binaries for iOS
   arm64 / Android arm64-v8a, so they are a native plugin rather than "NuGet only".
-- **`DotNetZip` / `Ionic.Zip`** — reported problems under IL2CPP AOT.
-- **`BrotliStream`** — the same platform bet as AES-GCM, refused for the same reason.
-- **`SharpCompress`, the `SevenZipSharp` family, `LZMA-SDK`** — all three were weighed for 7z and
+- **`DotNetZip` / `Ionic.Zip`** - reported problems under IL2CPP AOT.
+- **`BrotliStream`** - the same platform bet as AES-GCM, refused for the same reason.
+- **`SharpCompress`, the `SevenZipSharp` family, `LZMA-SDK`** - all three were weighed for 7z and
   all three are refused; see "The 7z plan, deferred" above for what each of them costs.
 
 ---
 
 ## Dependencies
 
-- **`BouncyCastle.Cryptography` 2.7.0** — netstandard2.0 group, **zero dependencies**. Pure managed,
+- **`BouncyCastle.Cryptography` 2.7.0** - netstandard2.0 group, **zero dependencies**. Pure managed,
   no P/Invoke and no `Reflection.Emit`, so AOT/IL2CPP-safe. Successor to the dead
   `Portable.BouncyCastle`.
-- **`SharpZipLib` 1.4.2** — the **netstandard2.1** group landed, which has zero dependencies; the
+- **`SharpZipLib` 1.4.2** - the **netstandard2.1** group landed, which has zero dependencies; the
   netstandard2.0 group would have pulled `System.Memory` and `System.Threading.Tasks.Extensions`.
   Verified after install that neither arrived. It carries **tar and zip** both; gzip still comes
   from the BCL. Adding the second container in 2026-09 therefore added no dependency at all, which
   is most of why it was cheap.
-- `com.unity.sharp-zip-lib` was removed from `Packages/manifest.json` — it sat at `depth: 0`, nothing
+- `com.unity.sharp-zip-lib` was removed from `Packages/manifest.json` - it sat at `depth: 0`, nothing
   depended on it, and it was never referenced by a single line of code.
 - `Assets/link.xml` preserves both assemblies whole. BouncyCastle under Unity Android has
   historically failed at the linker step with `Failed to resolve assembly`.
 - `System.Threading.Tasks.Extensions` is **not** installed: `ValueTask` and friends live in
   `mscorlib` at `apiCompatibilityLevel: 6`, and the package's netstandard2.1 folder is an empty
-  placeholder anyway — while its netstandard2.0 folder would define `ValueTask` twice (`CS0433`).
+  placeholder anyway - while its netstandard2.0 folder would define `ValueTask` twice (`CS0433`).
 
 ---
 
@@ -340,14 +340,14 @@ Composition is computed **from the model**, never from a directory listing.
 |---|---|
 | `LevelPath` | pack the file from the store; missing on disk → report |
 | `AbsolutePath` | **collect**: copy into the archive, rewrite the key to `LevelPath` in the exported copy |
-| `DirectUrl`, `StreamingAssets` | cannot travel inside an archive — report, leave the key alone |
+| `DirectUrl`, `StreamingAssets` | cannot travel inside an archive - report, leave the key alone |
 
 **Why collecting is not optional.** `EditorCreateLevelView` sets `UriType = AbsolutePath` for the
 audio file a level is created around, so the single most common way to start a level produces one
 whose song lives outside the level folder. Packing the folder as-is would ship those levels silently
 mute.
 
-**The rewrite happens on `Level.Copy()`**, never on the live model — the author asked for an export,
+**The rewrite happens on `Level.Copy()`**, never on the live model - the author asked for an export,
 not for an edit of their working level. One source is packed once even when several resources point
 at it; two different files sharing a name get two names. **Unreferenced files in the level folder are
 dropped**, with a count in the report: silent inclusion and silent dropping are equally wrong.
@@ -356,7 +356,7 @@ dropped**, with a count in the report: silent inclusion and silent dropping are 
 
 ## On-disk protection
 
-- `PathUtils.FindProtectedDataFile` / `IsLevelProtected` — a **separate** probe rather than a third
+- `PathUtils.FindProtectedDataFile` / `IsLevelProtected` - a **separate** probe rather than a third
   branch in `FindDataFile`, because only a level document is ever encrypted: themes, effects, shapes
   and prefabs are library files shared across levels.
 - `FileLoaderService.DeleteOtherFormats` sweeps the `.gpg` twins too. **This is the bug the method
@@ -364,15 +364,15 @@ dropped**, with a count in the report: silent inclusion and silent dropping are 
   leave `level.json.gpg` beside it, where the probe finds the encrypted one and asks forever for a
   passphrase the author has just deleted.
 - The encrypted twin **wins** when both are present. That only happens when something outside this
-  code puts a stale plain file back — a restored backup, an unpacked export — and preferring the
+  code puts a stale plain file back - a restored backup, an unpacked export - and preferring the
   plain one would open a protected level without asking.
 - `LevelMetaInfo.LevelProtected` is resolved by one file probe during the browser scan, which is what
   lets a card draw its lock without decrypting anything, and carried through the load so the save
   path writes back to the shape it read from.
 - `Services.Root`'s `LevelProtectionService` holds `LevelId -> char[]` **in RAM only**: never
   serialized, never logged, wiped on `Forget`/`Clear`/`Dispose`. `char[]` rather than `string`
-  because a string cannot be zeroed. That is a real limit rather than a guarantee — the passphrase
-  already exists as a string in the text field it was typed into — and doing the possible half is not
+  because a string cannot be zeroed. That is a real limit rather than a guarantee - the passphrase
+  already exists as a string in the text field it was typed into - and doing the possible half is not
   made pointless by the impossible one.
 - The prompt is raised from **both** level browsers before the scope switch, so everything downstream
   opens the level without knowing it was protected. A cached passphrase that turns out wrong is
@@ -387,13 +387,13 @@ answer: a test that packs with `TarGzService` and unpacks with `TarGzService` pr
 with itself. So this was run **outside Unity**, against the engine-free build (`dotnet build` of
 `BH.SDK.csproj` plus the test project for `MockData`), with a console harness driving the writer and
 the reader while `tar` and `gpg` did the other half. That the SDK compiles without an engine at all
-is what made it runnable — see `BH.SDK.csproj`'s own header.
+is what made it runnable - see `BH.SDK.csproj`'s own header.
 
 **The tools**: GnuPG 2.4.8 / libgcrypt 1.11.2, GNU tar 1.35, bsdtar 3.8.1 (Windows' own
 `System32\tar.exe`, i.e. what Explorer ships), 7-Zip 25.01. Windows 11.
 
 **The subject** was `MockData.CreateTestLevel()` plus a level store holding `logo.png`, a 64 KB
-`song.ogg` and a `nested/extra.bin`, and — deliberately — one audio resource pointing at an
+`song.ogg` and a `nested/extra.bin`, and - deliberately - one audio resource pointing at an
 `AbsolutePath` file OUTSIDE the level folder, which is what creating a level around a song produces
 and the one file an archive COLLECTS rather than copies. The passphrase, wherever a non-ASCII one is
 named below, was `пароль-Ünïcode-日本語` handed to gpg as raw UTF-8 through `--passphrase-file`.
@@ -408,9 +408,9 @@ named below, was `пароль-Ünïcode-日本語` handed to gpg as raw UTF-8 t
   passphrase alike; gpg reports `AES256.CFB encrypted data` / `encrypted with 1 passphrase`. Piping
   it into `tar -xz` yields files identical to the plain archive's.
 - A protected FOLDER: `gpg -d level.json.gpg` reproduces the level document exactly, while
-  `metadata.json` beside it stays plain text a browser can read without the passphrase — which is
+  `metadata.json` beside it stays plain text a browser can read without the passphrase - which is
   the whole point of that shape.
-- **bsdtar** — the implementation behind Explorer's own "Extract All" — lists and extracts it
+- **bsdtar** - the implementation behind Explorer's own "Extract All" - lists and extracts it
   identically to GNU tar.
 - **7-Zip** opens it in its ordinary two steps: the gzip layer, then the tar inside, with all six
   entries and their sizes. (`7z l -ttar` on the `.tar.gz` refuses, and that is 7-Zip's type forcing
@@ -421,26 +421,26 @@ named below, was `пароль-Ünïcode-日本語` handed to gpg as raw UTF-8 t
 Ten cases, all through `LevelPackageReader`, each checked by comparing the level document that came
 back against the bytes that went in:
 
-- a `.tar.gz` packed by **GNU tar** — opens;
-- the same with the two documents packed **LAST** — also opens, which pins that leading-entry order
+- a `.tar.gz` packed by **GNU tar** - opens;
+- the same with the two documents packed **LAST** - also opens, which pins that leading-entry order
   is a performance property (a listing reads a few kilobytes) and never a requirement;
-- our archive encrypted by `gpg -c --cipher-algo AES256`, ASCII passphrase — opens;
-- the same with the non-ASCII passphrase — opens, which is what proves the `...Utf8` overloads on
+- our archive encrypted by `gpg -c --cipher-algo AES256`, ASCII passphrase - opens;
+- the same with the non-ASCII passphrase - opens, which is what proves the `...Utf8` overloads on
   both sides at once;
-- GNU tar's own archive encrypted by `gpg -c`, non-ASCII passphrase — opens;
-- **a bare `gpg -c` with no `--cipher-algo` at all** — opens, because gpg 2.4 already writes exactly
+- GNU tar's own archive encrypted by `gpg -c`, non-ASCII passphrase - opens;
+- **a bare `gpg -c` with no `--cipher-algo` at all** - opens, because gpg 2.4 already writes exactly
   what this reads: `--list-packets` says `cipher 9, aead 0, s2k 3, hash 8`, i.e. AES-256 and
   SEIPD v1. So the flag in the instructions is a belt-and-braces, not a requirement to hand a player;
-- a folder whose `level.json.gpg` **gpg** wrote next to a plain `metadata.json` — opens, and reports
+- a folder whose `level.json.gpg` **gpg** wrote next to a plain `metadata.json` - opens, and reports
   the level as protected;
-- `level.json` encrypted by `gpg -c` on its own — decrypts, and the inner filename survives;
-- `gpg --force-ocb` (SEIPD v2 / RFC 9580) — refused as **`Unsupported`**, by name, which is what
+- `level.json` encrypted by `gpg -c` on its own - decrypts, and the inner filename survives;
+- `gpg --force-ocb` (SEIPD v2 / RFC 9580) - refused as **`Unsupported`**, by name, which is what
   `PgpSymmetricService`'s header promised it would do rather than failing obscurely;
-- a wrong passphrase against a good file — **`WrongPassphrase`**, a different answer from the above,
+- a wrong passphrase against a good file - **`WrongPassphrase`**, a different answer from the above,
   which is the practical reason `Verify()` is always called.
 
 Nothing was changed by this run; it is a check, and it passed. The harness itself was scratch and is
-not in the repo — reproducing it is `dotnet build` of the two SDK projects plus a `Main` that calls
+not in the repo - reproducing it is `dotnet build` of the two SDK projects plus a `Main` that calls
 `LevelPackageBuilder.BuildAsync` → `LevelPackageWriter` → `LevelPackageReader`, with the `gpg`/`tar`
 invocations above in between.
 
@@ -494,19 +494,19 @@ an independent library taking bytes is what settles the question.
 
 **Done and covered by tests** (3800+ EditMode tests green at the time of writing):
 
-- Phase 0 — dependencies, `link.xml`, `com.unity.sharp-zip-lib` removed.
-- Phase 1 — `IContentStore`, `ContentPath`, `DirectoryContentStore`, `MemoryContentStore`.
-- Phase 2 — `TarGzService`, `PgpSymmetricService`, `CryptographyService`'s two defects fixed
+- Phase 0 - dependencies, `link.xml`, `com.unity.sharp-zip-lib` removed.
+- Phase 1 - `IContentStore`, `ContentPath`, `DirectoryContentStore`, `MemoryContentStore`.
+- Phase 2 - `TarGzService`, `PgpSymmetricService`, `CryptographyService`'s two defects fixed
   (a constant-seeded `System.Random` for salt and IV; an unguarded length in `DecryptAES`).
-- Phase 3 — `LevelPackageBuilder` / `Writer` / `Reader`, and `SerializationService`'s byte-level
+- Phase 3 - `LevelPackageBuilder` / `Writer` / `Reader`, and `SerializationService`'s byte-level
   envelope pair.
-- Phase 4 — export from Level Settings → Dangerous Zone, four modes.
-- Phase 5 — `gen_level_archive` and the import control on Create Level.
-- Phase 6 — protected documents end to end: probes, the sweep, `LevelProtectionService`, the prompt
+- Phase 4 - export from Level Settings → Dangerous Zone, four modes.
+- Phase 5 - `gen_level_archive` and the import control on Create Level.
+- Phase 6 - protected documents end to end: probes, the sweep, `LevelProtectionService`, the prompt
   in both browsers, the lock badge, the Protect row.
-- Phase 7 — this document, the corrected headers, the hint entries.
+- Phase 7 - this document, the corrected headers, the hint entries.
 - The **external-tool check**, run on 2026-09-06 against GnuPG 2.4.8, GNU tar 1.35, bsdtar 3.8.1
-  and 7-Zip 25.01 — both directions, non-ASCII passphrase included. Its own section above is the
+  and 7-Zip 25.01 - both directions, non-ASCII passphrase included. Its own section above is the
   record; it is not part of the EditMode suite, and could not be.
 
 **Added 2026-09-16**, and covered by the same suite: `ZipService` with the four checks and
@@ -531,7 +531,7 @@ if it scanned nothing.
   Editor cannot answer.
 - **Random access is a zip property, not a feature of the pipeline.** A tar.gz still cannot seek,
   and `PeekMetaAsync` covers it only because the writer puts the documents first.
-- **7z is detected and refused, never read or written** — see "The 7z plan, deferred".
+- **7z is detected and refused, never read or written** - see "The 7z plan, deferred".
 - **A passphrase protects content, not ownership.** The bytes are on the player's disk and this SDK
   is open; anyone with the file and the passphrase can always decrypt. Not a DRM claim.
 - **Exporting the device-wide resource library** (themes, effects, shapes, prefabs under

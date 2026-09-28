@@ -534,7 +534,7 @@ namespace BH.Shared.Tests
         [Category(Metadata.Category.Easy)]
         public void Foreach_AfterOverflow_TailAdvancedInternally_IteratesRemainingItems()
         {
-            // Enqueue при переполнении сам сдвигает _tail — раньше это ломало последующий foreach.
+            // Enqueue при переполнении сам сдвигает _tail - раньше это ломало последующий foreach.
             var buffer = new CircularBuffer<int>(3);
             buffer.Enqueue(1);
             buffer.Enqueue(2);
@@ -609,7 +609,7 @@ namespace BH.Shared.Tests
         public void Foreach_PureStackUsage_TailStaysZero_StillWorksAsControl()
         {
             // Контрольный тест: чистое использование как стека никогда не двигает _tail,
-            // так что этот сценарий и раньше работал — проверяем, что фикс его не сломал.
+            // так что этот сценарий и раньше работал - проверяем, что фикс его не сломал.
             var buffer = new CircularBuffer<int>(3);
             buffer.Push(1);
             buffer.Push(2);
@@ -693,7 +693,7 @@ namespace BH.Shared.Tests
         public void Constructor_NegativeCapacity_ThrowsArgumentOutOfRangeException()
         {
             // ВАЖНО: тип исключения изменился с UnityEngine.Assertions.AssertionException
-            // на System.ArgumentOutOfRangeException — старые тесты нужно обновить на этот вариант.
+            // на System.ArgumentOutOfRangeException - старые тесты нужно обновить на этот вариант.
             Assert.Throws<ArgumentOutOfRangeException>(() => new CircularBuffer<int>(-1));
         }
 

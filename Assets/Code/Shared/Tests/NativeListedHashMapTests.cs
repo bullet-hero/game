@@ -850,7 +850,7 @@ namespace BH.Shared.Tests
             for (var i = 1; i < 8; i++)
                 hashMap.Add(1, i);
 
-            // Заполнили ровно до ElementCapacity — capacity не должна была расти
+            // Заполнили ровно до ElementCapacity - capacity не должна была расти
             Assert.AreEqual(capacityAfterFirst, hashMap.GetCapacity(1));
             Assert.AreEqual(8, hashMap.GetLength(1));
 
@@ -968,7 +968,7 @@ namespace BH.Shared.Tests
         {
             // Специально большое число ключей: старая O(n^2) реализация с линейным
             // поиском ключа по индексу на каждой итерации давала функционально верный,
-            // но крайне медленный результат — здесь фиксируем именно КОРРЕКТНОСТЬ
+            // но крайне медленный результат - здесь фиксируем именно КОРРЕКТНОСТЬ
             // после перехода на обратный индекс index->key.
             var hashMap = new NativeListedHashMap<int, int>(Allocator.Temp);
             const int numKeys = 300;
@@ -1163,7 +1163,7 @@ namespace BH.Shared.Tests
             hashMap.Add(1, 100);
             hashMap.Add(1, 200);
 
-            hashMap.AddRange(1); // ключ уже существует — по контракту ничего не делает
+            hashMap.AddRange(1); // ключ уже существует - по контракту ничего не делает
 
             Assert.AreEqual(2, hashMap.GetLength(1));
             Assert.AreEqual(100, hashMap.GetElement(1, 0));

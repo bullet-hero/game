@@ -41,14 +41,14 @@ K = selected objects:
 
 1. **`PrefabMaterializer.TryFindOwningPlacement`** (`Core/Services/PrefabMaterializer.cs:225`) is a
    linear scan over every object and every placement's `ObjectIds`. Its doc comment says "not called
-   from any hot path" — no longer true: `ModificationRecorder.TryFind` calls it, and the UI calls
+   from any hot path" - no longer true: `ModificationRecorder.TryFind` calls it, and the UI calls
    `TryFind` from `OverrideToggle.Refresh` (per id × per field × 5 toggles per inspector) and from
    `PrefabTintRules.IsTrackInherited` (once per lane, ~12 lanes, in `LocalTimelineView.RecomputeLaneTints`).
    An ordinary (non-prefab) object never matches, so it always pays the full scan.
 2. **`FrameSpanFitMath.GetSubtreeTopDown`** (`Core/Utils/FrameSpanFitMath.cs:211`) scans the whole
-   scope once per depth level with `List.Contains` on the frontier and on the result — ~O(N·S).
+   scope once per depth level with `List.Contains` on the frontier and on the result - ~O(N·S).
    Called from `SpanStateResync.Resync`, `OpLevelObjectMove.CollectCarried`, `OpLevelObjectSplit`,
-   `OpLevelObjectSpan`, `OpLevelObjectParent` — i.e. every move/span/parent/split, K times per group.
+   `OpLevelObjectSpan`, `OpLevelObjectParent` - i.e. every move/span/parent/split, K times per group.
 3. **Hidden panels rebuild on every edit.** All six timelines (`Level`, `Prefab`, `Local`, `Events`,
    `Audio`, `Beat`) rebuild their data synchronously on `AnyApplied` even when not displayed (only the
    DRAW is skipped when hidden, `BaseTimelineView.Redraw:2087`). Same for the object inspectors,
@@ -62,7 +62,7 @@ K = selected objects:
    selection), and `KeySelectionService.cs:66-71` (deselects event/audio keys on every edit).
 
 Must not break: undo/redo correctness, prefab override recording (ops keep their current linear
-path — see Step 1), the "parents before children" order of `GetSubtreeTopDown`, keyframe/audio
+path - see Step 1), the "parents before children" order of `GetSubtreeTopDown`, keyframe/audio
 selection semantics on a REAL selection change.
 
 Deliberately NOT in this plan (see "Out of scope"): `NativeIntervalIndex` O(N) remove, whole-prefab
@@ -94,7 +94,7 @@ category (`.claude/rules/tests.md`, example `Core/Tests/PrefabPackUtilsTests.cs:
 
 ## Steps
 
-### Step 1 — owner index for prefab copies (item 1)
+### Step 1 - owner index for prefab copies (item 1)
 
 1a. Create `Core/Utils/PlacementOwnerIndex.cs`, namespace matching sibling files in `Core/Utils`:
 ```csharp
@@ -114,8 +114,8 @@ public sealed class PlacementOwnerIndex
 Tolerate `scope == null` / `scope.Objects == null` (empty index).
 
 1b. `PrefabMaterializer.TryFindOwningPlacement`: add an overload
-`TryFindOwningPlacement(IObjectScope scope, ObjectId childId, PlacementOwnerIndex owners, out PrefabObject placement)`
-— when `owners != null && owners.Scope == scope` answer from the index, else fall through to the
+`TryFindOwningPlacement(IObjectScope scope, ObjectId childId, PlacementOwnerIndex owners, out PrefabObject placement)` -
+when `owners != null && owners.Scope == scope` answer from the index, else fall through to the
 existing linear scan. Keep the old signature delegating with `owners: null`. Rewrite its doc comment:
 remove "not called from any hot path"; say the linear path is what operations use (the index can go
 stale mid-operation), the index path is for read-only UI passes.
@@ -123,7 +123,7 @@ stale mid-operation), the index path is for read-only UI passes.
 1c. `ModificationRecorder`: add an overload
 `TryFind(IObjectScope scope, ObjectId objectId, int field, PlacementOwnerIndex owners, out ..., out ..., out ...)`;
 the existing `TryFind` delegates with `null`. Thread `owners` through the private `TryResolveTarget`
-into the new `TryFindOwningPlacement` overload. `Record` keeps calling with `null` —
+into the new `TryFindOwningPlacement` overload. `Record` keeps calling with `null` -
 **operations never use the index**, because an operation mutates `Objects`/`ObjectIds` mid-Redo.
 
 1d. `LevelEditor`: add the shared, lazily built UI index.
@@ -162,13 +162,13 @@ into the new `TryFindOwningPlacement` overload. `Record` keeps calling with `nul
   an `Execute` issued after a first `GetPlacementOwners` call (look at existing tests constructing a
   `LevelEditor`, e.g. `OperationGraphTests`/`OpLevelCreatePrefabObjectTests`, for the fixture).
 
-### Step 2 — `GetSubtreeTopDown` in O(N + S) (item 2)
+### Step 2 - `GetSubtreeTopDown` in O(N + S) (item 2)
 
 Rewrite `FrameSpanFitMath.GetSubtreeTopDown` body, same signature and same contract (every
 descendant, parents before children, root itself NOT included, depth capped at
 `LevelRules.MaxObjectDepth`, cycle-safe):
 1. One pass over `scope.Objects` building `Dictionary<ObjectId, List<ObjectId>> childrenByParent`
-   keyed by `ParentObjectId` **without** an `IsValid()` filter — children of `ObjectId.PrefabRoot`
+   keyed by `ParentObjectId` **without** an `IsValid()` filter - children of `ObjectId.PrefabRoot`
    must be found (this is why `ObjectSubtreeUtils.BuildChildrenIndex`, which filters, is NOT reused).
    Skip null values like the current code.
 2. Breadth-first from `rootId` level by level up to `MaxObjectDepth` levels, with a
@@ -181,15 +181,15 @@ must still pass), add (`Easy`): children of `ObjectId.PrefabRoot` are returned w
 a parent cycle terminates and does not include the root; a leaf returns an empty list; a
 `MaxObjectDepth + 2` chain returns exactly `MaxObjectDepth` levels (same as before).
 
-### Step 3 — hidden panels defer their rebuild (item 3)
+### Step 3 - hidden panels defer their rebuild (item 3)
 
 Principle: when the panel is not displayed (`VisualElement.IsDisplayedInHierarchy()`,
 `Shared/Extensions/UIElementsExtensions.cs:155`), an `AnyApplied` only marks the data stale; the
 rebuild runs once when it becomes displayed. When displayed, behaviour is unchanged (still
-synchronous — do NOT introduce next-frame coalescing, it creates ordering hazards with
+synchronous - do NOT introduce next-frame coalescing, it creates ordering hazards with
 `InspectorKeyView`'s synchronous neighbour lookups and Level's reveal path).
 
-3a. Timelines — `BaseTimelineView`:
+3a. Timelines - `BaseTimelineView`:
 - add `private bool _dataStale;`, `protected virtual void RebuildData() { }`,
   `protected void RebuildOrDefer()` (if `!Root.IsDisplayedInHierarchy()` → `_dataStale = true`,
   return; else `_dataStale = false; RebuildData();`) and
@@ -209,10 +209,10 @@ synchronous — do NOT introduce next-frame coalescing, it creates ordering haza
   (called by `InspectorKeyView` 618/619/638), and every other member of an interface a view
   implements for OUTSIDE callers that reads `_items`/`_bindings` (grep the interfaces each view
   implements; `ITimelineItemsSource` members are called by the view's own drawer only while
-  displayed and need nothing). Selection handlers (`SetItemSelected`) are safe on stale data — they
+  displayed and need nothing). Selection handlers (`SetItemSelected`) are safe on stale data - they
   keep an id set.
 
-3b. Other panels — create `Services/GameEditor/Utils/HiddenRefreshGate.cs`, generalising the
+3b. Other panels - create `Services/GameEditor/Utils/HiddenRefreshGate.cs`, generalising the
 pattern already in `Inspector/InspectorResolvedView.cs:244-277`:
 ```csharp
 public sealed class HiddenRefreshGate : IDisposable
@@ -231,16 +231,16 @@ Apply: replace the body of each `AnyApplied` handler with `_gate.Request()` wher
   `InspectorPrefabModeView.cs:91`
 - `InspectorKey/InspectorKeyView.cs:330` (handler 441-445), `InspectorEffect/InspectorEffectView.cs:110`
   (216-220), `InspectorAudio/InspectorAudioView.cs:190` (303-307)
-- `ViewsUnmanaged/BeatWindowView.cs:224` — also remove the duplicate `RefreshList/RefreshPreview/
+- `ViewsUnmanaged/BeatWindowView.cs:224` - also remove the duplicate `RefreshList/RefreshPreview/
   RefreshButtons` calls in `RefreshAll` (492-515) that `Rebind` already makes
 - `ViewsUnmanaged/Resources/LevelEffectsView.cs:84`, `LevelMetadataView.cs:119`, `LevelCoreView.cs:170`
 Do NOT gate `InspectorResolvedView` (already gated) or anything under "Cheap or already fine":
 `LevelRulesService`, `EditorStatisticsService`, `EditorSearchInvalidator`, `RawEditService`,
 `LevelLogoService`, `LevelHistoryView`, `FrameHierarchyView` (already skips when hidden).
-Caveat: for inspectors `View.IsVisible` means "bound", not "displayed" — use
+Caveat: for inspectors `View.IsVisible` means "bound", not "displayed" - use
 `IsDisplayedInHierarchy()` only.
 
-### Step 4 — `ReaffirmSelection` stops rebinding data (item 4)
+### Step 4 - `ReaffirmSelection` stops rebinding data (item 4)
 
 4a. `SelectionService`: add `private readonly Subject<ObjectId> _onReaffirm = new();`
 `public IObservable<ObjectId> OnReaffirm => _onReaffirm;` (dispose with the other subjects).
@@ -250,7 +250,7 @@ only on a real selection change.
 
 4b. Subscribe the visual listeners to `OnReaffirm` with the SAME handler they use for `OnAdd`:
 `LevelTimelineView.cs:370` (handler at 607), `PrefabTimelineView.cs:277` (730),
-`FrameHierarchyView.cs:650` (1132). Nothing else subscribes to `OnReaffirm` — this is what stops
+`FrameHierarchyView.cs:650` (1132). Nothing else subscribes to `OnReaffirm` - this is what stops
 `LocalTimelineView` K-fold rebinds and `KeySelectionService`'s per-edit key deselection.
 
 4c. `LocalTimelineView`: its `RebuildData()` (Step 3a) must also refresh the bound object, since it
@@ -266,7 +266,7 @@ no longer gets re-emitted ids: if `_boundObjectId` is set, re-fetch via
 comment (the edit already reaffirms through `AnyApplied`; the rebind it claimed to drive is
 Step 4c now).
 
-### Step 5 — docs
+### Step 5 - docs
 
 - `Assets/Code/Services/GameEditor/CLAUDE.md` and any per-subfolder `CLAUDE.md` stating "a full
   rebuild, not a diff, on every AnyApplied": add that a hidden timeline/panel defers it
@@ -276,7 +276,7 @@ Step 4c now).
   "operations never pass an index".
 - Facts only, no chronology.
 
-## Verification (no Play mode — the author checks by hand)
+## Verification (no Play mode - the author checks by hand)
 
 1. Before running tests: `refresh_unity`, wait for the domain reload to finish (starting a run
    immediately kills it). Check the connected instance is this project (`mcpforunity://instances`).
@@ -284,7 +284,7 @@ Step 4c now).
    `Services.GameEditor.Tests`, categories `1_very_easy` … `4_hard`. Expected: 0 failed, and the
    total count GREW by the number of tests added (a total that did not move = stale assembly; a
    total of 0 = compile error → `Library/Bee/tundra.log.json`; a new `.cs` showing `assetType
-   Unknown` never joined its asmdef — rename it once).
+   Unknown` never joined its asmdef - rename it once).
 3. Report the actual numbers. Known unrelated flake: `RuleAnalyzerPoolTests` StackOverflow after many
    runs in one Editor session.
 

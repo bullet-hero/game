@@ -33,7 +33,7 @@ A full screen is ~2.6 M fragments, so Settings as shipped was ~3.5 screens of fi
 and `Textures / Fragment` fell from 2.47 to 1.39 when it opened: the extra work is solid fill, not
 text and not images.
 
-## The stencil clip on a screen-sized panel — fixed
+## The stencil clip on a screen-sized panel - fixed
 
 `.bg1` rounds its corners and clips (`overflow: hidden`), and a ROUNDED clip is the one UI Toolkit
 cannot express as a clip rect in the shader: it writes the shape into the stencil on the way in and
@@ -51,7 +51,7 @@ corners of a panel that fills the screen looked wrong, so every screen-sized `.b
 instead - the three settings screens, the error screen, the editor's generator and beat windows.
 Small `.bg1` windows (pause, quit, dialogs) keep radius and clip: its cost scales with area.
 
-## The world drawn behind an opaque screen — fixed
+## The world drawn behind an opaque screen - fixed
 
 After the stencil fix Settings was still ~4 ms of GPU and ~4.7 M fragments (~1.8 screens) above the
 menu, and dropped to 16/33 ms frames on its two longest tabs. A single-frame Vulkan snapshot of the
@@ -88,7 +88,7 @@ editor needs, since it plays on under its settings screens.
 - **The pause screen costs ~5 ms of GPU** over gameplay (16.5 against 11.5) with a small `.bg1`
   window and a full-screen dimmer. Not investigated.
 
-## Hypotheses ruled out by measurement — do not re-test these
+## Hypotheses ruled out by measurement - do not re-test these
 
 - **The menu's background arena is what makes the menu and Settings slow.** With the background set
   to None, GPU time was unchanged (menu 10.4-11.3 ms against 10.4-11.7, Settings 16.5-17.5 against

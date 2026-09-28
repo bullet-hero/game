@@ -1,4 +1,4 @@
-# Localization — making every visible string come from the table
+# Localization - making every visible string come from the table
 
 > **Status:** built and shipped; recorded 2026-09-08. All three copies of the strings were in sync
 > when this was written; `Assets/Addressables/CLAUDE.md` is the standing description.
@@ -7,7 +7,7 @@ Status: DONE, and all three copies agree. Every string the game shows resolves f
 BOTH shipped locales - 1594 entries, 0 without English, 0 without Russian - and the table, the CSV
 and the Google Sheet are in sync (`sheet_sync.py diff` ends in three `none` lines).
 
-Read `Assets/Addressables/CLAUDE.md` first — it owns the key grammar, the three copies of the data,
+Read `Assets/Addressables/CLAUDE.md` first - it owns the key grammar, the three copies of the data,
 the sync tool and the traps. This file records the DESIGN decisions that file does not: why there is
 a root service at all, why its contract lives in `Services.Shared`, and which alternatives were
 measured and dropped.
@@ -26,11 +26,11 @@ tree at the time the work started:
 | `EditorCommandIds` (command palette) | 45 | 0 |
 | `IGenerator.NameKey` + form sections | 30 | 0 |
 | `BaseRuleAttribute.RuleNameKey` + `GraphRuleKeys` | ~32 | 0 |
-| Table entries by scope | hint ~227, settings 47, menu 26, game 8, root 1 | — |
+| Table entries by scope | hint ~227, settings 47, menu 26, game 8, root 1 | - |
 
 The interesting half of that table is the third column against the first: the SDK had already been
-written key-first — a generator names itself `gen_bullet_wave`, a rule names itself `rule_in_range`,
-an operation names itself `op_level_object_name` — and not one of those keys existed as an entry.
+written key-first - a generator names itself `gen_bullet_wave`, a rule names itself `rule_in_range`,
+an operation names itself `op_level_object_name` - and not one of those keys existed as an entry.
 `GeneratorTextService` said so in its own header: *"Unity Localization isn't wired into this project
 yet … switching to a real localization table later changes only the two methods here"*. So the work
 is not "introduce localization"; it is to give those keys somewhere to resolve, and then to bring the
@@ -39,8 +39,8 @@ markup up to the same standard.
 ## 2. Why a root service
 
 `HintService` was the project's only path from a key NAME to text in C#, and everything else bound by
-numeric entry id in UXML. A string CHOSEN AT RUNTIME cannot be an id in markup — which generator is
-selected, which rule fired, which operation is being undone — so every such string had no path at
+numeric entry id in UXML. A string CHOSEN AT RUNTIME cannot be an id in markup - which generator is
+selected, which rule fired, which operation is being undone - so every such string had no path at
 all.
 
 `LocalizationTextService` (`Services/Root/Services/`) is that path, and it takes over the three
@@ -57,7 +57,7 @@ things `HintService` had been doing on the side:
   `SelectedLocale` moved. Listening to Unity's own `SelectedLocaleChanged` would fire while level
   text was still on the previous language.
 
-`HintService` now sits on top of it and knows only about hint KEYS — the two suffixes and the
+`HintService` now sits on top of it and knows only about hint KEYS - the two suffixes and the
 Guidelines index, which it still derives from the table itself rather than from a second list.
 
 ## 3. Why the contract lives in `Services.Shared`
@@ -65,7 +65,7 @@ Guidelines index, which it still derives from the table itself rather than from 
 An assembly fact decided this: `UnityEngine.Localization` is referenced by `Core` and `Services.Root`
 ALONE (asmdef GUID `eec0964c48f6f4e40bc3ec2257ccf8c5`). No screen assembly sees it, and giving
 `Services.GameEditor`, `.Menu` and `.Game` that reference just to read a string would spread the
-package across every layer that draws text — the same mistake the project already avoids for
+package across every layer that draws text - the same mistake the project already avoids for
 serialization and for input.
 
 So `ILocalizedText` lives in `Services.Shared/Localization/`, the implementation in `Services.Root`,
@@ -76,38 +76,38 @@ only the root scope ever names the class (`SettingsApplier`, to push the change 
 
 - **A `LocalizedString` per element, with its `StringChanged` event.** This is the package's own
   answer and it is what the UXML bindings use. In code it means one object and one subscription per
-  label — the editor screens build them in the hundreds — and, worse, it inherits the
+  label - the editor screens build them in the hundreds - and, worse, it inherits the
   cannot-report-a-miss problem: a missing key paints `No translation found for '…'` into the label
   instead of failing. `LocalizedBinder` is one subscription for the whole application, holds its
   elements weakly, and resolves through the honest check.
 - **A static facade (`Loc.Get(key)`).** Cheaper at every call site and wrong for this project: the
   convention is that services are registered in a scope and injected, and a static would have no
-  honest lifetime for the language subscription. The cost is smaller than it looks — only the ~36
+  honest lifetime for the language subscription. The cost is smaller than it looks - only the ~36
   files that build strings in code need the dependency at all; markup needs none.
 - **Key NAMES in the UXML bindings instead of `entry="Id(n)"`.** Tempting, because it would make the
   markup greppable and let a tool write bindings without Unity minting anything. It gives up the one
   property the current scheme has: a key can be renamed and every binding survives. Renaming happens
   (the whole table was migrated off `menu__quit-window__title` once already), so the ids stay.
 - **Resolving `UserLogger` text at log time.** Simpler, and it freezes each line in the language it
-  was written in — a console that is half Russian after a language change reads as a bug. The entry
+  was written in - a console that is half Russian after a language change reads as a bug. The entry
   keeps its key and arguments and the console resolves on render instead.
 
 ## 5. What is implemented (wave 0)
 
-- `Assets/Code/Services/Shared/Localization/ILocalizedText.cs` — the contract.
-- `Assets/Code/Services/Root/Services/LocalizationTextService.cs` — the implementation, the table
+- `Assets/Code/Services/Shared/Localization/ILocalizedText.cs` - the contract.
+- `Assets/Code/Services/Root/Services/LocalizationTextService.cs` - the implementation, the table
   reference, warn-once diagnostics, `LanguageChanged`.
-- `Assets/Code/Services/Shared/Localization/LocalizedBinder.cs` — keeps C#-built text following the
+- `Assets/Code/Services/Shared/Localization/LocalizedBinder.cs` - keeps C#-built text following the
   language; weak references, pruned on apply.
-- `Assets/Code/Services/Shared/Localization/EnumKeys.cs` — `enum_<type>_<value>` in kebab-case,
+- `Assets/Code/Services/Shared/Localization/EnumKeys.cs` - `enum_<type>_<value>` in kebab-case,
   derived rather than authored, so a new enum member appears in the UI by existing.
-- `Assets/Code/Services/Shared/Localization/LocalizedEnumDropdown.cs` — localized dropdown choices
+- `Assets/Code/Services/Shared/Localization/LocalizedEnumDropdown.cs` - localized dropdown choices
   whose value is read back BY INDEX. This is not a convenience: 22 call sites do
   `Enum.Parse(typeof(X), dropdown.value)`, and every one of them throws once the choices are
-  translated — in the language nobody develops in.
+  translated - in the language nobody develops in.
 - `HintService` rewritten on top of the service; `SettingsApplier` pushes the change; `RootScope`
   registers both service and binder.
-- `Services.Shared.Tests/LocalizedBinderTests.cs` — 9 tests, including the language-change
+- `Services.Shared.Tests/LocalizedBinderTests.cs` - 9 tests, including the language-change
   regression for the dropdown.
 
 ## 5a. The UXML harvest, and the four ways it was wrong first
@@ -238,7 +238,7 @@ Both were mine, both were caught by the audit rather than by looking:
 Boundary, decided with the author: technical identifiers (`Json`/`Bson`, `x2/x4/x8`, `MSAA`/`FXAA`,
 BCP-47 codes, key and device names) stay as they are; generator FIELD labels keep their camelCase
 humanization; `BHLogger`, exception text and the Afterbeat conversion report stay English so a bug
-report stays readable; `UserLogger` — the in-game editor's console — does not.
+report stays readable; `UserLogger` - the in-game editor's console - does not.
 
 ## 10. The sync, and the one thing it caught
 
@@ -274,32 +274,32 @@ writing**.
 ## 11. The bug the migration shipped: a caption that writes itself into the setting
 
 Reported as "switch the language and it goes back to English". It did, and it was the localization
-work that caused it — the first defect this migration created rather than found.
+work that caused it - the first defect this migration created rather than found.
 
 **What happens.** `BaseField<T>.label` writes through to `labelElement.text`. `TextElement.text` is
 not a plain field: it is implemented as `((INotifyValueChanged<string>)this).value`, and that setter
 DISPATCHES a `ChangeEvent<string>` whenever the element sits on a panel. `ChangeEvent` bubbles, so
 the event reaches the field the caption belongs to, where a `ChangeEvent<string>` callback has no way
-to tell it from the player having picked a new value — and reads the CAPTION as the value.
+to tell it from the player having picked a new value - and reads the CAPTION as the value.
 
 **Why it only appeared now.** A caption changes when the language does, and an authored English
 `label="Language"` equals its own English entry, so `if (m_Text != value)` was false and nothing was
 dispatched. The moment a second language existed, the settings screen's own language dropdown wrote
 its Russian caption into `GeneralSettings.Language`, i.e. `lang: "Язык"`. That matches no locale, so
 `ApplyUnityLocale` fell back to `en`, which repainted every caption in English, which wrote
-`lang: "Language"` — the value found in the user's `settings.json`. The revert was the system working
+`lang: "Language"` - the value found in the user's `settings.json`. The revert was the system working
 exactly as written.
 
 **The fix is one registration per panel**, `UIElementsExtensions.StopLabelValueEchoes`, called from
 `ScreenPanel` when a screen's tree arrives: a trickle-down `ChangeEvent<string>` handler on the panel
 root that kills the event when its target is a `Label`. At the root and in trickle-down, so the event
-dies before reaching the caption or any ancestor — no subscriber in the tree has to know this exists,
+dies before reaching the caption or any ancestor - no subscriber in the tree has to know this exists,
 including the raw `RegisterValueChangedCallback` calls that a filter inside `SubscribeCallbackValue`
 would have left exposed. `Label`, not `TextElement`: the element inside a `TextField` or a
 `DropdownField` is a plain `TextElement`/`PopupTextElement` and reports the control's real value, so
 stopping every `TextElement` would silence typing.
 
-The blast radius was wider than the language dropdown — every `ChangeEvent<string>` handler in the
+The blast radius was wider than the language dropdown - every `ChangeEvent<string>` handler in the
 in-game editor (object names, every enum type dropdown) sat behind a localized caption and would have
 taken the caption as its new value on a language change. The author's own `// TODO bug on start, it
 changes on loading, also for all other enums` in `SettingsValues` was this, seen from the other end
@@ -307,7 +307,7 @@ and years earlier.
 
 Two smaller things went in with it: `ApplyUnityLocale` now WARNS when the requested code matches no
 shipped locale instead of falling back silently (that silence is what made this take a session to
-find), and the `Shared.Tests` lock asserts the rule the guard depends on — a field's caption is a
+find), and the `Shared.Tests` lock asserts the rule the guard depends on - a field's caption is a
 `Label`, its input is not.
 
 ## 12. The placeholders the harvest bound, and the one place terms now live
@@ -323,11 +323,11 @@ Seventeen findings from one review pass, and they fall into four groups rather t
   which is why the real name was visible for exactly one frame. The same shape hit the level
   explorer's cards, the frame hierarchy, the timeline's clips and lanes, the rules list, the log, the
   modification list and every library row. The fix is to drop the binding and mark the element
-  `runtime-text` — a class read with `ClassListContains`, never matched by USS, exactly like
+  `runtime-text` - a class read with `ClassListContains`, never matched by USS, exactly like
   `safe-area-bleed`. Both the harvester and the coverage lock skip it, so the element keeps its
   design-time dummy text for UI Builder without being mistaken for text somebody forgot to bind.
 - **`placeholder-text` read as `text`.** `AttributeValue` matched the attribute with `\b`, and a word
-  boundary sits between a hyphen and the word after it — so `\btext` matched inside
+  boundary sits between a hyphen and the word after it - so `\btext` matched inside
   `placeholder-text`. Twenty-seven `TextField`s therefore carried a binding on `text`, which is the
   field's **VALUE**: the level's own name, description and every url were overwritten with
   "Enter name..." on every language change. They are `placeholderText` bindings now, the lookahead is
@@ -336,7 +336,7 @@ Seventeen findings from one review pass, and they fall into four groups rather t
 ### A status line the view writes has to be localized in the view
 
 Twenty-five labels were bound in markup AND written from C#, so the two fought. Dropping the binding
-is only half the fix — the other half is that the code was writing English literals. Those now
+is only half the fix - the other half is that the code was writing English literals. Those now
 resolve through `ILocalizedText`: the level rules tab (`Not analyzed`, `All clear`, the per-severity
 counts), the clipboard's five buffer lines, the raw editor's state line, the beat tap counters, the
 shape/theme/effect editors' id and stats lines, the metadata logo line, the game result, the age
@@ -357,7 +357,7 @@ type label falls back to `EnumKeys.Key(Domain)`, so a new domain names itself.
 
 ### Terms: one file, a generated glossary, and an audit
 
-`bit` was translated as «бит», `keyframe` as «ключевой кадр», `tap tempo` as «отбивка» — and each was
+`bit` was translated as «бит», `keyframe` as «ключевой кадр», `tap tempo` as «отбивка» - and each was
 spelled a slightly different way in a different hint. Correcting that by search-and-replace is how it
 drifts again, so the terms became data:
 
@@ -382,7 +382,7 @@ since that is what they do.
 
 `Csv.ImportInto` does NOT set `IsSmart`, so every entry created by an import carries its braces as
 literal text. 54 new placeholder entries needed one repair pass. Anything that round-trips the table
-through CSV has to re-apply it — the same class of trap as the Id column the export omits by default.
+through CSV has to re-apply it - the same class of trap as the Id column the export omits by default.
 
 The table is 1676 entries, en and ru both complete, and the sheet agrees on all three lines.
 
@@ -390,13 +390,13 @@ The table is 1676 entries, en and ru both complete, and the sheet agrees on all 
 
 ### Notes became hints (Core and Metadata)
 
-Five inline paragraphs — the framerate warning, the level id, both seeds, the logo — were `Label`s
+Five inline paragraphs - the framerate warning, the level id, both seeds, the logo - were `Label`s
 sitting under the field they described, in a smaller font and a different colour, permanently taking
 the room the field needed. They are `HintTooltipButton`s beside their field now, and their entries
 were RENAMED to `hint_level_*` rather than recreated, so every Russian sentence survived the move.
 
 The two notes on other tabs are deliberately left: `raw-disclaimer` is a permanent in-tab banner by
-design (see `Services/GameEditor/ViewsUnmanaged/Raw/CLAUDE.md` — the Raw tab has no confirmation checkbox precisely
+design (see `Services/GameEditor/ViewsUnmanaged/Raw/CLAUDE.md` - the Raw tab has no confirmation checkbox precisely
 because the warning is always on screen), and the Font Cache tab's is outside the two tabs this pass
 covered.
 
@@ -406,19 +406,19 @@ covered.
 translation: once "Loop" reads «Зациклить» that parse throws, and only in the language nobody
 develops in. Twenty-two call sites had it; the last seven were the value-variant dropdowns in
 `GameEditor/Composites/Values`, and they were last because the DOMAIN assembly could not reach the
-resolver — which is what moved `ILocalizedText` down into `Shared` (§12).
+resolver - which is what moved `ILocalizedText` down into `Shared` (§12).
 
 All seven now take `ILocalizedText` and go through `LocalizedEnumDropdown`, which writes the choices
 from keys and reads the value back BY INDEX. Threading the resolver to them touched 35 call-site
 files and 22 constructors; the compiler found every one.
 
 **A new same-type guard came with it, and it is not cosmetic.** Rebuilding the choices on a language
-change reassigns `index`, which UI Toolkit reports as an ordinary value change — so without
+change reassigns `index`, which UI Toolkit reports as an ordinary value change - so without
 `if (newType == _currentType) return;` switching language committed a variant switch on every open
 inspector field.
 
 What stays untranslated is the list the plan drew at the start: `x2/x4/x8`, `Json`/`Bson`, the
-typical-license names, and every enum shown in the **Raw** tab — that tab exists to show the model as
+typical-license names, and every enum shown in the **Raw** tab - that tab exists to show the model as
 the file stores it, and renaming its values there would be inventing a second name for something the
 format already names.
 
@@ -433,7 +433,7 @@ humanized name as the fallback, so a descriptor added later names itself either 
 The level-creation list was alphabetical by `NameKey`, which put "Afterbeat import" first and "Empty"
 last. The fix is `IGenerator.ListOrder` (SDK), sorted before `NameKey`: Empty at -20, Audio File at
 -10, everything else at the default 0, the Afterbeat import at +10. A list kept in the UI would have
-been the same result and the wrong shape — a generator's place has to travel with the generator, so
+been the same result and the wrong shape - a generator's place has to travel with the generator, so
 adding one is one number in one file rather than an edit to a screen that has never heard of it.
 
 ## 14. The audits became tests, and the first run found something

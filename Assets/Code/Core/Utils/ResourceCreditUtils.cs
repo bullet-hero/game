@@ -63,7 +63,7 @@ namespace BH.Core.Utils
         }
 
         /// <summary>
-        /// The credit as one line - "Music: Title — Author, Author". Empty when the record says
+        /// The credit as one line - "Music: Title - Author, Author". Empty when the record says
         /// nothing worth reading, and empty is the ANSWER rather than a placeholder: this screen
         /// hides a fact it does not have instead of writing "unknown".
         /// </summary>

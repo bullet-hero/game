@@ -1,12 +1,12 @@
 # A prefab template owns its root
 
 > **Status:** built and shipped; recorded 2026-09-13. Its "a placement has no length of its own"
-> section was reversed on 2026-09-17 — see the dated subsection inside it.
+> section was reversed on 2026-09-17 - see the dated subsection inside it.
 
 **BUILT.** `ObjectId.PrefabRoot` (-3) used to be a sentinel standing in for an object that did not
 exist: it meant "attach to this prefab's root" while pointing at nothing, and
 `PrefabMaterializer.RemapParents` translated it into the placement at materialization time. It is an
-ordinary reference now — `Prefab.Root` is a real `RectObject`, always present, whose own `ObjectId`
+ordinary reference now - `Prefab.Root` is a real `RectObject`, always present, whose own `ObjectId`
 IS that value, and **a placement is its materialization**.
 
 ## What this bought, and what it cost
@@ -27,25 +27,25 @@ position only through a `Modification`. Get that wrong and a placement stops bei
   parent still resolves to the same place, since "no parent in this template" and "attached to its
   root" describe one arrangement; the difference is which of the two an author SAID.
 - **It is uniform across all five object types.** A pack always wraps, and the wrapper is a real,
-  editable, always-present object — so a Shape as the selection's root is not a worse case than a
+  editable, always-present object - so a Shape as the selection's root is not a worse case than a
   Rect, which is what the promotion approach could never fix (`PrefabObject : RectObject` carries the
   rect half and nothing else: `ShapeObject` adds six fields, `TextObject` ten, `EffectObject` one).
 - **Nothing disappears from the hierarchy.**
 - **Nesting does not grow.** `ObjectDepthUtils.GetTemplateDepth` walks `Objects.Values` alone and
-  stops on `ObjectId.PrefabRoot` without incrementing, so every existing cap still holds — see the
+  stops on `ObjectId.PrefabRoot` without incrementing, so every existing cap still holds - see the
   one condition below.
 
 ## `Root` is a FIELD on `Prefab`, never an entry in `Prefab.Objects`
 
 This is the condition the depth claim rests on, and it is stated on the member itself.
 `MaterializePlacement` mints one outer copy per entry in `Objects`; a root living in that dictionary
-would be minted as an ordinary object UNDER the placement — a second transform, a second node, one
+would be minted as an ordinary object UNDER the placement - a second transform, a second node, one
 extra level of depth per placement. As a field it is copied onto the placement itself, once, outside
 the loop.
 
 The consequence that shapes the editor: **nothing that resolves an `ObjectId` through
 `scope.Objects` can see the root.** `BH.SDK.Utils.ObjectScopeExtensions`
-(`TryGetObject`/`GetObject`) is the one place that resolution happens for the surfaces that must —
+(`TryGetObject`/`GetObject`) is the one place that resolution happens for the surfaces that must -
 the three operation bases, the inspector's id→object resolver, and Prefab Mode's highlight. The many
 loops that ENUMERATE a scope's contents deliberately do not go through it: they ask a different
 question, and the root is not content but what content hangs off.
@@ -62,14 +62,14 @@ consumers that only stay correct together: the edit-time `PrefabMaterializer` an
 | `Sizes`, `AnchorsMin`, `AnchorsMax`, `Pivots` | **template** | |
 | `Name` | **template** | a placement is named after the thing it places |
 | `ObjectId` | neither | always `ObjectId.PrefabRoot` |
-| `Span` | neither | NOT READ by anything — see below |
+| `Span` | neither | NOT READ by anything - see below |
 | `Active` | placement | the template's root is always `true` |
 | `Layer` | placement | the template's root is always `0` |
 
 **Every positional track goes into the template, and that is a deliberate departure from Unity.**
 Unity treats a prefab instance's root transform as per-instance and does not even record it as an
 override. Here the opposite is required: a `PrefabObject` frequently has no parent at all, or is
-pinned into a place where its TRS keyframes are the content — so a template that dropped them would
+pinned into a place where its TRS keyframes are the content - so a template that dropped them would
 lose authored information every time one was made. Nothing is thrown away; divergence between two
 placements is expressed as `Modifications`.
 
@@ -82,7 +82,7 @@ count the origin twice.
 ## Three things the model had to answer that the design did not
 
 - **The root's `ObjectId` is `ObjectId.PrefabRoot`.** An earlier reading left it `Null`, and
-  `RuleObjectIdValid` reported every template in the corpus — correctly, since a `RectObject`'s
+  `RuleObjectIdValid` reported every template in the corpus - correctly, since a `RectObject`'s
   identity must be user-space. Worse, its `Fix` wrote `ObjectId.MinLevel` (1) into the slot, which
   collided with a real template object and produced **6853 `PrefabRemapBroken` graph findings** on one
   Afterbeat corpus level. So the rule is contextual now, exactly as narrowly as
@@ -93,16 +93,16 @@ count the origin twice.
   `RulePrefabRootFixed` (Warning, with a `Fix`). A property rule cannot do it: those members live on
   `RectObject`, shared by every object in the format, so a rule there would have to be true of every
   object rather than of this one slot. It is also the only thing that can say "and THIS slot must
-  hold exactly `PrefabRoot`" — `RuleObjectIdValid` sees one value and no path.
+  hold exactly `PrefabRoot`" - `RuleObjectIdValid` sees one value and no path.
 - **`Root.Span` IS THE TEMPLATE'S TIMELINE, and the rule pins half of it.** It was read by nothing
   at first, with `Prefab.FrameDuration` beside it as the length and `Prefab` implementing
-  `IFrameScope` to declare that — two spellings of one fact, free to drift the moment either was
+  `IFrameScope` to declare that - two spellings of one fact, free to drift the moment either was
   written without the other, and a `RectObject` in that slot carrying a `Span` nothing read was
   exactly the shape a later reader assumes means something. So the field went and the span took over:
   its **duration** is the template's whole timeline, its **start** is `FrameRules.MinFrame` and its
   anchors are none, both pinned by `RulePrefabRootFixed`, whose `Fix` carries the duration through
-  rather than resetting it. `IFrameScope` was deleted with the field — "an object scope that also
-  carries a timeline" was a category with exactly one member — and `Prefab` is a plain
+  rather than resetting it. `IFrameScope` was deleted with the field - "an object scope that also
+  carries a timeline" was a category with exactly one member - and `Prefab` is a plain
   `IObjectScope`. `PrefabRootUtils.SetTemplateLength` is the one writer, so the pinned half is
   spelled once.
 
@@ -111,7 +111,7 @@ count the origin twice.
   `ContentRemoverGenerator`/`SpanFitGenerator`, and the editor's own
   `FrameSpanContextService`/`CreateObjectOperation`/`GeneratorsView`. The validation GENERATOR had to
   as well: it decided whether to emit `context = context.WithScope(this)` by looking for the marker
-  interface, and now names the one concrete type (`ValidationSpecFactory.PrefabScope`) — which is a
+  interface, and now names the one concrete type (`ValidationSpecFactory.PrefabScope`) - which is a
   `BH.SDK.Roslyn.dll` rebuild, not just a source edit.
 
 ## A placement has no length of its own
@@ -123,7 +123,7 @@ duration it was created with, and nothing recorded that the two were meant to ag
 
 Three shapes were considered and one chosen:
 
-1. **The duration is the template's, always** — `ApplyRoot` writes it onto the placement on every
+1. **The duration is the template's, always** - `ApplyRoot` writes it onto the placement on every
    materialize and every load, the placement keeps its own start and anchors, and editing a
    placement's length is refused. *Chosen.*
 2. The same, plus a new `ModificationFields` entry for the duration alone, so a placement could keep
@@ -134,7 +134,7 @@ Three shapes were considered and one chosen:
 
 What (1) costs, and it is the only cost: **a placement cannot be resized.** The level timeline's
 edge-drag declines to build the operation, the inspector greys Duration and End
-(`FrameSpanView.SetLengthEditable`, disabled rather than hidden — both numbers stay worth reading),
+(`FrameSpanView.SetLengthEditable`, disabled rather than hidden - both numbers stay worth reading),
 and `OpLevelObjectSpan` refuses that half however it is reached, because a shortcut and the command
 palette go through neither view. Only the length is refused: the start is still the placement's, so
 moving one is ordinary, and the refusal compares against the length the object HAS rather than one
@@ -143,7 +143,7 @@ cached on the way in, which is what makes Undo pin the same number Redo did.
 `ModificationFields.Span` is deliberately NOT in `IsPrefabRootField`, so there is no override to
 lose and no second way to say it.
 
-### 2026-09-17 — shape 2 was built after all, and what asked for it
+### 2026-09-17 - shape 2 was built after all, and what asked for it
 
 **The divergence nobody had asked for turned out to be the level timeline's own two span tools.**
 Edges (the edge drag) and Scissors (the cut) both need a placement that can keep a length of its
@@ -155,7 +155,7 @@ that has not diverged. What shape 2 adds is the override that wins afterwards, s
 `ApplyModifications` runs after `ApplyRoot` in both consumers:
 
 - **`ModificationFields.PlacementDuration` (0x0502)**, root-keyed, carried by
-  `PrefabObject.PlacementDuration` — a DERIVED property (`Span.FrameDuration` in, `WithDuration`
+  `PrefabObject.PlacementDuration` - a DERIVED property (`Span.FrameDuration` in, `WithDuration`
   out) marked `[JsonIgnore]` + `[GenerateModelIgnore]`, so neither codec writes it and the file still
   holds the duration exactly once, in `sp`. Reverting it is an ordinary override removal, which is
   what puts a placement back on its template's length.
@@ -165,13 +165,13 @@ that has not diverged. What shape 2 adds is the override that wins afterwards, s
 - `ModificationFields.Span` stays out of `IsPrefabRootField`. A whole-span override would restate the
   start and beat the next ordinary move, which is still the reason it was excluded.
 - The generator gate had to move with it: `ModificationTableGenerator.Unaddressable` refused a member
-  with no `[JsonProperty]`, and that test was never quite the right question — what has to be
+  with no `[JsonProperty]`, and that test was never quite the right question - what has to be
   saveable is the MODIFICATION, not the member. A `[GenerateModelIgnore]` property is admitted now;
   the setter check did not relax.
 
 Beside it, and the reason the cut works at all, **`PrefabObject.PlacementOffset` (key `off`) opens
 band 0x05**: how many frames into its template a placement starts playing. It is a plain authored
-field, not an override — where the LENGTH is the template's with an override on top, the IN-POINT is
+field, not an override - where the LENGTH is the template's with an override on top, the IN-POINT is
 the placement's own and always was, since there is nothing on the root to copy it from. It moves
 everything the template contributes: every materialized copy's span (both `ApplyPlacementFrameOffset`
 twins subtract it) and the placement's own instance origin (`PlacementTrimMath.InstanceSpan`, read by
@@ -250,12 +250,12 @@ child and a placement's own half in the same sentence.
 
 `PrefabPackService.CanPack` already refused a placement's materialized CHILDREN; it refuses the
 **placement itself** now too. Wrapping a template in another template is legal in the format and is
-never what "make a prefab of this" meant — the author pointed at something that already IS a prefab.
+never what "make a prefab of this" meant - the author pointed at something that already IS a prefab.
 
 The complement is exact, and that is the point: an object that may be packed belongs to no template,
 an object that may be OPENED belongs to one. `PrefabModeService.TryResolveOpenTarget` (and its
 selection form) answers the second, for the placement and for its children alike, and every surface
-that offered packing offers **Open Prefab** in its place — the hierarchy row menu, the viewport menu
+that offered packing offers **Open Prefab** in its place - the hierarchy row menu, the viewport menu
 and the command palette (`EditorCommandIds.OpenPrefab`). No surface shows both.
 
 **Opening also highlights.** `OpenAndHighlight` resolves the template-inner object the pointed-at
@@ -270,13 +270,13 @@ The row reads **"Open in Prefab"**, and so does the command.
 The same change removed `InspectorRectView`'s own "Open Parent Prefab" button: the Object tab
 describes one object in this scope, and a second way into a template on it duplicated the Prefab
 tab's own "Edit Prefab" with no scope of its own to act in. The cost is a materialized child's
-shortcut — a child has no Prefab tab, so reaching its template means selecting the placement first,
+shortcut - a child has no Prefab tab, so reaching its template means selecting the placement first,
 or using the row menu.
 
 ## `Prefab.Name` is gone
 
 `Root.Name` is the only name a template has. Renaming a template is therefore an edit to
-template-owned data and reaches every placement — which is what forced a third case into
+template-owned data and reaches every placement - which is what forced a third case into
 `LevelEditor.ResyncIfPrefabScoped`: `IPrefabTargetedOperation`, implemented today only by
 `OpLevelUpdatePrefabResource`. Without it the rename would write a name no placement heard about
 until the next unrelated resync.
@@ -287,24 +287,24 @@ until the next unrelated resync.
 
 1. The edited object is a materialized CHILD of some placement. Its owner is the placement that
    minted it; the key names it by its template-inner id. Checked FIRST, because a materialized copy
-   of a NESTED placement satisfies both cases at once and the outer one is right — an override
+   of a NESTED placement satisfies both cases at once and the outer one is right - an override
    applies only within the prefab scope it lives in.
 2. The edited object IS a placement, and the field is one the template owns. The key is
    `(ObjectId.PrefabRoot, field)` on that placement itself.
 
 Case 2 is not a feature on top of the root. Dragging a placement writes `Positions`, which
-`ApplyRoot` rewrites from the template on the very next resync — and `LevelEditor` resyncs a
+`ApplyRoot` rewrites from the template on the very next resync - and `LevelEditor` resyncs a
 placement whose own fields an operation touched. Without the override the drag is undone before the
 author lets go.
 
 **Narrowed to the template-owned fields** (`ModificationFields.IsPrefabRootField`): `Span`, `Active`,
 `Layer` and `ParentObjectId` stay the placement's own authored fields, nothing copies them off the
-root, and an override on one of them would restate what the author already said directly — and win,
+root, and an override on one of them would restate what the author already said directly - and win,
 `ApplyModifications` running last. `RuleModificationKeyValid` enforces the same list, so
 `OpLevelObjectMove` (span + layer in one step) records nothing.
 
 `ApplyModifications` needed a branch in BOTH implementations: the root is never a key in
-`placement.ObjectIds` — it has no outer copy, being the placement — so a root-keyed entry used to be
+`placement.ObjectIds` - it has no outer copy, being the placement - so a root-keyed entry used to be
 skipped silently. That is `PrefabRootUtils.TryGetModificationTarget`, and without it an override on
 the root would be recorded, saved, listed as present and never applied, which is exactly the defect
 `MODIFICATION_FIELD_IDS_HISTORY.md` is the record of.
@@ -312,8 +312,8 @@ the root would be recorded, saved, listed as present and never applied, which is
 ## Promotion: one plain group node becomes the root
 
 **A selection of exactly one plain `RectObject` makes THAT object the template's root, implicitly,
-with no second command.** One sentence states it — *"select one group node and it becomes the
-prefab's root; select anything else and a new root is made"* — and that sentence matches what the
+with no second command.** One sentence states it - *"select one group node and it becomes the
+prefab's root; select anything else and a new root is made"* - and that sentence matches what the
 author then sees, because the template owns the root's name and its positional tracks: the object
 appears as the root row in Prefab Mode, still called what it was called, still holding its keys.
 
@@ -329,47 +329,47 @@ Three details that are decisions rather than mechanics:
 - **The span becomes the template's whole timeline**, not a length recomputed from the children. That
   is what makes the promotion reversible: a group outliving what it holds keeps outliving it.
 - **Anchors survive a promotion and not an ordinary pack.** An anchor means "this edge follows the
-  parent's". An ordinary pack gives a root a parent the author never chose — the placement, in place
-  of whatever it hung off — so the flag would state an intent about something else. A promotion
+  parent's". An ordinary pack gives a root a parent the author never chose - the placement, in place
+  of whatever it hung off - so the flag would state an intent about something else. A promotion
   changes nothing about which object a child hangs off: the node it was parented to IS the root now.
 
 **The same behaviour was built once against the CURRENT model and removed**, and the difference is
 worth keeping straight so it is not read as a reversal. There, the Rect's name and transform had to
-move onto an anonymous `PrefabObject` and the node stopped existing anywhere — "the root just
+move onto an anonymous `PrefabObject` and the node stopped existing anywhere - "the root just
 disappears". Here nothing is anonymous and nothing disappears.
 
 ## The editor
 
-The root row **already existed** as a virtual one — `PrefabTimelineView.PlacementRowId`, labelled
+The root row **already existed** as a virtual one - `PrefabTimelineView.PlacementRowId`, labelled
 `[root]`, already sized from the template's own length. It is drawn at `Root.Span` directly now
 rather than synthesized, which is also what fixed both its edges: it was built from frame `0`, so its
 left edge hung one frame outside the ruler and its right edge stopped one frame short. What changed:
 
 - It is **selectable**: clicking it highlights the root, where it used to clear the highlight and
   jump to the template's resource tab. It is mapped in `_objectIdToTimelineId` and **deliberately not
-  in `_bindings`** — that absence is what makes drag, edge-resize, slip and blade skip it by
+  in `_bindings`** - that absence is what makes drag, edge-resize, slip and blade skip it by
   construction rather than by four separate guards, and it is kept.
 - The row shows the root's own `Name`, falling back to `[root]`, since that name is editable in the
   inspector now and a row that ignored it would be the one edit there with no visible effect.
 - **The inspector swaps the span block for a Frame Length row.** The start is not the author's and
-  an anchor means "this edge follows the parent's", which the root has none of — but "how long is
+  an anchor means "this edge follows the parent's", which the root has none of - but "how long is
   this" is exactly what the root answers, so the block is replaced rather than hidden, and the row
   writes the same `OpLevelUpdatePrefabResource` the Prefab tab's own length field does. `Active` and
   `Layer` are read-only at their fixed values; Delete and Parent are off, and the operations refuse
   the root as well, because a disabled button says nothing to a shortcut or the command palette.
 - **No brief-line status is computed for the root.** It is not an entry in `Objects`, so
-  `FrameSpanFitMath.TryResolve` answers "no such object" — which is not the statement "plays on no
+  `FrameSpanFitMath.TryResolve` answers "no such object" - which is not the statement "plays on no
   frame", and `BriefInfoFormatter` reported "does not play: outside the parent's span" on every root
   the author selected.
 - **`LocalTimelineView.IsBound` has to admit `ObjectId.PrefabRoot` explicitly.** `IsValid()` means
   "an id the level can mint" and the root's is a reserved address, so the plain test left the whole
   Local timeline swapped out for its placeholder while the root was perfectly well bound.
 - **The Local timeline takes the root's length from the scope**, through
-  `FrameSpanContextService.GetShownSpan` — which is also where the anchored-far-edge resolution moved
+  `FrameSpanContextService.GetShownSpan` - which is also where the anchored-far-edge resolution moved
   from `LocalTimelineView`, so one place answers "what span is this drawn at" for every surface.
 - `HierarchyDropRules` **inverted** for `PrefabRoot`: it is a legal drop target inside a template and
   refused at level scope, the exact mirror of `Camera`/`LocalPlayer`. It used to be refused
-  everywhere on the grounds that an empty-space drop produced the same reference — true while the root
+  everywhere on the grounds that an empty-space drop produced the same reference - true while the root
   was a sentinel, and not the point once the root has a row of its own.
 - "Select Parent" on a top-level template object now goes somewhere instead of clearing, through a
   new `PrefabModeService.RequestHighlight` beside the existing `RequestClearHighlight` (the same
@@ -377,7 +377,7 @@ left edge hung one frame outside the ruler and its right edge stopped one frame 
 
 ## What a file written before this reads back as
 
-Rule 11 applied: the format changed **in place** — no snapshot, no migrator, no `[ModelGeneration]`
+Rule 11 applied: the format changed **in place** - no snapshot, no migrator, no `[ModelGeneration]`
 bump. An existing template loads with an identity root, which is what it behaved as before. Two
 things are lost silently and both want a re-save of local content, `TestLevels/BotCorpus` included:
 the template's `Name` (the key moved onto the root) and any override, since `Prefab`'s blob member
@@ -389,14 +389,14 @@ byte-stable for any file this game saved, and `PrefabVirtualizationTests` pins b
 
 ## Verification
 
-- `BH.SDK.Tests` — `RulePrefabRootFixedTests`, `RuleObjectIdValidTests` (the scope exception),
+- `BH.SDK.Tests` - `RulePrefabRootFixedTests`, `RuleObjectIdValidTests` (the scope exception),
   `RuleModificationKeyValidTests` (the field whitelist), `PrefabVirtualizationTests` (the root
   written before the id table, a root-keyed override applied, the round trip).
-- `Core.Tests` — `PrefabRootMaterializeTests` (the ownership table through the edit-time half),
+- `Core.Tests` - `PrefabRootMaterializeTests` (the ownership table through the edit-time half),
   `PrefabExpandParityTests` (the two halves compared by the whole `Level`'s generated `Equals`),
   `PrefabPackUtilsTests` (promotion, and the ordinary path exercised through a Shape root so it
   cannot silently become a promotion test).
-- `GameEditor.Tests` — `PrefabRootOverrideTests` (both recorder cases and their order),
+- `GameEditor.Tests` - `PrefabRootOverrideTests` (both recorder cases and their order),
   `OpLevelObjectPrefabPackTests`.
 
 ## The corpus, and the two things measuring it found

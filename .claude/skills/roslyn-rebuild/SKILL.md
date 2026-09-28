@@ -33,7 +33,7 @@ symptom of a stale analyzer, not of a correct no-op. Report the run like any oth
 
 ## Scope
 
-This permission covers this menu item and nothing else — not any other menu item, not entering Play
+This permission covers this menu item and nothing else - not any other menu item, not entering Play
 mode, not arbitrary editor mutation.
 
 `Assets/Plugins/BH.SDK/Roslyn/README.md` is the full record: why the artifact lives where it

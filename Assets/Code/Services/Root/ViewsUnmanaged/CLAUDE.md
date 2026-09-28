@@ -1,6 +1,6 @@
-# CLAUDE.md — Assets/Code/Services/Root/ViewsUnmanaged
+# CLAUDE.md - Assets/Code/Services/Root/ViewsUnmanaged
 
-Read `Assets/Code/Services/Root/CLAUDE.md` first — it carries the mental model, the folder index and the
+Read `Assets/Code/Services/Root/CLAUDE.md` first - it carries the mental model, the folder index and the
 layer-wide conventions. This file is folder-local.
 
 
@@ -123,21 +123,21 @@ drawing is ours.
 
 ## ViewsUnmanaged/
 
-- `ViewsUnmanaged/StatsOverlayView.cs` — the diagnostics readout (frame timings always, then
+- `ViewsUnmanaged/StatsOverlayView.cs` - the diagnostics readout (frame timings always, then
   per-frame buffer usage, level size and process memory each behind their own
   `UserSettings.Interface` switch) drawn over *every* screen. Registered **once, in `RootScope`**
   against `Root.uxml`'s `overlay-host` (`RegisterViewUnmanaged`, so it belongs to no navigation stack
-  and a Back press can never reach it) — a diagnostics readout missing from the one screen being
+  and a Back press can never reach it) - a diagnostics readout missing from the one screen being
   diagnosed is the worst place for it to be missing, and one panel means it cannot be. It is
   driven purely by `UserSettings.Interface` (`StatsActive` + the alignment pair) through
   `GameData.OnSettingsChanged`; `Core`'s `UIMath.AlignmentToUIAnchor` is what turns the level-space
   alignment into UI Toolkit's own Y-down space, and `Shared`'s `FrameTimeSampler` owns the rolling
   window. Three cadences on purpose: sample every tick, rebuild the text at 10 Hz, walk the level
-  (`BH.SDK.Utils.LevelStatsUtils`) once a second — a per-frame text rebuild makes the overlay show up
+  (`BH.SDK.Utils.LevelStatsUtils`) once a second - a per-frame text rebuild makes the overlay show up
   in the numbers it is measuring, and the level walk is O(objects).
-- `ViewsUnmanaged/LoadingScreenView.cs` — registered once in `RootScope`, in the panel's
+- `ViewsUnmanaged/LoadingScreenView.cs` - registered once in `RootScope`, in the panel's
   `overlay-host`, and it is the reason the one-panel arrangement exists at all: it has to be up WHILE
-  a screen is being swapped, so it can belong to neither screen. Not a managed `View` — nothing but
+  a screen is being swapped, so it can belong to neither screen. Not a managed `View` - nothing but
   the service shows or hides it, and a Back press must never reach it. It still reads
   `LoadingScreenService.IsActive` back on build rather than being pushed at, which is what covers the
   boot, before any screen exists.

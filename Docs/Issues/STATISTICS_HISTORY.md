@@ -1,4 +1,4 @@
-# Statistics and progress — design record
+# Statistics and progress - design record
 
 > **Status:** built and shipped; recorded 2026-09-08. It closed a gap that had no code at all.
 
@@ -7,16 +7,16 @@ What a player has done, kept on disk. This is the record of the decisions behind
 
 ## The gap this closed
 
-The game had **no persistent statistics at all** — no code, no model, no file, not even dead code.
+The game had **no persistent statistics at all** - no code, no model, no file, not even dead code.
 A run ended, the result window said Win or Lose, and closing it left nothing behind.
 
 Two places in the project were already waiting for the data:
 
 - `LevelMeta.LevelId` had been described in the SDK since it existed as *"Stable identity of the
-  level, surviving renames and folder moves — what scores and progress attach to"*. The anchor was
+  level, surviving renames and folder moves - what scores and progress attach to"*. The anchor was
   declared; nothing consumed it.
-- `UXML/Game/GameResultScreen.uxml` carried a **fully authored and localized panel** — three
-  sections, twelve `result-*-value` rows, all 23 keys already in `Strings.csv` — under a comment
+- `UXML/Game/GameResultScreen.uxml` carried a **fully authored and localized panel** - three
+  sections, twelve `result-*-value` rows, all 23 keys already in `Strings.csv` - under a comment
   reading *"RESERVED, NOT IMPLEMENTED. Every value below is a dash and nothing writes it yet"*, plus
   a caption saying so to the player. The shape of the screen had been decided in advance; the
   numbers were missing.
@@ -39,7 +39,7 @@ Two places in the project were already waiting for the data:
 None of them are visible from the outside, and each would have produced quietly wrong numbers.
 
 1. **`LevelStopped` fires on a restart.** `Restart`, `RestartFrom` and `RestartFromCheckpoint` all
-   call `Stop()` then `Resume()`, synchronously — so the stop and the next start arrive in the same
+   call `Stop()` then `Resume()`, synchronously - so the stop and the next start arrive in the same
    frame. Anything inferring "the run ended, was the player alive?" would count a restart as a
    clear. The fix is a **close deferred by one frame**: a `LevelStarted` arriving first means it was
    a restart, a `Tick` arriving first means the run really ended. `PlayerService` needed no change.
@@ -61,13 +61,13 @@ counted every respawn as a new attempt.
 ### An editor run counts but never records
 
 A run launched from the editor plays a level that exists only in memory and differs from the file on
-disk — its `LevelVersion` has not moved either. A record set on it is reproducible by nobody, not
+disk - its `LevelVersion` has not moved either. A record set on it is reproducible by nobody, not
 even by the author after one undo. But an author testing a ten-second passage starts it hundreds of
 times in an evening, and folding those into `Attempts` would make the level's clear rate meaningless
 for everyone.
 
 So an editor run counts towards attempts, deaths, hits and the difficulty histograms, and sets no
-record, no best progress and no first clear. The editor's own numbers — time, saves, operations —
+record, no best progress and no first clear. The editor's own numbers - time, saves, operations -
 are the honest measure of that evening and are collected separately.
 
 The menu background arena is excluded **structurally** rather than by a check: it runs in
@@ -76,7 +76,7 @@ The menu background arena is excluded **structurally** rather than by a check: i
 ### The histograms had to be able to go stale honestly
 
 `DeathsByBucket` means "deaths at this fraction of the level". That claim silently becomes false the
-moment the level changes length — every bucket then names a different moment of the music. So the
+moment the level changes length - every bucket then names a different moment of the music. So the
 length the buckets were built against is stored beside them (`BucketFrameDuration`) and a change
 clears both histograms. What this cannot catch is content **rearranged inside the same length**;
 that is the known limit of the cheap version.
@@ -88,7 +88,7 @@ Both predate this work and affected existing data:
 - **BSON read dates back as `DateTimeKind.Local`.** The instant survives (BSON stores milliseconds
   since the epoch) but the **ticks** are rewritten into the reading machine's timezone, and
   `DateTime.Equals` compares ticks. A round trip therefore failed anywhere but UTC+0. Fixed by
-  setting `DateTimeKindHandling = Utc` on the reader — which also fixes `PermissionGrant`, the only
+  setting `DateTimeKindHandling = Utc` on the reader - which also fixes `PermissionGrant`, the only
   other `DateTime` the format carried.
 - **`MemberSerialization.OptIn` does not actually filter members here.** The contract resolver sets
   it after `CreateProperties` has already run, so a public member carrying neither `[JsonProperty]`
@@ -102,7 +102,7 @@ throughout, matching what `PlayerSpeedOptionsView` already did.
 
 ### Why the store does not use `DebounceSave`
 
-`FileLoaderService.DebounceSave` — what `settings.json` uses — holds **one process-wide**
+`FileLoaderService.DebounceSave` - what `settings.json` uses - holds **one process-wide**
 `CancellationTokenSource` and cancels it before writing. That cancel reaches the token a *different*
 caller's `File.WriteAllTextAsync` is already running under. With statistics writing every thirty
 seconds, it would eventually truncate `settings.json` mid-write. Statistics write through
@@ -114,17 +114,17 @@ edits can already abort each other's write.
 
 ## Shape of the result
 
-- **SDK** — `Models/Statistics/` (12 types), `Rules/StatisticsRules`, two `DataDomains`, one new
+- **SDK** - `Models/Statistics/` (12 types), `Rules/StatisticsRules`, two `DataDomains`, one new
   dictionary converter. `Records` uses `DictionaryAsPairListConverter` rather than the key-from-value
   form, because the value deliberately carries none of the key's four numbers.
-- **Pure core** — `Services.Shared/Statistics/`: `RunAccumulator`, `RunSnapshot`, `StatisticsMath`.
+- **Pure core** - `Services.Shared/Statistics/`: `RunAccumulator`, `RunSnapshot`, `StatisticsMath`.
   Everything decidable lives here, because the service that drives it lives in `Services.Game`,
   whose only test assembly is the PlayMode bot corpus.
-- **Persistence** — `Services.Root`: `StatisticsStore` (files) and `StatisticsService` (cadence,
+- **Persistence** - `Services.Root`: `StatisticsStore` (files) and `StatisticsService` (cadence,
   screen and device time, the one door screens submit through).
-- **Collection** — `Services.Game`'s `GameStatisticsService` (runs) and `Services.GameEditor`'s
+- **Collection** - `Services.Game`'s `GameStatisticsService` (runs) and `Services.GameEditor`'s
   `EditorStatisticsService` (authoring).
-- **UI** — the result panel filled at last, a badge on every level card **in the menu only**, a
+- **UI** - the result panel filled at last, a badge on every level card **in the menu only**, a
   record block on the level screen that follows the selected launch options, and a Profile tab in
   Settings.
 
@@ -135,9 +135,9 @@ edits can already abort each other's write.
 - **`LevelVersion` is not part of the record key**, so a record set before a level was reworked stays
   visible. The level screen shows the version beside it rather than hiding the discrepancy.
 - **`DeathsByCheckpoint` is keyed by the checkpoint's frame**, so moving a checkpoint orphans its
-  entry — the same price the level-global keyframe tracks already pay.
+  entry - the same price the level-global keyframe tracks already pay.
 - **The atomic write is atomic, not durable.** `FileLoaderService.WriteAtomic` guarantees that no
-  reader ever sees half a document — the rename either happened or it did not. It does not guarantee
+  reader ever sees half a document - the rename either happened or it did not. It does not guarantee
   the bytes reached the drive, does not clean up or claim an orphaned `.tmp`, is unverified on
   Android and on removable storage, is not the path `settings.json` takes, and enforces its
   one-writer contract by convention only. Five numbered TODOs sit on that method with what each
@@ -145,5 +145,5 @@ edits can already abort each other's write.
   session of it costs a player some numbers.
 - **The browser prefetches one file per level.** Cheap today because a level never played has no
   file and answers with a single existence probe. If a folder of several hundred played levels ever
-  makes it visible, the answer is a summary index — and only after measuring, since that introduces
+  makes it visible, the answer is a summary index - and only after measuring, since that introduces
   a second copy of the same state.

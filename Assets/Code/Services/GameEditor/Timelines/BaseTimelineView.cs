@@ -295,13 +295,13 @@ namespace BH.Services.GameEditor.Timelines
         // второй одновременный указатель переводит жест в режим зума и отменяет обычный пан.
         private void View_OnDownEvent(PointerDownEvent e)
         {
-            if (_pinchPointers.Count >= 2) return; // палец #2 — это уже пинч, обычный драг не начинаем
+            if (_pinchPointers.Count >= 2) return; // палец #2 - это уже пинч, обычный драг не начинаем
             OnDown(e, TimelineArea.Main);
         }
 
         private void View_OnMoveEvent(PointerMoveEvent e)
         {
-            if (_pinchPointers.Count >= 2) return; // пинч владеет жестом — подавляем пан на это движение
+            if (_pinchPointers.Count >= 2) return; // пинч владеет жестом - подавляем пан на это движение
             OnMove(e, TimelineArea.Main);
         }
 
@@ -326,8 +326,8 @@ namespace BH.Services.GameEditor.Timelines
         /// <summary>
         /// Разрешённый клик (PointerDown+PointerUp примерно в одной точке, без драга) в одной
         /// из трёх скролл-областей таймлайна. ContentPosition уже в CONTENT-пиксельном
-        /// пространстве (смещение скроллера + локальная позиция) — том же, что использует
-        /// TimelineDrawContext.ViewportPosition — поэтому дровер конвертирует её в свои
+        /// пространстве (смещение скроллера + локальная позиция) - том же, что использует
+        /// TimelineDrawContext.ViewportPosition - поэтому дровер конвертирует её в свои
         /// доменные единицы (кадры/лейны) тем же кодом, что и во время Draw, без лишней
         /// бухгалтерии на своей стороне.
         /// </summary>
@@ -448,7 +448,7 @@ namespace BH.Services.GameEditor.Timelines
 
         private void OnUp(PointerUpEvent e, TimelineArea area)
         {
-            // релиз захвата — безусловно, независимо от того, актуален ли ещё _activeArea
+            // релиз захвата - безусловно, независимо от того, актуален ли ещё _activeArea
             // (пинч мог его сбросить в None раньше, если второй палец лёг поверх первого драга)
             var target = (VisualElement)e.currentTarget;
             if (target.HasPointerCapture(e.pointerId))
@@ -649,7 +649,7 @@ namespace BH.Services.GameEditor.Timelines
 
             if (_pinchPointers.Count != 2) return;
 
-            // второй палец лёг на экран — прерываем обычный однопальцевый пан, если он уже шёл
+            // второй палец лёг на экран - прерываем обычный однопальцевый пан, если он уже шёл
             _activeArea = TimelineArea.None;
             _activePointerId = -1;
             _gesturePinched = true;
@@ -694,7 +694,7 @@ namespace BH.Services.GameEditor.Timelines
 
             var distance = GetPinchDistance();
             var factor = distance / _pinchStartDistance;
-            // якорь — середина между пальцами: кадр под ней остаётся на месте весь жест
+            // якорь - середина между пальцами: кадр под ней остаётся на месте весь жест
             ZoomAnchored(_pinchStartScale * factor, ToViewportX(GetPinchCenter()));
         }
 
@@ -799,7 +799,7 @@ namespace BH.Services.GameEditor.Timelines
             else if (shiftHeld)
             {
                 var factor = 1f - e.delta.y * ConfigData.zoomWheelSensitivity;
-                // курсор — это и есть якорь; с левой полосы лейнов он по X бессмыслен — там центр
+                // курсор - это и есть якорь; с левой полосы лейнов он по X бессмыслен - там центр
                 var anchorX = view == _viewVertical
                     ? ViewportWidth * 0.5f
                     : ToViewportX(new float2(e.mousePosition.x, e.mousePosition.y));
@@ -811,7 +811,7 @@ namespace BH.Services.GameEditor.Timelines
                 e.PreventDefault();
 #pragma warning restore CS0618 // Type or member is obsolete
             }
-            // без модификаторов — пропускаем нативный вертикальный скролл ScrollView как есть
+            // без модификаторов - пропускаем нативный вертикальный скролл ScrollView как есть
         }
 
         #endregion
@@ -929,14 +929,14 @@ namespace BH.Services.GameEditor.Timelines
 
         #region Focus / Reset (buttons)
 
-        // Отдельная ссылка на маркер, НЕ связанная с RegisterDrawer/порядком слоёв — тот
+        // Отдельная ссылка на маркер, НЕ связанная с RegisterDrawer/порядком слоёв - тот
         // по-прежнему отвечает только за z-порядок отрисовки. Эта ссылка нужна ТОЛЬКО для
         // того, чтобы Focus() мог перевести кадр в пиксели (через PixelsPerFrame маркера)
         // и чтобы кнопка "камера" знала, на какой именно кадр наводиться (CurrentFrame).
         private TimeArrowDrawer _timeArrow;
 
         /// <summary>
-        /// Регистрирует маркер (курсор времени). Вызывай отдельно от RegisterDrawer —
+        /// Регистрирует маркер (курсор времени). Вызывай отдельно от RegisterDrawer -
         /// тот вызов остаётся ответственным только за участие в Draw()/z-порядке слоёв.
         /// </summary>
         public void SetTimeArrow(TimeArrowDrawer timeArrow)
@@ -1017,7 +1017,7 @@ namespace BH.Services.GameEditor.Timelines
         /// <summary>
         /// Прокручивает главный вьюпорт так, чтобы указанный кадр оказался в его центре.
         /// Требует зарегистрированного через SetTimeArrow маркера (для конверсии кадр -> пиксели
-        /// через его PixelsPerFrame) — без него это no-op.
+        /// через его PixelsPerFrame) - без него это no-op.
         /// </summary>
         public void Focus(int frame)
         {
@@ -1025,7 +1025,7 @@ namespace BH.Services.GameEditor.Timelines
 
             var contentX = FromContentX((frame + ContentOffsetFrames) * _timeArrow.PixelsPerFrame * _scale);
             var viewportWidth = _view.contentViewport.layout.width;
-            if (float.IsNaN(viewportWidth)) viewportWidth = 0f; // layout ещё не посчитан — прижмёмся к левому краю
+            if (float.IsNaN(viewportWidth)) viewportWidth = 0f; // layout ещё не посчитан - прижмёмся к левому краю
 
             SetHorizontal(contentX - viewportWidth * 0.5f);
         }
@@ -1040,7 +1040,7 @@ namespace BH.Services.GameEditor.Timelines
             var laneHeight = ConfigData.laneHeight;
             var contentY = (lane - MinLane) * laneHeight + laneHeight * 0.5f;
             var viewportHeight = _view.contentViewport.layout.height;
-            if (float.IsNaN(viewportHeight)) viewportHeight = 0f; // layout ещё не посчитан — прижмёмся к верхнему краю
+            if (float.IsNaN(viewportHeight)) viewportHeight = 0f; // layout ещё не посчитан - прижмёмся к верхнему краю
 
             SetVertical(contentY - viewportHeight * 0.5f);
         }
@@ -1812,11 +1812,11 @@ namespace BH.Services.GameEditor.Timelines
         /// === (new, real-data lanes) === Sets the vertical range shown by the timeline in
         /// terms of an ACTUAL [minLane, maxLane) range rather than a 0-based count. Unlike
         /// frame count, lanes now map 1:1 to the level's object Layer values, which can be
-        /// negative (see ValueRules.MinLayer/MaxLayer, roughly [-1000, 1000]) — content
+        /// negative (see ValueRules.MinLayer/MaxLayer, roughly [-1000, 1000]) - content
         /// height and every lane&lt;-&gt;pixel conversion in the drawers (TimelineItemsDrawer,
         /// LaneTextDrawer) is relative to MinLane, NOT to 0. SetSizeVertical/SetSize(int2)
         /// below are kept for callers that genuinely want simple 0-based lane counts (e.g.
-        /// FillTestData) — don't mix the two on the same view.
+        /// FillTestData) - don't mix the two on the same view.
         /// </summary>
         public void SetLaneRange(int minLane, int maxLane)
         {
@@ -2020,7 +2020,7 @@ namespace BH.Services.GameEditor.Timelines
 
         /// <summary>
         /// Регистрирует отрисовщик. Инициализация происходит сразу (drawer создаёт
-        /// и прогревает свой пул), первая отрисовка — на ближайшем тике UI.
+        /// и прогревает свой пул), первая отрисовка - на ближайшем тике UI.
         /// Порядок регистрации = порядок вызова Draw (нижние слои регистрируй первыми).
         /// </summary>
         public void RegisterDrawer(ITimelineDrawer drawer)
@@ -2033,7 +2033,7 @@ namespace BH.Services.GameEditor.Timelines
 
         /// <summary>
         /// Инвалидация. Любое число вызовов в пределах одного кадра схлопывается
-        /// в ОДИН Redraw на ближайшем тике планировщика UI Toolkit — драг мыши,
+        /// в ОДИН Redraw на ближайшем тике планировщика UI Toolkit - драг мыши,
         /// колесо и программный скролл могут дёргать это сколько угодно раз.
         /// </summary>
         public void MarkDirty()
@@ -2045,7 +2045,7 @@ namespace BH.Services.GameEditor.Timelines
         }
 
         // Отделено от MarkDirty не ради микрооптимизации: курсор двигается на КАЖДОМ изменении
-        // кадра (драг маркера, проигрывание), а полный Redraw — это Query по дереву отрезков плюс
+        // кадра (драг маркера, проигрывание), а полный Redraw - это Query по дереву отрезков плюс
         // проход пулов ВСЕХ дроверов, включая перевод элементов в display:none/flex, который
         // инвалидирует layout всей таймлайны. Ни один дровер, кроме самого маркера, от текущего
         // кадра не зависит, поэтому такая перерисовка была чистой потерей.
@@ -2057,7 +2057,7 @@ namespace BH.Services.GameEditor.Timelines
         /// </summary>
         public void MarkArrowDirty()
         {
-            if (_redrawScheduled) return; // полная (или такая же) отрисовка уже запланирована — она нарисует и маркер
+            if (_redrawScheduled) return; // полная (или такая же) отрисовка уже запланирована - она нарисует и маркер
             _redrawScheduled = true;
             _redrawArrowOnly = true;
             Root.schedule.Execute(ExecuteScheduledRedraw);
@@ -2092,7 +2092,7 @@ namespace BH.Services.GameEditor.Timelines
 
             var viewportLayout = _view.contentViewport.layout;
             if (float.IsNaN(viewportLayout.width) || float.IsNaN(viewportLayout.height))
-                return; // layout ещё не рассчитан — дождёмся GeometryChangedEvent
+                return; // layout ещё не рассчитан - дождёмся GeometryChangedEvent
 
             // Долг полной отрисовки, накопленный в скрытом состоянии, старше любой отрисовки
             // маркера: та рисует подмножество, поэтому погасить им долг нельзя.
@@ -2261,7 +2261,7 @@ namespace BH.Services.GameEditor.Timelines
         /// контейнер, прозрачен для указателя и не участвует в layout соседей.
         ///
         /// Зачем: z-порядок детей в UI Toolkit = порядок добавления, а пулы отрисовщиков
-        /// досоздают элементы ЛЕНИВО — без слоёв новый элемент "нижнего" отрисовщика,
+        /// досоздают элементы ЛЕНИВО - без слоёв новый элемент "нижнего" отрисовщика,
         /// созданный во время скролла, добавился бы в конец _container и оказался ПОВЕРХ
         /// всех. Слои фиксируют z-порядок раз и навсегда порядком их создания
         /// (= порядком регистрации отрисовщиков), независимо от ленивого пополнения пулов.
@@ -2308,7 +2308,7 @@ namespace BH.Services.GameEditor.Timelines
         // Фасад над TimelineSegmentTree для наследников и отрисовщиков.
         // ВАЖНО (соглашение): элементы хранятся в дереве в КАДРАХ и ЛЕЙНАХ,
         // а не в пикселях (StartX = кадр, Width = длительность в кадрах, Lane = дорожка).
-        // Конверсия в пиксели — на стороне отрисовщиков через их конфиг
+        // Конверсия в пиксели - на стороне отрисовщиков через их конфиг
         // (PixelsPerFrame * Scale по X, LaneHeight как есть по Y). Благодаря этому зум не требует
         // перестройки индекса на сотни тысяч элементов.
 
@@ -2445,7 +2445,7 @@ namespace BH.Services.GameEditor.Timelines
             /// <summary>
             /// === (new) === Default minimum lane (Layer value) shown even when no object on
             /// the level currently uses a layer this low. Actual range still expands to fit
-            /// real data — see LevelTimelineView.RebuildFromLevelState — this is just the floor.
+            /// real data - see LevelTimelineView.RebuildFromLevelState - this is just the floor.
             /// </summary>
             public int defaultMinLane;
 

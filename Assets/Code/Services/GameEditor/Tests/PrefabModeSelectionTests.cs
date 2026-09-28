@@ -257,5 +257,24 @@ namespace BH.Services.GameEditor.Tests
             Assert.IsTrue(all.Exists(o => o.ObjectId == ObjectId.PrefabRoot));
             Assert.IsTrue(all.Exists(o => o.ObjectId == new ObjectId(1)));
         }
+
+        // The level branch of Select All sweeps the frame's instances, and a frame also holds the
+        // camera, the local player and every inframe object - effect particles and the selection
+        // border's own dashes among them. Selecting those threw in InframeSelectionService.
+        [TestCase(-1, false, TestName = "SelectAll_SkipsTheCamera")]
+        [TestCase(-2, false, TestName = "SelectAll_SkipsTheLocalPlayer")]
+        [TestCase(-3, false, TestName = "SelectAll_SkipsThePrefabRoot")]
+        [TestCase(-4, false, TestName = "SelectAll_SkipsAnInframeObject")]
+        [TestCase(-5000, false, TestName = "SelectAll_SkipsADeepInframeObject")]
+        [TestCase(0, false, TestName = "SelectAll_SkipsNull")]
+        [TestCase(1, true, TestName = "SelectAll_TakesTheFirstLevelObject")]
+        [TestCase(42, true, TestName = "SelectAll_TakesALevelObject")]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void SelectAll_SweepsAuthoredObjectsOnly(int value, bool swept)
+        {
+            Assert.AreEqual(swept, SelectionService.IsSweptBySelectAll(new ObjectId(value)));
+        }
     }
 }

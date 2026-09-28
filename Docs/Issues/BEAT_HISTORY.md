@@ -1,4 +1,4 @@
-# Beat grid — design record
+# Beat grid - design record
 
 > **Status:** built and shipped; recorded 2026-09-08. Editor-side rebuild - the data model did not
 > change.
@@ -14,14 +14,14 @@ Read `Assets/Code/Services/GameEditor/Timelines/CLAUDE.md`'s "The Beat window" s
 
 ## 1. What the beat grid is
 
-Authoring metadata, not a game mechanic — the same call *Project Arrhythmia* and *Geometry Dash*
+Authoring metadata, not a game mechanic - the same call *Project Arrhythmia* and *Geometry Dash*
 both make. **Nothing in `GamePlayer` reads it.** It exists so an author can place content on the
 music, and so generators can act on the beats the author actually sees.
 
 `GameEvents.Beats` is a list of non-overlapping `FrameSpan` segments (`BeatSegment`), each a stretch
 of constant tempo: `Bpm`, `Offset` (phase, in fractional frames), `BeatsPerBar`, plus a `Name` and a
-`Color4`. A span list rather than a keyframe track because a keyframe track cannot express a **hole**
-— an intro with no percussion, a break, the tail after the song — while its last point would reach
+`Color4`. A span list rather than a keyframe track because a keyframe track cannot express a **hole** -
+an intro with no percussion, a break, the tail after the song - while its last point would reach
 to the end of the level.
 
 Where the beats fall is derived, never stored (`BeatMath`), rounding from each segment's own start
@@ -30,14 +30,14 @@ rather than accumulating, so the error stays at half a frame instead of growing 
 ## 2. The state it was in
 
 The feature shipped in `8b9fd72b` and worked. Nobody could tell how to use it, and the reasons were
-structural rather than cosmetic — it was spread over **four independent surfaces**, none of which
+structural rather than cosmetic - it was spread over **four independent surfaces**, none of which
 showed the whole:
 
-1. **Left panel, `beat-tab`** (`BeatPanelView`) — the tapper (TAP / `T`), *Create from taps*,
+1. **Left panel, `beat-tab`** (`BeatPanelView`) - the tapper (TAP / `T`), *Create from taps*,
    *New segment*, *Clear all*, and a list of segments.
-2. **Right inspector, `inspector-beat-tab`** (`InspectorBeatView`) — the selected segment's fields
+2. **Right inspector, `inspector-beat-tab`** (`InspectorBeatView`) - the selected segment's fields
    (Name / Span / BPM / Offset / BeatsPerBar / Color) **and a second tapper**, *Apply taps*.
-3. **The Beat lane on the Events timeline** — segments as clips, with Edges / Scissors / slip.
+3. **The Beat lane on the Events timeline** - segments as clips, with Edges / Scissors / slip.
 4. **The `timeline-beat-snap` toggles** on four timelines.
 
 What that cost, concretely:
@@ -47,7 +47,7 @@ What that cost, concretely:
   them. Because the two buttons were never on screen together, that they drew on the same taps was
   invisible, and so was which of them a given moment allowed.
 - **The feature could not be found.** `EditorCommandIds` carried **no beat entry at all**, so the
-  command palette — the editor's own index of what it can do — did not know beats existed. Apart
+  command palette - the editor's own index of what it can do - did not know beats existed. Apart
   from the two tabs, `t` was the only way in.
 - **Nothing was previewed.** `BeatTapMath.TryFit` already returned the tempo, the phase, the span
   **and** `MeanErrorFrames` ("how steady the hand was, which is worth showing rather than hiding",
@@ -61,32 +61,32 @@ What that cost, concretely:
 `BeatPanelView`'s header stated, as a design decision, why the tapper was **not** a modal:
 
 > tapping means watching the playhead and hitting a button in time with the music, over and over,
-> while nothing is selected yet — so it cannot depend on a selection, and it cannot be a modal that
+> while nothing is selected yet - so it cannot depend on a selection, and it cannot be a modal that
 > has to be dismissed before the result can be looked at.
 
 That is correct, and it rules out any window that merely *contains the tapper*. It does not rule out
 a window that contains **the playhead, the waveform, the grid, the segments and a live readout of the
-take in progress** — because then there is nothing behind it left to look at. That is the whole
+take in progress** - because then there is nothing behind it left to look at. That is the whole
 design: the constraint is lifted by making the window self-sufficient, not by overriding it.
 
 ## 4. Alternatives rejected
 
-- **A non-blocking card over the editor.** Cheaper — no strip of its own, and the real timeline stays
+- **A non-blocking card over the editor.** Cheaper - no strip of its own, and the real timeline stays
   visible underneath. Rejected on two counts: every modal in this project blocks, so it would be a
   new pattern maintained for one screen; and on a phone the card covers half the screen anyway, which
   is the case it was supposed to avoid.
 - **A tab in Level Settings, beside History and Rules.** Cheapest of all, and beats genuinely are
   level metadata. Rejected because Level Settings is a full-screen overlay with no transport: tapping
   along with the music inside it is impossible, so the tapper would have had to stay outside and the
-  split — the actual defect — would have survived the rewrite.
+  split - the actual defect - would have survived the rewrite.
 - **A purpose-built lightweight strip** instead of a real `BaseTimelineView` subclass. Rejected on
   inspection: `BeatGridDrawer` implements `ITimelineDrawer`, whose `Initialize` takes a
-  `BaseTimelineView`, so reusing it requires one regardless. Everything else — pan, pinch, zoom, the
-  frame↔pixel mapping, hit testing, the playhead, drawer pooling, the drag/trim/blade gesture — would
+  `BaseTimelineView`, so reusing it requires one regardless. Everything else - pan, pinch, zoom, the
+  frame↔pixel mapping, hit testing, the playhead, drawer pooling, the drag/trim/blade gesture - would
   have been rewritten, and it would have created a **second place where a beat segment is drawn and
   edited**, which is exactly the pairing `TimelineBeatMath`'s own header warns against.
 - **Deleting the inspector's Beat tab outright.** Rejected once the Events lane was kept:
-  `EventsTimelineView` opens that tab on a pick, and its comment says why — without it "the click
+  `EventsTimelineView` opens that tab on a pick, and its comment says why - without it "the click
   appears to do nothing but highlight". The tab shrank to a readout and a button instead.
 - **Collapsing the left panel's one-tab `TabView`.** Deferred, not rejected: it costs a header band
   and nothing else, the panel's close button rides that same band, and the left panel is where a
@@ -94,8 +94,8 @@ design: the constraint is lifted by making the window self-sufficient, not by ov
 
 ## 5. What shipped
 
-One full-screen editor modal, `BeatWindowView`, modelled on `generators-view` — a working surface,
-not a question — carrying:
+One full-screen editor modal, `BeatWindowView`, modelled on `generators-view` - a working surface,
+not a question - carrying:
 
 - its own **time strip** (`BeatTimelineView`, the sixth `BaseTimelineView` and the first outside the
   bottom panel's `TabView`): two lanes, the level's audio as read-only waveform clips and the beat
@@ -120,7 +120,7 @@ operation was added.**
   on open would break the one gesture it exists for. `GeneratorsView` is the precedent for touching
   playback not at all.
 - **`T` fires only while the window is open** (`BeatTapService.IsCapturing`). Taps accumulating with
-  nothing on screen to show them — no count, no tempo, no undo — was the old panel's real defect, and
+  nothing on screen to show them - no count, no tempo, no undo - was the old panel's real defect, and
   a key that fires from anywhere is what made that state reachable. The flag lives in the service
   rather than the subscription moving into the view, because the focused-text-field guard needs the
   panel root and splitting the two would restate it in a view.
@@ -129,7 +129,7 @@ operation was added.**
   candidate. Its lines come from `TimelineBeatMath` over a one-element segment list, which is what
   makes "the ghost is exactly what you will get" structural rather than a claim.
 - **The strip carries no `timeline-beat-snap` button.** Its subject *is* the beat grid, so snapping a
-  segment to it would be snapping it to itself. The ordinary magnet stays — a segment edge catching a
+  segment to it would be snapping it to itself. The ordinary magnet stays - a segment edge catching a
   marker or an audio clip's edge is a real answer. Same shape as the Prefab tab's own omission, for
   the opposite reason.
 - **Read-only** (the history walk) drops the commit buttons through the same policy and greys the
@@ -143,10 +143,10 @@ operation was added.**
 
 Two new pure seams, both in `Services.GameEditor.Tests`:
 
-- `BeatCommitPolicyTests` — every combination of taps, fit, selection, level and read-only. This is
+- `BeatCommitPolicyTests` - every combination of taps, fit, selection, level and read-only. This is
   the rule the whole "self-explanatory" claim rests on, and it is pure precisely so it can be tested
   without a level, a panel or a tap.
-- `BeatTapPreviewSourceTests` — the preview's one real failure mode is lying about what a commit
+- `BeatTapPreviewSourceTests` - the preview's one real failure mode is lying about what a commit
   would produce, so the tests compare its lines against the committed grid's for the same numbers.
 
 Deliberately **not** written: a `BeatWindowMath` for the strip's frame↔pixel mapping. That mapping is
@@ -164,9 +164,9 @@ UXML binding survived:
 - `hint_editor_beat-panel_header` / `_body` → `hint_editor_beat-window_header` / `_body`
 - `editor_beat_text` → `editor_beat-window_title` (value changed to "Beat Grid" / "Сетка долей")
 
-Left in place but no longer referenced, deliberately rather than deleted — they carry translated text
+Left in place but no longer referenced, deliberately rather than deleted - they carry translated text
 and an unused entry costs nothing: `editor_beat_tab`, `editor_inspector-beat-apply_taps` and its
 tooltip, `editor_inspector-beat-taps_status`, `editor_inspector-beat-taps_count`.
 
 Keys were written straight into the table and the CSV exported afterwards, never added by importing
-the CSV — see `Assets/Addressables/CLAUDE.md` §7 for the measurement behind that rule.
+the CSV - see `Assets/Addressables/CLAUDE.md` §7 for the measurement behind that rule.

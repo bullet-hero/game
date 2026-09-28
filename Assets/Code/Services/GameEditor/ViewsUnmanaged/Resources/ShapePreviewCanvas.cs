@@ -8,7 +8,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
     /// <summary>
     /// Read-only square canvas mapping its content rect to world space [-0.5, 0.5] x [-0.5, 0.5]
     /// (same convention as ShapeMeshCanvas, Y flipped so +Y is up), drawing every triangle
-    /// filled + outlined via Painter2D. No selection/dragging/picking here — used anywhere a
+    /// filled + outlined via Painter2D. No selection/dragging/picking here - used anywhere a
     /// colliderId's actual collision shape needs to be shown instead of its matching texture,
     /// since base colliders implement custom collision shapes for the base textures
     /// (colliderId == textureId by convention) and a texture-based preview would misrepresent it.

@@ -6,7 +6,7 @@ namespace BH.Services.GameEditor.Timelines.Utils
 {
     /// <summary>
     /// Shared math for the frame ruler. Extracted separately so that FrameTextDrawer (labels)
-    /// and FrameLinesDrawer (grid lines) calculate step and range with the SAME code —
+    /// and FrameLinesDrawer (grid lines) calculate step and range with the SAME code -
     /// then lines are guaranteed to match labels at any zoom, rather than "almost match"
     /// due to two independent implementations.
     /// </summary>

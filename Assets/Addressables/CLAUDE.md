@@ -1,4 +1,4 @@
-# CLAUDE.md — Assets/Addressables (localization)
+# CLAUDE.md - Assets/Addressables (localization)
 
 Everything about **UI strings**: where they live, how to change them, and the traps that have
 already cost a session. Read this before touching any localization key, table asset or the public
@@ -24,7 +24,7 @@ see `Docs/Issues/LOCALIZATION_HISTORY.md` §10 for why the Google Sheet was reti
 |---|---|---|
 | What | Menus, settings, the editor, hints | A level's name, description, Text objects |
 | Tech | Unity Localization (`com.unity.localization`) | Custom: `IString`/`StringLocalized` in the SDK |
-| Keys | Yes — one `Strings` table | **No keys at all** — the author writes text per language inline |
+| Keys | Yes - one `Strings` table | **No keys at all** - the author writes text per language inline |
 | Resolved by | `LocalizationSettings.StringDatabase` | `BH.Core.Services.LocalizationService.Resolve(IString)` |
 | Language owner | `LocalizationSettings.SelectedLocale` (mirrored) | `LocalizationService.Current` (**source of truth**) |
 
@@ -70,7 +70,7 @@ there still shows the message rather than hiding behind English.
 
 Two consequences that decide almost every workflow below:
 
-- **Renaming a key breaks nothing** — as long as the entry keeps its id.
+- **Renaming a key breaks nothing** - as long as the entry keeps its id.
 - **Grepping the UXML for a key name finds nothing.** The readable key exists only in
   `Strings Shared Data.asset`. To find who uses a key, look its id up first.
 
@@ -103,7 +103,7 @@ hint_editor_timeline-level_header
 
 Enforced by `BH.Shared.Utils.LocalizationKeyFormat` (`Assets/Code/Shared/Utils/`, covered by
 `Shared.Tests/LocalizationKeyFormatTests`). The whole table was migrated off `menu__quit-window__title`
-(double underscores) — if that shape reappears, something bypassed the grammar.
+(double underscores) - if that shape reappears, something bypassed the grammar.
 
 ## 4. Two copies exist. Know which one you are editing.
 
@@ -123,7 +123,7 @@ DocsPublic/game/<code>.yaml  --- Import Strings --->  Unity table assets
 |---|---|
 | `Export Strings (table → YAML)` | Writes every shared-data key with each locale's value (empty when missing) to `DocsPublic/game/<code>.yaml`. |
 | `Import Strings (YAML → table)` | Adds and rewrites entries from every YAML file. A key the table has and no file carries is LISTED and KEPT. |
-| `Remove Keys Missing From YAML` | The only path that deletes: a dialog with the count and the first 20 keys, then removal from the shared data and every locale. |
+| `Remove Keys Missing From YAML` | The only path that deletes: removal from the shared data and every locale, no confirmation (the YAML already is the decision), then a log line naming the first 20 keys. |
 
 - **Import never deletes**, because a key only in the table is the ordinary result of a tool having
   just created it (`Create Missing Entries`, the UXML harvest) - the next Export carries it out.
@@ -183,13 +183,13 @@ create its file - and add the language to the docs too (`DocsPublic/CLAUDE.md`, 
 Give it `FallbackLocale` metadata pointing at `English (en)` while it is not fully translated.
 The table must exist BEFORE its YAML file: Import refuses every file whose code has no table.
 
-## 7. Traps — every one of these has already happened here
+## 7. Traps - every one of these has already happened here
 
 - **`GetLocalizedString` NEVER returns null for a missing key.** `LocalizedStringDatabase`
   substitutes its `NoTranslationFoundMessage`, so an `IsNullOrEmpty` check ships
   `No translation found for '…'` to the player as if it were real text. The only honest test is
   `LocalizationSettings.StringDatabase.GetTableEntry(table, key).Entry == null`. `GetTableEntry` is
-  synchronous and returns a `TableEntryResult`, **not** an `AsyncOperationHandle` — which is what
+  synchronous and returns a `TableEntryResult`, **not** an `AsyncOperationHandle` - which is what
   lets `Services.Root` call it without referencing `Unity.ResourceManager`, a reference it
   deliberately does not have.
 - **NEVER build a `TableReference` from the `"GUID:…"` string in C#.** The implicit
@@ -339,9 +339,9 @@ one line to the console - these reports run to hundreds of lines, which the Unit
 | `Audit Keys` | Which keys declared in C# have no entry, and which break the grammar. | yes |
 | `Validate Hint Keys` | The `key=` attributes on hint buttons. | yes |
 | `Audit Orphan Entries` | Which entries nothing in code or markup references. Deletes nothing. | no, by choice |
-| `Harvest UXML - Report` | Every unbound `text`/`label`/`title`/`tooltip`/`placeholder-text`, with a proposed key, as a TSV. | — |
-| `Harvest UXML - Apply Report` | Reads that TSV back, creates the entries, writes the bindings. | — |
-| `Create Missing Entries` | Creates an entry for every code-declared key that has none. | — |
+| `Harvest UXML - Report` | Every unbound `text`/`label`/`title`/`tooltip`/`placeholder-text`, with a proposed key, as a TSV. | - |
+| `Harvest UXML - Apply Report` | Reads that TSV back, creates the entries, writes the bindings. | - |
+| `Create Missing Entries` | Creates an entry for every code-declared key that has none. | - |
 
 The two that are also tests keep their menu item: a report naming every offending file and line is
 what you work through, while the test is what stops the defect from being merged. Both call the same
@@ -410,6 +410,25 @@ the offered values are dynamic, a parallel `List<T>` read by index) is the only 
 develops in. `BaseControlsPanelView`'s own `FillEnumChoices`/`ParseEnum` pair was deleted rather than
 left unused for exactly that reason.
 
+## 9b. Chinese (`zh`)
+
+`zh.yaml` is fully translated (3080 of 3080 keys, machine-drafted by batch, independently reviewed
+and back-translated; a native review is still owed - `Docs/Plans/CHINESE_TRANSLATION_PLAN_COMPLETED.md`,
+step G). Four things are specific to it:
+
+- **Its term base is `DocsPublic/game/zh-glossary.md`**, a markdown table rather than YAML because
+  `StringsSync` and the parity tests read every `*.yaml` in that folder as a locale.
+  `Services.Shared.Tests`' `LocalizationGlossaryTests` enforces its `strict` rows; the `Exempt` list
+  there names each key whose English uses a strict word in another sense ("frame" the verb, "level"
+  the loudness), with the reason beside it.
+- **`TEXT-STYLE.md` section 8** maps the punctuation rules onto full-width marks, and
+  `LocalizationStyleTests` enforces them for any `zh*` locale - including **no Smart Format plural**:
+  the plural rule for `zh` is `Singular`, which always picks the FIRST form.
+- **The batch tooling is `Helpers/Localization/`** (`zh_batches.py` split / merge / sheet, the
+  reviewer prompt). `merge` writes exactly what Export writes, so Import is the strict check after it.
+- **Site links keep `/en/`**: there is no `DocsPublic/zh/`, and `HintSiteLinksTests` expects `/en/`
+  until there is. Creating that folder flips every `zh` link to required-`/zh/` at once.
+
 ## 10. Terms live in the public glossary
 
 The one list of terms, for the game's UI and the site alike, is
@@ -420,14 +439,14 @@ declines («сегмент ритма», «сегмента ритма»), so fi
 
 ## 11. `runtime-text`: markup that says its text is filled at runtime
 
-A row template keeps design-time dummy text — `<ui:Label text="Label" name="name">` in
+A row template keeps design-time dummy text - `<ui:Label text="Label" name="name">` in
 `LevelResourceItem.uxml`, `Track_10`, `id=12`. Binding it is a defect rather than an oversight: the
 binding repaints the dummy over whatever the view put there, which is exactly what made every level
 resource read «Подпись» with the real name visible for one frame.
 
 Such an element carries `class="runtime-text"`. Both the harvester and
 `LocalizationCoverageTests.EveryUxmlTextAttribute_IsBoundToTheTable` skip it, so it keeps its dummy
-text for UI Builder without being read as text somebody forgot to bind. It is never matched by USS —
+text for UI Builder without being read as text somebody forgot to bind. It is never matched by USS -
 a plain class-list entry, the same shape `safe-area-bleed` has.
 
 ## 12. `placeholder-text` is its own attribute, and binding it as `text` corrupts data
@@ -435,7 +454,7 @@ a plain class-list entry, the same shape `safe-area-bleed` has.
 A `TextField`'s `text` property is its **VALUE**. `placeholder-text` binds as `placeholderText`.
 Getting the two confused is not theoretical: the harvester matched the attribute name with `\b`, a
 word boundary fires between a hyphen and the word after it, so `\btext` matched inside
-`placeholder-text` — and twenty-seven fields had the level's own name, description and urls
+`placeholder-text` - and twenty-seven fields had the level's own name, description and urls
 overwritten with "Enter name..." on every language change. The lookahead is `(?<![\w-])` now, in the
 harvester and in the coverage test alike.
 

@@ -44,6 +44,9 @@ namespace BH.Services.Root.Services
         /// <summary> The key <see cref="Boot"/> opens, and where an abandoned load goes back to. </summary>
         public string BootKey => _bootKey;
 
+        /// <summary> The key of the screen that is up, or null before the first one is built. </summary>
+        public string ActiveKey => _activeKey;
+
         // WHAT CANCELLING MEANS IS THE CALLER'S, NOT THIS CLASS'S. This only cancels the token; where
         // to go afterwards is decided by whoever was doing the work, because the answers genuinely
         // differ - a game screen whose level never loaded has to leave, while the editor cancelling

@@ -1,11 +1,11 @@
 ---
 name: version-bump
-description: Raise one of this project's three version axes — gv (the client, bundleVersion/Application.version), sv (BH.SDK as a library) or mg (a model format generation). Use whenever the user asks to bump, raise, tag or release a version, mentions gv/sv/mg, asks what version the game is on, or asks whether a change needs a version bump. The steps are not guessable and getting the Android version code wrong makes a build unpublishable. Also the entry point of a release - bump, texts, commit, tags, push.
+description: Raise one of this project's three version axes - gv (the client, bundleVersion/Application.version), sv (BH.SDK as a library) or mg (a model format generation). Use whenever the user asks to bump, raise, tag or release a version, mentions gv/sv/mg, asks what version the game is on, or asks whether a change needs a version bump. The steps are not guessable and getting the Android version code wrong makes a build unpublishable. Also the entry point of a release - bump, texts, commit, tags, push.
 ---
 
 # Raising a version
 
-**Three numbers are raised deliberately, and `Docs/VERSION-BUMP.md` is the procedure for each** —
+**Three numbers are raised deliberately, and `Docs/VERSION-BUMP.md` is the procedure for each** -
 which files to touch, in order, and how to know it worked. **Read it before raising any of them.**
 The steps are not guessable: the Android version code moves with every `gv` and is separate from it,
 `sv` lives in three files that cannot see each other, and an `mg` bump behaves differently for a
@@ -13,7 +13,7 @@ nested domain than for a root one.
 
 ## Which axis
 
-- **`gv X.Y.Z`** — the client. `bundleVersion` / `Application.version`. Tagged `gv<X.Y.Z>` on the
+- **`gv X.Y.Z`** - the client. `bundleVersion` / `Application.version`. Tagged `gv<X.Y.Z>` on the
   commit where each value first appeared; many historical tags exist, up to `gv1.0.0`.
 
   **Set both through `unity-mcp`'s `execute_code`** - the author has granted standing permission
@@ -25,17 +25,17 @@ nested domain than for a root one.
   channel, a number already uploaded can never be reused, and deciding per release is how it gets
   forgotten.
 
-- **`sv X.Y.Z`** — `BH.SDK` as a library. Semver over its public API, for the site, the server, tools
+- **`sv X.Y.Z`** - `BH.SDK` as a library. Semver over its public API, for the site, the server, tools
   and modders. Started at 0.5.5 by duplicating `gv` once; free to diverge.
 
-- **`mg N`** — the model format's generation, ONE integer per domain, `[ModelGeneration]` on each
+- **`mg N`** - the model format's generation, ONE integer per domain, `[ModelGeneration]` on each
   aggregate root. **Since 1.0.0 every model change raises it**, taking `ModelGenerations.Current + 1`
   from the one global counter, with a snapshot and a migrator - see `.claude/rules/sdk-format.md` and
   `Docs/VERSION-BUMP.md`, "After release". It stayed at 1 through the release itself.
 
 ## What each axis MEANS
 
-As opposed to how to raise it: `Assets/Plugins/BH.SDK/Docs/VERSIONING.md` — including the
+As opposed to how to raise it: `Assets/Plugins/BH.SDK/Docs/VERSIONING.md` - including the
 three other numbers here that look like versions and are not (`LevelMeta.LevelVersion`,
 `BlobFormat.Generation`, `ReflexRingKey.LevelVersion`), and why a nested domain at another generation
 is refused rather than migrated.
@@ -43,14 +43,14 @@ is refused rather than migrated.
 ## Where it surfaces
 
 The game shows all three on one line in Settings (`gv 0.6.1, sv 0.6.1, mg 1`; clicking copies it).
-`BH.Shared.Utils.VersionText` is the only place that formats it — check there after a bump.
+`BH.Shared.Utils.VersionText` is the only place that formats it - check there after a bump.
 
 **The public docs state the current versions too, and a bump is not finished until they say the new
 one**, in every language: `DocsPublic/{en,ru}/download.md` ("Current version - gv …" and "… - sv …")
 and `DocsPublic/{en,ru}/docs/3_sdk/5_versioning.md` (the "Current versions" line and the example
 version line), plus `DocsPublic/{en,ru}/docs/index.md` ("Current versions" under the prefix table -
 the one line that also carries the site's `fv`, which the author raises there by hand when the site
-ships). Grep `DocsPublic/` for the old number afterwards — lines that name a version as a
+ships). Grep `DocsPublic/` for the old number afterwards - lines that name a version as a
 milestone ("after `gv 1.0.0`") or as a style example stay.
 
 ## A release is five stages

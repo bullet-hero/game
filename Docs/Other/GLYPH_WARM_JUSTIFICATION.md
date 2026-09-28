@@ -5,7 +5,7 @@ file is self-contained: the level context is given here, and §8 is enough to re
 measurement.
 
 **The verdict in three numbers.** Without the warm-up a corpus level meets cold rasterization on
-**11–52 separate frames**, scattered across the whole run and reaching **99.4%** of its length. The
+**11-52 separate frames**, scattered across the whole run and reaching **99.4%** of its length. The
 warm-up's cost on that same level is **3 idle components against 48 working ones** and **zero**
 work per frame after the first. The system stays.
 
@@ -15,8 +15,8 @@ work per frame after the first. The system stays.
 
 `TextCharacterCache` (`Assets/Code/GamePlayer/Providers/`) creates one hidden text component per
 font when a level loads, puts that font's whole character set into it and keeps the component
-**enabled** for the level's lifetime. UniText rasterizes a hidden component's string in full —
-measured, and pinned by `GlyphAtlasWarmTests` — so the frame a character first appears on stops
+**enabled** for the level's lifetime. UniText rasterizes a hidden component's string in full -
+measured, and pinned by `GlyphAtlasWarmTests` - so the frame a character first appears on stops
 being the frame it is rasterized on.
 
 **The slot is a canvasless `UniText`, and the "canvasless" is the load-bearing word.** It was a
@@ -24,18 +24,18 @@ being the frame it is rasterized on.
 3.7.2 rasterized in full and what 3.8.3 stopped rasterizing at all: a world text resolves its glyph
 window by projecting a camera's view onto its own plane, that projection goes through
 `Transform.InverseTransformPoint`, and under a zero scale it degenerates and the component's whole
-rebuild collapses. Measured under 3.9.2 — a zero-scale `UniTextWorld` adds **zero** atlas entries at
+rebuild collapses. Measured under 3.9.2 - a zero-scale `UniTextWorld` adds **zero** atlas entries at
 any font size. A `UniText` with no `Canvas` above it owes nothing to a camera: its
 `ProjectedEmPixels` is `+∞`, so it is never greeked below the legibility floor, and its
-`ResolveDisplayBounds` is null, so collection is unbounded. It also draws less than the old slot did
-— with no canvas there is no `CanvasRenderer` output at all. `CacheText.prefab` is no longer used.
+`ResolveDisplayBounds` is null, so collection is unbounded. It also draws less than the old slot did -
+with no canvas there is no `CanvasRenderer` output at all. `CacheText.prefab` is no longer used.
 
 The character sets are not computed at load: the editor writes them into the level file itself
 (`LevelHints.FontCharacters`, built by the SDK's `FontCharacterService`). The hint is **optional by
 design**: a level without one warms nothing and renders identically, simply paying for glyphs as
-they first appear. That same property is a free A/B switch — see §6.
+they first appear. That same property is a free A/B switch - see §6.
 
-Related: the request to UniText's author for a public warm API (made in correspondence, declined —
+Related: the request to UniText's author for a public warm API (made in correspondence, declined -
 not a file in this repository) and `Docs/Issues/GLYPH_WARM_ANALYSIS.md` (the method record and the
 traps around re-measuring).
 
@@ -52,9 +52,9 @@ sample.
 | party | 5 015 | 65 | 1 | 177.6 s | 19 |
 | volcano | 16 056 | 498 | 3 | 236.6 s | 48 |
 | weathergirl | 4 163 | 490 | 1 | 258.9 s | 25 |
-| quaternions | 8 033 | 0 | — | 222.8 s | 0 |
+| quaternions | 8 033 | 0 | - | 222.8 s | 0 |
 
-"Peak live texts" is `LevelHints.Limits.texts`, the maximum number of text objects drawn at once —
+"Peak live texts" is `LevelHints.Limits.texts`, the maximum number of text objects drawn at once -
 what the text pipeline already carries with no warm-up at all.
 
 The warm-up sets the editor writes: maze 53 characters, party 57, volcano 50 + 83 + 67 = **200**,
@@ -81,7 +81,7 @@ Three conclusions, each about the *shape* of the distribution rather than its vo
 loading screen absorbs none of it.
 
 **The events are isolated and land at arbitrary points.** Median gap between them: volcano 2.6 s,
-weathergirl 1.2 s, party 5.7 s, maze 10.4 s. The largest gap runs to 196 s (maze) — three minutes of
+weathergirl 1.2 s, party 5.7 s, maze 10.4 s. The largest gap runs to 196 s (maze) - three minutes of
 clean play and then the next one arrives. The share of affected frames is negligible (0.058% on
 maze, 0.366% on volcano), and that is exactly the statistic where an average frame rate shows
 nothing while the player loses an input window.
@@ -98,8 +98,8 @@ party 0.1 s +19, 3.9 s +9; maze 3.5 s +16, 0.0 s +10; weathergirl 104.9 s +9, 29
 
 ## 4. The cost: an enabled slot does no per-frame work
 
-The main objection to the system — "a dummy component is a real component, it builds a degenerate
-mesh over and over" — was read out of UniText 3.7.2's sources and turns out to be false for a
+The main objection to the system - "a dummy component is a real component, it builds a degenerate
+mesh over and over" - was read out of UniText 3.7.2's sources and turns out to be false for a
 settled slot:
 
 **The text pipeline is a DIRTY QUEUE, not a sweep over active components.** `UniTextBase_Parallel`
@@ -115,16 +115,16 @@ What remains:
 |---|---|
 | components in the pool | **3** against **48** live text objects at peak (+6%) |
 | per-frame work in the text pipeline | **0** (the slot is not dirty) |
-| vertices submitted by the pool | **0** — a canvasless `UniText` has no `CanvasRenderer` output (it was ≤ 199 × 4 = 796 degenerate ones in `UniTextWorldBatcher`'s combined mesh while the slot was a zero-scale `UniTextWorld`) |
+| vertices submitted by the pool | **0** - a canvasless `UniText` has no `CanvasRenderer` output (it was ≤ 199 × 4 = 796 degenerate ones in `UniTextWorldBatcher`'s combined mesh while the slot was a zero-scale `UniTextWorld`) |
 | resident glyphs in the SDF atlas | **200** |
 | `engine.Flush()` | on `UniTextBase.ProcessingEnded`, i.e. only on frames where something was dirty |
 
 Atlas residency displaces nothing: **in this project UniText draws level text and nothing else**
-(the UI is entirely UI Toolkit), so the SDF atlas has one consumer — the very text the warm-up
+(the UI is entirely UI Toolkit), so the SDF atlas has one consumer - the very text the warm-up
 exists for.
 
 On scale, separately: the `Rubik Storm + 600 characters` case where the stall was first caught is
-**3× to 12× above anything in the corpus**, on both sides of the ledger — cold rasterization and the
+**3× to 12× above anything in the corpus**, on both sides of the ledger - cold rasterization and the
 pool's own cost alike. No real level comes near it.
 
 ---
@@ -158,16 +158,16 @@ So if the system stays, **there is no coverage gap** and nothing to fix.
 
 | | without the system | with the system |
 |---|---|---|
-| when it is paid | 11–52 times per run, up to 99% of its length | once, at load |
-| what it is paid with | a frame at an arbitrary moment of play | a one-off build of 1–3 strings + ~0 per frame |
-| glyphs at a time | up to 37 | all 52–200 at once, behind the loading screen |
+| when it is paid | 11-52 times per run, up to 99% of its length | once, at load |
+| what it is paid with | a frame at an arbitrary moment of play | a one-off build of 1-3 strings + ~0 per frame |
+| glyphs at a time | up to 37 | all 52-200 at once, behind the loading screen |
 | what the player sees | a dropped frame = a dropped input window | nothing |
 
 The one number still missing is **milliseconds per cold glyph on the target device**. It is not
-needed for the decision — the system's cost is near zero whatever that number is — but it is needed
+needed for the decision - the system's cost is near zero whatever that number is - but it is needed
 to know how much it would have hurt without one. It is obtained as:
 
-- take the `Rubik Storm + ~600 characters` run already done and divide the observed stall by 600 —
+- take the `Rubik Storm + ~600 characters` run already done and divide the observed stall by 600 -
   rasterization is linear in glyphs, shaping is per string and is identical either way;
 - apply it to the corpus' real bursts (37, 24, 19, 17, 16, 12, 10, 9) against a 16.7 ms budget at
   60 fps;
@@ -175,7 +175,7 @@ to know how much it would have hurt without one. It is obtained as:
   advisory, so deleting `LevelHints.FontCharacters` from the level file switches it off. A
   Development build, a weak device (this project's yardstick is an Adreno 618), `ProfilerRecorder`
   on main-thread time, and read the **tail of the distribution**, not the mean. The frames are known
-  in advance — 1.4 s, 4.3 s, 128.9 s, 190.3 s.
+  in advance - 1.4 s, 4.3 s, 128.9 s, 190.3 s.
 
 ---
 
@@ -189,10 +189,10 @@ pressure.
 
 The answer to that case is to **bound** the warm-up, not to remove it: warm the largest sets first,
 chunk the work across load frames, report progress (`ILoadingProgress.ReportProgress` already
-carries a fraction — the `Baking` stage uses it). Until such content exists, nothing needs doing.
+carries a fraction - the `Baking` stage uses it). Until such content exists, nothing needs doing.
 
-The second thing worth remembering: the "warm and release" variant — free the slot right after
-rasterization and rely on the entry surviving in the LRU until the first draw — **was tried and does
+The second thing worth remembering: the "warm and release" variant - free the slot right after
+rasterization and rely on the entry surviving in the LRU until the first draw - **was tried and does
 not work**. So an enabled component here is not redundancy but the only way to hold the entry, and
 UniText's author is right about "a component as the ownership guarantee" in that respect.
 
@@ -200,12 +200,12 @@ UniText's author is right about "a component as the ownership guarantee" in that
 
 ## 8. Measurement method
 
-The numbers in §2–§5 come from parsing the `level.json` of the five `TestLevels/BotCorpus` levels
+The numbers in §2 - §5 come from parsing the `level.json` of the five `TestLevels/BotCorpus` levels
 directly, with the game never launched:
 
 - a text object is an element of `game.objs` with type `3`; its font is the `fnid` key, its content
   the `text` key (an `IString` union, from which every string value is taken, including every
-  language of a localized text), its lifetime the `sp` key (`FrameSpan` — the first number is the
+  language of a localized text), its lifetime the `sp` key (`FrameSpan` - the first number is the
   start frame, its sign carries the anchor flag, so the absolute value is used);
 - a glyph counts as demanded on the minimum start frame among all text objects containing it in that
   font; deduplicated per (`fnid`, character);

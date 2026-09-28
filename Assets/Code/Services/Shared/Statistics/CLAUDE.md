@@ -1,13 +1,13 @@
-# CLAUDE.md — Assets/Code/Services/Shared/Statistics
+# CLAUDE.md - Assets/Code/Services/Shared/Statistics
 
-Read `Assets/Code/Services/Shared/CLAUDE.md` first — it carries the mental model, the folder index and the
+Read `Assets/Code/Services/Shared/CLAUDE.md` first - it carries the mental model, the folder index and the
 layer-wide conventions. This file is folder-local.
 
 
 ## Statistics (the pure half)
 
 **Full reference: `Docs/Issues/STATISTICS_HISTORY.md`.** A record is filed under a `RunProfile`
-(lives, speed, checkpoints, bot) — `BestRun` carries none of those four numbers, the key does.
+(lives, speed, checkpoints, bot) - `BestRun` carries none of those four numbers, the key does.
 
 The store writes through `SaveAtomic` (temp file plus `File.Replace`) on its own token and
 deliberately **not** through `FileLoaderService.DebounceSave`, which holds one process-wide

@@ -224,7 +224,7 @@ namespace BH.Shared.Collections
             public Enumerator(CircularBuffer<T> buffer)
             {
                 _buffer = buffer;
-                _index = -1; // было _buffer._tail - 1 — ломало итерацию всякий раз, когда _tail != 0
+                _index = -1; // было _buffer._tail - 1 - ломало итерацию всякий раз, когда _tail != 0
             }
 
             public bool MoveNext()

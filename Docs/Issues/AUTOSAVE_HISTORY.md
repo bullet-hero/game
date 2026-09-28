@@ -3,10 +3,10 @@
 > **Status:** built and shipped, 2026-08-24. Kept for the rejected alternatives.
 
 Design record for the editor's autosave, written 2026-08-24. It is the task `LOADING_HISTORY.md`
-deferred in its section 8, and it rests on the save path that record describes — read section 6 of it
+deferred in its section 8, and it rests on the save path that record describes - read section 6 of it
 first, since the snapshot trick and the numbers behind it are what make a backup affordable at all.
 
-## 0. Status — implemented 2026-08-24
+## 0. Status - implemented 2026-08-24
 
 Everything below shipped. The author's brief was three lines and every one of them is honoured
 literally:
@@ -14,7 +14,7 @@ literally:
 - the file goes to `<game folder>/backups/<level guid>/backup_level_<date + time>.<level's format>`,
 - the on/off switch and the interval are the settings that already existed
   (`GameEditorSettings.Autosave` / `AutosaveRate`), and
-- anything else the feature needed was to be a setting in the same group — it needed exactly one,
+- anything else the feature needed was to be a setting in the same group - it needed exactly one,
   `MaxAutosaveFiles`, which was already there too. **No new setting was added**, and
   `UserSettings`' model generation did not move.
 
@@ -28,14 +28,14 @@ default stays 60.
 Every decision here follows from one line: **a backup is not a save.**
 
 - It is written to `backups/`, never into the level's own folder. A level folder is a portable
-  document — zip it, send it, unzip it, play it — and a history hidden inside it would be copied,
+  document - zip it, send it, unzip it, play it - and a history hidden inside it would be copied,
   shared and deleted along with it. `FileNames.BackupsDirectory` carries that reasoning.
 - It carries the **level alone**: no metadata, no audio, no images. Those are not what an edit
   breaks.
 - **It outlives the level.** Deleting a level does not delete its backups, deliberately: the folder
   is named by the level's ID, and the case this feature exists for is the author's own file having
   gone wrong.
-- **Nothing reads one back on its own.** Restoring is a copy and a rename — put the file in the
+- **Nothing reads one back on its own.** Restoring is a copy and a rename - put the file in the
   level's folder as `level.json` (or `.blob`). That is the whole procedure, it is legible without any
   of this code, and it is what the editor's own restore does on the author's behalf (section 8). Both
   are the point of writing plain level files rather than an archive format of our own.
@@ -47,12 +47,12 @@ Every decision here follows from one line: **a backup is not a save.**
 author who leaves the editor open overnight writes nothing at all; one who moves a single object gets
 a copy `AutosaveRate` seconds later.
 
-The alternative — count always, skip the write when nothing changed — writes the same files, and was
+The alternative - count always, skip the write when nothing changed - writes the same files, and was
 rejected for a reason that only shows up in use: the delay between an edit and its copy would then
 depend on where in the cycle the edit happened to land, anywhere from zero to a full interval. The
 author cannot see the cycle, so they cannot predict the answer. This way the promise is one sentence.
 
-**What marks it dirty is `OperationBuffer.BufferUpdated`** — the same signal the unsaved-changes
+**What marks it dirty is `OperationBuffer.BufferUpdated`** - the same signal the unsaved-changes
 indicator is built on, so "the editor thinks there are unsaved edits" and "a backup is owed" cannot
 disagree. An edit reaching the level without going through an operation is invisible here, and that
 is a bug in the edit rather than a case to special-case.
@@ -67,12 +67,12 @@ any other edit would, so without it every level would write a spurious backup a 
 Every entry point on `EditorService` takes `BusyGateService`'s single slot, and this one does not.
 The difference is what it touches: a backup writes to `backups/`, never to the level's folder, so it
 cannot collide with a save, and it changes nothing the author can see. Greying the toolbar for the
-ten seconds a large level takes to serialize — unasked, on a timer — is precisely the interruption
+ten seconds a large level takes to serialize - unasked, on a timer - is precisely the interruption
 the previous task's section 6 exists to avoid.
 
 It only **waits** for the slot: while a load, a save or a delete is running the level is being
 repointed underneath it, so the copy would be of nothing in particular. Neither that nor a write
-already in flight resets the clock — the moment is still owed, it is only a bad moment, and the next
+already in flight resets the clock - the moment is still owed, it is only a bad moment, and the next
 frame that is not busy takes it.
 
 ## 4. What it costs, and what it deliberately skips
@@ -109,18 +109,18 @@ ordinary, the level in memory is fine, and the author gets one console line
 
 ## 6. Naming, and why it is sortable
 
-`backup_level_2026-08-24_18-05-03.json` — `LevelBackupService.TimestampFormat`, invariant culture,
+`backup_level_2026-08-24_18-05-03.json` - `LevelBackupService.TimestampFormat`, invariant culture,
 second resolution.
 
 **The ordinal sort of these names IS chronological order**, which is what both the rotation and the
 newest-first listing rely on, rather than reading file timestamps: a copied or synced folder loses
 those, and the name travels with the file.
 
-Two backups inside one second are not the ordinary case — the timer counts in seconds at the least —
+Two backups inside one second are not the ordinary case - the timer counts in seconds at the least -
 but "save now" beside a firing timer can produce one, so a `_2` suffix is appended rather than
 overwriting. It sorts AFTER the bare name (`.` < `_` ordinally), so chronological order survives it.
 The free-name check asks about **both** extensions, because `FileLoaderService.SaveEnvelope` removes
-the other format's file under the same base name — a name free in one format and taken in the other
+the other format's file under the same base name - a name free in one format and taken in the other
 would have deleted a real backup on the way past.
 
 ## 7. Where it lives
@@ -196,14 +196,14 @@ behind them describes the level that has just been replaced.
 ## 9. Deliberately not done
 
 - **No "back up now" command.** Every backup is the timer's. A manual one is a Save.
-- **Backups are not pruned by AGE or by total size**, only by count — one number the author already
+- **Backups are not pruned by AGE or by total size**, only by count - one number the author already
   had, against two they would have to reason about together.
 - **Nothing backs up on exit.** The editor closing is not an edit, and the last one is at most
   `AutosaveRate` old.
 
 ## 10. Tests
 
-`Core.Tests/LevelBackupServiceTests` — the path mapping (a backup lands under
+`Core.Tests/LevelBackupServiceTests` - the path mapping (a backup lands under
 `backups/<level id>/`, which is half of what makes it findable), the same-second collision keeping
 both files, the rotation dropping the OLDEST rather than the newest, and both halves of a restore:
 the level file ending up with the backup's own bytes while the file it replaced becomes a backup of
@@ -222,7 +222,7 @@ either.
 
 The complaint that opened this was "autosave is not great", and what it turned out to be about was
 not the timer at all: **operations that destroy unsaved work were saving it silently and carrying
-on.** Autosave writes to `backups/` and nothing else, correctly (§1) — but five buttons wrote
+on.** Autosave writes to `backups/` and nothing else, correctly (§1) - but five buttons wrote
 `level.*` on the author's behalf without saying so, and two threw the edits away without asking.
 
 ### What each of the seven did
@@ -235,11 +235,11 @@ on.** Autosave writes to `backups/` and nothing else, correctly (§1) — but fi
 | Level/metadata format (`LevelDangerousView`) | `SaveLevelAs`/`SaveMetaAs` wrote the unsaved model and left `IsDirty` **true** | asks first |
 | Set password (`LevelDangerousView`) | `SetProtection` wrote the level | asks first |
 | Restore a backup (`LevelBackupsView`) | edits lost silently; the confirm asks about the FILE | asks, after that confirm |
-| Copy and open (`LevelDangerousView`) | edits lost silently — no guard, unlike the same feature in `EditorLevelsView` | asks |
+| Copy and open (`LevelDangerousView`) | edits lost silently - no guard, unlike the same feature in `EditorLevelsView` | asks |
 
 ### Three decisions
 
-- **Save now means save and CARRY ON.** It returned `false` — save and stop — which reads as
+- **Save now means save and CARRY ON.** It returned `false` - save and stop - which reads as
   deliberate in a level browser ("I did not mean to leave this yet") and as a defect for Play and
   Quit, which are five of the seven. Word, Visual Studio and Photoshop all answer the same way.
 - **Play offers no Discard**, and the reason is outside the modal: the trip back from Game re-reads
@@ -247,7 +247,7 @@ on.** Autosave writes to `backups/` and nothing else, correctly (§1) — but fi
   answers is the honest shape; the alternative was fixing the round trip, which is a bigger change
   to the one path a preview run already survives.
 - **The modal moved to `EditorRoot.uxml`**, after all three screen instances. It lived inside
-  `EditorSettingsScreen.uxml`, so only the two screens hosted there could ever ask it — a modal
+  `EditorSettingsScreen.uxml`, so only the two screens hosted there could ever ask it - a modal
   declared inside a sibling screen opens underneath the screen covering it (the trap
   `LevelBackupsView` §8 and `RawAddView` both already record). That file carried no stylesheet, so it
   gained a `Style.uss` import: a class resolves only inside a subtree a sheet is attached to.
@@ -256,7 +256,7 @@ on.** Autosave writes to `backups/` and nothing else, correctly (§1) — but fi
 
 - **`OperationBuffer.ResetDirty()` moved into `EditorService.SaveInternal`.** It was called by
   `EditorView.OnSaveClicked` alone, so a save started anywhere else left `LevelDirtyService` saying
-  clean while the operation graph still marked the node — two flags for one question, disagreeing.
+  clean while the operation graph still marked the node - two flags for one question, disagreeing.
 - **The save button now wears the dirty flag** (`save--dirty`, `--color-warning`). `IsDirty` had
   existed since it was written with nothing drawing it, which is why the modal was the first time an
   author ever heard there was something to lose.
@@ -274,11 +274,11 @@ Two more things had to move for that to be true, and both were already broken wi
 
 - **`DeleteOtherLevelFormats` did not sweep the encrypted twins.** Restoring a backup over a
   protected level left `level.json.gpg` beside the `level.json` just written, and the loader
-  consults the protected probe first — so the restore appeared to do nothing at all and went on
+  consults the protected probe first - so the restore appeared to do nothing at all and went on
   asking for a passphrase. It now names FILES rather than extensions, exactly as
   `FileLoaderService.DeleteOtherFormats` does one layer up.
 - **`BackUpCurrentLevelFile` could not see a protected level's own file.** It probed
-  `FindDataFile` alone, and a protected level has no `level.json` — so the one operation here that
+  `FindDataFile` alone, and a protected level has no `level.json` - so the one operation here that
   destroys the author's saved file skipped the safety copy that makes it undoable, silently.
 
 Restoring stays a byte copy, so an encrypted backup restores as `level.*.gpg` and a plain one as
@@ -305,8 +305,8 @@ half serialized that model independently. Measured in the Editor's own Mono by `
 | quaternions | 2.1 MB | 1690 | 31 ms | 1.0 MB | 1 ms | 0 ms | 191 ms |
 | volcano | 12.3 MB | 12771 | 121 ms | 12.1 MB | 8 ms | 16 ms | 931 ms |
 
-So the frozen main-thread window was `2 x copy + both hint sweeps` — **265 ms on volcano, 37 ms on a
-0.9 MB level** — beside ~2 x 931 ms of pool time allocating the payload twice. (The 9627 ms in
+So the frozen main-thread window was `2 x copy + both hint sweeps` - **265 ms on volcano, 37 ms on a
+0.9 MB level** - beside ~2 x 931 ms of pool time allocating the payload twice. (The 9627 ms in
 `LOADING_HISTORY.md` §6 predates the generated codecs; serialization is an order of magnitude cheaper
 now, which is what moved the copy to the top of the bill.)
 
@@ -315,7 +315,7 @@ Four changes, in the order they matter:
 - **One capture serves both halves.** `EditorService.TryCaptureSave(refreshHints)` is the frozen
   window on its own, returning a `SaveRequest` (snapshot, metadata, directory, both formats, the
   level's own passphrase); `SaveCaptured` is `SaveQuietly` taking one of those instead of the live
-  level. `SaveQuietly` is gone — autosave was its only caller.
+  level. `SaveQuietly` is gone - autosave was its only caller.
 - **One serialization reaches both files.** `FileLoaderService` split into
   `SerializeEnvelopeBytes` + `WriteEnvelopeBytes`, so `backups/` and the level's own folder are
   written from the same payload. The ENCRYPTION is still per file: a passphrase binds the plaintext
@@ -324,10 +324,10 @@ Four changes, in the order they matter:
   save recomputes them, and a backup never read them at all.
 - **The file-system tails moved onto the pool.** `DeleteOtherFormats` now runs inside the same
   `RunOnThreadPool` as the write it follows, and `LevelBackupService.Prune` in one of its own. Both
-  used to resume on the main thread — four directory probes and deletes mid-frame, on a timer.
+  used to resume on the main thread - four directory probes and deletes mid-frame, on a timer.
 
 The frozen window an autosave now holds is ONE copy: 121 ms on volcano, 18 ms on maze. What that
-does not do is make the copy itself cheaper, and it is what is left of this problem — a time-sliced
+does not do is make the copy itself cheaper, and it is what is left of this problem - a time-sliced
 snapshot (copy N objects per frame, restart on `BufferUpdated`, blocking fallback) is the next design
 and has no plan yet. Refilling a retained buffer with `Pull` is NOT that design and was measured
 again the same day: see `LOADING_HISTORY.md`, "Two optimisations that were measured and rejected".

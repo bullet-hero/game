@@ -11,11 +11,11 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 {
     /// <summary>
     /// Vertical grid lines in the main container, aligned with frame labels.
-    /// Register FIRST (before TimelineItemsDrawer) — the layer is created in Initialize,
+    /// Register FIRST (before TimelineItemsDrawer) - the layer is created in Initialize,
     /// and layer creation order defines z-order, so lines are always BEHIND items,
     /// even when the pool lazily adds elements during scroll.
     ///
-    /// Step and range are calculated using the same TimelineRulerMath as FrameTextDrawer —
+    /// Step and range are calculated using the same TimelineRulerMath as FrameTextDrawer -
     /// alignment of lines with labels is guaranteed by construction, not by tuning constants.
     /// </summary>
     public sealed class FrameLinesDrawer : ITimelineDrawer
@@ -136,7 +136,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 // shifts into content-local pixel space for rendering.
                 line.style.translate = new Translate((frame + startPad) * frameWidth, 0f);
 
-                // height = full content height; changes only on zoom/resize — we touch it then
+                // height = full content height; changes only on zoom/resize - we touch it then
                 if (isNew || heightChanged)
                     line.style.height = contentHeight;
             }
@@ -202,7 +202,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             line.style.width = _config.lineWidthPx;
             line.style.backgroundColor = _config.lineColor;
 
-            _layer.Add(line); // in its OWN layer, not directly into the container — z-order is fixed by layers
+            _layer.Add(line); // in its OWN layer, not directly into the container - z-order is fixed by layers
             return line;
         }
 

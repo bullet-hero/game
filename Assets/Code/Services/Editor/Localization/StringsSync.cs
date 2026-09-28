@@ -42,6 +42,7 @@ namespace BH.Services.Editor.Localization
                 if (string.IsNullOrEmpty(shared.Key)) continue;
                 values[shared.Key] = table.GetEntry(shared.Id)?.Value ?? string.Empty;
             }
+
             return values;
         }
 
@@ -148,13 +149,6 @@ namespace BH.Services.Editor.Localization
                 Debug.Log("[Localization] Every key in the table is in the YAML; nothing to remove.");
                 return;
             }
-
-            var confirmed = EditorUtility.DisplayDialog("Remove keys missing from YAML",
-                $"{missing.Count} key(s) are in the table and in no YAML file. Remove them from the " +
-                $"shared data and every locale?\n\n{string.Join("\n", missing.Take(ListedKeys))}" +
-                (missing.Count > ListedKeys ? "\n..." : string.Empty),
-                "Remove", "Cancel");
-            if (!confirmed) return;
 
             foreach (var key in missing) collection.RemoveEntry(key);
             LocalizationTable.Save(collection);

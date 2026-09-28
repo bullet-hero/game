@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using BH.Core.Models.Controls;
 using BH.SDK.Models;
+using BH.SDK.Models.Enums.Settings;
 using BH.Services.Root.Services;
 using BH.Services.Root.Utils;
 using NUnit.Framework;
@@ -26,7 +27,6 @@ namespace BH.Services.Root.Tests
         {
             yield return QuickSetupPresets.Performance(platform);
             yield return QuickSetupPresets.Comfort();
-            yield return QuickSetupPresets.Controls(platform, true);
         }
 
         [TestCase(PlatformKind.Desktop)]
@@ -97,22 +97,49 @@ namespace BH.Services.Root.Tests
             }
         }
 
-        [Test]
+        // Minimum turns off post-processing, the master switch the Comfort effects sit under - so a
+        // Comfort answer that wrote that switch back on would silently un-press Minimum.
+        [TestCase(PlatformKind.Desktop)]
+        [TestCase(PlatformKind.Mobile)]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
-        [Category(Metadata.Category.VeryEasy)]
-        public void Tilt_IsOfferedOnlyOnAPhoneWithTheSensor()
+        [Category(Metadata.Category.Easy)]
+        public void Minimum_TurnsTheCostlySwitchesOff_AndSurvivesEveryComfortAnswer(PlatformKind platform)
         {
-            static bool HasTilt(IReadOnlyList<QuickSetupPreset> row)
-            {
-                foreach (var preset in row)
-                    if (preset.Id == "tilt") return true;
-                return false;
-            }
+            var performance = QuickSetupPresets.Performance(platform);
+            var minimum = performance[0];
+            Assert.AreEqual("minimum", minimum.Id);
 
-            Assert.IsTrue(HasTilt(QuickSetupPresets.Controls(PlatformKind.Mobile, true)));
-            Assert.IsFalse(HasTilt(QuickSetupPresets.Controls(PlatformKind.Mobile, false)));
-            Assert.IsFalse(HasTilt(QuickSetupPresets.Controls(PlatformKind.Desktop, true)));
+            foreach (var comfort in QuickSetupPresets.Comfort())
+            {
+                var settings = Fresh(platform);
+                minimum.Apply(settings);
+
+                Assert.IsFalse(settings.Graphics.Effects.Render);
+                Assert.IsFalse(settings.Graphics.PostProcessing.Render);
+                Assert.AreEqual(TextureSizeLimit.Side512, settings.Graphics.Textures.SizeLimit);
+
+                comfort.Apply(settings);
+                Assert.IsTrue(minimum.Matches(settings), $"{platform}/{comfort.Id}");
+            }
+        }
+
+        // A preset buys frames by lowering what one costs, never by capping how many there are.
+        [TestCase(PlatformKind.Desktop)]
+        [TestCase(PlatformKind.Mobile)]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void EveryPerformancePreset_RunsAtTheScreensRate(PlatformKind platform)
+        {
+            foreach (var preset in QuickSetupPresets.Performance(platform))
+            {
+                var settings = Fresh(platform);
+                settings.Graphics.FpsTarget = FramerateTarget.Fixed;
+                preset.Apply(settings);
+
+                Assert.AreEqual(FramerateTarget.ScreenHz, settings.Graphics.FpsTarget, $"{platform}/{preset.Id}");
+            }
         }
 
         [Test]
@@ -124,7 +151,7 @@ namespace BH.Services.Root.Tests
             foreach (var platform in Platforms)
             {
                 var settings = Fresh(platform);
-                settings.Graphics.Textures.SizeLimit = BH.SDK.Models.Enums.Settings.TextureSizeLimit.Side512;
+                settings.Graphics.Textures.SizeLimit = TextureSizeLimit.Unlimited;
 
                 Assert.AreEqual(-1, QuickSetupPresets.IndexOfMatch(QuickSetupPresets.Performance(platform), settings));
             }

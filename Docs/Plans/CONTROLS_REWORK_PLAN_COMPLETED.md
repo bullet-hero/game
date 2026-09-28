@@ -18,12 +18,12 @@ East (Back) while Start does nothing. The author decided:
 4. **Gamepad: Start = pause (toggle); every other button except Start/Select = dash.** The
    `DashButtons` setting goes away. East in-game = dash only; inside the pause window East still
    means Back (= resume), like every menu. **Manual Blink (`Interact`: pad North / keyboard E) is
-   deleted** — the author never meant it to exist; North becomes dash via item 4. Automatic
+   deleted** - the author never meant it to exist; North becomes dash via item 4. Automatic
    blinking stays.
 
 All model changes land in ONE `UserSettings` bump (`ModelGenerations.Current` 2 -> 3, Rule 11).
 
-## Stage 1 — Model, snapshot, migrator (BH.SDK)
+## Stage 1 - Model, snapshot, migrator (BH.SDK)
 
 Follow `Docs/VERSION-BUMP.md` "After release: the full procedure" and `Versions/README.md` exactly.
 
@@ -41,44 +41,44 @@ Follow `Docs/VERSION-BUMP.md` "After release: the full procedure" and `Versions/
   - gyro `MaxTiltAngle` folds into gyro `Sensitivity`: `sens = sin(DefaultTiltAngle) / sin(MaxTiltAngle)`
     (so a player who tuned the angle keeps the same feel), clamped to the Sensitivity rule range.
 - Live model edits:
-  - `Models/SettingGroups/ControlsSettings.cs` — remove `Priority`, `DefaultPriority()`,
+  - `Models/SettingGroups/ControlsSettings.cs` - remove `Priority`, `DefaultPriority()`,
     `SamePriority`, the ctor parameter; keep `[RuleAnyDeviceActive]`.
-  - `CommonControlsSettings.cs` — remove `Selection`, `ManualDevice`.
-  - `GamepadControlsSettings.cs` — remove `DashButtons` (keep the `GamepadButtonMask` enum, used by
+  - `CommonControlsSettings.cs` - remove `Selection`, `ManualDevice`.
+  - `GamepadControlsSettings.cs` - remove `DashButtons` (keep the `GamepadButtonMask` enum, used by
     `ControlBindings`/`EditorEscapeService`).
-  - `DeviceGyroControlsSettings.cs` — remove the five fields + `MaxTiltAngle`; gyro default
+  - `DeviceGyroControlsSettings.cs` - remove the five fields + `MaxTiltAngle`; gyro default
     `Sensitivity = 1` means today's 20°.
-  - `Enums/Controls/Modes/DeviceGyroControlMode.cs` — remove `Relative`, KEEP `Absolute = 0`,
+  - `Enums/Controls/Modes/DeviceGyroControlMode.cs` - remove `Relative`, KEEP `Absolute = 0`,
     `Direction = 2` (the cast to `ControlMode` via `GeneralMode` depends on the values).
   - Delete `Enums/Controls/DeviceSelection.cs`, `GyroAxisMapping.cs` (live copies only).
-  - `Names.cs` — remove the dead keys (`Priority` :1377, `ManualDevice` :2113, `DashButtons` :2209,
+  - `Names.cs` - remove the dead keys (`Priority` :1377, `ManualDevice` :2113, `DashButtons` :2209,
     gyro keys :2211-2224). Read `Docs/NAMING.md` first.
-  - `Services/Controls/ControlDeviceCatalog.cs:37` — DeviceGyro mask drops `Relative`.
-  - `Rules/Attributes/Values/RuleControlPriorityAttribute.cs` — delete; `RuleAnyDeviceActiveAttribute`
-    `FixInternal` (:47) walks the catalog order instead of `settings.Priority`. `ControlsRules.cs`
-    — drop `MinTiltCenter`/`MaxTiltCenter`.
-- Core `Models/Controls/InputPlatformRules.cs` — `ApplyDefaults` stops writing `Priority`;
+  - `Services/Controls/ControlDeviceCatalog.cs:37` - DeviceGyro mask drops `Relative`.
+  - `Rules/Attributes/Values/RuleControlPriorityAttribute.cs` - delete; `RuleAnyDeviceActiveAttribute`
+    `FixInternal` (:47) walks the catalog order instead of `settings.Priority`. `ControlsRules.cs` -
+    drop `MinTiltCenter`/`MaxTiltCenter`.
+- Core `Models/Controls/InputPlatformRules.cs` - `ApplyDefaults` stops writing `Priority`;
   `GetDefaultPriority` stays (now the only order); :194 gyro Relative gone.
-- Roslyn generators consume the model — run the `roslyn-rebuild` skill if generated code goes stale.
+- Roslyn generators consume the model - run the `roslyn-rebuild` skill if generated code goes stale.
 - Re-bake builtin levels / re-save BotCorpus only if the procedure says a `UserSettings` bump needs
-  it (it is not a level domain — confirm in VERSION-BUMP.md, do not guess).
+  it (it is not a level domain - confirm in VERSION-BUMP.md, do not guess).
 
-## Stage 2 — Resolver, dash/pause from any device, Blink removal (Services)
+## Stage 2 - Resolver, dash/pause from any device, Blink removal (Services)
 
-- `Services/Shared/Controls/ControlDeviceResolver.cs` — delete the Manual branch (:106-127) and
+- `Services/Shared/Controls/ControlDeviceResolver.cs` - delete the Manual branch (:106-127) and
   `ControlFallbackReason.ManualDeviceUnavailable`; `ResolveAuto` walks
   `InputPlatformRules.GetDefaultPriority(_platform)`. Emergency path unchanged.
 - `ControlService.cs`:
   - `GetInput` (:311-375): `DashPressed` = OR of `DashPressed` over ALL sampled eligible devices
     (`_samples`), not just the leader's. Movement still from the leader only.
-  - **Dash must not count as use for recency** — otherwise pressing a pad button while the mouse
+  - **Dash must not count as use for recency** - otherwise pressing a pad button while the mouse
     leads hands the lead to a pad whose stick is at zero and the avatar stops. Verify what
     `HasInput`/`ReportUsage` (:449-461) include and exclude dash from it.
   - Check that a dash tap under the gyro's `AnyScreenTap` does not flip the leader to Touchscreen
     (was it guarded before? keep whatever guard exists).
   - Delete `RecalibrateGyro` (:280).
-- `RootEntryPoint.cs:174-190` — drop the `manual-unavailable` case.
-- `Drivers/GamepadDriver.cs:40` — dash mask = a constant "all buttons except Start|Select"
+- `RootEntryPoint.cs:174-190` - drop the `manual-unavailable` case.
+- `Drivers/GamepadDriver.cs:40` - dash mask = a constant "all buttons except Start|Select"
   (`GamepadButtonMask`), no setting. Triggers are fine through `wasPressedThisFrame`.
 - **Pause on gamepad** (`Services/Game/Views/GameView.cs:222-245`, `GamePauseView.cs:93-116`,
   `Services/Shared/KeybindingsService.cs:86-92,271-281`):
@@ -86,7 +86,7 @@ Follow `Docs/VERSION-BUMP.md` "After release: the full procedure" and `Versions/
     `ctx.control.device`) before dispatching, exposed read-only (e.g. `CancelFromGamepad`).
   - `GameView`'s cancel-window handler ignores a Cancel coming from a gamepad (East = dash in game);
     Esc and the on-screen button unchanged.
-  - Start opens pause in `GameView` and resumes in `GamePauseView` — poll
+  - Start opens pause in `GameView` and resumes in `GamePauseView` - poll
     `ControlBindings.WasPressed(GamepadButtonMask.Start, Gamepad.current)` in a tick, same pattern as
     `Services/GameEditor/Services/EditorEscapeService.cs`. East inside the pause window keeps
     resuming (unchanged Cancel window).
@@ -95,16 +95,16 @@ Follow `Docs/VERSION-BUMP.md` "After release: the full procedure" and `Versions/
   `InteractOnPerformedImpl` overrides (`GameAvatarService.cs:202`, `MenuAvatarService.cs:142`,
   `EditorAvatarService.cs:326`) and the base hook in `Services/Root/Utils/BaseAvatarService.cs`;
   `KeybindingsService`'s `Interact` lookup; the `Interact` action + its bindings in
-  `Assets/Settings/InputSystem_Actions.inputactions` (:175 and bindings) — plain JSON, report the
+  `Assets/Settings/InputSystem_Actions.inputactions` (:175 and bindings) - plain JSON, report the
   edit. Automatic blinking (`randomTimeBlink`) stays.
 
-## Stage 3 — Gyro driver (`Services/Shared/Controls/Drivers/DeviceGyroDriver.cs`)
+## Stage 3 - Gyro driver (`Services/Shared/Controls/Drivers/DeviceGyroDriver.cs`)
 
 - Extract the pure math into a static `GyroTiltMath` (same folder) so it is testable:
   `float2 Tilt(float3 gravity, float sensitivity)`.
   - Input System already compensates gravity for screen orientation (`CompensateDirection` processor
     on GravitySensor/Accelerometer, `InputSettings.compensateForScreenOrientation` default true, no
-    InputSettings asset overrides it) — so x/y arrive in SCREEN space for 0/90/180/270. Keep relying
+    InputSettings asset overrides it) - so x/y arrive in SCREEN space for 0/90/180/270. Keep relying
     on it; add a one-time `BHLogger` warning if `InputSystem.settings.compensateForScreenOrientation`
     is ever false.
   - Face-up rest: `g = normalize(gravity)`; rest is `g ≈ (0,0,-1)`; tilt = `g.xy` (sine of the tilt
@@ -119,18 +119,18 @@ Follow `Docs/VERSION-BUMP.md` "After release: the full procedure" and `Versions/
 - Remove callers: `Services/Root/.../OrientationService.cs:274-299` (`TickCalibration` + fields + the
   call at :231); `EditorView.cs:112,294,557,560,1178` and `gyro-recalibrate` in
   `Assets/UI Toolkit/UXML/Editor/EditorScreen.uxml:145`.
-- `ControlService.cs:371` — Relative sensitivity path no longer sees the gyro; gyro Sensitivity is
+- `ControlService.cs:371` - Relative sensitivity path no longer sees the gyro; gyro Sensitivity is
   consumed inside the driver only (do not apply it twice).
 
-## Stage 4 — UI, localization, docs
+## Stage 4 - UI, localization, docs
 
 - `Services/Root/Views/Controls/ControlsPriorityView.cs` + `ControlsPriorityPanel.uxml`: keep the
   device list (it is the device picker and hosts Active toggles with the keep-one-active guard,
   :207-224); remove drag/up/down reordering and `Settings.Priority` writes (:289). Rows ordered by
   `GetDefaultPriority`.
-- `ControlsCommonView.cs:23-73` — remove Selection/ManualDevice dropdowns.
-- `ControlsGamepadView.cs:40-41` — remove dash chips; show a read-only line "Dash: any button · Pause: Start".
-- `ControlsDeviceGyroView.cs` — remove axis, calibrate, centre X/Y, tilt; Sensitivity comes from the
+- `ControlsCommonView.cs:23-73` - remove Selection/ManualDevice dropdowns.
+- `ControlsGamepadView.cs:40-41` - remove dash chips; show a read-only line "Dash: any button · Pause: Start".
+- `ControlsDeviceGyroView.cs` - remove axis, calibrate, centre X/Y, tilt; Sensitivity comes from the
   shared `ControlsDeviceView` (make sure it is shown for the gyro in Absolute/Direction).
 - Localization (use `localization-sync` skill, read `Assets/Addressables/CLAUDE.md` first): remove
   keys `settings_controls-common_selection`, `-manual-device`, `settings_controls-priority_priority`,
@@ -139,13 +139,13 @@ Follow `Docs/VERSION-BUMP.md` "After release: the full procedure" and `Versions/
   `enum_control-mode` gyro-relative if separate, `root_controls_manual-unavailable`,
   `rule_control_priority`, `editor_gyro-recalibrate_tooltip`; add the gamepad info line; en + ru.
 - Docs:
-  - `DocsPublic/{en,ru}/docs/1_game/3_controls.md` — remove priority/Manual; gamepad: dash any
+  - `DocsPublic/{en,ru}/docs/1_game/3_controls.md` - remove priority/Manual; gamepad: dash any
     button, pause Start; gyro: rest = lying flat screen-up, Sensitivity, no calibration, Direction/
     Absolute only. Use DocsPublic's `bullet-hero-text-style` + `compare-translations` skills.
   - `Assets/Code/Services/Shared/Controls/CLAUDE.md`, `Docs/Architecture/KEYBINDINGS.md` (Interact
     gone; Cancel from a pad no longer pauses the game), `Services/Shared/CLAUDE.md` (Interact line),
     `Services/Game/CLAUDE.md` (priority view mention).
-  - `Docs/Issues/CONTROLS_HISTORY.md` — append a section: priority removed (why: players), gyro
+  - `Docs/Issues/CONTROLS_HISTORY.md` - append a section: priority removed (why: players), gyro
     calibration removed (locality not intuitive), gyro Relative removed (drift, no absolute up).
 
 ## Tests
@@ -155,7 +155,7 @@ Follow `Docs/VERSION-BUMP.md` "After release: the full procedure" and `Versions/
   `Rules/RuleAnyDeviceActiveTests.cs`, `Rules/RuleCoverageTests.cs`; delete `RuleControlPriorityTests.cs`.
 - New (with `[Author]` + two `[Category]`, `.claude/rules/tests.md`):
   - `UserSettingsV2ToV3` migration test (Relative->Direction, MaxTiltAngle->Sensitivity, dropped fields).
-  - `GyroTiltMathTests` — flat = zero; ±DefaultTiltAngle per axis = ±1 at sens 1; sens 2 saturates at
+  - `GyroTiltMathTests` - flat = zero; ±DefaultTiltAngle per axis = ±1 at sens 1; sens 2 saturates at
     half the angle; face-down saturates; four orientation-compensated inputs give the same screen result.
   - `ControlService` dash-from-non-leader + dash-does-not-change-leader (if the service is testable
     headless; otherwise cover via the resolver).

@@ -6,9 +6,9 @@ namespace BH.Services.GameEditor.Timelines.Utils
     /// <summary>
     /// Drawer for a single timeline layer. Owns its own pool of VisualElements,
     /// which are added ONCE to BaseTimelineView containers (on pool creation)
-    /// and then reused via display:none/flex — this is the foundation of virtualization.
+    /// and then reused via display:none/flex - this is the foundation of virtualization.
     ///
-    /// Draw contract: the method must be idempotent — bring the visual state of the layer
+    /// Draw contract: the method must be idempotent - bring the visual state of the layer
     /// in line with the provided context, regardless of what was drawn previously.
     /// No incremental assumptions about past state.
     /// </summary>

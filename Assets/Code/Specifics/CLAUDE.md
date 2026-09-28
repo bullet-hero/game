@@ -1,4 +1,4 @@
-# CLAUDE.md — Assets/Code/Specifics
+# CLAUDE.md - Assets/Code/Specifics
 
 Platform- and channel-specific integrations, one assembly each. **`Specifics` depends on `Services`,
 never the other way round**, and the only channel back down is a delegate the lower layer owns.
@@ -56,14 +56,14 @@ A build without that assembly never sets it, and every caller takes the null bra
 to write. `BeforeSceneLoad` is the latest hook still ahead of `RootScope` building its container.
 
 **`SubsystemRegistration` resets the static first.** Enter Play Mode has domain reload disabled in
-this project, so a field set in one Play session is still set in the next one — pointing at objects
+this project, so a field set in one Play session is still set in the next one - pointing at objects
 the previous session destroyed. Every installer carries that reset; a new one owes it too.
 
 ### 2. Everything decidable without the native client goes to `Specifics.Shared`
 
 `Services.Steam` had already established this: `SteamWorkshopPath`, `SteamInstallLocations`,
 `SteamLibraryFolders` and `SteamWorkshopMerge` are pure, so they are tested and the rest is not.
-`Storage/` repeats it — `SafContentStore` decides how a relative path becomes a document uri, which
+`Storage/` repeats it - `SafContentStore` decides how a relative path becomes a document uri, which
 names may be listed, when a folder is created and when a write commits, all against `ISafNative`,
 so all of it runs in EditMode against `FakeSafNative` with no device anywhere.
 
@@ -73,20 +73,20 @@ so all of it runs in EditMode against `FakeSafNative` with no device anywhere.
 under the same `defineConstraints` would not compile in an ordinary Editor session and would never
 run. That is worse than empty, because it looks like coverage. Push the decidable half down instead.
 
-## `Storage/` — the Android folder picker
+## `Storage/` - the Android folder picker
 
-**Full reference: `Docs/Architecture/ANDROID_STORAGE.md`** — the capability model, the two consent
+**Full reference: `Docs/Architecture/ANDROID_STORAGE.md`** - the capability model, the two consent
 screens and why `MANAGE_EXTERNAL_STORAGE` is refused. Plus each file's own header. In one paragraph:
 Android 10+ returns a `content://` tree uri from a folder picker, not a path, so `System.IO` cannot
 open it. `SafContentStore` is the **third** `IContentStore` implementation after the SDK's directory
 and memory ones, which is what makes the whole level-package pipeline work on a phone without a line
-of Android in it. Bytes cross JNI once per FILE through a staged temporary file — that is also what
+of Android in it. Bytes cross JNI once per FILE through a staged temporary file - that is also what
 hands `LevelPackageReader` the seekable stream it requires and a content provider cannot give.
 
 **The store's methods run on a thread-pool thread.** `LevelPackageService` drives its pipeline
 through `UniTask.RunOnThreadPool`, so `SafNative` attaches the calling thread to the JVM
-(`AndroidJNI.AttachCurrentThread`, once per thread) and never detaches. The PICKERS are the opposite
-— they start an Activity and must be awaited on the main thread, and their callback arrives on
+(`AndroidJNI.AttachCurrentThread`, once per thread) and never detaches. The PICKERS are the opposite -
+they start an Activity and must be awaited on the main thread, and their callback arrives on
 Android's UI thread, which `SafCallbackHelper` hops off.
 
 **No storage permission is declared anywhere.** SAF has none on Android 11+: the system picker IS
@@ -97,8 +97,8 @@ the system's own state (`getPersistedUriPermissions`), so nothing about them is 
 ## Java
 
 `Assets/Plugins/Android/` holds `BHStorage.java`, `BHStoragePickerFragment.java` and
-`BHStorageReceiver.java` — plain sources, compiled by Gradle, no `.aar` to build. The fragment is
+`BHStorageReceiver.java` - plain sources, compiled by Gradle, no `.aar` to build. The fragment is
 headless and exists because `onActivityResult` needs a Fragment or an Activity and Unity owns the
 Activity. `BHStorage` mirrors `ISafNative` one for one; **a member added on either side needs the
-other**. Nothing there throws across JNI — every method answers with an empty string, false or -1,
+other**. Nothing there throws across JNI - every method answers with an empty string, false or -1,
 because an exception crossing into IL2CPP is a crash rather than an error.

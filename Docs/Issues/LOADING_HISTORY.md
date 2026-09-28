@@ -6,7 +6,7 @@
 Design record for the level loading screen and the save-busy indicator, written 2026-08-24 so the
 work can be picked up in a fresh session without redoing the exploration or re-asking the author.
 
-## 0. Status — implemented 2026-08-24, with two deviations and one thing left
+## 0. Status - implemented 2026-08-24, with two deviations and one thing left
 
 Everything below shipped. Two things differ from what was designed, and both are deliberate:
 
@@ -17,7 +17,7 @@ Everything below shipped. Two things differ from what was designed, and both are
 2. **`EditorCreateLevelView`'s Create button is NOT wrapped.** Creating raises the full loading
    screen, which is drawn above every modal, so a spinner on the button would be behind it. The busy
    gate inside `EditorService` still refuses the second press.
-3. **Saving no longer disables the editor at all** — see section 6. The first version did, and the
+3. **Saving no longer disables the editor at all** - see section 6. The first version did, and the
    `BusyBlockMode` switch this record described has been deleted along with it.
 
 **The seven `root_loading_*` entries are in the string table**, in both locales, written into
@@ -26,12 +26,12 @@ minted ids backfilled into the CSV so the sheet's id notes survive the next push
 deliberately NOT pushed**: the CSV also carried 27 unrelated keys and two changed guide bodies that
 were work in progress at the time, and a push would have published those too.
 
-There is no `root_loading_title` — nothing shows one. And there is no key for `LoadingStage.None`:
+There is no `root_loading_title` - nothing shows one. And there is no key for `LoadingStage.None`:
 that state blanks the label rather than naming itself.
 
 **These keys are composed at runtime** from the stage's own name, so no literal declares them and
 neither `Audit Keys` nor `LocalizationTableTests` can see them. The lock those would have given is
-the one thing this shape gives up; the alternative — seven literals in a switch — buys it back, and
+the one thing this shape gives up; the alternative - seven literals in a switch - buys it back, and
 is worth doing if a stage ever goes missing unnoticed.
 
 ## 1. The problem
@@ -62,7 +62,7 @@ Loading and saving a level both take seconds, and neither gives the player anyth
 - `EditorService.Save` runs `LevelCapacityUtils.GetPeakUsage` and `FontCharacterService.Apply`, two
   more whole-level sweeps.
 
-What can move off the main thread is exactly the pure-managed half — serialization, validation, and
+What can move off the main thread is exactly the pure-managed half - serialization, validation, and
 the two hint sweeps. What cannot is `LevelStateBuilder.AddLevel` and `PlayerService`'s capacity pass:
 they touch NativeCollections and the mesh/texture registries. So the `Building` stage stays the one
 that genuinely stutters, and that is stated rather than hidden.
@@ -80,7 +80,7 @@ that genuinely stutters, and that is stated rather than hidden.
 - **`PanelRenderer` has no `sortingOrder`.** Verified by reflection against the live editor: the type
   exposes `panelSettings`, `parentUI`, `pivot`, `pivotReferenceSize`, `position`, `visualTreeAsset`,
   `worldSpaceSize` and `worldSpaceSizeMode`, and nothing else. A second, root-owned `PanelRenderer`
-  sharing the one `PanelSettings` therefore cannot be guaranteed to draw ABOVE the screen — which is
+  sharing the one `PanelSettings` therefore cannot be guaranteed to draw ABOVE the screen - which is
   why the overlay lives in each screen's own root asset, exactly like `error-screen`,
   `stats-overlay` and the two hint surfaces.
 - **`SerializationService.GetDataSerializer` caches one `IDataSerializer` per `SerializationType`**,
@@ -89,13 +89,13 @@ that genuinely stutters, and that is stated rather than hidden.
   the offload is guarded by one static gate inside `FileLoaderService`: free when uncontended, and
   correct no matter who calls.
   - **It is a plain `lock` INSIDE the pool delegate, and a `SemaphoreSlim` held across the `await`
-    is what it replaced** — that version hung `Core.Tests`' `LoadEnvelope_PropagatesCancellation` for
+    is what it replaced** - that version hung `Core.Tests`' `LoadEnvelope_PropagatesCancellation` for
     its full 180 s timeout. An awaited acquire whose continuation never resumes (a cancelled caller,
     a test run killed mid-flight) never reaches its `Release`, and a STATIC semaphore left taken
     deadlocks every serialization in the process until the domain reloads. A `lock` is entered and
     left inside one synchronous delegate, so there is no state to strand. The cost is that a
     contended call parks a pool thread rather than yielding it.
-- **`Core` cannot reference `Services.Shared`** — the layers run bottom-up — yet the `Reading` and
+- **`Core` cannot reference `Services.Shared`** - the layers run bottom-up - yet the `Reading` and
   `Validating` stages are born in `Core`'s `LevelLoaderService`. So the CONTRACT (`LoadingStage` +
   `ILoadingProgress`) lives at the bottom, in `Shared`, and the implementation stays up in
   `Services.Shared`.
@@ -112,19 +112,19 @@ that genuinely stutters, and that is stated rather than hidden.
 
 `Assets/Code/Shared/Progress/`:
 
-- `LoadingStage` — `None`, `Reading`, `Validating`, `Resources`, `Building`, `Saving`, `Creating`,
+- `LoadingStage` - `None`, `Reading`, `Validating`, `Resources`, `Building`, `Saving`, `Creating`,
   `Deleting`. One localization key each. Plain C#: no UniRx, no UnityEngine.
-- `ILoadingProgress` — `IDisposable Begin(LoadingStage)` and `void Report(LoadingStage)`. That is all
+- `ILoadingProgress` - `IDisposable Begin(LoadingStage)` and `void Report(LoadingStage)`. That is all
   `Core` needs; `IsActive` and the change event are UI concerns and stay out of it.
 
 ### 5.2 The state, in `Services.Shared`
 
 `Assets/Code/Services/Shared/Progress/`:
 
-- `LoadingScreenService : ILoadingProgress` — app-wide singleton, so it survives a screen swap, which
+- `LoadingScreenService : ILoadingProgress` - app-wide singleton, so it survives a screen swap, which
   is the whole point. `IsActive`, `Stage`, `Changed` (a UniRx `Subject`, as everywhere else here).
   `Begin` nests by counting: an inner call only changes the stage, so the screen never blinks.
-- `BusyGateService` — app-wide singleton, `ITickable`. `IsBusy`, `Changed`,
+- `BusyGateService` - app-wide singleton, `ITickable`. `IsBusy`, `Changed`,
   `bool TryEnter(out IDisposable slot)`. This IS the single slot: a second caller gets `false` and
   quietly gives up. Its tick is what drives every registered spinner.
 
@@ -142,7 +142,7 @@ round-trip branch closes immediately, since there is nothing to load. `EditorEnt
 
 **Known remainder:** for the one or two frames between the old panel being destroyed and the new one
 being ready, no UI is drawn at all. The only fix is a second `PanelRenderer`, which has no
-`sortingOrder` to put it on top — so this is accepted rather than worked around.
+`sortingOrder` to put it on top - so this is accepted rather than worked around.
 
 ### 5.4 The UI
 
@@ -152,7 +152,7 @@ full-screen and `safe-area-bleed`, painted with `var(--color-background1)` and d
 It instances the existing `Utils/LoadingImage.uxml` and carries a `runtime-text` stage label.
 
 The instance is added to `MenuRoot.uxml`, `GameRoot.uxml` and `EditorRoot.uxml`, between
-`hint-tooltip-container` and `error-screen` — a crash report always outranks a loading screen.
+`hint-tooltip-container` and `error-screen` - a crash report always outranks a loading screen.
 
 `Services.Root`'s `LoadingScreenView` is registered in `RootChildLifetimeScope` next to
 `stats-overlay`, so every root asset MUST carry the element and a missing one fails loudly. On
@@ -166,13 +166,13 @@ the window where the new screen's panel has only just been built.
 
 The obligatory half is the gate inside `EditorService` itself: `Save`, `SaveLevelAs`, `SaveMetaAs`,
 `Delete`, `LoadLevelAsync` and `CreateLevelAsync` all start with `TryEnter`. Buttons alone would not
-do — `ShortcutId.EditorSave` (Ctrl+S) and the command palette both reach `Save` without touching one.
+do - `ShortcutId.EditorSave` (Ctrl+S) and the command palette both reach `Save` without touching one.
 
 `EditorView` carries `BusyBlockMode` as a `const` with both branches written: `Everything` disables
 the toolbar CONTAINERS (UI Toolkit propagates enabled state downward, so the forty buttons are never
 named one by one), `WriteOnly` disables only the write buttons. Switching variants is one constant.
 
-## 6. Saving does not freeze the editor — and the numbers that decided how
+## 6. Saving does not freeze the editor - and the numbers that decided how
 
 The first version disabled the whole editor screen for the length of a save. On this project's own
 larger level that is **ten seconds of dead UI**, which is not a tolerable answer.
@@ -188,22 +188,22 @@ So `SaveInternal` **snapshots and writes the snapshot**. Measured on the two lev
 |                        | 3.2 MB level | 13.8 MB level |
 |------------------------|-------------:|--------------:|
 | `Level.Copy()`         |        31 ms |        124 ms |
-| `GetPeakUsage`         |            — |         11 ms |
-| `FontCharacterService` |            — |         23 ms |
+| `GetPeakUsage`         |            - |         11 ms |
+| `FontCharacterService` |            - |         23 ms |
 | `SerializeEnvelope`    |      2796 ms |       9627 ms |
 | `DeserializeEnvelope`  |      2779 ms |      12530 ms |
 
 The snapshot is **~1.2% of the write**, and both halves scale linearly with the level, so the ratio
-does not drift as levels grow. The frozen window is the snapshot plus the two hint sweeps — ~160 ms
+does not drift as levels grow. The frozen window is the snapshot plus the two hint sweeps - ~160 ms
 on the larger level against ~9.7 s before.
 
 **The hint sweeps stay on the LIVE level, inside the freeze**, and that is deliberate: they cost
 34 ms together, and running them on the snapshot instead would leave the model in memory disagreeing
-with the file it was just written to — the Raw tab reads that model. Awaiting them would be worse
+with the file it was just written to - the Raw tab reads that model. Awaiting them would be worse
 than either: an edit landing between the sweep and the snapshot writes hints describing a level that
 was never saved.
 
-`EditorView` therefore no longer disables its own root, and `BusyBlockMode` is gone with it — the
+`EditorView` therefore no longer disables its own root, and `BusyBlockMode` is gone with it - the
 freeze is synchronous, so there is nothing to press during it, and the write itself only needs the
 write buttons held.
 
@@ -229,13 +229,13 @@ the question on different hardware or a changed `GameLevel.Pull`.
 - **Bson instead of Json for a big level.** It is **slower AND larger**, in both directions and on
   both levels: write 3422 ms / 4.1 MB vs 2823 ms / 3.2 MB on the small one, and 15575 ms / 17.9 MB vs
   9627 ms / 13.8 MB on the large one; read 3841 ms vs 3337 ms. A level is mostly small floats, which
-  Bson stores as eight fixed bytes each while Json writes a short decimal string — and Newtonsoft's
+  Bson stores as eight fixed bytes each while Json writes a short decimal string - and Newtonsoft's
   cost is dominated by contract resolution rather than by formatting, so the binary writer wins
   nothing back. **Bson is not the lever for save time.**
 
 ### What is still slow, and is the real target
 
-Serializing the larger level is 9.6 s and reading it is 12.5 s. Nothing above changes that — it only
+Serializing the larger level is 9.6 s and reading it is 12.5 s. Nothing above changes that - it only
 stops the editor from being held hostage by it. See section 7.
 
 ## 7. Where the serialization time actually goes
@@ -258,14 +258,14 @@ Two subtrees are the entire cost. Then, on that same `Game.Objects`:
 | **ours with the contract resolver but NO converters** | **295 ms** | 2.93 MB |
 | stock Newtonsoft, nothing of ours | 279 ms | 2.93 MB |
 
-**The `ContractResolver` is innocent** — 295 against a stock 279 is noise, and it only overrides
+**The `ContractResolver` is innocent** - 295 against a stock 279 is noise, and it only overrides
 `CreateObjectContract` while `DefaultContractResolver` caches contracts per type. **The converter
 layer is 1126 ms of 1421, i.e. 79% of the objects tree**, and it produces FEWER bytes while doing it.
 Also ruled out by inspection: `TypeNameHandling` is `None`, so no `$type` is written, and
 `ConverterRouter` already caches type→converter in a `ConcurrentDictionary`.
 
 Inside that layer, `JsonConverterCustomType.WriteJson` makes **two** full serializer entries per
-value — one for the type tag, one for the members — and seventeen converters are built on it,
+value - one for the type tag, one for the members - and seventeen converters are built on it,
 including `FloatConverter`, `Vector2Converter` and `ColorConverter`, which are the most common
 values in a level.
 
@@ -284,32 +284,32 @@ migration.
 | `Resources` | 672 ms | **470 ms** |
 | whole level | 2043 ms | **1838 ms** |
 
-About 10% overall, all of it in `Resources`, and **nothing at all on `Objects`** — against a
+About 10% overall, all of it in `Resources`, and **nothing at all on `Objects`** - against a
 prediction of 425 ms. The prediction came from a micro-benchmark that timed the call through
 `MethodInfo.Invoke` and outside any surrounding serialization, and it was wrong: an enum takes a fast
 path on the way in, so the tag entry was never the expensive one. **Recorded because the number is
-still quoted in `JsonConverterCustomType`'s own header** — it is honest about the micro-benchmark and
+still quoted in `JsonConverterCustomType`'s own header** - it is honest about the micro-benchmark and
 should not be read as a claim about whole-tree time.
 
 ### The second entry was tried too, and it is not the cost either
 
-The remaining suspect was `SerializerDefault.Serialize(writer, value)` — one full top-level
+The remaining suspect was `SerializerDefault.Serialize(writer, value)` - one full top-level
 serialization entry per value, ~75 605 of them in this tree. It was tested rather than argued about:
 a `TryWriteValue` hook on the base converter, overridden to hand-write the members of
-`Vector2Value`, `FloatValue` and `Color4Value` — the three commonest values in a level — straight
+`Vector2Value`, `FloatValue` and `Color4Value` - the three commonest values in a level - straight
 onto the writer, skipping that call entirely. Output stayed byte-identical.
 
-**Eight passes on that build: min 1398, max 1437, mean 1419 ms — against 1421 ms without it.** The
+**Eight passes on that build: min 1398, max 1437, mean 1419 ms - against 1421 ms without it.** The
 change is inside the measurement's own noise. An earlier three-pass reading of 1352 was a low
 outlier, and taking it at face value is exactly the mistake the tag prediction already made once.
 
 **Reverted, hook and all.** Each override is a hand-kept duplicate of what the contract writes, so a
-field added to one of those three models and not to its writer changes the wire format silently —
+field added to one of those three models and not to its writer changes the wire format silently -
 a real hazard to carry for a measured zero.
 
 ### So what IS the 1120 ms
 
-Not the tag, and not the nested entry: by elimination it is the per-value **dispatch** —
+Not the tag, and not the nested entry: by elimination it is the per-value **dispatch** -
 `ConverterRouter`'s resolve plus Newtonsoft's own converter-invocation path around every value, which
 the no-converter serializer does not pay at all. That is where anything aimed at this number has to
 start, and it should start by measuring, not by reading the shape of the code: two hypotheses that
@@ -320,16 +320,16 @@ The ceiling is still worth knowing: if the converter layer cost what the no-conv
 
 ## 8. Deliberately not done
 
-- A second `PanelRenderer` to cover the panel-swap gap — see 5.3.
-- A percentage or a progress bar — see decision 3.
-- **Autosave.** Done separately, the same day — `AUTOSAVE_HISTORY.md`. It reuses this record's
+- A second `PanelRenderer` to cover the panel-swap gap - see 5.3.
+- A percentage or a progress bar - see decision 3.
+- **Autosave.** Done separately, the same day - `AUTOSAVE_HISTORY.md`. It reuses this record's
   snapshot (section 6) and, unlike everything here, deliberately does NOT take the busy slot.
 
 ---
 
 ## 9. Cancelling a load, and a bar that means something, 2026-09-02
 
-Before this, exactly one thing in the whole app could be abandoned — the warm bot's bake — and it
+Before this, exactly one thing in the whole app could be abandoned - the warm bot's bake - and it
 worked only because the bake yields the frame back every 8 ms. A level load offered nothing: the
 player pressed Play on a 16 MB level and waited 19 s with a spinner, or killed the app.
 
@@ -337,7 +337,7 @@ player pressed Play on a 16 MB level and waited 19 s with a spinner, or killed t
 
 **Cancelling is a token; where to go afterwards belongs to whoever was working.** `ScopeManager` owns
 a `CancellationTokenSource` per load (`LoadToken`/`CancelLoad`), and `BeginScreenLoad` now takes the
-offer alongside the stage — the swap's session is the one that spans the whole load, and a nested
+offer alongside the stage - the swap's session is the one that spans the whole load, and a nested
 session that brings no cancel of its own leaves the outer offer standing, so one button covers every
 stage without any of them opting in. What each stage does about it differs: `Resources` and
 `Building` honour the token promptly, `Reading` does not honour it at all (see below), so a Cancel
@@ -346,8 +346,8 @@ pressed during a long parse takes effect when that parse finishes.
 Two answers to "and then what", because they genuinely differ:
 
 - **Cancelled before the teardown** (during the two frames the swap waits for the indicator to be
-  painted) — `ScopeManager` answers itself: the live screen is still there, so it stays on it.
-- **Cancelled inside the load** — `GameEntryPoint` answers: it goes back to the boot key. It is the
+  painted) - `ScopeManager` answers itself: the live screen is still there, so it stays on it.
+- **Cancelled inside the load** - `GameEntryPoint` answers: it goes back to the boot key. It is the
   only thing that knows a level was being opened at all.
 
 ### Reading was made interruptible, and it was WITHDRAWN the same day
@@ -390,12 +390,12 @@ remains, pointing here. Reading is therefore still not cancellable and still sho
 
 `Resources` reports a fraction too, and that one is exact: a level names every image, font and track
 it needs, so the denominator is known before the stage starts. Counted per resource rather than per
-byte — a 9 MB song and a 4 KB icon are one step each.
+byte - a 9 MB song and a 4 KB icon are one step each.
 
 ### Where cancel is deliberately NOT offered
 
 - **`Building`** (`LevelStateBuilder.AddLevel`) is still one synchronous main-thread call. Making it
-  steppable is worth doing — it also removes the freeze — but it is 0.60 s of volcano's 19 s, it
+  steppable is worth doing - it also removes the freeze - but it is 0.60 s of volcano's 19 s, it
   touches the most performance-sensitive file in `Core`, and the equivalence test that would make it
   verifiable without playing a level does not exist yet. Left as the next step rather than done
   blind; see §8's rule about this path.

@@ -8,8 +8,10 @@ using BH.Core.Services.Pools;
 using BH.GamePlayer;
 using BH.GamePlayer.Models;
 using BH.SDK.Models;
+using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Enums.Settings;
 using BH.SDK.Rules;
+using BH.SDK.Transforms;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
 using BH.Services.Shared.Arena;
@@ -42,6 +44,13 @@ namespace BH.Services.Sandbox.Services
     // attacks are cleared at the bottom of it, the avatar comes back at the level-start spot with its
     // lives refilled and a grace window as long as the ramp back up. Only what the arena fired is
     // cleared; anything a future sandbox keeps permanently on screen would need its own rule.
+    //
+    // A PAUSE IS THE RUN'S PAUSE: PlayerService.Pause clears the inframe clock, so the avatar, the
+    // hazards, the director and the tutorial all read a zero delta; the respawn ramp, which is
+    // measured in real time, is held here. The way back is PlayerService.Exit, not Resume - this
+    // level is never STARTED (no LevelStarted, nothing spawns per run), and Resume would start it.
+    // Exit is also what leaving while paused owes the next screen: playInframe must be true in every
+    // scope that is not mid-teardown (PlayerService, ResumeEditingExistingLevel).
 
     /// <summary> The sandbox's arena: its level, its hazards, and the knobs the side panel turns. </summary>
     public class SandboxArenaService : IStartable, ITickable, IDisposable
@@ -69,6 +78,7 @@ namespace BH.Services.Sandbox.Services
 
         private readonly CompositeDisposable _disposables = new();
         private CheckpointRamp _ramp;
+        private readonly PacedSpawner _paced;
         private float _rampModifier = 1f;
         private CancellationTokenSource _cancellation;
         private LevelMeta _ownMeta;
@@ -86,6 +96,7 @@ namespace BH.Services.Sandbox.Services
             _avatar = avatar;
 
             _field = new ArenaHazardField(settings, gameData, builder, idPool);
+            _paced = new PacedSpawner(_field);
             _attacks = ArenaAttacks.Create(settings);
 
             var seed = unchecked((uint)UnityEngine.Random.Range(int.MinValue, int.MaxValue));
@@ -112,6 +123,19 @@ namespace BH.Services.Sandbox.Services
         /// <summary> Lives the run has; zero is Immortality. </summary>
         public int Lives => _gameData.PlayerInfo.LifeCount;
 
+        /// <summary> Whether the arena is paused - everything on it stopped. </summary>
+        public bool Paused { get; private set; }
+
+        /// <summary> Stops or restarts everything on the arena, as a run's pause does. </summary>
+        public void SetPaused(bool paused)
+        {
+            if (Paused == paused) return;
+            Paused = paused;
+
+            if (paused) _playerService.Pause();
+            else _playerService.Exit();
+        }
+
         public void Start()
         {
             _gameCycle.GameDeath.Subscribe(_ => _ramp.BeginSlowdown(1f)).AddTo(_disposables);
@@ -124,7 +148,7 @@ namespace BH.Services.Sandbox.Services
         {
             if (!IsRunning || !_gameData.LevelState.Initialized) return;
 
-            StepRamp();
+            if (!Paused) StepRamp();
 
             var deltaTime = _gameData.PlayerTime.DeltaTime * math.max(TimeScale, 0f) * _rampModifier;
             _field.Tick(deltaTime);
@@ -149,9 +173,10 @@ namespace BH.Services.Sandbox.Services
             _avatar.Respawn();
         }
 
-        /// <summary> Fires one wave of <paramref name="kind"/>. False when the arena has no room for
-        /// the whole wave - a half-emitted wave is the one shape a thinned wave is not. </summary>
-        public bool Fire(ArenaAttackKind kind)
+        /// <summary> Fires one wave of <paramref name="kind"/>, moving at <paramref name="pace"/> times its
+        /// own speed. False when the arena has no room for the whole wave - a half-emitted wave is the
+        /// one shape a thinned wave is not. </summary>
+        public bool Fire(ArenaAttackKind kind, float pace = 1f)
         {
             if (!IsRunning) return false;
 
@@ -164,7 +189,14 @@ namespace BH.Services.Sandbox.Services
             var avatar = _avatar.AvatarPosition - camera.position;
 
             var context = new ArenaAttackContext(camera, avatar, _field.FreeCount, NextSeed());
-            attack.Emit(_field, context);
+            if (math.abs(pace - 1f) < 1e-4f || pace <= 0f)
+            {
+                attack.Emit(_field, context);
+                return true;
+            }
+
+            _paced.Pace = pace;
+            attack.Emit(_paced, context);
             return true;
         }
 
@@ -191,6 +223,7 @@ namespace BH.Services.Sandbox.Services
             _disposed = true;
 
             IsRunning = false;
+            SetPaused(false);
             _cancellation?.Cancel();
             _cancellation?.Dispose();
             _cancellation = null;
@@ -277,6 +310,29 @@ namespace BH.Services.Sandbox.Services
         {
             var seed = _random.NextUInt();
             return seed == 0u ? 1u : seed;
+        }
+
+        // A WAVE AT ANOTHER PACE, without an attack knowing: every hazard's motion is its entry (see
+        // ArenaHazard), so scaling the velocities and stretching the life by the same factor gives the
+        // same path, drawn slower. Only the tutorial asks for it - its first volleys are the first thing
+        // a player ever dodges.
+        private sealed class PacedSpawner : IHazardSpawner
+        {
+            private readonly IHazardSpawner _inner;
+
+            public PacedSpawner(IHazardSpawner inner) => _inner = inner;
+
+            public float Pace { get; set; } = 1f;
+
+            public bool TrySpawn(ShapeId shapeId, ShapeId colliderId, in RectTransform2D transform,
+                float4 color, in ArenaHazard hazard)
+            {
+                var paced = hazard;
+                paced.Velocity *= Pace;
+                paced.AngularVelocity *= Pace;
+                paced.Life /= Pace;
+                return _inner.TrySpawn(shapeId, colliderId, transform, color, paced);
+            }
         }
     }
 }

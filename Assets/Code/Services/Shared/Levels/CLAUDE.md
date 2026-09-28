@@ -1,6 +1,6 @@
-# CLAUDE.md — Assets/Code/Services/Shared/Levels
+# CLAUDE.md - Assets/Code/Services/Shared/Levels
 
-Read `Assets/Code/Services/Shared/CLAUDE.md` first — it carries the mental model, the folder index and the
+Read `Assets/Code/Services/Shared/CLAUDE.md` first - it carries the mental model, the folder index and the
 layer-wide conventions. This file is folder-local.
 
 

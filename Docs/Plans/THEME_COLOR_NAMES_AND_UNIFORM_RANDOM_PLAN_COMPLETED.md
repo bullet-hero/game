@@ -16,13 +16,13 @@ lost.
 two of the three change the model, and the third is "fix the level after the model changes land", so
 splitting them would have meant executing the level item twice or not at all.
 
-Rule 11 governed throughout — no snapshot, no migrator, no `[ModelGeneration]` bump. That waiver is
+Rule 11 governed throughout - no snapshot, no migrator, no `[ModelGeneration]` bump. That waiver is
 safe here specifically: the new enum members are APPENDED, so no file written by any earlier build
 can carry the new tags, and an unknown tag is the only thing the blob reader could choke on.
 
 ### Four decisions the author took, and what they cost
 
-**Theme slot names are AUTHOR-EDITABLE, stored on the model** — not a fixed built-in table. The
+**Theme slot names are AUTHOR-EDITABLE, stored on the model** - not a fixed built-in table. The
 deciding evidence was a conflict already in the repo: `ThemeData.cs`'s band comment describes Project
 Arrhythmia's layout (fallback / GUI / background / players / objects / parallax / effects), while the
 shipped `Assets/Settings/PresetsThemes/Colors.md` names the same 64 slots by HUE and ignores the
@@ -31,12 +31,12 @@ bands entirely. A static table would have been wrong for the one preset that shi
 **Per-value random is spelled as APPENDED ENUM MEMBERS**, not as the shared base with a flag the item
 itself proposed. Both were measured. A flag costs one key on every random keyframe in every file, a
 new field in every `*State`/`*KeyState` struct, and is meaningless on `FloatMinMax`/`IntMinMax`. New
-enum members cost nothing on the wire and nothing in the structs — the existing
-`value1`/`value2`/`additional` layout already holds exactly what a uniform variant needs — and the
+enum members cost nothing on the wire and nothing in the structs - the existing
+`value1`/`value2`/`additional` layout already holds exactly what a uniform variant needs - and the
 project already uses that vocabulary: `IEffectColor`/`IEffectScale` distinguish `RandomUniform` from
 `RandomPerComponent`.
 
-**Scope: vectors `Rect`/`RectStep` and colours `MinMax`.** `RandomCircle` is excluded — one shared
+**Scope: vectors `Rect`/`RectStep` and colours `MinMax`.** `RandomCircle` is excluded - one shared
 roll ties radius to angle and collapses a disc to a spiral line, which reads as a bug rather than a
 feature. Float and int are unchanged: a single component already draws exactly one number.
 
@@ -46,12 +46,12 @@ feature. Float and int are unchanged: a single component already draws exactly o
 
 ### The format
 
-- `ThemeData.ColorNames` — key `clrn`, a nullable `List<string>` of `ValueRules.ThemeCount`, declared
+- `ThemeData.ColorNames` - key `clrn`, a nullable `List<string>` of `ValueRules.ThemeCount`, declared
   LAST (blob is append-only), `[RuleOptional, RuleCollectionCount(ValueRules.ThemeCount)]`,
   constructed null in every constructor.
 - `VectorType` gained `RandomLerp = 4`, `RandomLerpStep = 5`; `ColorType` gained `RandomLerp = 3`.
 - Eight new `sealed` models beside their box siblings: `Vector2/3/4Lerp`, `Vector2/3/4LerpStep`,
-  `Color3/4Lerp`, each holding a `From` point and a `To` point. **No shared base**, deliberately — `sealed`
+  `Color3/4Lerp`, each holding a `From` point and a `To` point. **No shared base**, deliberately - `sealed`
   is the generator's only "can anything override this" signal, un-sealing `Vector2Rect` would make it
   a polymorphic family ROOT while it is already a family MEMBER, and `ModelUtils.PullFrom` between two
   siblings through a common base is the documented no-op trap.
@@ -60,7 +60,7 @@ feature. Float and int are unchanged: a single component already draws exactly o
 ### The resolver, and the invariant it may not break
 
 `StateValuesExtensions` gained the uniform cases in `GetFloat2/3/4` and both colour impls. The whole
-feature is one line — `var t = key.Next(ChannelX)` drawn ONCE and lerped into every component.
+feature is one line - `var t = key.Next(ChannelX)` drawn ONCE and lerped into every component.
 
 **Every existing per-component form keeps the channels it had.** That is the one thing this area may
 not change: the channel space is an argument to the hash, so moving a channel rerolls every level
@@ -74,7 +74,7 @@ Two shapes that look like oversights and are decisions:
   distance on each axis.
 - **`Color4X4` stays per-CORNER.** Each corner resolves at `channelOffset = corner * CornerStride`, so
   four corners authored with one identical uniform range still draw four colours. Collapsing them
-  would flatten every gradient rect written that way — the exact defect `CornerStride` exists to
+  would flatten every gradient rect written that way - the exact defect `CornerStride` exists to
   prevent. `GetColor4X4` has a comment saying so and a test making it executable.
 
 ### Three defects found on the way, each real
@@ -89,7 +89,7 @@ Two shapes that look like oversights and are decisions:
    `Check` rather than after it, so it never reached that guard. All three answer null now.
 3. **The two JSON codecs disagreed on the CASE of the id-remap pair keys.** `ModelJsonEmitter` wrote
    and read `"K"`/`"V"` case-sensitively while `DictionaryAsPairListConverter` declared
-   `Names.KeyShort`/`ValueShort` = `"k"`/`"v"` — and `Docs/NAMING.md` already lists `K` and `V` among
+   `Names.KeyShort`/`ValueShort` = `"k"`/`"v"` - and `Docs/NAMING.md` already lists `K` and `V` among
    the capitals found and fixed. Invisible because each path read back exactly what it wrote. The
    generator writes lowercase and reads either case now; `JsonParityTests` pins both halves.
 
@@ -98,7 +98,7 @@ Two shapes that look like oversights and are decisions:
 `ThemeEditorView` gained a slot-name field that materializes the list on the first name typed and
 collapses an all-empty list back to null on Save. `ThemeRefSelectorView` shows the slot name beside
 the index; `IThemeRefPicker` gained `TryGetSlotName` so `Color3/Color4ValueView` can put it on the
-ThemeRef button (`12 - background`). Slot names are written by the theme edit that already existed —
+ThemeRef button (`12 - background`). Slot names are written by the theme edit that already existed -
 one undo step for one save of one modal, no new operation type.
 
 The four value views gained the uniform entries, reusing their existing panels. `Vector4ValueView`
@@ -113,7 +113,7 @@ pre-existing entries carrying `{0}`, which was detected and re-applied in the sa
 ### The level
 
 **Nothing had to be fixed by hand, and that is the useful half of the result.** Every change is
-additive, so `3a3c260c-…` loads unchanged — verified by deserializing it against this build: 282
+additive, so `3a3c260c-…` loads unchanged - verified by deserializing it against this build: 282
 objects, 238 placements, 4554 id-remap pairs, 1 theme, and a re-serialize/re-read round trip that
 comes back `Equals`. Its capital pair keys (and the same in all five `TestLevels/BotCorpus` levels)
 are read correctly by the fixed reader and normalise on the next ordinary save. `mg` was not bumped.
@@ -137,7 +137,7 @@ Tests added: `ThemeColorNamesRuleTests` (6), `ThemeColorNamesOperationTests` (3)
 Everything below needs the running game, which is the author's to start.
 
 - **Level Settings → Themes → edit a theme.** A name field sits under the colour index. Type a name,
-  Save, reopen — it is there. `Ctrl+Z` puts the old one back. Clear every name, Save, reopen — the
+  Save, reopen - it is there. `Ctrl+Z` puts the old one back. Clear every name, Save, reopen - the
   palette is unnamed again.
 - **Inspector → any colour → ThemeRef.** The button reads `index - name` when the active theme names
   that slot, and the index alone when it does not. The picker shows the same name under its index.
@@ -146,7 +146,7 @@ Everything below needs the running game, which is the author's to start.
   rectangle's DIAGONAL, not its interior.
 - **A generator form with an `IVector4` or `IInt` parameter** now draws a real editor instead of a
   placeholder.
-- **Open `3a3c260c-…` and play it end to end.** It must look identical — nothing here touches the
+- **Open `3a3c260c-…` and play it end to end.** It must look identical - nothing here touches the
   channels its 72 existing `RandomRect` values read. Saving it once normalises its pair keys.
 
 ## The correction that followed, and why it was the real design
@@ -186,14 +186,14 @@ that a random value is addressed rather than drawn.
 
 ## Out of scope
 
-- `Core/Models/ThemeMatrix.cs` gains nothing — it is an unmanaged fixed buffer Burst reads every
+- `Core/Models/ThemeMatrix.cs` gains nothing - it is an unmanaged fixed buffer Burst reads every
   frame, and a name is managed data no job reads.
 - Game-defined theme presets carry no slot names: `ThemeMatrixPresetScriptable` holds a
   `SerializableGuid` and a `float4[]` and no `ThemeData`, so there is nowhere for one to live.
 - The Afterbeat importer seeds no names. `Colors.md`, `ABThemeMap.cs` and the band comment are
   unchanged. The EXPORTER did gain the uniform variants, so a uniform range exports to its midpoint
   like its per-component sibling instead of falling to the default arm and losing the value.
-- No per-entry string-length rule on `ColorNames` — no such rule attribute exists and `RuleStringMax`
+- No per-entry string-length rule on `ColorNames` - no such rule attribute exists and `RuleStringMax`
   on a collection throws rather than reporting. The bound lives on the `TextField`.
 - No segment sibling for `RandomCircle`, `FloatType` or `IntType`.
 - **Partial correlation is not expressible** - one axis independent while the others share a roll. A

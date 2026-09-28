@@ -6,14 +6,14 @@ paths:
 # Working inside the SDK
 
 `Assets/Plugins/BH.SDK` is a separate library, deliberately designed for open source, but it
-is **a full part of this project** — treat it as such, just living in a different place (its own git
+is **a full part of this project** - treat it as such, just living in a different place (its own git
 submodule/repo, `bullet-hero/sdk`).
 
 Check its own `README`/`TODO` before making structural changes, and prefer editing the submodule's
 repo directly over patching it in place here. Its `CLAUDE.md` is the layer-level record.
 
 New SDK code must work on files **and** on in-memory data, use BCL async only, and reference no
-`UnityEngine` type — the SDK is meant to run as a server DLL.
+`UnityEngine` type - the SDK is meant to run as a server DLL.
 
 ## Naming a JSON key
 
@@ -25,7 +25,7 @@ function of how many of them a level can contain.**
 
 Keys are **52%** of the bytes of a level file, which is why this is a rule and not a preference.
 
-Every serialized member declares its key through `Names.cs` — a member with no `[JsonProperty]` is
+Every serialized member declares its key through `Names.cs` - a member with no `[JsonProperty]` is
 still serialized, under its C# name.
 
 ## Since 1.0.0 the format is not changed in place
@@ -80,7 +80,7 @@ the generator can encode and constructs its members like any other model; `Versi
 carries the conventions in full.
 
 The generator REFUSES rather than degrades: a member it cannot encode, a type that forgot `partial`,
-a base it does not also own are all errors naming the thing — because a member quietly missing from
+a base it does not also own are all errors naming the thing - because a member quietly missing from
 one of seven bodies is the defect it exists to end.
 
 ## Rebuilding the Roslyn assembly is mandatory and unprompted

@@ -100,12 +100,15 @@
 }
 
 /* Each step is a chip: grey ahead, blue for the one being played, green once passed - the same
-   three colours the rest of the interface means "not yet", "this one" and "done" with. */
+   three colours the rest of the interface means "not yet", "this one" and "done" with. A chip is a
+   button: pressing one plays that step, passed or not. */
 .sandbox-step {
     white-space: normal;
     margin: 2px 0;
     padding: 4px 10px;
+    border-width: 0;
     border-radius: var(--radius-small);
+    -unity-text-align: middle-left;
     background-color: var(--color-btn-background);
     color: var(--color-foreground1);
 }
@@ -236,4 +239,109 @@
    so the handle reads as the panel's own tab rather than as part of its edge. */
 .sandbox-handle--inset {
     margin-left: 4px;
+}
+
+/* The pause button: the handle's size and the same colours-only transition (see `.sandbox-handle`),
+   pinned to the top instead of mid-height. Its `left` follows the panel's width. */
+.sandbox-pause {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 75px;
+    height: 75px;
+    margin: 0;
+    padding: 0;
+    -unity-background-scale-mode: scale-to-fit;
+    transition-property: color, background-color, border-color;
+}
+
+.sandbox-pause.sandbox-handle--inset {
+    margin-left: 4px;
+}
+
+/* The pause window - GameStyle.uss' `.pause-window` family, restated here because that sheet belongs
+   to the game screen: centred and capped rather than a fixed fraction of the screen. */
+.sandbox-pause-view {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    display: none;
+}
+
+.sandbox-pause-view.sandbox-pause-view--open {
+    display: flex;
+}
+
+.sandbox-pause-overlay {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.2);
+}
+
+.sandbox-pause-window {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+    width: 640px;
+    max-width: 92%;
+    max-height: 86%;
+    padding: 16px;
+    justify-content: flex-start;
+}
+
+.sandbox-pause-title {
+    flex-shrink: 0;
+    font-size: 65px;
+    -unity-text-align: upper-center;
+    white-space: normal;
+}
+
+.sandbox-pause-buttons {
+    flex-grow: 1;
+    justify-content: center;
+}
+
+.sandbox-pause-btn {
+    min-height: 72px;
+    margin-top: 6px;
+    margin-bottom: 6px;
+    font-size: 30px;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit 18px 30px;
+    white-space: normal;
+}
+
+/* `.btn-icon--close` carries the size; only the corner and the padding are this window's own, as in
+   GameStyle.uss' `.pause-close`. */
+.sandbox-pause-close {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    padding: 8px;
+    margin: 0;
+}
+
+.portrait .sandbox-pause-window {
+    width: 92%;
+}
+
+.portrait .sandbox-pause-title {
+    font-size: 48px;
+}
+
+/* Red while a setback on a step is unanswered - a hit, a death or a ring that ran out - until the
+   step is passed. Declared after `--current` so the step being played shows it too. */
+.sandbox-step:hover {
+    opacity: 0.85;
+}
+
+.sandbox-step--failed {
+    background-color: var(--color-btn-background-dangerous);
+    color: var(--color-error);
 }

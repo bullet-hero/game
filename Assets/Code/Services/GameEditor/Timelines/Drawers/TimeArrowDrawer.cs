@@ -12,12 +12,12 @@ namespace BH.Services.GameEditor.Timelines.Drawers
     /// <summary>
     /// Курсор времени ("плейхед"): вертикальная линия на всю высоту в главном контейнере
     /// (_view), рисуется ПОВЕРХ предметов, и перетаскиваемая ручка с текстурой в линейке
-    /// кадров (_viewHorizontal), рисуется поверх подписей кадров. Оба элемента не пулятся —
+    /// кадров (_viewHorizontal), рисуется поверх подписей кадров. Оба элемента не пулятся -
     /// курсор один, поэтому это просто два постоянных VisualElement'а.
     ///
     /// Курсор двигается двумя независимыми путями, не мешающими друг другу:
     ///  1) прямой драг за ручку (OnHandlePointer*, собственный picking + capture на handle);
-    ///  2) клик/скраб в любом месте линейки кадров — через BaseTimelineView.HorizontalAreaScrubbed
+    ///  2) клик/скраб в любом месте линейки кадров - через BaseTimelineView.HorizontalAreaScrubbed
     ///     (эта область больше не панится сама по себе, см. BaseTimelineView.OnMove).
     /// Оба пути сходятся в SetFrame(), так что CurrentFrameChanged стреляет одинаково для обоих.
     ///
@@ -26,7 +26,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
     /// does NOT go through SetFrame and therefore misses its clamp. A frame below the origin
     /// reaches TimeTextFormatter through BaseTimelineView's readout, which refuses it outright.
     ///
-    /// Регистрируй ПОСЛЕДНИМ среди дроверов главного и горизонтального контейнеров —
+    /// Регистрируй ПОСЛЕДНИМ среди дроверов главного и горизонтального контейнеров -
     /// порядок создания слоёв фиксирует z-order, а и линия, и ручка обязаны быть выше
     /// всего остального в своих контейнерах (предметов/линий сетки и подписей кадров
     /// соответственно).
@@ -184,7 +184,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
             CurrentFrame = frame;
             // MarkArrowDirty, не MarkDirty: ни один другой дровер от текущего кадра не зависит, а
-            // курсор двигается на каждом изменении кадра — см. BaseTimelineView.MarkArrowDirty.
+            // курсор двигается на каждом изменении кадра - см. BaseTimelineView.MarkArrowDirty.
             _view.MarkArrowDirty();
         }
 
@@ -225,7 +225,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             _dragging = true;
             _dragPointerId = e.pointerId;
             
-            // handleLayer (_handle.parent) — стабильный полностью растянутый слой: не двигается
+            // handleLayer (_handle.parent) - стабильный полностью растянутый слой: не двигается
             // вместе с ручкой (в отличие от e.localPosition на самой _handle) И WorldToLocal
             // пересчитывает ПОЛНУЮ цепочку трансформаций заново при каждом вызове, поэтому не
             // может протухнуть при реflow предков между PointerDown и PointerMove.
@@ -325,7 +325,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         {
             var handle = new VisualElement
             {
-                // единственный элемент во всей системе, которому НУЖЕН picking — это то, за что тащат
+                // единственный элемент во всей системе, которому НУЖЕН picking - это то, за что тащат
                 pickingMode = PickingMode.Position,
                 usageHints = UsageHints.DynamicTransform,
             };
@@ -357,20 +357,20 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             public float pixelsPerFrame;
             /// <summary> Толщина линии в px (не масштабируется зумом). </summary>
             public float lineWidthPx;
-            /// <summary> Цвет линии — используется только если lineTemplate == null. </summary>
+            /// <summary> Цвет линии - используется только если lineTemplate == null. </summary>
             public Color lineColor;
             /// <summary> Размер квадрата ручки в px (не масштабируется зумом). </summary>
             public float handleSizePx;
-            /// <summary> Цвет ручки — используется только если handleTemplate == null. </summary>
+            /// <summary> Цвет ручки - используется только если handleTemplate == null. </summary>
             public Color handleColor;
 
             /// <summary> Опциональный UXML-шаблон полосы текущего кадра. null = закрашенная полоса
             /// (frameBarHeightPx/frameBarColor). </summary>
             public VisualTreeAsset frameBarTemplate;
-            /// <summary> Толщина полосы текущего кадра в px. Её ДЛИНА не настраивается — это всегда
+            /// <summary> Толщина полосы текущего кадра в px. Её ДЛИНА не настраивается - это всегда
             /// ровно один кадр, поэтому она и масштабируется зумом. </summary>
             public float frameBarHeightPx;
-            /// <summary> Цвет полосы — используется только если frameBarTemplate == null. </summary>
+            /// <summary> Цвет полосы - используется только если frameBarTemplate == null. </summary>
             public Color frameBarColor;
 
             // A freshly created/reset asset gets these; an EXISTING serialized config keeps whatever

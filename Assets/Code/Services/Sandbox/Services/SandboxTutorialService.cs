@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using BH.Core.Services;
 using BH.Core.Utils;
+using BH.Services.Root.Services;
 using BH.SDK.Models;
 using BH.Services.Shared;
 using BH.Services.Shared.Audio;
@@ -19,7 +20,11 @@ namespace BH.Services.Sandbox.Services
     //
     // It RUNS from the moment the sandbox opens while UserSettings.TutorialCompleted is unset - that
     // is the state a Yes to the menu's offer leaves - and otherwise only once the player starts it
-    // from the panel. Finishing is the only thing here that writes the flag.
+    // from the panel, or picks a step there. Finishing - every step actually passed - is the only
+    // thing here that writes the flag, and the only thing that counts a completion in the statistics.
+    //
+    // A DEATH IS A SAMPLE LIKE ANY OTHER, and it is fed before the respawn is waited out: the step
+    // restarts the moment the avatar goes, and nothing advances again until it is back.
 
     /// <summary> Drives the tutorial's steps from the sandbox's avatar and arena. </summary>
     public class SandboxTutorialService : IStartable, ITickable, IDisposable
@@ -30,19 +35,25 @@ namespace BH.Services.Sandbox.Services
         private readonly SandboxAvatarService _avatar;
         private readonly SandboxArenaService _arena;
         private readonly AppAudioService _audio;
+        private readonly StatisticsService _statistics;
 
         private readonly TutorialProgress _progress = new();
         private readonly Subject<TutorialStep> _stepChanged = new();
+        private readonly Subject<TutorialStep> _stepFailed = new();
         private readonly CompositeDisposable _disposables = new();
         private readonly CancellationTokenSource _cancellation = new();
 
         private bool _damaged;
+        private bool _died;
         private bool _modeConfirmed;
+        private bool _completionCounted;
 
         public SandboxTutorialService(GameData gameData, FileLoaderService fileLoader, GameCycleService gameCycle,
-            SandboxAvatarService avatar, SandboxArenaService arena, AppAudioService audio)
+            SandboxAvatarService avatar, SandboxArenaService arena, AppAudioService audio,
+            StatisticsService statistics)
         {
             _audio = audio;
+            _statistics = statistics;
             _gameData = gameData;
             _fileLoader = fileLoader;
             _gameCycle = gameCycle;
@@ -62,18 +73,48 @@ namespace BH.Services.Sandbox.Services
         /// <summary> Fires with the new step whenever it moves, and when the tutorial (re)starts. </summary>
         public IObservable<TutorialStep> StepChanged => _stepChanged;
 
+        /// <summary> Fires with the step a setback just hit - a hit, a death, a ring that ran out. </summary>
+        public IObservable<TutorialStep> StepFailed => _stepFailed;
+
+        /// <summary> Whether <paramref name="step"/> has been passed in this run of the tutorial. </summary>
+        public bool IsPassed(TutorialStep step) => _progress.IsPassed(step);
+
+        /// <summary> Whether <paramref name="step"/> was set back and not passed since. </summary>
+        public bool IsFailed(TutorialStep step) => _progress.IsFailed(step);
+
         public void Start()
         {
             _gameCycle.GameDamage.Subscribe(_ => _damaged = true).AddTo(_disposables);
+            _gameCycle.GameDeath.Subscribe(_ => _died = true).AddTo(_disposables);
 
-            if (!_gameData.Settings.TutorialCompleted) Begin();
+            // Quick Setup's "open the tutorial" is the other way in: it asks for a run even when the
+            // tutorial was finished before, and the ask is spent here so a later visit is ordinary.
+            var requested = _gameData.TutorialRequested;
+            _gameData.TutorialRequested = false;
+
+            if (requested || !_gameData.Settings.TutorialCompleted) Begin();
         }
 
         /// <summary> Starts the tutorial from its first step. </summary>
         public void Begin()
         {
             _progress.Restart();
+            _completionCounted = false;
+            Resume();
+        }
+
+        /// <summary> Plays <paramref name="step"/> from its start, passed or not - starting the
+        /// tutorial there if it is not running. What was passed stays passed. </summary>
+        public void Select(TutorialStep step)
+        {
+            _progress.Select(step);
+            Resume();
+        }
+
+        private void Resume()
+        {
             _damaged = false;
+            _died = false;
             _modeConfirmed = false;
             Running = true;
             _stepChanged.OnNext(_progress.Step);
@@ -88,18 +129,26 @@ namespace BH.Services.Sandbox.Services
         public void Tick()
         {
             if (!Running || !_arena.IsRunning) return;
+            if (!_died && _arena.IsRespawning) return;
 
             var sample = new TutorialSample(_gameData.PlayerTime.DeltaTime, _avatar.DistanceMoved,
-                _avatar.DashCount, _damaged, _arena.HazardsAlive, _modeConfirmed);
+                _avatar.DashCount, _damaged, _arena.HazardsAlive, _modeConfirmed, _died);
             _damaged = false;
+            _died = false;
             _modeConfirmed = false;
 
+            var step = _progress.Step;
             var tick = _progress.Advance(sample);
-            if (tick.Fire) _arena.Fire(tick.Attack);
+            if (tick.Fire) _arena.Fire(tick.Attack, tick.Pace);
 
-            // An OUTCOME each time, never an action: a step passed, or a hit set one back. The
-            // tutorial's own sounds are the only feedback here that the player did not press for.
-            if (tick.Failed) _audio.PlayUi(UiSound.Error);
+            // An OUTCOME each time, never an action: a step passed, or a setback. The tutorial's own
+            // sounds are the only feedback here that the player did not press for.
+            if (tick.Failed)
+            {
+                _audio.PlayUi(UiSound.Error);
+                _stepFailed.OnNext(step);
+            }
+
             if (!tick.StepChanged) return;
 
             _audio.PlayUi(UiSound.Confirm);
@@ -107,6 +156,12 @@ namespace BH.Services.Sandbox.Services
             if (!_progress.IsDone) return;
 
             Running = false;
+            if (!_completionCounted)
+            {
+                _completionCounted = true;
+                _statistics.AddTutorialCompletion();
+            }
+
             MarkCompletedAsync().Forget();
         }
 
@@ -116,6 +171,7 @@ namespace BH.Services.Sandbox.Services
             _cancellation.Dispose();
             _disposables.Dispose();
             _stepChanged.Dispose();
+            _stepFailed.Dispose();
         }
 
         private async UniTaskVoid MarkCompletedAsync()

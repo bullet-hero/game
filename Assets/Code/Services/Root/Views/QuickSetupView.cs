@@ -5,7 +5,7 @@ using System.Threading;
 using BH.Core.Services;
 using BH.Core.Utils;
 using BH.SDK.Models;
-using BH.SDK.Models.Enums.Controls;
+using BH.Services.Root.Services;
 using BH.Services.Root.Utils;
 using BH.Services.Shared;
 using BH.Services.Shared.Controls;
@@ -20,63 +20,83 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Root.Views
 {
-    // THE SHORT ROUTE INTO SETTINGS, AND IT OWNS NOTHING. Every row writes fields Settings already has,
-    // through QuickSetupPresets, and every lit button is recomputed from the settings on each push - so
-    // this screen and the full one can never disagree, and changing a row in Settings is visible here as
-    // Custom without anything having been stored to say so.
+    // THE SHORT ROUTE INTO SETTINGS, AND IT OWNS NOTHING. Every answer writes fields Settings already
+    // has, through QuickSetupPresets, and every lit answer is recomputed from the settings on each
+    // push - so this and the full screen can never disagree, and changing a row in Settings shows here
+    // as no answer lit, without anything having been stored to say so.
+    //
+    // A QUESTIONNAIRE, ONE CATEGORY PER PAGE: language and sound first (a player who cannot read the
+    // language cannot answer anything after it), then graphics, then controls - which asks nothing
+    // and points at the tutorial, since a scheme is chosen by trying it. Pages are free to visit in
+    // any order; Next only suggests one.
     //
     // CHANGES APPLY LIVE and are saved the way SettingsView saves: one debounced write, then
-    // GameData.SettingsChanged, which is what SettingsApplier listens to. Picking Minimal effects over a
-    // running menu background turns them off under the player's eyes, which is the preview.
+    // GameData.SettingsChanged, which is what SettingsApplier listens to. Picking Minimal effects over
+    // a running menu background turns them off under the player's eyes, which is the preview.
     //
-    // A modal over the menu (ManagedMode.View) rather than a screen: the menu stays visible around it,
-    // which is what says "this is a shortcut", not a second settings screen.
+    // A modal (ManagedMode.View) rather than a screen: what it was opened over stays visible around
+    // it, which is what says "this is a shortcut", not a second settings screen.
 
-    /// <summary> One-screen setup of what matters most: performance, effects, controls, language,
-    /// volume. </summary>
+    /// <summary> The Quick Setup questionnaire: language, volume, performance, effects, and the way
+    /// to the tutorial. </summary>
     public class QuickSetupView : View
     {
         private const string TitleKey = "settings_quick-setup_title";
-        private const string SubtitleKey = "settings_quick-setup_subtitle";
+        private const string PageLanguageKey = "settings_quick-setup_page-language";
+        private const string PageGraphicsKey = "settings_quick-setup_page-graphics";
+        private const string PageControlsKey = "settings_quick-setup_page-controls";
         private const string PerformanceKey = "settings_quick-setup_performance";
         private const string ComfortKey = "settings_quick-setup_comfort";
-        private const string ControlsKey = "settings_quick-setup_controls";
-        private const string HandednessKey = "settings_quick-setup_handedness";
         private const string LanguageKey = "settings_general_language";
         private const string VolumeKey = "settings_audio_volume";
         private const string CustomNoteKey = "settings_quick-setup_custom-note";
+        private const string DefaultBadgeKey = "settings_quick-setup_default-badge";
         private const string SystemLanguageKey = "settings_general_language_system";
+        private const string ControlsTextKey = "settings_quick-setup_controls-text";
+        private const string OpenTutorialKey = "settings_quick-setup_open-tutorial";
+        private const string TutorialElsewhereKey = "settings_quick-setup_tutorial-elsewhere";
         private const string AllSettingsKey = "settings_quick-setup_all-settings";
+        private const string BackKey = "settings_quick-setup_back";
+        private const string NextKey = "settings_quick-setup_next";
         private const string DoneKey = "settings_quick-setup_done";
+
+        private const string SandboxScopeKey = "Sandbox";
 
         private readonly GameData _gameData;
         private readonly ILocalizedText _text;
-        private readonly ControlService _controls;
         private readonly FileLoaderService _fileLoader;
         private readonly KeybindingsService _keybindings;
+        private readonly ScopeManager _scopeManager;
 
         private readonly Label _title;
-        private readonly Label _subtitle;
         private readonly Button _close;
         private readonly Button _all;
-        private readonly Button _done;
+        private readonly Button _back;
+        private readonly Button _next;
+        private readonly ScrollView _scroll;
 
-        private readonly PresetRow _performance;
-        private readonly PresetRow _comfort;
-        private readonly PresetRow _controlsRow;
+        private readonly Button[] _steps;
+        private readonly VisualElement[] _pages;
+        private readonly string[] _stepKeys = { PageLanguageKey, PageGraphicsKey, PageControlsKey };
+        private int _page;
 
-        private readonly VisualElement _handednessRow;
-        private readonly Label _handednessTitle;
-        private readonly ToggleButtonGroup _handedness;
-
-        private readonly Label _languageTitle;
-        private readonly ToggleButtonGroup _language;
+        private readonly Question _language;
+        private readonly Question _performance;
+        private readonly Question _comfort;
         private readonly List<string> _languageCodes = new();
+        private readonly IReadOnlyList<QuickSetupPreset> _performancePresets;
+        private readonly IReadOnlyList<QuickSetupPreset> _comfortPresets;
 
         private readonly Label _volumeTitle;
         private readonly Slider _volume;
         private readonly Label _volumeValue;
 
+        private readonly Label _controlsTitle;
+        private readonly Label _controlsText;
+        private readonly Button _openTutorial;
+        private readonly Label _tutorialNote;
+
+        private readonly Subject<Unit> _closedSubject = new();
         private readonly AsyncRunner _saveRunner;
         private readonly CompositeDisposable _disposables = new(16);
         private IDisposable _cancelDisposable;
@@ -84,50 +104,64 @@ namespace BH.Services.Root.Views
         private bool _pushing;
 
         public QuickSetupView(GameData gameData, ILocalizedText text, ControlService controls,
-            FileLoaderService fileLoader, KeybindingsService keybindings, VisualElement root)
+            FileLoaderService fileLoader, KeybindingsService keybindings, ScopeManager scopeManager,
+            VisualElement root)
             : base(root, ManagedMode.View)
         {
             _gameData = gameData;
             _text = text;
-            _controls = controls;
             _fileLoader = fileLoader;
             _keybindings = keybindings;
+            _scopeManager = scopeManager;
 
             _title = Root.Q<Label>("quick-setup-title");
-            _subtitle = Root.Q<Label>("quick-setup-subtitle");
             _close = Root.Q<Button>("close");
             _all = Root.Q<Button>("quick-setup-all");
-            _done = Root.Q<Button>("quick-setup-done");
+            _back = Root.Q<Button>("quick-setup-back");
+            _next = Root.Q<Button>("quick-setup-next");
+            _scroll = Root.Q<ScrollView>("quick-setup-pages");
 
-            var platform = controls.Platform;
-            _performance = new PresetRow(Root.Q("quick-setup-performance"), PerformanceKey,
-                QuickSetupPresets.Performance(platform));
-            _comfort = new PresetRow(Root.Q("quick-setup-comfort"), ComfortKey, QuickSetupPresets.Comfort());
-            _controlsRow = new PresetRow(Root.Q("quick-setup-controls"), ControlsKey,
-                QuickSetupPresets.Controls(platform, controls.IsPresent(ControlDevice.DeviceGyro)));
+            _steps = new[]
+            {
+                Root.Q<Button>("quick-setup-step-language"),
+                Root.Q<Button>("quick-setup-step-graphics"),
+                Root.Q<Button>("quick-setup-step-controls"),
+            };
+            _pages = new[]
+            {
+                Root.Q("quick-setup-page-language"),
+                Root.Q("quick-setup-page-graphics"),
+                Root.Q("quick-setup-page-controls"),
+            };
 
-            _handednessRow = Root.Q("quick-setup-handedness");
-            _handednessTitle = _handednessRow.Q<Label>("quick-setup-row-title");
-            _handedness = _handednessRow.Q<ToggleButtonGroup>("quick-setup-row-options");
+            _performancePresets = QuickSetupPresets.Performance(controls.Platform);
+            _comfortPresets = QuickSetupPresets.Comfort();
 
-            var languageRow = Root.Q("quick-setup-language");
-            _languageTitle = languageRow.Q<Label>("quick-setup-row-title");
-            _language = languageRow.Q<ToggleButtonGroup>("quick-setup-row-options");
+            _language = new Question(Root.Q("quick-setup-language"), LanguageKey, true);
+            _performance = new Question(Root.Q("quick-setup-performance"), PerformanceKey, false);
+            _comfort = new Question(Root.Q("quick-setup-comfort"), ComfortKey, false);
 
-            var volumeRow = Root.Q("quick-setup-volume");
-            _volumeTitle = volumeRow.Q<Label>("quick-setup-row-title");
-            _volume = volumeRow.Q<Slider>("quick-setup-volume-slider");
-            _volumeValue = volumeRow.Q<Label>("quick-setup-volume-value");
+            _volumeTitle = Root.Q<Label>("quick-setup-volume-title");
+            _volume = Root.Q<Slider>("quick-setup-volume-slider");
+            _volumeValue = Root.Q<Label>("quick-setup-volume-value");
+
+            _controlsTitle = Root.Q<Label>("quick-setup-controls-title");
+            _controlsText = Root.Q<Label>("quick-setup-controls-text");
+            _openTutorial = Root.Q<Button>("quick-setup-open-tutorial");
+            _tutorialNote = Root.Q<Label>("quick-setup-tutorial-note");
 
             _saveRunner = new AsyncRunner(SaveAsync);
         }
 
-        // Closing must be observable from outside for exactly one caller - the first launch, which
-        // shows the tutorial offer only after this is gone. A completion source rather than a
-        // Subject, because that caller awaits it once and a close that happened before the await
-        // must still count.
+        /// <summary> Fires every time this closes, by any route. </summary>
+        public IObservable<Unit> Closed => _closedSubject;
 
-        /// <summary> Shows this screen and waits until it closes, by any route. </summary>
+        // Closing must be awaitable for exactly one caller - the first launch, which shows the
+        // tutorial offer only after this is gone. A completion source rather than the Subject above,
+        // because that caller awaits it once and a close that happened before the await must still
+        // count.
+
+        /// <summary> Shows this and waits until it closes, by any route. </summary>
         public UniTask ShowAndWaitAsync(CancellationToken token = default)
         {
             _closed ??= new UniTaskCompletionSource();
@@ -142,26 +176,30 @@ namespace BH.Services.Root.Views
             base.InitializeImpl();
 
             _close.SubscribeCallback<ClickEvent>(_ => Close()).AddTo(_disposables);
-            _done.SubscribeCallback<ClickEvent>(_ => Close()).AddTo(_disposables);
             _all.SubscribeCallback<ClickEvent>(_ => OpenAllSettings()).AddTo(_disposables);
+            _back.SubscribeCallback<ClickEvent>(_ => SelectPage(_page - 1)).AddTo(_disposables);
+            _next.SubscribeCallback<ClickEvent>(_ => Next()).AddTo(_disposables);
+            _openTutorial.SubscribeCallback<ClickEvent>(_ => OpenTutorial()).AddTo(_disposables);
             Root.SubscribeBackdropClose(Close).AddTo(_disposables);
 
-            _performance.Build();
-            _comfort.Build();
-            _controlsRow.Build();
-            BuildHandedness();
+            for (var i = 0; i < _steps.Length; i++)
+            {
+                var page = i;
+                _steps[i].SubscribeCallback<ClickEvent>(_ => SelectPage(page)).AddTo(_disposables);
+            }
+
             BuildLanguages();
+            _performance.Build(_performancePresets.Count);
+            _comfort.Build(_comfortPresets.Count);
 
-            _performance.Picked.Subscribe(preset => Apply(preset, false)).AddTo(_disposables);
-            _comfort.Picked.Subscribe(preset => Apply(preset, false)).AddTo(_disposables);
-            _controlsRow.Picked.Subscribe(preset => Apply(preset, true)).AddTo(_disposables);
-
-            _handedness.SubscribeCallbackValue(OnHandednessChanged).AddTo(_disposables);
-            _language.SubscribeCallbackValue(OnLanguageChanged).AddTo(_disposables);
+            _language.Picked.Subscribe(OnLanguagePicked).AddTo(_disposables);
+            _performance.Picked.Subscribe(i => Apply(_performancePresets[i])).AddTo(_disposables);
+            _comfort.Picked.Subscribe(i => Apply(_comfortPresets[i])).AddTo(_disposables);
             _volume.SubscribeCallbackValue(OnVolumeChanged).AddTo(_disposables);
 
             _text.LanguageChanged.Subscribe(_ => Push()).AddTo(_disposables);
             _saveRunner.AddTo(_disposables);
+            _closedSubject.AddTo(_disposables);
         }
 
         protected override void DisposeImpl()
@@ -175,6 +213,7 @@ namespace BH.Services.Root.Views
         protected override void ShowImpl()
         {
             base.ShowImpl();
+            SelectPage(0);
             Push();
             _cancelDisposable = _keybindings.SubscribeCancelWindow(Close);
         }
@@ -185,16 +224,18 @@ namespace BH.Services.Root.Views
             _cancelDisposable?.Dispose();
             _cancelDisposable = null;
             CompleteClosed();
+            _closedSubject.OnNext(Unit.Default);
         }
 
         private void Close() => Hide();
 
-        // Hidden FIRST, so the Settings screen opens over the menu rather than over this card - and
-        // so a first-launch caller waiting on the close moves on while Settings is still up.
+        // From Settings the full screen is already underneath, so this only steps aside; from the
+        // first launch it is not, and it is opened after this is hidden - so Settings lands over the
+        // menu rather than over this card, and the caller waiting on the close moves on meanwhile.
         private void OpenAllSettings()
         {
             Hide();
-            Manager.Show<SettingsView>();
+            if (!Manager.IsVisible<SettingsView>()) Manager.Show<SettingsView>();
         }
 
         private void CompleteClosed()
@@ -204,18 +245,32 @@ namespace BH.Services.Root.Views
             closed?.TrySetResult();
         }
 
-        private void Apply(QuickSetupPreset preset, bool controls)
+        // ============================================================
+        //  Pages
+        // ============================================================
+
+        private bool IsLastPage => _page >= _pages.Length - 1;
+
+        private void Next()
         {
-            if (_pushing) return;
+            if (IsLastPage) Close();
+            else SelectPage(_page + 1);
+        }
 
-            preset.Apply(_gameData.Settings);
+        private void SelectPage(int page)
+        {
+            if (page < 0 || page >= _pages.Length) return;
 
-            // A new mode is a new control scheme: recency, the cursor and every driver's gesture state
-            // are derived from these settings - the rule every Controls panel keeps in MarkChanged.
-            if (controls) _controls.ResetSession();
+            _page = page;
+            for (var i = 0; i < _pages.Length; i++)
+            {
+                _pages[i].style.display = i == page ? DisplayStyle.Flex : DisplayStyle.None;
+                _steps[i].SetCheckedPseudoState(i == page);
+            }
 
-            Push();
-            _saveRunner.CallAsync();
+            _back.style.visibility = page == 0 ? Visibility.Hidden : Visibility.Visible;
+            _next.text = _text.Get(IsLastPage ? DoneKey : NextKey);
+            _scroll.scrollOffset = UnityEngine.Vector2.zero;
         }
 
         private void Push()
@@ -224,21 +279,22 @@ namespace BH.Services.Root.Views
             try
             {
                 _title.text = _text.Get(TitleKey);
-                _subtitle.text = _text.Get(SubtitleKey);
                 _all.text = _text.Get(AllSettingsKey);
-                _done.text = _text.Get(DoneKey);
+                _back.text = _text.Get(BackKey);
+                _next.text = _text.Get(IsLastPage ? DoneKey : NextKey);
+                for (var i = 0; i < _steps.Length; i++)
+                    _steps[i].text = (i + 1).ToString(CultureInfo.InvariantCulture) + ". " + _text.Get(_stepKeys[i]);
 
                 var settings = _gameData.Settings;
-                _performance.Push(_text, settings, CustomNoteKey);
-                _comfort.Push(_text, settings, CustomNoteKey);
-                _controlsRow.Push(_text, settings, CustomNoteKey);
-
-                PushHandedness();
                 PushLanguages();
+                _performance.Push(_text, _performancePresets, settings);
+                _comfort.Push(_text, _comfortPresets, settings);
 
                 _volumeTitle.text = _text.Get(VolumeKey);
                 _volume.SetValueWithoutNotify(settings.Audio.Volume);
                 PushVolumeValue(settings.Audio.Volume);
+
+                PushControls();
             }
             finally
             {
@@ -246,46 +302,12 @@ namespace BH.Services.Root.Views
             }
         }
 
-        // ============================================================
-        //  Handedness - touch platforms only
-        // ============================================================
-
-        // THE ONLY ROW THAT DEPENDS ON ANOTHER ROW: a hand only matters where a thumb lays something
-        // out on the screen, i.e. on a platform whose primary device is the touchscreen.
-        private bool ShowsHandedness =>
-            QuickSetupPresets.PrimaryDevice(_controls.Platform) == ControlDevice.Touchscreen;
-
-        private static readonly Handedness[] HandednessOrder = { Handedness.Left, Handedness.Right };
-
-        private void BuildHandedness()
-        {
-            _handednessRow.style.display = ShowsHandedness ? DisplayStyle.Flex : DisplayStyle.None;
-            foreach (var _ in HandednessOrder)
-                _handedness.Add(new Button { focusable = true });
-        }
-
-        private void PushHandedness()
-        {
-            if (!ShowsHandedness) return;
-
-            _handednessTitle.text = _text.Get(HandednessKey);
-            var buttons = _handedness.Query<Button>().ToList();
-            for (var i = 0; i < HandednessOrder.Length && i < buttons.Count; i++)
-                buttons[i].text = _text.Get(EnumKeys.Key(HandednessOrder[i]));
-
-            var index = Array.IndexOf(HandednessOrder, _gameData.Settings.Controls.Touchscreen.Handedness);
-            _handedness.SetSingleValueWithoutNotify(Math.Max(0, index), HandednessOrder.Length);
-        }
-
-        private void OnHandednessChanged(ChangeEvent<ToggleButtonGroupState> e)
+        private void Apply(QuickSetupPreset preset)
         {
             if (_pushing) return;
 
-            var index = e.newValue.GetFirstActiveValue();
-            if (index < 0 || index >= HandednessOrder.Length) return;
-
-            _gameData.Settings.Controls.Touchscreen.Handedness = HandednessOrder[index];
-            _controls.ResetSession();
+            preset.Apply(_gameData.Settings);
+            Push();
             _saveRunner.CallAsync();
         }
 
@@ -303,22 +325,20 @@ namespace BH.Services.Root.Views
             var available = _text.AvailableLanguages;
             if (available != null)
                 foreach (var code in available)
-                    if (!string.IsNullOrEmpty(code)) _languageCodes.Add(code);
+                    if (!string.IsNullOrEmpty(code))
+                        _languageCodes.Add(code);
 
-            foreach (var _ in _languageCodes)
-                _language.Add(new Button { focusable = true });
+            _language.Build(_languageCodes.Count);
         }
 
         private void PushLanguages()
         {
-            _languageTitle.text = _text.Get(LanguageKey);
-
-            var buttons = _language.Query<Button>().ToList();
-            for (var i = 0; i < _languageCodes.Count && i < buttons.Count; i++)
-                buttons[i].text = i == 0 ? _text.Get(SystemLanguageKey) : NativeName(_languageCodes[i]);
+            var captions = new string[_languageCodes.Count];
+            for (var i = 0; i < captions.Length; i++)
+                captions[i] = i == 0 ? _text.Get(SystemLanguageKey) : NativeName(_languageCodes[i]);
 
             var index = _languageCodes.IndexOf(_gameData.Settings.General.Language ?? string.Empty);
-            _language.SetSingleValueWithoutNotify(Math.Max(0, index), _languageCodes.Count);
+            _language.Push(_text, captions, null, -1, index);
         }
 
         private static string NativeName(string code)
@@ -334,14 +354,12 @@ namespace BH.Services.Root.Views
             }
         }
 
-        private void OnLanguageChanged(ChangeEvent<ToggleButtonGroupState> e)
+        private void OnLanguagePicked(int index)
         {
-            if (_pushing) return;
-
-            var index = e.newValue.GetFirstActiveValue();
-            if (index < 0 || index >= _languageCodes.Count) return;
+            if (_pushing || index < 0 || index >= _languageCodes.Count) return;
 
             _gameData.Settings.General.Language = _languageCodes[index];
+            Push();
             _saveRunner.CallAsync();
         }
 
@@ -361,6 +379,48 @@ namespace BH.Services.Root.Views
         private void PushVolumeValue(float volume) =>
             _volumeValue.text = Math.Round(volume * 100f).ToString("0", CultureInfo.InvariantCulture).PadLeft(3) + "%";
 
+        // ============================================================
+        //  Controls - a pointer to the tutorial
+        // ============================================================
+
+        // THE TUTORIAL IS A SCREEN SWAP, so it is offered only where a swap loses nothing: the menu,
+        // and the sandbox itself (which it restarts). Over a run or the editor it would throw away the
+        // run or an unsaved level, and Settings is reachable from both - there the button stays and
+        // says where to find it instead.
+        private bool CanOpenTutorial
+        {
+            get
+            {
+                var key = _scopeManager.ActiveKey;
+                return key == _scopeManager.BootKey || key == SandboxScopeKey;
+            }
+        }
+
+        private void PushControls()
+        {
+            _controlsTitle.text = _text.Get(PageControlsKey);
+            _controlsText.text = _text.Get(ControlsTextKey);
+            _openTutorial.text = _text.Get(OpenTutorialKey);
+
+            var can = CanOpenTutorial;
+            _openTutorial.SetEnabled(can);
+            _tutorialNote.text = can ? string.Empty : _text.Get(TutorialElsewhereKey);
+            _tutorialNote.style.display = can ? DisplayStyle.None : DisplayStyle.Flex;
+        }
+
+        // The request is a session flag the sandbox reads on start (GameData.TutorialRequested),
+        // because the tutorial is sandbox state and this layer cannot see it. Settings is app-wide and
+        // would outlive the swap, so it is put away first.
+        private void OpenTutorial()
+        {
+            if (!CanOpenTutorial) return;
+
+            _gameData.TutorialRequested = true;
+            Hide();
+            if (Manager.IsVisible<SettingsView>()) Manager.Hide<SettingsView>();
+            _scopeManager.Load(SandboxScopeKey);
+        }
+
         private async UniTask SaveAsync(CancellationToken token)
         {
             await _fileLoader.DebounceSave(BasePathType.PersistentData, FileNames.SettingsFileName,
@@ -369,67 +429,138 @@ namespace BH.Services.Root.Views
             _gameData.SettingsChanged();
         }
 
-        // One question on the screen: a caption, the presets as one segmented group, and a note that
-        // says what the lit preset changes - or, when none is lit, that the settings are the
-        // player's own.
-        private sealed class PresetRow
+        // ============================================================
+        //  Question
+        // ============================================================
+
+        // ONE QUESTION: its title, a warning line shown only when no answer is lit, and the answers as
+        // cards - caption, an optional "default" badge, and one line of description. The cards are
+        // built once, their text is pushed on every change, and a press reports the INDEX; the owner
+        // decides what an index means, which is what lets languages and presets share this.
+        private sealed class Question
         {
+            private readonly VisualElement _root;
             private readonly Label _title;
-            private readonly ToggleButtonGroup _options;
             private readonly Label _note;
+            private readonly VisualElement _options;
             private readonly string _titleKey;
-            private readonly IReadOnlyList<QuickSetupPreset> _presets;
-            private readonly Subject<QuickSetupPreset> _picked = new();
+            private readonly List<Card> _cards = new();
+            private readonly Subject<int> _picked = new();
 
-            public PresetRow(VisualElement root, string titleKey, IReadOnlyList<QuickSetupPreset> presets)
+            public Question(VisualElement root, string titleKey, bool grid)
             {
-                _title = root.Q<Label>("quick-setup-row-title");
-                _options = root.Q<ToggleButtonGroup>("quick-setup-row-options");
-                _note = root.Q<Label>("quick-setup-row-note");
+                _root = root;
                 _titleKey = titleKey;
-                _presets = presets;
 
-                // Nothing lit is a real answer here - it is Custom - so the group may show none.
-                _options.allowEmptySelection = true;
-                _options.isMultipleSelection = false;
+                _title = new Label();
+                _title.AddToClassList("text1");
+                _title.AddToClassList("quick-setup-question-title");
+                root.Add(_title);
+
+                _note = new Label();
+                _note.AddToClassList("text1");
+                _note.AddToClassList("quick-setup-question-note");
+                root.Add(_note);
+
+                _options = new VisualElement();
+                _options.AddToClassList("quick-setup-options");
+                if (grid) _options.AddToClassList("quick-setup-options--grid");
+                root.Add(_options);
             }
 
-            public IObservable<QuickSetupPreset> Picked => _picked;
+            public IObservable<int> Picked => _picked;
 
-            public void Build()
+            public void Build(int count)
             {
-                foreach (var _ in _presets)
-                    _options.Add(new Button { focusable = true });
-
-                _options.RegisterValueChangedCallback(OnChanged);
+                for (var i = 0; i < count; i++)
+                {
+                    var index = i;
+                    var card = new Card();
+                    card.Button.RegisterCallback<ClickEvent>(_ => _picked.OnNext(index));
+                    _options.Add(card.Button);
+                    _cards.Add(card);
+                }
             }
 
-            public void Push(ILocalizedText text, UserSettings settings, string customNoteKey)
+            public void Push(ILocalizedText text, IReadOnlyList<QuickSetupPreset> presets, UserSettings settings)
+            {
+                var captions = new string[presets.Count];
+                var descriptions = new string[presets.Count];
+                var defaultIndex = -1;
+                for (var i = 0; i < presets.Count; i++)
+                {
+                    captions[i] = text.Get(presets[i].CaptionKey);
+                    descriptions[i] = text.Get(presets[i].NoteKey);
+                    if (presets[i].IsDefault) defaultIndex = i;
+                }
+
+                Push(text, captions, descriptions, defaultIndex, QuickSetupPresets.IndexOfMatch(presets, settings));
+            }
+
+            public void Push(ILocalizedText text, string[] captions, string[] descriptions, int defaultIndex,
+                int selected)
             {
                 _title.text = text.Get(_titleKey);
+                _note.text = selected < 0 ? text.Get(CustomNoteKey) : string.Empty;
+                _note.style.display = selected < 0 ? DisplayStyle.Flex : DisplayStyle.None;
 
-                var buttons = _options.Query<Button>().ToList();
-                for (var i = 0; i < _presets.Count && i < buttons.Count; i++)
-                    buttons[i].text = text.Get(_presets[i].CaptionKey);
-
-                var match = QuickSetupPresets.IndexOfMatch(_presets, settings);
-                _options.SetValueWithoutNotify(match >= 0
-                    ? _options.CreateSingleOptions(match, _presets.Count)
-                    : new ToggleButtonGroupState(0UL, _presets.Count));
-
-                _note.text = text.Get(match >= 0 ? _presets[match].NoteKey : customNoteKey);
+                var badge = text.Get(DefaultBadgeKey);
+                for (var i = 0; i < _cards.Count && i < captions.Length; i++)
+                {
+                    var description = descriptions != null && i < descriptions.Length ? descriptions[i] : null;
+                    _cards[i].Set(captions[i], description, i == defaultIndex ? badge : null, i == selected);
+                }
             }
 
-            // A press on the lit button would CLEAR it (empty selection is allowed), which here would
-            // mean "become Custom" - a thing a player cannot choose. So a cleared state re-applies the
-            // preset that was lit, which the push that follows lights again.
-            private void OnChanged(ChangeEvent<ToggleButtonGroupState> e)
-            {
-                var index = e.newValue.GetFirstActiveValue();
-                if (index < 0) index = e.previousValue.GetFirstActiveValue();
-                if (index < 0 || index >= _presets.Count) return;
+            public override string ToString() => _root.name;
+        }
 
-                _picked.OnNext(_presets[index]);
+        private sealed class Card
+        {
+            public readonly Button Button;
+            private readonly Label _caption;
+            private readonly Label _badge;
+            private readonly Label _description;
+
+            public Card()
+            {
+                Button = new Button { focusable = true };
+                Button.AddToClassList("btn-check1");
+                Button.AddToClassList("quick-setup-option");
+
+                var head = new VisualElement { pickingMode = PickingMode.Ignore };
+                head.AddToClassList("quick-setup-option-head");
+                Button.Add(head);
+
+                _caption = Text("quick-setup-option-caption");
+                head.Add(_caption);
+
+                _badge = Text("quick-setup-option-badge");
+                head.Add(_badge);
+
+                _description = Text("quick-setup-option-description");
+                Button.Add(_description);
+            }
+
+            private static Label Text(string className)
+            {
+                var label = new Label { pickingMode = PickingMode.Ignore };
+                label.AddToClassList("text1");
+                label.AddToClassList(className);
+                return label;
+            }
+
+            public void Set(string caption, string description, string badge, bool selected)
+            {
+                _caption.text = caption;
+
+                _badge.text = badge ?? string.Empty;
+                _badge.style.display = string.IsNullOrEmpty(badge) ? DisplayStyle.None : DisplayStyle.Flex;
+
+                _description.text = description ?? string.Empty;
+                _description.style.display = string.IsNullOrEmpty(description) ? DisplayStyle.None : DisplayStyle.Flex;
+
+                Button.SetCheckedPseudoState(selected);
             }
         }
     }

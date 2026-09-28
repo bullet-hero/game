@@ -16,7 +16,7 @@ namespace BH.Shared.Tests
         public void GetDisableMask_IdenticalMasks_AllowEmptyFalse_ReturnsEmptyDiff_NotForcedBit()
         {
             // Раньше: diff=0 попадал в валидирующий конструктор с allowEmpty=false
-            // и принудительно выставлялся бит 0 — ложное "что-то отключилось".
+            // и принудительно выставлялся бит 0 - ложное "что-то отключилось".
             var prev = new BitMask64(0b1, allowMultiple: false, allowEmpty: false);
             var next = new BitMask64(0b1, allowMultiple: false, allowEmpty: false);
 
@@ -210,7 +210,7 @@ namespace BH.Shared.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void Flags_Setter_SilentlyRejects_WhenResultingStateWouldBeInvalid()
         {
-            // В отличие от Value setter, Flags setter не пытается что-либо исправить —
+            // В отличие от Value setter, Flags setter не пытается что-либо исправить -
             // если результат был бы невалиден, изменение флагов просто игнорируется целиком.
             var mask = new BitMask64(0b111, allowMultiple: true, allowEmpty: true); // 3 бита
 
@@ -228,7 +228,7 @@ namespace BH.Shared.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void Flags_Setter_Succeeds_WhenResultingStateStaysValid()
         {
-            var mask = new BitMask64(0b1, allowMultiple: true, allowEmpty: true); // 1 бит — совместимо с любыми флагами
+            var mask = new BitMask64(0b1, allowMultiple: true, allowEmpty: true); // 1 бит - совместимо с любыми флагами
 
             mask.Flags = BitMask64.GetFlags(allowMultiple: false, allowEmpty: false);
 
@@ -249,7 +249,7 @@ namespace BH.Shared.Tests
         {
             var mask = new BitMask64(0, allowMultiple: false, allowEmpty: false);
 
-            // Прямая запись через RawData не проходит через FixValueForConstruct —
+            // Прямая запись через RawData не проходит через FixValueForConstruct -
             // можно получить формально "невалидное" по своим же флагам состояние.
             mask.RawData = 0b111 | BitMask64.GetFlags(false, false);
 

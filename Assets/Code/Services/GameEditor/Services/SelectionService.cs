@@ -94,7 +94,7 @@ namespace BH.Services.GameEditor.Services
 
             // Any Inspector edit (even a plain button like the Visible toggle, not just modals
             // like the parent/texture pickers) moves real UI Toolkit panel focus away from the
-            // timeline clip — and some listeners (LevelTimelineView's clip highlight, see
+            // timeline clip - and some listeners (LevelTimelineView's clip highlight, see
             // TimelineItemsDrawer.SetItemSelected) drive their "selected" visuals through that
             // literal focus. Reassert it after every operation so the highlight survives - through
             // OnReaffirm, which only those visual listeners hear, never through OnAdd.
@@ -152,6 +152,10 @@ namespace BH.Services.GameEditor.Services
         public static bool IsSelectable(ObjectId objectId)
             => objectId.IsValid() || objectId == ObjectId.PrefabRoot;
 
+        /// <summary> Whether Select All takes an id it finds in the frame - an authored object only.
+        /// Stricter than <see cref="IsSelectable"/>: the template root is never swept. </summary>
+        public static bool IsSweptBySelectAll(ObjectId objectId) => objectId.IsValid();
+
         /// <summary> Adds one object of the active scope to the selection - a template's own root
         /// (<see cref="ObjectId.PrefabRoot"/>) included. </summary>
         public void Select(ObjectId objectId)
@@ -178,6 +182,12 @@ namespace BH.Services.GameEditor.Services
         // is ObjectId.PrefabRoot - the template's root is selectable by click but is not a clip
         // (PrefabTimelineView leaves it out of _bindings by construction), and a Select All that
         // handed Delete the root of the thing being edited would be a trap rather than a shortcut.
+        //
+        // THE LEVEL BRANCH FILTERS TOO, because a frame holds more than authored objects: the camera,
+        // the local player, every particle an effect spawned and every dash of the selection border
+        // itself are instances of the frame with ids of their own. Taking them all selected ids
+        // nothing else can name, and InframeSelectionService then drew a border around each - its
+        // own dashes included, one tick after the next - until a lookup came back -1 and threw.
 
         /// <summary> Selects everything the active scope offers - every object alive on this frame
         /// at level scope, every object of the template inside Prefab Mode. </summary>
@@ -189,6 +199,7 @@ namespace BH.Services.GameEditor.Services
                 for (var i = 0; i < _player.LevelFrameState.FrameIds.InstanceCount; i++)
                 {
                     var selectedId = _player.LevelFrameState.FrameIds.Ids[i];
+                    if (!IsSweptBySelectAll(selectedId)) continue;
                     if (!SelectedIds.Add(selectedId)) continue;
                     _onAdd.OnNext(selectedId);
                     changed = true;
@@ -233,7 +244,7 @@ namespace BH.Services.GameEditor.Services
 
         // Emits OnReaffirm for everything already selected, WITHOUT touching SelectedIds itself.
         // Some listeners drive their "selected" visuals through actual UI Toolkit panel focus
-        // (e.g. LevelTimelineView's clip highlight — see TimelineItemsDrawer.SetItemSelected),
+        // (e.g. LevelTimelineView's clip highlight - see TimelineItemsDrawer.SetItemSelected),
         // which gets silently stolen away by clicking through unrelated UI (buttons, modals like
         // ParentSelectorView). Call this after such an interaction to make those listeners
         // reassert their visuals for the current selection.

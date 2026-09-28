@@ -1,8 +1,8 @@
-# Keybindings — moving every shortcut into user settings
+# Keybindings - moving every shortcut into user settings
 
 > **Status:** built and shipped, 2026-08-23, with six deviations named in section 0.
 
-## 0. Status — implemented 2026-08-23, with six deviations
+## 0. Status - implemented 2026-08-23, with six deviations
 
 Everything below shipped: the SDK group and its grammar, the catalog and resolver, the rewritten
 `KeybindingsService`, the migrated call sites, the resolved command labels, the settings tab, and the
@@ -20,17 +20,17 @@ trimmed `.inputactions`. Six things differ from the design further down, each de
    `InputPlatformRules` sits there because the first `settings.json` is built from it before any
    asset loads, and an absent keybindings group simply resolves to the defaults.
 4. **`ScreenPanel` is not injected; `panel.Root` is passed as a ctor parameter** from each scope.
-   `ScreenPanel` lives in `Services.Root`, which `Services.Shared` cannot reference — and the panel
+   `ScreenPanel` lives in `Services.Root`, which `Services.Shared` cannot reference - and the panel
    root is already available at `ConfigureChild` time, so `ControlService`'s `SetUiRoot` seam was not
    needed.
 5. **P4 and P5 merged.** Keeping every old `Subscribe*` as a shim would have doubled the work for
    ~15 call sites the same pass had to touch anyway; the tree compiles at the end of the pass either
    way.
-6. **`editor.save` (`Ctrl+S`) was added**, on the author's call — Save had a toolbar button and a
+6. **`editor.save` (`Ctrl+S`) was added**, on the author's call - Save had a toolbar button and a
    palette entry but no binding at all.
 
 Also worth recording: `EditorShortcut` gained `Undo`/`Redo`/`Save` (it is the focus-policy enum, not
-a binding id, and it stays), and `SettingsView`'s `_navigation`/`_content` fields were deleted — they
+a binding id, and it stays), and `SettingsView`'s `_navigation`/`_content` fields were deleted - they
 queried element names `SettingsScreen.uxml` does not contain and were read by nothing.
 
 Manual verification is the checklist in the session plan; the suite is 3540 EditMode tests with two
@@ -51,10 +51,10 @@ in field initializers, exposed as `Subscribe*` methods. Player map:
 |---|---|---|
 | `Move` | WASD + arrows (Dpad composite), gamepad/joystick/XR sticks | `EditorAvatarService.DriveAvatarGated` (arrows), UITK nav |
 | `Look` | `<Pointer>/delta`, right stick | `KeybindingsService.LookDirection` |
-| `Action` | `<Mouse>/leftButton`, Enter, gamepad West, touch tap | — (no live subscriber) |
+| `Action` | `<Mouse>/leftButton`, Enter, gamepad West, touch tap | - (no live subscriber) |
 | `Interact` | `E`, gamepad North | `BaseAvatarService` |
 | `Space` | `Space` | `EditorView` play/pause |
-| `Previous` / `Next` | `1` / `2`, dpad left/right | — (no live subscriber) |
+| `Previous` / `Next` | `1` / `2`, dpad left/right | - (no live subscriber) |
 | `Shift` | `leftShift`, leftStickPress | `BaseTimelineView` wheel modifier |
 | `Control` | `ctrl`, leftTrigger | `MultiSelectModeService.ModifierHeld`, `BaseTimelineView` wheel |
 | `Delete` | `delete` | `DeleteSelectionService` |
@@ -65,31 +65,31 @@ in field initializers, exposed as `Subscribe*` methods. Player map:
 
 UI map: `Navigate`/`Submit`/`Cancel`/`Point`/`Click`/`RightClick`/`MiddleClick`/`ScrollWheel` (owned by
 `InputSystemUIInputModule`), plus ten bare digit actions `1`..`0` of which `1`..`7` are consumed by
-`GizmosModeKeybindingService`. `Cancel` (`*/{Cancel}`, i.e. Esc) has thirteen subscribers — every
+`GizmosModeKeybindingService`. `Cancel` (`*/{Cancel}`, i.e. Esc) has thirteen subscribers - every
 modal's close: `GamePauseView`, `GameView`, `EditorSettingsView`, `LevelSettingsView`, `ClipboardView`,
 `ExitGameView`, `LevelAuthorsView`, `LevelLicensesView`, `LevelsView`, `StartMenuView`, `ErrorView`,
 `SettingsView`, `HintWindowView`, plus `MultiSelectModeService`.
 
 ### 1.2 Hardcoded `KeyDownEvent` handlers (not in the asset, not rebindable)
 
-- `Timelines/BaseTimelineView.cs:815` — Up/Down/Left/Right, timeline navigation.
-- `ViewsUnmanaged/FrameHierarchyView.cs:425` — Up/Down/Left/Right, row navigation + expand/collapse.
-- `ViewsUnmanaged/Raw/RawView.cs:353` — Up/Down/Left/Right.
-- `ViewsUnmanaged/SearchPaletteView.cs:218` — Escape / Return / KeypadEnter / Up / Down.
+- `Timelines/BaseTimelineView.cs:815` - Up/Down/Left/Right, timeline navigation.
+- `ViewsUnmanaged/FrameHierarchyView.cs:425` - Up/Down/Left/Right, row navigation + expand/collapse.
+- `ViewsUnmanaged/Raw/RawView.cs:353` - Up/Down/Left/Right.
+- `ViewsUnmanaged/SearchPaletteView.cs:218` - Escape / Return / KeypadEnter / Up / Down.
 
 ### 1.3 Gameplay bindings that ARE already settings
 
 `UserSettings.Controls` (SDK) holds `KeyboardMouse.DashKeys` (`KeyBindingMask`), `HoldButton`
 (`MouseButton`), the gamepad `GamepadButtonMask`es and the gyro sources; `Services.Shared/Controls/
 ControlBindings.cs` reads those masks against live devices. This is a **second, parallel binding
-system** that already does what this plan asks for — but only for the avatar, and only over a curated
+system** that already does what this plan asks for - but only for the avatar, and only over a curated
 14-key enum (`KeyBindingMask`) that cannot express a letter, a digit or a modifier combination.
 
 ### 1.4 Pointer roles
 
 `Services.GameEditor/Utils/EditorInputRoles.cs` fixes `LeftButton`/`RightButton`/`MiddleButton` and
 `AvatarSteeringButton = MouseButton.Right` as consts, and decides hold-to-open-context-menu on touch.
-Binding-shaped, but a deliberate table rather than a preference — **out of scope** here, noted so the
+Binding-shaped, but a deliberate table rather than a preference - **out of scope** here, noted so the
 next reader does not look for it in the settings file.
 
 ## 2. Problems this plan fixes
@@ -99,7 +99,7 @@ next reader does not look for it in the settings file.
 3. **Labels are literals**: `EditorView.RegisterCommands` advertises `"Ctrl+Z"`, `"Ctrl+Y"`, `"Ctrl+C"`,
    `"Ctrl+V"`, `"Ctrl+D"`, `"Ctrl+F"`, `"Ctrl+Shift+P"`, `"Space"`, `"Del"`;
    `FrameHierarchyView.cs:251` advertises `"Del"`. Every one drifts the moment a key is rebound.
-4. **`Ctrl+Z` / `Ctrl+Y` are advertised but not bound.** No `Undo`/`Redo` action exists in the asset —
+4. **`Ctrl+Z` / `Ctrl+Y` are advertised but not bound.** No `Undo`/`Redo` action exists in the asset -
    undo is reachable only from the toolbar and the command palette.
 5. **`EditorInputRoles.EditorClaimedKeys` is a const** (`KeyBindingMask.Space`). Rebinding play/pause
    would leave the editor claiming a key it no longer uses, and not claiming the one it does.
@@ -113,7 +113,7 @@ next reader does not look for it in the settings file.
 
 The ask is "store as a string"; four shapes were considered.
 
-### Option A — Unity's own override blob
+### Option A - Unity's own override blob
 
 `InputActionAsset.SaveBindingOverridesAsJson()` → one opaque string; `LoadBindingOverridesFromJson`
 on startup. `PerformInteractiveRebinding` captures for free.
@@ -121,9 +121,9 @@ on startup. `PerformInteractiveRebinding` captures for free.
 - **+** near-zero code; every device kind, every control path, handled by the engine.
 - **−** opaque in `settings.json` (not diffable, not hand-editable, not validatable by SDK rules);
   the SDK would carry an engine-shaped blob, against Rule 4's engine-agnostic framing; covers
-  neither §1.2 nor §1.4; and **cannot express problem 6** — the composite limit is Unity's, not ours.
+  neither §1.2 nor §1.4; and **cannot express problem 6** - the composite limit is Unity's, not ours.
 
-### Option B — sparse dictionary `ShortcutId → binding string` (**recommended**)
+### Option B - sparse dictionary `ShortcutId → binding string` (**recommended**)
 
 ```json
 "keys": {
@@ -141,7 +141,7 @@ Only entries differing from the catalog default are written; an empty string mea
   §1.2 through one table; no composite limit, because we do the matching ourselves.
 - **−** we own the grammar, the parser, the formatter and the conflict finder.
 
-### Option C — one property per shortcut on a `KeybindingsSettings` class
+### Option C - one property per shortcut on a `KeybindingsSettings` class
 
 Matches the existing `SettingGroups` shape exactly (a `[JsonProperty]` per field, `Copy`/`Pull`/
 `Equals`).
@@ -150,7 +150,7 @@ Matches the existing `SettingGroups` shape exactly (a `[JsonProperty]` per field
 - **−** 35+ properties today and one more per new shortcut forever; every shortcut becomes an SDK
   model edit; cannot express a second binding without doubling the property count.
 
-### Option D — extend `KeyBindingMask`
+### Option D - extend `KeyBindingMask`
 
 Rejected: it is a `ushort` of 14 curated keys, deliberately not a full key enum ("a full key enum
 would be a second source of truth against the engine's own"). Editor shortcuts need letters, digits,
@@ -160,7 +160,7 @@ function keys and modifier combinations. Dead end.
 
 **Option B**, plus the structural consequence of problem 6: **editor/UI shortcuts stop going through
 the `.inputactions` asset.** A `ShortcutService` matches `Keyboard.current` against the resolved table
-itself — the same shape `ControlBindings` already has for gameplay. The asset keeps only what is
+itself - the same shape `ControlBindings` already has for gameplay. The asset keeps only what is
 genuinely device-shaped and consumed by `InputSystemUIInputModule`: `Move`, `Look`, `Point`, `Click`,
 `RightClick`, `MiddleClick`, `ScrollWheel`, `Navigate`, `Submit`, `Cancel`. Everything else
 (`Space`, `Delete`, `Copy`, `Paste`, `Duplicate`, `Search`, `SearchCommands`, `BeatTap`, `Shift`,
@@ -180,54 +180,54 @@ equality. `ShortcutBinding.TryParse`/`ToString` is the only place the grammar ex
 
 ## 4. Plan
 
-### Phase 0 — SDK: the group and the primitive
+### Phase 0 - SDK: the group and the primitive
 
 `Assets/Plugins/BH.SDK`:
 
-- `Models/Primitives/ShortcutBinding.cs` — readonly struct: `KeyToken Key`, `ModifierMask Modifiers`.
+- `Models/Primitives/ShortcutBinding.cs` - readonly struct: `KeyToken Key`, `ModifierMask Modifiers`.
   `TryParse`/`ToString`/`Equals`/`GetHashCode`. No `UnityEngine` reference.
-- `Models/Enums/Controls/KeyToken.cs` — the full key set (letters, digits, F1..F12, navigation,
+- `Models/Enums/Controls/KeyToken.cs` - the full key set (letters, digits, F1..F12, navigation,
   numpad, punctuation, modifiers as keys in their own right). A byte enum, values pinned by name so a
   reorder never re-numbers a saved binding.
-- `Models/Enums/Controls/ModifierMask.cs` — `[Flags] byte`: `Ctrl`, `Shift`, `Alt`.
-- `Models/SettingGroups/KeybindingsSettings.cs` — `Dictionary<string, string> Overrides`, plus
+- `Models/Enums/Controls/ModifierMask.cs` - `[Flags] byte`: `Ctrl`, `Shift`, `Alt`.
+- `Models/SettingGroups/KeybindingsSettings.cs` - `Dictionary<string, string> Overrides`, plus
   `IModel`/`IMoveable` (`Reset`/`Copy`/`Pull`/`Equals`) like every other group.
-- `Models/Names.cs` — `Keybindings = "keys"`.
-- `Models/UserSettings.cs` — a seventh property. **Additive, no `[ModelGeneration]` bump**, on the same
+- `Models/Names.cs` - `Keybindings = "keys"`.
+- `Models/UserSettings.cs` - a seventh property. **Additive, no `[ModelGeneration]` bump**, on the same
   argument `InterfaceSettings` already records: a file written before the group existed has no `keys`
   key and Newtonsoft leaves the constructor default in place.
-- `Rules/KeybindingsRules.cs` + a `RuleShortcutBinding` attribute — every value parses, every id is
+- `Rules/KeybindingsRules.cs` + a `RuleShortcutBinding` attribute - every value parses, every id is
   known to the catalog, no more than `MaxBindingsPerAction` alternates.
 - Tests in `BH.SDK.Tests`: parse/format round trip over every `KeyToken`, normalization,
   rejection of garbage, `Copy`/`Pull`/`Equals`/`Reset`, a `UserSettings` round trip with and without
   the `keys` key present.
 
-### Phase 1 — Core: catalog, defaults, conflicts
+### Phase 1 - Core: catalog, defaults, conflicts
 
 `Assets/Code/Core/Models/Controls/`:
 
-- `ShortcutId.cs` — `const string` ids, namespaced by context:
+- `ShortcutId.cs` - `const string` ids, namespaced by context:
   `ui.cancel`, `ui.submit`,
   `editor.play_pause`, `editor.undo`, `editor.redo`, `editor.save`, `editor.copy`, `editor.paste`,
   `editor.duplicate`, `editor.delete`, `editor.search_content`, `editor.search_commands`,
   `editor.beat_tap`, `editor.multi_select`, `editor.gizmo.none` … `editor.gizmo.pivot`,
   `timeline.nav.up|down|left|right`, `timeline.zoom_modifier`, `timeline.hscroll_modifier`,
   `hierarchy.nav.up|down|left|right`.
-- `ShortcutContext.cs` — `Global`, `Menu`, `Game`, `Editor`, `Timeline`, `Hierarchy`, `Modal`.
+- `ShortcutContext.cs` - `Global`, `Menu`, `Game`, `Editor`, `Timeline`, `Hierarchy`, `Modal`.
   Conflicts are resolved **per context**: the same key legitimately means two things on two screens.
-- `ShortcutCatalog.cs` — id → default binding(s), context, category, localization key. Pure static
+- `ShortcutCatalog.cs` - id → default binding(s), context, category, localization key. Pure static
   table, no ScriptableObject, for the reason `InputPlatformRules` states in its own header (must exist
   before any asset loads).
-- `ShortcutResolver.cs` — `(KeybindingsSettings, ShortcutCatalog) → resolved table`. Pure.
-- `ShortcutConflictFinder.cs` — pure; given a resolved table, returns the clashes within a context.
+- `ShortcutResolver.cs` - `(KeybindingsSettings, ShortcutCatalog) → resolved table`. Pure.
+- `ShortcutConflictFinder.cs` - pure; given a resolved table, returns the clashes within a context.
 - Tests in `Core.Tests`: every catalog default parses; no default conflicts inside any context; an
   override replaces exactly one entry; an unknown id in the file is ignored rather than throwing.
 
-### Phase 2 — Services.Shared: the runtime
+### Phase 2 - Services.Shared: the runtime
 
-- `Controls/ShortcutKeyMap.cs` — the single `KeyToken → Keyboard.current[Key.X]` table, the engine
+- `Controls/ShortcutKeyMap.cs` - the single `KeyToken → Keyboard.current[Key.X]` table, the engine
   edge, mirroring what `ControlBindings` is for `KeyBindingMask`.
-- `ShortcutService.cs` — holds the resolved table, rebuilds it on a settings change (UniRx
+- `ShortcutService.cs` - holds the resolved table, rebuilds it on a settings change (UniRx
   subscription, not per frame), ticks once per frame reading `Keyboard.current`:
   - `IObservable<ShortcutId>` per id (`Subscribe(ShortcutId)`), edge-triggered.
   - `bool IsHeld(ShortcutId)` for the two modifier-polling call sites.
@@ -238,27 +238,27 @@ equality. `ShortcutBinding.TryParse`/`ToString` is the only place the grammar ex
 - `KeybindingsService.cs` shrinks to the device-shaped remainder (`Move`, `Look`, `Interact`,
   `Action`) or is folded into `ControlService` outright.
 
-### Phase 3 — call-site migration
+### Phase 3 - call-site migration
 
 `ClipboardService`, `DeleteSelectionService`, `GizmosModeKeybindingService`, `BeatTapService`,
 `EditorView` (Space / Search / SearchCommands), `MultiSelectModeService`, `BaseTimelineView`
 (ctrl+shift wheel), and the thirteen `SubscribeCancel` views move to `ShortcutService`. The
-`EditorInputRoles.ResolveShortcut(shortcut, isEditingText)` guard stays exactly as it is — it is
+`EditorInputRoles.ResolveShortcut(shortcut, isEditingText)` guard stays exactly as it is - it is
 about focus, not about bindings.
 
 `BaseTimelineView` / `FrameHierarchyView` / `RawView` keep their `KeyDownEvent` path (focus-scoped on
-purpose) but ask `ShortcutService.Matches`. `SearchPaletteView`'s Esc/Enter/Up/Down stay hardcoded —
+purpose) but ask `ShortcutService.Matches`. `SearchPaletteView`'s Esc/Enter/Up/Down stay hardcoded -
 modal navigation, deliberately not rebindable; record that decision in the file.
 
 Bind `editor.undo` / `editor.redo` for real (`ctrl+z` / `ctrl+y`), closing problem 4.
 
-### Phase 4 — labels stop being literals
+### Phase 4 - labels stop being literals
 
 `EditorCommand.Shortcut` and `ContextMenuItem.Shortcut` change from `string` to a `ShortcutId`;
 `ShortcutFormatter.Display(binding, platform)` renders it (`Ctrl` vs `Cmd`, `Del`, arrow glyphs).
 Removes every literal listed in problem 3.
 
-### Phase 5 — the settings screen
+### Phase 5 - the settings screen
 
 New **Keybindings** tab in `SettingsScreen.uxml`'s `navigation` group + `Services/Root/Views/
 Keybindings/KeybindingsView.cs`, following the Controls tab's adopted-panel shape rather than
@@ -272,18 +272,18 @@ Keybindings/KeybindingsView.cs`, following the Controls tab's adopted-panel shap
 - per-category and full reset, reusing the existing `controls-reset` pattern;
 - saves through the screen's existing single debounced write (`_anyChangedRunner`).
 
-Localization: **read `Assets/Addressables/CLAUDE.md` first** — the key grammar, the authoritative
+Localization: **read `Assets/Addressables/CLAUDE.md` first** - the key grammar, the authoritative
 copy and the sync tool are all there, and two of its traps fail silently.
 
-### Phase 6 — the claimed-keys bridge
+### Phase 6 - the claimed-keys bridge
 
 `EditorInputRoles.EditorClaimedKeys` stops being a const and becomes derived from the resolved
 binding of `editor.play_pause`. That needs a `KeyToken → KeyBindingMask` bridge, since the gameplay
-side still speaks the curated 14-key mask. Add the bridge; do **not** migrate `DashKeys` in this pass
-— it is per-device avatar tuning, a different question from "which key runs which command", and
+side still speaks the curated 14-key mask. Add the bridge; do **not** migrate `DashKeys` in this pass -
+it is per-device avatar tuning, a different question from "which key runs which command", and
 changing its wire values would break existing `settings.json` files for no gain.
 
-### Phase 7 — verification
+### Phase 7 - verification
 
 - New/updated tests in `BH.SDK.Tests`, `Core.Tests`, `Services.Shared.Tests`,
   `Services.GameEditor.Tests`, each carrying its three attributes (Rule 8).
@@ -295,7 +295,7 @@ changing its wire values would break existing `settings.json` files for no gain.
 
 ## 5. Open questions for the author
 
-1. **Alternates per action** — one binding or a primary + secondary? Decides whether the value is
+1. **Alternates per action** - one binding or a primary + secondary? Decides whether the value is
    `"ctrl+c"` or `"ctrl+c|ctrl+insert"`. The grammar above allows it; the UI cost is a second column.
 2. **Does `Controls` stay separate?** Recommendation above is yes: `Controls` is per-device avatar
    tuning, `Keybindings` is commands. Merging them would mean re-versioning `settings.json`.

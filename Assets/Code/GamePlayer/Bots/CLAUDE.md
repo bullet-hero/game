@@ -1,6 +1,6 @@
-# CLAUDE.md — Assets/Code/GamePlayer/Bots
+# CLAUDE.md - Assets/Code/GamePlayer/Bots
 
-Read `Assets/Code/GamePlayer/CLAUDE.md` first — it carries the mental model, the folder index and the
+Read `Assets/Code/GamePlayer/CLAUDE.md` first - it carries the mental model, the folder index and the
 layer-wide conventions. This file is folder-local.
 
 
@@ -38,31 +38,31 @@ layer-wide conventions. This file is folder-local.
 ## The reflex bot's lookahead (`Bots/Reflex/`)
 
 `Docs/Bots/README.md` (what is true of every bot) and `Docs/Bots/REFLEX_BOT.md` (this one's shipped
-tuning, its measured negatives, its corpus results) are **the record** — none of that is restated
+tuning, its measured negatives, its corpus results) are **the record** - none of that is restated
 here. What matters inside *this* assembly:
 
 - **It is a passenger, not a stage of the pipeline.** `LevelPlayer.Simulate` has not gained a line
   for it, and that is a requirement rather than tidiness: the editor simulates while paused, so
   anything folded into `Simulate` is paid for on the one screen where the bot is off by default. The
-  host — `Services.Root`'s `ReflexBotDriver` — owns a `ReflexLookahead` and ticks it itself.
+  host - `Services.Root`'s `ReflexBotDriver` - owns a `ReflexLookahead` and ticks it itself.
 - **A ring of GRIDS, not of frame states.** A `LevelFrameState` is every per-frame buffer at the
   level's own capacity, so K of them is K times the whole simulation's working set; K clearance grids
-  is a few hundred kilobytes. One scratch `LevelFrameState` is unavoidable — a Build has to write
-  somewhere — and K is not. That is why `ReflexLookahead` takes `EnsureCapacity(FrameCapacities)`
+  is a few hundred kilobytes. One scratch `LevelFrameState` is unavoidable - a Build has to write
+  somewhere - and K is not. That is why `ReflexLookahead` takes `EnsureCapacity(FrameCapacities)`
   like everything else here: its scratch is sized off the same six numbers.
 - **Two `LevelFrameStateBuilder`s run over one `LevelState`** (the live one and the lookahead's),
   which is sound only because `NativeQuickIntervalTree.Query` does not mutate the tree. Nothing has
-  misbehaved, but this was reasoned about rather than read — if bot playback ever produces frames the
+  misbehaved, but this was reasoned about rather than read - if bot playback ever produces frames the
   live simulation disagrees with, that is the first place to look.
 - **The jobs are gated on `BH_USE_BURST` like every other job here.** Exempting them was tried and
   rejected: the define is a debugging switch, and a job that ignores it cannot be stepped into. The
-  gap is why it keeps coming up — `RasterizeClearanceGridJob` costs **22 ms managed against 0.6 ms
+  gap is why it keeps coming up - `RasterizeClearanceGridJob` costs **22 ms managed against 0.6 ms
   compiled** on the same tick, so a budget argued from the debugging configuration is worthless.
 - **Wall-clock milliseconds cannot judge a change to the rasterizer.** An unfocused Unity is
-  throttled, so a per-tick maximum measures the OS scheduler — a change that could only ever skip
+  throttled, so a per-tick maximum measures the OS scheduler - a change that could only ever skip
   work tripled it while the mean stayed flat. `RasterizeClearanceGridJob.Work` (cells entered,
   closest-point solves, one `Interlocked.Add` per shape) is the deterministic instrument that
   replaced it: a function of the level, the seed and the tick alone.
-- **Memory is taken lazily and never given back** — `Invalidate()` marks the ring stale and the ring
+- **Memory is taken lazily and never given back** - `Invalidate()` marks the ring stale and the ring
   refills at `MaxBuildsPerTick` per tick, `Dispose()` is the only release. Same rule as every other
   native buffer in this assembly.

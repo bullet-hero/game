@@ -2367,8 +2367,8 @@ namespace BH.Shared.Tests
             list.AddSubList(0, 16);
             var before = list.GetCapacity(0);
 
-            Assert.DoesNotThrow(() => list.SetCapacity(0, before)); // равное значение — no-op
-            Assert.DoesNotThrow(() => list.SetCapacity(0, before * 2)); // рост — ок
+            Assert.DoesNotThrow(() => list.SetCapacity(0, before)); // равное значение - no-op
+            Assert.DoesNotThrow(() => list.SetCapacity(0, before * 2)); // рост - ок
 
             Assert.IsTrue(list.GetCapacity(0) >= before * 2);
         }

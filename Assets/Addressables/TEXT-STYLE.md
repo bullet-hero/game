@@ -1,4 +1,4 @@
-# TEXT-STYLE.md — how UI text in this project is written
+# TEXT-STYLE.md - how UI text in this project is written
 
 Every string in the string table follows this. Read it before writing a hint or a
 tooltip, and read `CLAUDE.md` beside it for where the strings live and how they are synced
@@ -21,7 +21,8 @@ the GAME's own text rather than to prose in general
   competition" does not
 - **Punctuation** follows the author's style file: a spaced hyphen ` - ` instead of an em dash,
   straight quotes instead of guillemets, no semicolons, and no full stop closing a line, a paragraph
-  or a list item. A full stop BETWEEN sentences on one line stays
+  or a list item. A full stop BETWEEN sentences on one line stays. Chinese maps these rules onto
+  full-width punctuation - section 8
 - **Terms come from the public glossary**, `DocsPublic/en/docs/2_editor/7_reference/1_glossary.md`
   (and its `ru` twin), in every language. A new term is added there first
 
@@ -141,3 +142,38 @@ against the same string plain:
 - **The body opens with the answer, not with a preamble.** The first paragraph says what the thing is
 - **Bold carries structure, colour carries kind.** `<b>` opens a paragraph's subject, the five
   labels say what a paragraph is for, and the technical colour marks names. Nothing else is coloured
+
+## 8. Chinese
+
+`zh` is Simplified Chinese. Every rule above holds; this section says how the ones written for
+Latin and Cyrillic punctuation map onto Chinese, and what Chinese adds. Terms come from
+`DocsPublic/game/zh-glossary.md`, and a new recurring term is added there before it is used -
+`LocalizationGlossaryTests` enforces its `strict` rows
+
+| Rule | Chinese |
+|---|---|
+| Address | `你`, never `您` - the register of games and tools |
+| Punctuation | full-width `，。：？！（）`, quotes `“”` |
+| No full stop closing a line | no line closes with `。`. A `。` BETWEEN sentences on one line stays |
+| No semicolon | no `；` - split into two sentences or use `，` |
+| No dash | no `——` or `—` - use `，` or a new sentence |
+| Ellipsis | `……` is allowed at a line end, like `...` |
+| The five labels | `建议：` `提示：` `须知：` `警告：` `注意：` - same colours, same bold, the full-width colon inside `<b>` |
+| Latin inside Chinese | no space added between hanzi and Latin or digits - UI Toolkit draws the text as written |
+| Kept in Latin | product and format names (`Bullet Hero`, `Afterbeat`, `Project Arrhythmia`, `JSON`, `BPM`), file extensions, keyboard keys |
+| Technical names (`#D4B483`) | a UI label quoted in a hint is quoted from `zh.yaml`'s own value for that label; a field, file or format name that is not a UI label stays as in `en` |
+| Links | `More:` is `更多：`, and the address keeps `/en/` - there is no `DocsPublic/zh/`, and `HintSiteLinksTests` expects `/en/` until there is |
+| Length | a button or a field label is no wider than the `en` one, a hanzi counting as two Latin characters |
+| Plurals | none: `{0:plural:no tracks\|1 track\|{} tracks}` is written `{0}个轨道`. Smart Format's plural rule for `zh` is `Singular` and always picks the FIRST form, so a translated multi-form plural shows "no tracks" for every number |
+
+A labelled paragraph:
+
+```
+<color=#E8B04B><b>警告：</b></color>子物体的时段超出父级时，超出的部分不会播放
+```
+
+A window hint's last line:
+
+```
+更多：<link="https://bullethero.space/en/docs/editor/basics/first-level"><color=#59A6FF>第一个关卡：路线</color></link>
+```

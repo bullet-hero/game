@@ -7,7 +7,7 @@ together in one plan, `Docs/Plans/THEME_COLOR_NAMES_AND_UNIFORM_RANDOM_PLAN_COMP
 two of them changed the model and the third waited on both.
 
 The author's third pass over the in-game editor. Like `TODO-TRIAGE.md` this is a **queue, not a
-plan** — it sorts the items by how a session should approach them, and an item becomes a plan in
+plan** - it sorts the items by how a session should approach them, and an item becomes a plan in
 `Docs/Plans/` only when someone takes it and it needs steps.
 
 Three buckets, and the bucket decides the working mode:
@@ -18,7 +18,7 @@ Three buckets, and the bucket decides the working mode:
 | [Medium](#medium--plan-mode-one-batch) | plan mode | one plan covering the whole bucket |
 | [Hard](#hard--one-plan-each) | plan mode | **one plan per item**, never merged |
 
-## Easy — auto mode, one batch
+## Easy - auto mode, one batch
 
 Localized, single-surface changes. No design decision left to make.
 
@@ -29,31 +29,31 @@ blue and Additional on the warning amber; and the libraries are fetched when Lev
 and no more often than that - the browser modals already fetch on their own Show, and a poll beside
 them would race their own Fetch into duplicate rows.
 
-- [x] Clicking the edge in the local timeline creates the keyframe on frame 59 instead of 60 —
+- [x] Clicking the edge in the local timeline creates the keyframe on frame 59 instead of 60 -
       the object is 60 frames long, so the last cell is 60. Off-by-one against the frame origin.
 - [x] Bind `Q W E R T` to the timeline tabs, in order: `lvl`, `lcl`, `aud`, `evt`, `pfb`.
-- [x] Add a `none` tool on key `0` — behaves like `1` (selection) but draws no selection outline on
+- [x] Add a `none` tool on key `0` - behaves like `1` (selection) but draws no selection outline on
       the object. Sits last in the tool strip; needs its own icon.
-- [x] Default colour for a new marker is red — change it in the SDK too.
-- [x] Prefab Mode has no preview, so the local timeline's playhead arrow is useless there — hide it
+- [x] Default colour for a new marker is red - change it in the SDK too.
+- [x] Prefab Mode has no preview, so the local timeline's playhead arrow is useless there - hide it
       for the duration of that mode.
 - [x] Frame hierarchy, the collapse button: the arrow's pivot is on the side rather than in the
       centre, so it shifts sideways when pressed.
 - [x] Logo field tooltip: state the recommendation (~512 × 512 px, PNG) and highlight the numbers
-      and the extension. Not word for word — carry the sense.
+      and the extension. Not word for word - carry the sense.
 - [x] Parent picker modal: the `In Frame` filter is on by default, always.
 - [x] Generator parameters under the `Main` and `Metadata` tabs read as one undifferentiated block.
-      Add colour separation — mainly on the label above each field; there is a lot of room here,
+      Add colour separation - mainly on the label above each field; there is a lot of room here,
       simply make it colourful enough to parse.
 - [x] Refresh the resource libraries when the Level Settings window opens, and while it is active.
       Everything else already refreshes correctly.
 - [x] Creating a prefab out of a multi-selection distributes the objects starting from layer 0.
-      Layer 0 must never be occupied — iterate from layer 1. It is confusing the first time.
+      Layer 0 must never be occupied - iterate from layer 1. It is confusing the first time.
 - [x] Autobackup must also save the level itself (as `Ctrl+S` does), and the two emit **one**
       console message, not a separate "backed up" and "saved".
 - [x] Bot debug data keeps drawing after the player has been explicitly turned off.
 
-## Medium — plan mode, one batch
+## Medium - plan mode, one batch
 
 Cross-surface behaviour: per-timeline state, prefab mode, viewport interaction. One plan for the
 whole bucket is enough; they share the same few files.
@@ -78,37 +78,37 @@ item below. If either still happens, it is a different bug and needs its own pas
       computing its layer.
 - [x] Scaling inside the local timeline resets on its own sometimes. If it cannot be prevented, route
       it through an explicit "reset view" instead.
-- [x] After leaving a prefab, children are still drawn — even in the "partial" mode.
+- [x] After leaving a prefab, children are still drawn - even in the "partial" mode.
   - [x] The partial-collapse modal is not wired up: it is empty and its close button does nothing.
 - [x] Dragging an item in the timeline: holding it near the edge for a moment scrolls the viewport
       that way (the usual editor affordance).
   - [x] Same during rect selection, but with no delay at all.
 - [x] Leaving rect mode for selection mode must keep the multi-selection.
 - [x] Deleting **any** resource that still has references must warn first (confirmation modal).
-- [x] Reset currently resets the viewport position of the other timelines too — each reset is
+- [x] Reset currently resets the viewport position of the other timelines too - each reset is
       per-timeline.
 - [x] Scrubbing in the local timeline sometimes throws the global one back to the start. Each
       timeline's viewport is its own; their positions are allowed to differ.
-- [x] Editing tools are per-timeline as well, and reset to selection when the timeline changes —
+- [x] Editing tools are per-timeline as well, and reset to selection when the timeline changes -
       behind a setting, default `true` (i.e. do reset).
 - [x] Add editor playback as its own volume slider (defaulting to the same value as the game).
 - [x] Store the default collapse mode in the settings (expanded / partially collapsed / collapsed),
       applied on entering the editor. Separate settings for the timeline and for the hierarchy.
 - [x] Local timeline, a prefab's child: after growing the prefab parent's frame range and then
       editing the child, autoplay (the local timeline loops) took the edges **without** the override
-      made on the parent, so the last 60 frames could not be played back — it snapped to the start at
+      made on the parent, so the last 60 frames could not be played back - it snapped to the start at
       frame 300. Paused scrubbing behaves correctly, and so does the level timeline.
   - [x] The inverse case, outside a prefab: shrinking the parent to 60 leaves the child playing as
         90. The bug is wider than it first looked.
 - [x] Copying and pasting an object whose parent is the camera must re-parent it to the camera. The
-      rule may be worth extending to ordinary objects — proposals wanted before that part is done.
+      rule may be worth extending to ordinary objects - proposals wanted before that part is done.
 - [x] Overlapping objects in the world iterate on repeated clicks at one point. Do the same in every
       timeline, for objects and for keyframes.
 - [x] The prefab source picker modal should be a **list**: these have no icons and cannot have any.
       Show the object count (root included), the name and whatever else is actually useful; drop the
       current useless fields.
 
-## Hard — one plan each
+## Hard - one plan each
 
 Every item here gets its **own** plan in `Docs/Plans/`. Do not merge them; several touch the level
 model, which cannot be migrated after release (rule 11 buys the freedom to break it *now*).
@@ -124,15 +124,15 @@ model, which cannot be migrated after release (rule 11 buys the freedom to break
       `PrefabModeService` itself: there was no context stack, so `Exit` always returned to the level
       rather than to whichever outer template was open, and refusing to re-enter was safer than
       silently losing that context. The model, the materializer, the expander and all three
-      timelines already handled nesting — only the session stack was missing. `PrefabModeStack` is
+      timelines already handled nesting - only the session stack was missing. `PrefabModeStack` is
       it: `ExitPrefabMode` pops one template, `ExitAllPrefabModes` (the toolbar status) pops the
       lot, and the Prefab timeline's highlight comes back with the outer template. Two refusals
-      remain — a template already open further out, and a descent past
+      remain - a template already open further out, and a descent past
       `PrefabRules.MaxInheritanceLevel`. The plan is
       `Docs/Plans/NESTED_PREFAB_MODE_PLAN_COMPLETED.md`.
 - [x] **`PrefabMaterializer.WouldCreateCycle` was called from nowhere** (2026-09-20). Found while
       doing the item above: the comment naming its call site pointed at `PrefabSelectorView`, which
-      no longer exists, so a cycle was only reported after the fact by `LevelGraphAnalyzer` — on a
+      no longer exists, so a cycle was only reported after the fact by `LevelGraphAnalyzer` - on a
       level already saved with it. Wired at three altitudes, which is the shape the depth refusal
       already had: `OpLevelObjectPrefabId` refuses the assignment (a no-op Redo, consistent under
       Undo) and is the authoritative one, since it is the only place a prefab edge is ADDED;
@@ -141,12 +141,12 @@ model, which cannot be migrated after release (rule 11 buys the freedom to break
       template that would close a loop, which is an affordance and never the check. Covered by
       `PrefabCycleRefusalTests` and `OpLevelObjectPrefabIdTests`.
 - [x] **Dragging a parent must carry its children** (2026-09-20). A move is a TRANSLATION of the
-      whole subtree — `OpLevelObjectMove` shifts every descendant's authored span by the same delta
+      whole subtree - `OpLevelObjectMove` shifts every descendant's authored span by the same delta
       and the clamp spans the subtree, so the offsets the author built survive the drag. A
       materialized child is still never written to: the placement's own span is what places it. Both
       timelines and the drag preview follow. The plan is
       `Docs/Plans/PARENT_DRAG_CARRIES_CHILDREN_PLAN_COMPLETED.md`.
-- [x] **The inheritance limit is 16** — already in place (verified 2026-09-19), it just was never
+- [x] **The inheritance limit is 16** - already in place (verified 2026-09-19), it just was never
       ticked here. `LevelRules.MaxObjectDepth` (15, the runtime's `MaxChildInherit` minus the level
       the editor's own overlays take) is the authored cap, and `ObjectDepthUtils` in the SDK is the
       one answer every edit that can deepen a chain asks: `OpLevelObjectParent` refuses the

@@ -4,7 +4,7 @@
 executes it. The plan is the handoff document between the two, and it is written for someone who was
 not in the conversation that produced it.
 
-A plan is not required for ordinary bug fixing — a mid-tier model reads the code, finds the cause and
+A plan is not required for ordinary bug fixing - a mid-tier model reads the code, finds the cause and
 fixes it. Reach for a plan when the work spans several files, changes an interface, adds a system, or
 has an order that matters.
 
@@ -12,7 +12,7 @@ has an order that matters.
 
 | Filename | Means |
 |---|---|
-| `NAME_PLAN.md` | **active** — being executed, or waiting to be |
+| `NAME_PLAN.md` | **active** - being executed, or waiting to be |
 | `NAME_PLAN_COMPLETED.md` | executed and verified |
 | `NAME_PLAN_FAILED.md` | attempted, did not work, reason recorded inside |
 | `NAME_PLAN_CANCELLED.md` | dropped before or during execution |
@@ -20,11 +20,11 @@ has an order that matters.
 No suffix means active. That is the only state you have to remember; everything else is a suffix
 added when the plan stops being work-in-progress.
 
-**Completed plans stay.** A finished plan is the record of *why* a feature is shaped the way it is —
+**Completed plans stay.** A finished plan is the record of *why* a feature is shaped the way it is -
 which is the question a diff cannot answer. Deleting it costs that.
 
 Names are `UPPER_SNAKE_CASE`, matching `Docs/Issues/`. A file whose subject is a specification rather
-than a sequence keeps the `_SPEC` suffix it already has and takes the status suffix after it —
+than a sequence keeps the `_SPEC` suffix it already has and takes the status suffix after it -
 `HYBRID_BOT_SPEC_CANCELLED.md`.
 
 ## The border with `Docs/Issues/`
@@ -56,22 +56,22 @@ and the plan links to it.
 
 Written on the assumption that the executor has the repository and nothing else:
 
-- **Goal** — one sentence on what will be true afterwards.
-- **Context** — why this is being built, what it replaces, what it must not break.
-- **Files** — exact paths, created or modified.
-- **Steps** — small, ordered, each independently checkable. A step that cannot be verified is a step
+- **Goal** - one sentence on what will be true afterwards.
+- **Context** - why this is being built, what it replaces, what it must not break.
+- **Files** - exact paths, created or modified.
+- **Steps** - small, ordered, each independently checkable. A step that cannot be verified is a step
   that will be reported done without being done.
-- **Verification** — the commands and the expected output. Not "make sure it works". Which test mode
+- **Verification** - the commands and the expected output. Not "make sure it works". Which test mode
   a step calls for is `Docs/TESTING.md`.
-- **Out of scope** — what a reasonable reader might assume is included and is not.
+- **Out of scope** - what a reasonable reader might assume is included and is not.
 
 No placeholders, no "TBD", no "handle edge cases". A step the executing model has to interpret is a
 step the planning model did not finish.
 
 ## Executing one
 
-The `execute-plan` skill is the procedure. Work top to bottom. When the plan turns out to be wrong —
-and it sometimes is, because it was written without running the code — **stop and say so rather than
+The `execute-plan` skill is the procedure. Work top to bottom. When the plan turns out to be wrong -
+and it sometimes is, because it was written without running the code - **stop and say so rather than
 improvising around it.** The cheaper model guessing at intent is exactly the failure this split is
 meant to prevent.
 
@@ -79,6 +79,6 @@ Mark the status in the filename when execution ends, whichever way it ended. A p
 the work is done is one the next session will try to execute again.
 
 **Rule 2 still holds inside a plan.** A step never says "commit"; the author commits. **Rule 11 holds
-too** — since 1.0.0 a plan that changes the on-disk format bumps the generation and writes the
+too** - since 1.0.0 a plan that changes the on-disk format bumps the generation and writes the
 snapshot and migrator (`Docs/VERSION-BUMP.md`, "After release"), and a step that changes it in place
 is a step the plan got wrong.
