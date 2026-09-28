@@ -54,6 +54,7 @@ namespace BH.Services.Shared.Tests
             "hint_editor_inspector-effect_angle-type", // "sub-object" is a variant's data block
             "hint_editor_inspector-effect_color-type", // same
             "hint_editor_inspector-effect_scale-type", // same
+            "hint_editor_inspector_collider-id_body", // "collections" are the two sets of shapes, not a resource collection
         };
 
         // A whole family whose English uses ONE term's word in its own sense, so listing every key
@@ -61,6 +62,8 @@ namespace BH.Services.Shared.Tests
         private static readonly (string KeyPrefix, string Term)[] ExemptFamilies =
         {
             ("hint_editor_inspector-audio_", "Level"),
+            // The validation rules over a list or a dictionary: a data-structure collection (集合).
+            ("rule_collection_", "Collection"),
         };
 
         private static readonly Regex Tag = new(@"<[^>]*>", RegexOptions.Compiled);

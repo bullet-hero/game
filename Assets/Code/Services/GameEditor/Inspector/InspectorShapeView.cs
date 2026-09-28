@@ -41,6 +41,7 @@ namespace BH.Services.GameEditor.Inspector
 
         private readonly FileLoaderService _fileLoader;
         private readonly SearchPickerView _picker;
+        private readonly LibraryPickStaging _libraryPicks;
         private readonly ReferenceNameService _names;
 
         // One picker instance serves both rows. A shape and a hitbox are the same kind of value and
@@ -86,9 +87,10 @@ namespace BH.Services.GameEditor.Inspector
         public InspectorShapeView(LevelEditor editor, OperationPool operationPool, EditorSettings editorSettings,
             GameData gameData, RegistryManager registryManager, GameResources gameResources,
             SearchPickerView picker, ReferenceNameService names, FileLoaderService fileLoader, ILocalizedText loc,
-            VisualElement root)
+            LibraryPickStaging libraryPicks, VisualElement root)
             : base(editor, operationPool, editorSettings, gameData, loc, root)
         {
+            _libraryPicks = libraryPicks;
             _registryManager = registryManager;
             _gameResources = gameResources;
             _picker = picker;
@@ -329,6 +331,12 @@ namespace BH.Services.GameEditor.Inspector
         }
         private void OnColliderPicked(ShapeId colliderId)
         {
+            if (_libraryPicks.NeedsImport(colliderId))
+            {
+                PickColliderFromLibrary(colliderId).Forget();
+                return;
+            }
+
             _cachedColliderId = colliderId;
             ExecuteForAll<OpLevelObjectColliderId>((operation, obj) =>
             {
@@ -336,6 +344,24 @@ namespace BH.Services.GameEditor.Inspector
                 operation.Init(obj.ObjectId, colliderId);
                 return true;
             });
+        }
+
+        // A library shape is imported in the same undo step as the assignment - see LibraryPickStaging.
+        private async UniTaskVoid PickColliderFromLibrary(ShapeId picked)
+        {
+            using var builder = Editor.BeginGroup(OperationPool, GameData);
+            if (await _libraryPicks.Stage(picked, builder) is not { } colliderId) return;
+
+            _cachedColliderId = colliderId;
+            var objects = Objects;
+            for (var i = 0; i < objects.Count; i++)
+            {
+                var obj = objects[i];
+                if (obj.ColliderId == colliderId) continue;
+                builder.Add<OpLevelObjectColliderId>().Init(obj.ObjectId, colliderId);
+            }
+
+            builder.Commit();
         }
 
         private bool LinkEnabled => GameData.Settings.GameEditor.Interface.LinkColliderToShape;
@@ -383,11 +409,33 @@ namespace BH.Services.GameEditor.Inspector
         // toggle beside this row is not consulted, so a collider that was Null is switched on.
         private void OnShapePicked(ShapeId shapeId)
         {
+            if (_libraryPicks.NeedsImport(shapeId))
+            {
+                PickShapeFromLibrary(shapeId).Forget();
+                return;
+            }
+
+            using var builder = Editor.BeginGroup(OperationPool, GameData);
+            AddShapeEdits(builder, shapeId);
+            builder.Commit();
+        }
+
+        // A library shape is imported in the same undo step as the assignment - see LibraryPickStaging.
+        private async UniTaskVoid PickShapeFromLibrary(ShapeId picked)
+        {
+            using var builder = Editor.BeginGroup(OperationPool, GameData);
+            if (await _libraryPicks.Stage(picked, builder) is not { } shapeId) return;
+
+            AddShapeEdits(builder, shapeId);
+            builder.Commit();
+        }
+
+        private void AddShapeEdits(GroupBuilder builder, ShapeId shapeId)
+        {
             var bind = ColliderAutoBind.ShouldBind(LinkEnabled, shapeId);
             if (bind) _cachedColliderId = shapeId; // or the collision toggle restores a stale id
 
             var objects = Objects;
-            using var builder = Editor.BeginGroup(OperationPool, GameData);
             for (var i = 0; i < objects.Count; i++)
             {
                 var obj = objects[i];
@@ -404,8 +452,6 @@ namespace BH.Services.GameEditor.Inspector
                 if (obj.ColliderId == shapeId) builder.Discard(collider);
                 else collider.Init(obj.ObjectId, shapeId);
             }
-
-            builder.Commit();
         }
 
         protected override void ShowImpl() => _foldout.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.Flex);

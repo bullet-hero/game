@@ -36,6 +36,29 @@ jumping.
 - Nothing is read per frame: the rect is resolved at the moment of the jump, so opening or minimizing
   a panel needs no notification and the next press is already correct.
 
+## The collection surfaces are built in code
+
+`LibraryView` (the editor home screen's **Library** tab), `LevelCollectionsView` (Level Settings
+**Collections**), `LevelPublicationView` (Level Settings **Publication**) and `ResourceConflictView` each
+own a host element in the uxml holding at most its header (the title and the `?` hint, so the
+hint keys stay visible to `HintKeyValidator`) and build every row themselves, since every row is a
+list known only at runtime. Four consequences:
+
+- **Text is set from `ILocalizedText` and re-set on `LanguageChanged`** (each view rebuilds), never
+  bound by id - there is no markup to bind. Every key is a FULL literal (`LibraryView.KindKey`,
+  `PublishReportRows.ProfileName`): a prefix concatenated at runtime fails
+  `LocalizationCoverageTests`' grammar check and hides the key from `EveryKeyDeclaredInCode_HasAnEntry`.
+  The one exception is `editor_publish-rule_<kebab>`, which falls back to the analyzer's own message.
+- **Every one must be `AddChild`ed by its parent** (`EditorSettingsView`, `LevelSettingsView`,
+  `EditorView`) or `InitializeImpl` never runs.
+- **The conflict modal has TWO hosts** (`resource-conflict-view` in `EditorScreen.uxml`,
+  `level-resource-conflict-view` in `LevelSettingsScreen.uxml`), because Level Settings covers the
+  editor screen and sibling order is draw order. `ResourceConflictResolver` opens whichever host's
+  ancestors are displayed - which is also why the view must not `DetachWhenHidden`.
+- `PublishReportRows` is the one rendering of a readiness report, shared by the Library tab's collection
+  page and the Publication tab; `ResourceRows` is the one enumeration of a `LevelResources` both
+  collection surfaces list.
+
 ## ViewsUnmanaged/
 
 sub-panels registered via `RegisterViewUnmanaged` (visibility driven by

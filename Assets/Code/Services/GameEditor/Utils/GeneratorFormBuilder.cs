@@ -307,7 +307,7 @@ namespace BH.Services.GameEditor.Utils
                         {
                             var picked = payload.AsThemeId();
                             Assign(field, form, button, picked, Label(picked));
-                        })));
+                        }, offerLibrary: false)));
 
             if (type == typeof(EffectId))
                 return CreatePickerButton(Label((EffectId)value), button =>
@@ -317,7 +317,7 @@ namespace BH.Services.GameEditor.Utils
                         {
                             var picked = payload.AsEffectId();
                             Assign(field, form, button, picked, Label(picked));
-                        })));
+                        }, offerLibrary: false)));
 
             if (type == typeof(ShapeId))
                 return CreateColliderEditor(field, form, (ShapeId)value);
@@ -618,7 +618,7 @@ namespace BH.Services.GameEditor.Utils
                         new SearchFixedOption("editor_search-option_none", SearchPayload.Of(ShapeId.Null),
                             !((ShapeId)field.GetValue(form.Parameters)).IsEnabled(),
                             "editor_search-option_no-collider"),
-                    })));
+                    }, offerLibrary: false)));
             container.Add(button);
 
             ApplyColliderPreview(preview, value);

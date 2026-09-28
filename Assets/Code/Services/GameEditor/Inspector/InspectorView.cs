@@ -71,7 +71,7 @@ namespace BH.Services.GameEditor.Inspector
             FrameSpanContextService spanContext, ReferenceNameService names, LevelEffectsService effects,
             ILocalizedText text, FileLoaderService fileLoader,
             LevelPrefabsService prefabs, PrefabFlattenService prefabFlatten, PrefabPackService prefabPack,
-            UserLogger logger, VisualElement root) : base(root)
+            UserLogger logger, LibraryPickStaging libraryPicks, VisualElement root) : base(root)
         {
             _gameData = gameData;
             _selection = selection;
@@ -80,9 +80,9 @@ namespace BH.Services.GameEditor.Inspector
             _rectView = new InspectorRectView(editor, operationPool, editorSettings, gameData, selection, picker,
                 prefabModeService, prefabs, spanContext, text, root);
             _shapeView = new InspectorShapeView(editor, operationPool, editorSettings, gameData, registryManager,
-                gameResources, picker, names, fileLoader, text, root);
+                gameResources, picker, names, fileLoader, text, libraryPicks, root);
             _effectView = new InspectorObjectEffectView(editor, operationPool, editorSettings, gameData,
-                registryManager, gameResources, picker, effects, panels, names, text, root);
+                registryManager, gameResources, picker, effects, panels, names, text, libraryPicks, root);
             _textView = new InspectorTextView(editor, operationPool, editorSettings, gameData,
                 stringLocalizedEditorView, picker, names, root, text);
             _prefabView = new InspectorPrefabView(editor, operationPool, editorSettings, gameData,

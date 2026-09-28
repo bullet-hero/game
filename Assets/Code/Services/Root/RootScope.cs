@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.IO;
 using BH.Core;
+using BH.Core.Models.Collections;
 using BH.Core.Models.Levels;
 using BH.Core.Services;
 using BH.Core.Services.Pools;
@@ -300,10 +301,15 @@ namespace BH.Services.Root
             builder.Register<LevelDeleteService>(Lifetime.Singleton).AsSelf();
             builder.Register<LevelCacheCleanupService>(Lifetime.Singleton).AsSelf();
 
-            builder.Register<ThemeLibraryService>(Lifetime.Singleton).AsSelf();
-            builder.Register<EffectLibraryService>(Lifetime.Singleton).AsSelf();
-            builder.Register<ShapeLibraryService>(Lifetime.Singleton).AsSelf();
-            builder.Register<PrefabLibraryService>(Lifetime.Singleton).AsSelf();
+            builder.Register<ThemeLibraryService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<EffectLibraryService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<ShapeLibraryService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<PrefabLibraryService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+
+            // Collections compose like levels do, and for the same reason as an instance: the sources
+            // are decided at boot from the spec, and a child scope must see the root's list.
+            builder.RegisterInstance(new CollectionSources(BuildCollectionSources(gameData.Settings.General, buildSpec)));
+            builder.Register<CollectionsService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
 
             builder.Register<ViewManager>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<UserLogger>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
@@ -493,6 +499,33 @@ namespace BH.Services.Root
                         "implemented yet - it contributes no levels");
                     return null;
             }
+        }
+
+        // THE PLAYER'S OWN FOLDER FIRST, THEN THE WORKSHOP - and the workshop only when the spec already
+        // asks for it as a LEVEL source. One Workshop item kind carries both, so a build that reads
+        // levels from the Workshop reads collections from it too, under the same app id; a spec entry
+        // of its own would be a second switch for one fact.
+        private static List<ICollectionSource> BuildCollectionSources(GeneralSettings generalSettings, BuildSpec spec)
+        {
+            var sources = new List<ICollectionSource>
+            {
+                new DirectoryCollectionSource(CollectionSourceIds.Local, Core.Utils.PathUtils.GetCollectionsDirectoryInfo(),
+                    isWritable: true, createIfMissing: true),
+            };
+
+            if (spec == null) return sources;
+
+            foreach (var asset in spec.LevelSources)
+            {
+                if (asset == null || asset.Kind != LevelSourceKind.SteamWorkshop) continue;
+
+                var workshop = SteamWorkshopSourceProvider.CreateCollections(CollectionSourceIds.Workshop,
+                    spec.SteamAppId, generalSettings);
+                if (workshop != null) sources.Add(workshop);
+                break;
+            }
+
+            return sources;
         }
 
         private static void ConfigureSharedUI(IContainerBuilder builder, VisualElement root)

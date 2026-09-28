@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Threading;
 using BH.GameEditor;
+using BH.GameEditor.Base;
 using BH.GameEditor.Operations;
 using BH.GameEditor.Services;
 using BH.SDK.Models.Enums.Resources;
@@ -214,38 +215,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         }
 
         private void CommitRecord(TypedResourceId resourceId, ResourceMeta committed)
-        {
-            var records = new List<ResourceMeta>();
-            var replaced = false;
-
-            foreach (var record in GameData.MetaInfo.Meta.ResourcesMeta)
-            {
-                if (record.ResourceType == MetaResourceType && record.ResourceId == resourceId)
-                {
-                    records.Add(committed);
-                    replaced = true;
-                    continue;
-                }
-
-                records.Add(record.Copy());
-            }
-
-            if (!replaced) records.Add(committed);
-
-            ExecuteRecords(records);
-        }
+            => ExecuteRecords(ResourceMetaSync.WithReplaced(GameData.MetaInfo.Meta, MetaResourceType,
+                resourceId, committed));
 
         private void RemoveRecord(TypedResourceId resourceId)
-        {
-            var records = new List<ResourceMeta>();
-            foreach (var record in GameData.MetaInfo.Meta.ResourcesMeta)
-            {
-                if (record.ResourceType == MetaResourceType && record.ResourceId == resourceId) continue;
-                records.Add(record.Copy());
-            }
-
-            ExecuteRecords(records);
-        }
+            => ExecuteRecords(ResourceMetaSync.WithRemoved(GameData.MetaInfo.Meta, MetaResourceType, resourceId));
 
         private void ExecuteRecords(List<ResourceMeta> records)
         {

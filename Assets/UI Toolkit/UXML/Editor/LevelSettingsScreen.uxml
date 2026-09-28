@@ -77,6 +77,11 @@
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264331378690)"/>
                     </Bindings>
                 </ui:Button>
+                <ui:Button text="Collections" name="collections" icon-image="project://database/Assets/Art/Sprites/Vector/Folder.svg?fileID=7388822144124034973&amp;guid=7a0face4a6366f44c82ab762cdb4730c&amp;type=3#Folder" class="btn-check1">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37414219891597312)"/>
+                    </Bindings>
+                </ui:Button>
                 <ui:VisualElement name="border-horizontal1" class="border-horizontal1">
                     <ui:VisualElement name="border-line-horizontal4" class="border-line-horizontal1"/>
                 </ui:VisualElement>
@@ -471,6 +476,11 @@
                                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264352350209)"/>
                                     </Bindings>
                                 </ui:Button>
+                                <ui:Button text="Credits..." name="metadata-level-logo-metadata" class="btn1">
+                                    <Bindings>
+                                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37413971525885954)"/>
+                                    </Bindings>
+                                </ui:Button>
                             </ui:VisualElement>
                         </ui:VisualElement>
                     </ui:VisualElement>
@@ -531,6 +541,14 @@
                     <ui:VisualElement name="metadata-level-rating" class="inspector-fields" style="flex-grow: 0;">
                         <ui:DropdownField name="metadata-level-age-rating" class="dropdown1" style="width: 100%;"/>
                     </ui:VisualElement>
+                    <ui:Label text="AI Generation" class="text1">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37413971525885953)"/>
+                        </Bindings>
+                    </ui:Label>
+                    <ui:VisualElement name="metadata-level-ai" class="inspector-fields" style="flex-grow: 0;">
+                        <ui:DropdownField name="metadata-level-ai-generated" class="dropdown1" style="width: 100%;"/>
+                    </ui:VisualElement>
                     <ui:Label text="Level Authors" class="text1">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264360738817)"/>
@@ -546,11 +564,9 @@
                     </ui:VisualElement>
                 </ui:ScrollView>
             </ui:VisualElement>
-            <!-- A PLACEHOLDER THAT SAYS SO. Publishing a level is not built yet, and the tab exists
-                 ahead of it deliberately: it is where the feature will land, and an author who goes
-                 looking for it finds an answer instead of nothing. No view class and no C# - the tab
-                 button is bound to this element through ButtonMaskGroupWrapper's by-name overload,
-                 which is what the editor settings screen's own static panels already use. -->
+            <!-- THE HEADER IS MARKUP, THE REST IS CODE: LevelPublicationView (and LevelCollectionsView for
+                 collections-view below) builds its rows beneath it, since every one of them depends on what
+                 this build can do and on the level being graded. -->
             <ui:VisualElement name="publication-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
                 <ui:VisualElement style="flex-direction: row; height: 75px; flex-shrink: 0;">
                     <ui:Label text="Publication" class="text1" style="-unity-text-align: middle-center; flex-grow: 1;">
@@ -558,13 +574,7 @@
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30059616057946114)"/>
                         </Bindings>
                     </ui:Label>
-                </ui:VisualElement>
-                <ui:VisualElement style="flex-grow: 1; justify-content: center; align-items: center;">
-                    <ui:Label text="In development" class="text1" style="font-size: 36px; -unity-text-align: middle-center; white-space: normal;">
-                        <Bindings>
-                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30059616057946115)"/>
-                        </Bindings>
-                    </ui:Label>
+                    <BH.Services.Shared.Elements.HintWindowButton key="hint_level_publication" class="hint-btn--fill"/>
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="textures-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
@@ -779,6 +789,16 @@
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264381710339)"/>
                         </Bindings>
                     </ui:Button>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="collections-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
+                <ui:VisualElement style="flex-direction: row; height: 75px; flex-shrink: 0;">
+                    <ui:Label text="Collections" class="text1" style="flex-grow: 1;">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37414219891597312)"/>
+                        </Bindings>
+                    </ui:Label>
+                    <BH.Services.Shared.Elements.HintWindowButton key="hint_level_collections" class="hint-btn--fill"/>
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="history-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
@@ -1626,6 +1646,12 @@
                         <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(34453506610036737)"/>
                     </Bindings>
                 </ui:Toggle>
+                <ui:Label text="AI generation" class="text1">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37413971530080256)"/>
+                    </Bindings>
+                </ui:Label>
+                <ui:DropdownField name="resource-meta-ai-generated" class="dropdown1" style="width: 100%;"/>
                 <ui:Label text="Sources" class="text1">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264524316675)"/>
@@ -1869,4 +1895,5 @@
             <ui:Button text="" name="resource-delete-close" class="btn-icon1 btn-icon--close" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
+    <ui:VisualElement class="safe-area-bleed" name="level-resource-conflict-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.2); display: none;"/>
 </ui:UXML>

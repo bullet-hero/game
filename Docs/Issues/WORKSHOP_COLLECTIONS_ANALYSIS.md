@@ -1,7 +1,7 @@
 # Workshop resource collections - feasibility analysis
 
-> **Status:** feasibility, 2026-09-28. No code written, no decision taken. Section 9 lists what the
-> author has to decide before a plan can be written.
+> **Status:** feasibility, 2026-09-28. Section 9 was decided on 2026-09-29 and BUILT the same day -
+> `Docs/Plans/WORKSHOP_COLLECTIONS_PLAN_COMPLETED.md`; where the two differ, the plan and the code win.
 
 Question asked: how to distribute **collections of resources** - prefabs, themes, shapes, effects
 (the data, "internal" kinds) and textures, fonts, audio (the file, "external" kinds) - through Steam
@@ -228,9 +228,12 @@ key-value tags, `Item.Tags`, and query tag matching.
    ids are guids, `ThemeDisplayUtils` id ranges, `PrefabLibraryService` "Collider" tier,
    `Resource`/`ResourceKey` "addressable key"); `Docs/TODO-TRIAGE.md` still lists the Workshop folder
    resolver as blocked, and it ships.
-   Unverified, worth checking first: a library prefab is probably written WITH its materialized
-   copies, since `SerializePayload` thins only a `Level` - a bigger file and a stale copy set, not a
-   correctness problem while load re-expands.
+   Checked 2026-09-29: a library prefab IS written with its nested placements' materialized
+   copies - `FileLoaderService.SerializePayload` thins only a `Level`. **Left that way on purpose.**
+   `Expand` rebuilds copies from the nested TEMPLATE, and a lone library file does not carry its
+   nested templates, so a thinned file could not be re-expanded on load. The copies are the only
+   record of what the nested placement drew. A collection carries the closure, so there the copies
+   are redundant but harmless; the level they are imported into thins them on its next save.
 1. **SDK**: `ResourceClosure`, `ResourceRemap`, the `Collection` model, a reader/writer over
    `IContentStore`. All testable headless (`dotnet test` on `BH.SDK.csproj`).
 2. **Multi-root generic library** + local `collections/` root + classifier; Workshop and

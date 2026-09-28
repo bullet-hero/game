@@ -59,6 +59,60 @@ namespace BH.GameEditor.Base
             return false;
         }
 
+        /// <summary> The record describing the level's cover, if it has one - addressed by its type
+        /// alone, since a level has exactly one cover. </summary>
+        public static bool TryFindLogo(LevelMeta meta, out ResourceMeta record)
+            => TryFind(meta, ResourceType.LevelLogo, TypedResourceId.Null, out record);
+
+        // PURE LIST BUILDERS, for OpMetaResourcesMeta's whole-list swap: every record is copied, so the
+        // list handed to the operation shares no instance with the live one it will replace, and the
+        // matched record keeps its INDEX - list order is what featured resolution reads.
+
+        /// <summary> A copy of the level's records with the one describing (type, id) replaced by
+        /// <paramref name="committed"/>, or with it appended when there was none. </summary>
+        public static List<ResourceMeta> WithReplaced(LevelMeta meta, ResourceType resourceType,
+            TypedResourceId resourceId, ResourceMeta committed)
+        {
+            var records = new List<ResourceMeta>();
+            var replaced = false;
+
+            if (meta?.ResourcesMeta != null)
+            {
+                foreach (var record in meta.ResourcesMeta)
+                {
+                    if (record == null) continue;
+                    if (!replaced && record.ResourceType == resourceType && record.ResourceId == resourceId)
+                    {
+                        records.Add(committed);
+                        replaced = true;
+                        continue;
+                    }
+
+                    records.Add(record.Copy());
+                }
+            }
+
+            if (!replaced) records.Add(committed);
+            return records;
+        }
+
+        /// <summary> A copy of the level's records without the one describing (type, id). </summary>
+        public static List<ResourceMeta> WithRemoved(LevelMeta meta, ResourceType resourceType,
+            TypedResourceId resourceId)
+        {
+            var records = new List<ResourceMeta>();
+            if (meta?.ResourcesMeta == null) return records;
+
+            foreach (var record in meta.ResourcesMeta)
+            {
+                if (record == null) continue;
+                if (record.ResourceType == resourceType && record.ResourceId == resourceId) continue;
+                records.Add(record.Copy());
+            }
+
+            return records;
+        }
+
         /// <summary> The record for one resource, created empty if there is none. `created` reports
         /// which of the two happened, so an Undo can remove exactly what it added and leave a record
         /// the author already owned alone. </summary>

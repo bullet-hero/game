@@ -299,16 +299,39 @@ DI singletons with editor-domain logic (selection, camera input, resource
 - `MultiSelectModeService` - the multi-selection mode. **Ctrl is the only modifier**, everywhere:. See `Docs/Editor/CLIPBOARD_AND_MULTISELECT.md`.
 - `LevelThemesService`, `LevelEffectsService`, `LevelPrefabsService` - same shape as
   `LevelResourcesService`/`LevelCollidersService` below (add/remove/rename a resource, routed through
-  `OperationPool`/`LevelEditor.Execute`), plus `AddFromLibrary`/`ExportToLibrary` bridging to the
-  device-wide library services in `Services.Root` (`ThemeLibraryService`/`EffectLibraryService`/
-  `PrefabLibraryService`). `LevelPrefabsService` differs from Theme/Effect/Shape: prefabs have no
-  game-defined preset tier ("prefabs are always per-level authored data"), so `AddFromLibrary`/
-  `ExportToLibrary` are its only bridge to reuse across levels. **`ExportToLibrary` takes no format
+  `OperationPool`/`LevelEditor.Execute`), plus `ExportToLibrary` into the device-wide library services
+  in `Services.Root`. **Importing is not theirs**: every import - the library browsers, the pickers,
+  the Collections tab - goes through `CollectionImportService` (below), so an id the level already has
+  gets ONE answer everywhere (ask), never a throw on one surface and a silent keep on another.
+  `LevelPrefabsService.StageFromLibraryAsync` stages a prefab pick into the caller's group and returns
+  the id the template ended up under.
+  **`ExportToLibrary` takes no format
   argument** - all four read `GameEditorSettings.Serialization.ResourcesMode` themselves, since the wire
   format is one device-wide preference rather than a per-export decision. That is why the resource
   rows no longer carry an `export-format` dropdown each (four `Level*Item.uxml` templates and the
   four views' `== "Bson" ? Bson : Json` ternaries went with them - see `Core`'s
   `SerializationModeUtils` for why that shape was a bug waiting on a third enum member).
+- `CollectionImportService` - **the one way a resource enters a level from outside it**: from a
+  collection, from the personal library (`FromLibrary` wraps one model as a one-entry collection), from
+  a picker. The SDK's `CollectionImportPlanner` decides the closure, which entries are new, identical or
+  in CONFLICT (same id, different content - decided by the generated `Equals`), fresh level ids and
+  unique file names for textures/fonts/audio, and the `ResourceRemap` every imported model is rewritten
+  through. A conflict asks (`IResourceConflictResolver` -> `ViewsUnmanaged/ResourceConflictView`: keep
+  the level's, or import as a copy under a new id) - there is no silent winner. Files are copied and
+  loaded into `RegistryManager` BEFORE anything is staged, since an operation must stay synchronous; a
+  failed load aborts the whole import. `ImportAsync` commits one group (`op_group_import-resources`),
+  resource adds plus `OpMetaMergeResourceRecords` for the credits - one undo step. `StageAsync` stages
+  into the CALLER's group, which is how a picker imports and assigns in one step.
+- `LibraryPickStaging` - the pickers' half of that: `NeedsImport(id)` asks whether a picked theme,
+  shape or effect lives only in the library, `Stage(...)` imports it into the field's own group and
+  returns the id to assign (a copy moves it). A picker that cannot import (particle shapes, generator
+  forms) opens its search with `offerLibrary: false` instead.
+- `WorkshopPublishService` - the host half of a Workshop upload: grades a level
+  (`PublishReadinessAnalyzer`) or a collection (`CollectionReadinessAnalyzer`) against a
+  `PublishProfile`, stages a clean copy under `temporaryCachePath/workshop-staging/<bhid>` (levels
+  through `LevelArchiveWriter.WriteFolderAsync`, collections through `CollectionWriter`), cleared before
+  and after, and hands `Services.Shared`'s `SteamWorkshopPublisher` a request. A protected level is
+  refused. The Steam half is `Specifics.Steam` - see `Assets/Code/Specifics/CLAUDE.md`.
 - `EditorAudioMuteService`, `EditorPostProcessingService` - tiny editor-preview-toggle services (mute
   all audio / force post-processing off while editing); both reset their `LevelPlayer` flag to the
   "on" default in `Dispose` so leaving the editor never leaves gameplay silently muted/PP-disabled.

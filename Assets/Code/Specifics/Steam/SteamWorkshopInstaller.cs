@@ -18,14 +18,18 @@ namespace BH.Specifics.Steam
     // this installs BOTH delegates and RootScope calls the second one the moment it has resolved the
     // spec - see SteamWorkshopSourceProvider.EnsureInitialized for why that moment matters.
 
-    /// <summary> Makes the Steam workshop available as a level source. </summary>
+    /// <summary> Makes the Steam workshop available as a level and collection source, and as a place to publish. </summary>
     public static class SteamWorkshopInstaller
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Install()
         {
             SteamWorkshopSourceProvider.Provider = Create;
+            SteamWorkshopSourceProvider.CollectionProvider = (id, appId, settings)
+                => new SteamWorkshopCollectionSource(id, appId, settings);
             SteamWorkshopSourceProvider.Initializer = appId => SteamRuntime.EnsureInitialized(appId);
+            SteamWorkshopPublisher.Publisher = SteamWorkshopPublisherImpl.PublishAsync;
+            SteamWorkshopPublisher.OpenItemPage = SteamWorkshopPublisherImpl.OpenItemPage;
         }
 
         private static Core.Models.Levels.ILevelSource Create(string id, uint appId,

@@ -13,6 +13,7 @@ using Cysharp.Threading.Tasks;
 using BH.Services.Shared.Search;
 using BH.Services.Shared.Search.Models;
 using BH.Services.Shared.Search.Views;
+using BH.Services.Root.Services;
 
 namespace BH.Services.GameEditor.Services.Search.Sources
 {
@@ -32,11 +33,15 @@ namespace BH.Services.GameEditor.Services.Search.Sources
         public override SearchDomain Domain => SearchDomain.Shape;
         public override string PickerTitleKey => "editor_search-title_shape";
         public override string ActionLabelKey => "editor_search-action_open";
-        public override SearchOriginMask OfferedOrigins => SearchOriginMask.Game | SearchOriginMask.Level;
+        public override SearchOriginMask OfferedOrigins
+            => SearchOriginMask.Game | SearchOriginMask.Level | SearchOriginMask.Library;
+
+        private readonly ShapeLibraryService _library;
 
         public ShapeSearchProvider(GameData gameData, GameResources gameResources,
-            EditorSettings editorSettings, SearchNavigationService navigation)
+            EditorSettings editorSettings, SearchNavigationService navigation, ShapeLibraryService library)
         {
+            _library = library;
             _gameData = gameData;
             _gameResources = gameResources;
             _editorSettings = editorSettings;
@@ -97,6 +102,22 @@ namespace BH.Services.GameEditor.Services.Search.Sources
             {
                 if (token.IsCancellationRequested) return;
                 output.Add(Build(shape.ShapeId, order++, SearchOrigin.Level));
+            }
+
+        // THE LIBRARY TIER: the personal library and every collection, minus what the level already
+        // holds under the same id. Picking one imports it (LibraryPickStaging) in the same undo step
+        // as the assignment; a caller that cannot import opens the picker with offerLibrary: false.
+            // Titled from the model itself: the display-name lookup reads the level and the game's
+            // registries, neither of which holds a shape that has not been imported yet.
+            await _library.EnsureFetched(token);
+            foreach (var pair in _library.ById)
+            {
+                if (token.IsCancellationRequested) return;
+                if (_gameData.Level.Resources.CompositeShapes.ContainsKey(pair.Key)) continue;
+
+                var name = string.IsNullOrEmpty(pair.Value.ShapeName) ? pair.Key.value.ToString() : pair.Value.ShapeName;
+                output.Add(SearchEntry.Of(Domain, SearchPayload.Of(pair.Key), name, order: order++,
+                    origin: SearchOrigin.Library));
             }
         }
 

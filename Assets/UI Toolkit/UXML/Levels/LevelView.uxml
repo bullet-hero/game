@@ -33,6 +33,10 @@
                             <ui:Label text="Not rated" name="age-rating" class="text1 runtime-text" style="font-size: 32px; -unity-font-style: bold; margin-right: 12px;"/>
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_menu_level-rating" class="hint-btn--field"/>
                         </ui:VisualElement>
+                        <ui:VisualElement name="ai-container" class="level-hero-row">
+                            <ui:Label text="" name="ai-line" class="text2 runtime-text level-music-line"/>
+                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_menu_level-ai" class="hint-btn--field"/>
+                        </ui:VisualElement>
                         <!-- WHICH LEVEL THIS ACTUALLY IS, on one line: where it came from, the id
                              its statistics are filed under, and the folder holding it when that is
                              not the id. It is the line a bug report is matched against and the one

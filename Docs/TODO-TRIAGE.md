@@ -34,17 +34,9 @@ forgotten.
 
 ## 2. Plan mode
 
-### Distribution
-
-- **Steam workshop folder** - `LevelSourceKind.SteamWorkshop` in
-  `Assets/Code/Services/Shared/Build/LevelSourceAsset.cs`. **Blocked on the Steamworks wrapper**,
-  which this project does not have: `SteamApps.GetAppInstallDir` is the answer that is correct by
-  construction, and both ways of guessing it without one (walking up to a `steamapps` folder, or
-  reading the registry plus `libraryfolders.vdf`) were weighed and refused. The data half is done -
-  the kind exists, `LevelSourceAsset.SteamAppId` carries the app id, and `BuildLevelSources` already
-  skips an unresolvable kind with a warning - so what is left is the resolver and only it. Nothing
-  about read-only-ness is part of it: `LevelsExplorer.IsWritable` already answers that off
-  `ILevelSource`, which is why the note that used to sit in `LevelMetaInfo` is gone.
+Empty. The Steam workshop folder resolver that sat here ships (`Specifics.Steam`'s
+`SteamWorkshopLevelSource`); Workshop upload and resource collections are planned in
+`Docs/Plans/WORKSHOP_COLLECTIONS_PLAN_COMPLETED.md`.
 
 ---
 

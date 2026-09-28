@@ -169,6 +169,12 @@ Not laziness - each of these is load-bearing.
 
 ### Tier A - "content packs" (no VM, mostly assembly of existing parts)
 
+> **Built as resource collections** (2026-09-29, `Docs/Plans/WORKSHOP_COLLECTIONS_PLAN_COMPLETED.md`):
+> a manifest (`ResourceCollection`), a root beside the device library (`resources/collections/`), a
+> generic library over all four data kinds, a Library tab, and Workshop publishing with content tags.
+> What tier A lists below and collections do NOT cover: levels inside a pack, enable/disable, and a
+> palette - a collection is imported into a level by copying, never mounted.
+
 A mod is a folder with a manifest, holding levels, prefabs, shapes, themes, fonts and a palette.
 Work required:
 

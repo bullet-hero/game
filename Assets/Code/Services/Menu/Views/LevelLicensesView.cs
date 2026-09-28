@@ -4,6 +4,7 @@ using BH.Core.Extensions;
 using BH.Core.Models.Scriptables;
 using BH.Core.Services;
 using BH.Core.Utils;
+using BH.SDK.Models.Enums.Meta;
 using BH.SDK.Models.Enums.Resources;
 using BH.SDK.Models.Meta;
 using BH.Services.Shared;
@@ -101,8 +102,21 @@ namespace BH.Services.Menu.Views
         private void Rebuild()
         {
             _list.Clear();
+            AppendLevelDeclaration();
             AppendLevelResources();
             AppendGameResources();
+        }
+
+        // The level's OWN declaration, above everything it carries - it is about the level itself,
+        // which has no row of its own below. Only a Yes is a fact worth a line: No and NotSpecified
+        // both leave the modal as it was.
+        private void AppendLevelDeclaration()
+        {
+            if (_gameData.MetaInfo.IsNotValid()) return;
+            if (_gameData.MetaInfo.Meta.LevelAiGenerated != AiGeneration.Yes) return;
+
+            _list.Add(CreditRowFactory.CreateRow(_text.Get("level_licenses_level-ai-generated"),
+                Array.Empty<string>(), null));
         }
 
         private void AppendLevelResources()
@@ -210,12 +224,15 @@ namespace BH.Services.Menu.Views
         {
             var title = _localization.Resolve(record.ResourceTitle);
             if (string.IsNullOrWhiteSpace(title))
-                title = $"{record.ResourceType} {record.ResourceId.value}";
+                title = record.ResourceType.IsTypeAddressed()
+                    ? _text.GetOr(EnumKeys.Key(record.ResourceType), record.ResourceType.ToString())
+                    : $"{record.ResourceType} {record.ResourceId.value}";
 
             return CreditRowFactory.CreateRow(title, new[]
             {
                 JoinAuthors(record.ResourceAuthors),
                 LicensingDisplayUtils.GetShortName(record.ResourceLicense, _text),
+                record.ResourceAiGenerated == AiGeneration.Yes ? _text.Get("level_licenses_ai-generated") : null,
             }, record.ResourceUrl);
         }
 

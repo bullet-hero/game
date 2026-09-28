@@ -227,6 +227,15 @@ reading a `LevelSettingsV0` envelope inside a level of today.
 
 Then, for the domain that is moving:
 
+**An unshipped generation may take another domain.** "Current + 1" below protects players' files
+from a build that already knows the number. While NO build carrying `Current` has reached anyone -
+no store, beta branch, internal track or TestFlight - a further domain may join that same generation
+instead of taking the next one: nothing on any disk can hold it yet. The domain still gets its full
+snapshot and migrator. Done once, on 2026-09-29: `LevelMeta` joined `V2_SimplifyEntrance`
+(`WORKSHOP_COLLECTIONS_PLAN`), confirmed by the author against every channel; the same generation
+then also took the AI declarations and the cover's record (`AI_CONTENT_FLAG_PLAN`), extending the
+same `LevelMetaV1ToV2` rather than adding a step. The day that generation ships, the door closes for it.
+
 1. **Take `ModelGenerations.Current + 1`** - the ONE global counter, never "the next free number for
    that domain". Generations are assigned forward and never reused; other domains stay where they
    are. **Every change bumps**: a shape change, an appended member and a new enum variant

@@ -37,6 +37,11 @@
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264226521091)"/>
                     </Bindings>
                 </ui:Button>
+                <ui:Button text="Library" name="library" icon-image="project://database/Assets/Art/Sprites/Vector/Folder.svg?fileID=7388822144124034973&amp;guid=7a0face4a6366f44c82ab762cdb4730c&amp;type=3#Folder" class="btn-check1">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37414219883208707)"/>
+                    </Bindings>
+                </ui:Button>
                 <ui:VisualElement name="border-horizontal1" class="border-horizontal1">
                     <ui:VisualElement name="border-line-horizontal4" class="border-line-horizontal1"/>
                 </ui:VisualElement>
@@ -150,6 +155,16 @@
                         <ui:DropdownField index="0" choices="Json,Blob" name="create-metadata-format" class="dropdown1" style="flex-grow: 1;"/>
                     </ui:VisualElement>
                 </ui:ScrollView>
+            </ui:VisualElement>
+            <ui:VisualElement name="library-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
+                <ui:VisualElement style="flex-direction: row; height: 75px; flex-shrink: 0;">
+                    <ui:Label text="Library" class="text1" style="flex-grow: 1;">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37414219883208707)"/>
+                        </Bindings>
+                    </ui:Label>
+                    <BH.Services.Shared.Elements.HintWindowButton key="hint_editor-settings_library" class="hint-btn--fill"/>
+                </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="community-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
                 <ui:VisualElement style="flex-direction: row;">

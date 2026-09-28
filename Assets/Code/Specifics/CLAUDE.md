@@ -29,8 +29,8 @@ here, and `Services` goes back to being about the game.
 
 | asmdef | Gate | Holds |
 |---|---|---|
-| `Specifics.Shared` | none | `Steam/` (workshop path math, install locations, library folders, the disk/query merge) and `Storage/` (`ISafNative`, `SafContentStore`, `SafMimeTypes`) |
-| `Specifics.Steam` | `defineConstraints: ["BH_BUILD_STEAM"]`, `overrideReferences` on the three `Facepunch.Steamworks.*.dll` | `SteamRuntime`, `SteamWorkshopLevelSource`, `SteamWorkshopInstaller` |
+| `Specifics.Shared` | none | `Steam/` (workshop path math, install locations, library folders, the disk/query merge, `WorkshopItemClassifier`, `WorkshopTags`, `WorkshopRequestValidator`) and `Storage/` (`ISafNative`, `SafContentStore`, `SafMimeTypes`) |
+| `Specifics.Steam` | `defineConstraints: ["BH_BUILD_STEAM"]`, `overrideReferences` on the three `Facepunch.Steamworks.*.dll` | `SteamRuntime`, `SteamWorkshopItems` (the query + disk scan both sources share), `SteamWorkshopLevelSource`, `SteamWorkshopCollectionSource`, `SteamWorkshopPublisherImpl`, `SteamWorkshopInstaller` |
 | `Specifics.Android` | `defineConstraints: ["UNITY_ANDROID"]` | `SafNative` (JNI), `SafPickCallback`, `SafCallbackHelper`, `AndroidNativeStorage`, `AndroidStorageInstaller`, `AndroidLaunchArgsInstaller` |
 | `Specifics.Shared.Tests` | `UNITY_INCLUDE_TESTS`, EditMode | everything above that is testable, which is all of `Specifics.Shared` |
 
@@ -47,7 +47,8 @@ Android build target is active, so the assembly compiles and can be read there, 
 therefore installs itself into a static field the lower layer owns, on
 `[RuntimeInitializeOnLoadMethod(BeforeSceneLoad)]`:
 
-- `Services.Shared/Steam/SteamWorkshopSourceProvider` ← `Specifics.Steam/SteamWorkshopInstaller`
+- `Services.Shared/Steam/SteamWorkshopSourceProvider` (`Provider`, `CollectionProvider`) and
+  `SteamWorkshopPublisher` (`Publisher`, `OpenItemPage`) ← `Specifics.Steam/SteamWorkshopInstaller`
 - `Services.Shared/Storage/NativeStorageProvider` ← `Specifics.Android/AndroidStorageInstaller`
 - `Services.Shared/Launch/LaunchArgsResolver.PlatformArgs` ← `Specifics.Android/AndroidLaunchArgsInstaller`
   (the intent's `bh` extra - a phone has no command line; `Docs/LAUNCH-ARGUMENTS.md`)
@@ -72,6 +73,33 @@ so all of it runs in EditMode against `FakeSafNative` with no device anywhere.
 `Specifics.Steam` and `Specifics.Android` have none and cannot usefully have one: a test assembly
 under the same `defineConstraints` would not compile in an ordinary Editor session and would never
 run. That is worse than empty, because it looks like coverage. Push the decidable half down instead.
+
+## The Workshop carries two kinds of item, and publishes both
+
+A Workshop item is ONE folder and is either a level or a resource collection, told apart by its
+marker file alone (`WorkshopItemClassifier`: `metadata.*` is a level and wins, `collection.*` is a
+collection). `SteamWorkshopItems` runs the query and the disk scan once and both sources keep their
+own kind, so neither lists the other's folders. The plan that built it is
+`Docs/Plans/WORKSHOP_COLLECTIONS_PLAN_COMPLETED.md`.
+
+- **Identity is ours.** `SteamWorkshopPublisherImpl` finds the item to update by the `bhid` key-value
+  tag (LevelId / CollectionId) among the items THIS user published (`AddRequiredKeyValueTag` +
+  `WithKeyValueTags(true)` - Facepunch has no `WithKeyValueTag(key)` filter). No published file id is
+  ever stored in a model: it would travel with every copy of the level.
+- **Tags describe, key-values identify** - `WorkshopTags` is the vocabulary (`level`/`collection` plus
+  the families inside a collection) and the `bhid`/`mg`/`kind` key-values. The tags are declared on
+  the Steamworks partner site too; the two lists are edited together.
+- **Steam's limits are checked before Steam is asked** (`WorkshopRequestValidator`: title 128,
+  description 8000, preview 1 MB png/jpg, tag 255, non-empty content), so a refusal has a reason.
+- **What is uploaded is staged by the host** (`Services.GameEditor`'s `WorkshopPublishService`, a clean
+  copy under `temporaryCachePath/workshop-staging/<bhid>`), never the live folder.
+
+**`Specifics.Steam` CAN be compile-checked without a Steam build**, and should be after any change:
+a throwaway `netstandard2.1` csproj with `DefineConstants=BH_BUILD_STEAM`, `Compile` over
+`Assets/Code/Specifics/Steam/*.cs`, and references to every `Library/ScriptAssemblies/*.dll` (minus
+tests and editor assemblies), `Editor/Data/Managed/UnityEngine/*.dll`, the Win64 Facepunch dll and the
+SDK's NuGet dlls - but NOT the SDK's own `bin~` output, which is a second copy of every SDK type.
+Built with the Editor's bundled `dotnet`, it reports real `CS` errors in about a second.
 
 ## `Storage/` - the Android folder picker
 

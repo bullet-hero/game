@@ -20,7 +20,7 @@ namespace BH.GameEditor.Tests
         public void Resolve_FormatsTheAttributeAsVGeneration()
         {
             Assert.AreEqual("v1", RawVersionUtils.Resolve(typeof(Level)));
-            Assert.AreEqual("v1", RawVersionUtils.Resolve(typeof(LevelMeta)));
+            Assert.AreEqual("v2", RawVersionUtils.Resolve(typeof(LevelMeta)));
             Assert.AreEqual("v1", RawVersionUtils.Resolve(typeof(Prefab)));
         }
 

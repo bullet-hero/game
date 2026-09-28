@@ -38,6 +38,7 @@ namespace BH.Services.GameEditor.Views
         private readonly EditorLevelsView _levelsView;
         private readonly EditorCreateLevelView _createLevelView;
 
+        private readonly LibraryView _libraryView;
         private readonly Button _close;
         private readonly Button _quit;
         private readonly Button _openGameFolder;
@@ -53,6 +54,7 @@ namespace BH.Services.GameEditor.Views
         private readonly CompositeDisposable _disposables;
 
         public EditorSettingsView(EditorLevelsView levelsView, EditorCreateLevelView createLevelView,
+            LibraryView libraryView,
             CopyLevelView copyLevelView, UnsavedChangesGuard unsavedChanges,
             KeybindingsService keybindings, PlayData playData,
             ScopeManager scopeManager, FileSystemService fileSystem, GameData gameData,
@@ -71,6 +73,8 @@ namespace BH.Services.GameEditor.Views
 
             AddChild(_levelsView);
             AddChild(_createLevelView);
+            _libraryView = libraryView;
+            AddChild(_libraryView);
 
             // `UnsavedChangesView` used to be adopted here and no longer is: its element moved up to
             // `EditorRoot.uxml` so every screen could ask it, and `EditorView` adopts it there - the
@@ -116,6 +120,7 @@ namespace BH.Services.GameEditor.Views
             // carries the note on bringing both halves back.
             _buttonGroupWrapper.Add(Root, "open-level", _levelsView);
             _buttonGroupWrapper.Add(Root, "create-level", _createLevelView);
+            _buttonGroupWrapper.Add(Root, "library", _libraryView);
             _buttonGroupWrapper.Add(Root, "community", "community-view");
             _buttonGroupWrapper.AddTo(_disposables);
 

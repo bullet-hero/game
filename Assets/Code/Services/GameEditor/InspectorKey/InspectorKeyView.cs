@@ -98,7 +98,7 @@ namespace BH.Services.GameEditor.InspectorKey
             ThemeRefSelectorView themeRefSelector, LocalTimelineView localTimeline, EventsTimelineView eventsTimeline,
             CurveEditorView curveEditor,
             EditorSettings settings, ILocalizedText loc, LocalizedBinder binder,
-            VisualElement root) : base(root)
+            LibraryPickStaging libraryPicks, VisualElement root) : base(root)
         {
             _gameData = gameData;
             _gameResources = gameResources;
@@ -228,7 +228,7 @@ namespace BH.Services.GameEditor.InspectorKey
                 {
                     KeyTrack.Theme,
                     new InspectorEventKeyThemeView(root, settings, editor, operationPool, gameData, gameResources,
-                        picker, loc)
+                        picker, loc, libraryPicks)
                 },
 
                 {

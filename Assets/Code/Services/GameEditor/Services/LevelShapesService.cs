@@ -20,7 +20,7 @@ namespace BH.Services.GameEditor.Services
     /// Add/remove/update a CompositeShape on the currently open level. Unlike textures/fonts/audios,
     /// shapes are pure data authored in-editor (see ShapeEditorView) - no file/URI, no async
     /// load/validation step - so this is just operation dispatch + id allocation.
-    /// AddFromLibrary/ExportToLibrary are the exception - they bridge to ShapeLibraryService's
+    /// Import goes through CollectionImportService; ExportToLibrary is the exception - it bridges to ShapeLibraryService's
     /// device-wide file library (see that class).
     /// </summary>
     public class LevelShapesService
@@ -67,19 +67,6 @@ namespace BH.Services.GameEditor.Services
             _levelEditor.Execute(operation, _gameData);
         }
 
-        /// <summary> Imports a shape from the device library into the current level, keeping its
-        /// original ShapeId. Throws if that id is already present in this level's Resources. </summary>
-        public void AddFromLibrary(ShapeId shapeId)
-        {
-            if (!_shapeLibrary.Shapes.TryGetValue(shapeId, out var shape))
-                throw new InvalidOperationException($"No shape library file found for {shapeId}.");
-            if (_gameData.Level.Resources.CompositeShapes.ContainsKey(shapeId))
-                throw new InvalidOperationException($"Shape {shapeId} already exists in this level's resources.");
-
-            var operation = _operationPool.Get<OpLevelAddShapeResource>();
-            operation.Init(shape.Copy(), _registryManager);
-            _levelEditor.Execute(operation, _gameData);
-        }
         // The wire format is read here rather than taken as an argument: it is one device-wide
         // preference (GameEditorSettings.Serialization.ResourcesMode), not a per-export decision, so the
         // resource rows that used to carry a dropdown each no longer have one to pass down.

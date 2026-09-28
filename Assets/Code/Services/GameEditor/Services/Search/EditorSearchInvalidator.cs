@@ -43,13 +43,20 @@ namespace BH.Services.GameEditor.Services.Search
         private readonly LevelEditor _levelEditor;
         private readonly PlayerService _playerService;
         private readonly PrefabLibraryService _prefabLibrary;
+        private readonly ThemeLibraryService _themeLibrary;
+        private readonly ShapeLibraryService _shapeLibrary;
+        private readonly EffectLibraryService _effectLibrary;
 
         private readonly List<ObjectId> _scratch = new();
-        private readonly CompositeDisposable _disposables = new(3);
+        private readonly CompositeDisposable _disposables = new(6);
 
         public EditorSearchInvalidator(SearchIndexService index, LevelEditor levelEditor,
-            PlayerService playerService, PrefabLibraryService prefabLibrary)
+            PlayerService playerService, PrefabLibraryService prefabLibrary, ThemeLibraryService themeLibrary,
+            ShapeLibraryService shapeLibrary, EffectLibraryService effectLibrary)
         {
+            _themeLibrary = themeLibrary;
+            _shapeLibrary = shapeLibrary;
+            _effectLibrary = effectLibrary;
             _index = index;
             _levelEditor = levelEditor;
             _playerService = playerService;
@@ -67,6 +74,12 @@ namespace BH.Services.GameEditor.Services.Search
             // offer without anything being applied to the level at all.
             _prefabLibrary.EntriesUpdated
                 .Subscribe(_ => _index.Invalidate(SearchDomainMask.Prefab)).AddTo(_disposables);
+            _themeLibrary.EntriesUpdated
+                .Subscribe(_ => _index.Invalidate(SearchDomainMask.Theme)).AddTo(_disposables);
+            _shapeLibrary.EntriesUpdated
+                .Subscribe(_ => _index.Invalidate(SearchDomainMask.Shape)).AddTo(_disposables);
+            _effectLibrary.EntriesUpdated
+                .Subscribe(_ => _index.Invalidate(SearchDomainMask.Effect)).AddTo(_disposables);
         }
 
         public void Dispose() => _disposables.Dispose();

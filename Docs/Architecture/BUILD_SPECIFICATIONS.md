@@ -67,12 +67,19 @@ the binary. There is no all-in-one build, so nothing here may assume one.
   whether the build HAS Steam integration; everything else is the source's own business, answered
   when a browser asks it. The settings travel as a LIVE reference, so toggling the setting takes
   effect on the next scan rather than the next launch.
+  **The Workshop carries levels AND resource collections, and a Steam build publishes both.** One
+  scan (`SteamWorkshopItems`) serves two sources: `SteamWorkshopLevelSource` keeps the folders whose
+  marker is `metadata.*`, `SteamWorkshopCollectionSource` those whose marker is `collection.*`
+  (`WorkshopItemClassifier`), so a collection never shows up as a broken level. Uploading is the second
+  seam, `Services.Shared`'s `SteamWorkshopPublisher`, installed by the same `SteamWorkshopInstaller`;
+  a build without Steam leaves it null and the editor offers grading without the publish button.
+  `Assets/Code/Specifics/CLAUDE.md` carries the identity, tag and limit rules.
   **`SteamRuntime` is the entire client lifecycle** (`Init`/`Shutdown`, one attempt per session,
   `asyncCallbacks: false`), initialized **lazily, on the first question** - `BuildLevelSources` needs
   a source while the container is still being built, and every `IInitializable` runs after that. It
-  owns `AwaitPumped`, which drives `SteamClient.RunCallbacks` only while a query is in flight:
-  whoever chose that flag owes the pump, and a permanent per-frame one would cost every session to
-  serve a call that happens when a browser opens. `ResetForSession` on `SubsystemRegistration` is
+  pumps `SteamClient.RunCallbacks` once per frame for the whole session once the client is up
+  (`PumpAsync`) - whoever chose that flag owes the pump - and `AwaitPumped` is only a plain await
+  on the player loop for one Steamworks task. `ResetForSession` on `SubsystemRegistration` is
   load-bearing - with Enter Play Mode's domain reload disabled the one-shot guard would span
   sessions, and every run after the first would fail **silently**.
   **Nothing in `Specifics.Steam` is covered by a test and none of it can be** - it is

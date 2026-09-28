@@ -20,8 +20,8 @@ namespace BH.Services.GameEditor.Services
     /// (a locally-edited draft EffectData replacing the real one in one undo step) - the docked
     /// Inspector's "Effect" tab (InspectorEffectView) still edits live, field-by-field, through the
     /// OpLevelObjectEffectXxx operations (EffectId-keyed, reused by both InspectorEffect and
-    /// EffectEditorView's InspectorEffect/Groups/* views via their deferred mode). AddFromLibrary/
-    /// ExportToLibrary bridge to EffectLibraryService's device-wide file library (see that class).
+    /// EffectEditorView's InspectorEffect/Groups/* views via their deferred mode). Importing goes through
+    /// CollectionImportService (the library browser, the pickers); ExportToLibrary bridges to EffectLibraryService's device-wide file library (see that class).
     /// </summary>
     public class LevelEffectsService
     {
@@ -85,18 +85,6 @@ namespace BH.Services.GameEditor.Services
             _levelEditor.Execute(addOperation, _gameData);
         }
 
-        /// <summary> Imports an effect from the device library into the current level, keeping its original EffectId. Throws if that id is already present in this level's Resources. </summary>
-        public void AddFromLibrary(EffectId effectId)
-        {
-            if (!_effectLibrary.Effects.TryGetValue(effectId, out var effect))
-                throw new InvalidOperationException($"No effect library file found for {effectId}.");
-            if (_gameData.Level.Resources.Effects.ContainsKey(effectId))
-                throw new InvalidOperationException($"Effect {effectId} already exists in this level's resources.");
-
-            var operation = _operationPool.Get<OpLevelAddEffectResource>();
-            operation.Init(effect.Copy());
-            _levelEditor.Execute(operation, _gameData);
-        }
         /// <summary> Exports an effect from the current level into the device library. Throws if a library file for its EffectId already exists. </summary>
         public UniTask ExportToLibrary(EffectId effectId, CancellationToken token = default)
         {

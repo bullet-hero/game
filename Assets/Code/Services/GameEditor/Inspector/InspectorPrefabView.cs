@@ -18,6 +18,7 @@ using UniRx;
 using UnityEngine.UIElements;
 using BH.Services.Shared.Search.Models;
 using BH.Shared.Localization;
+using Cysharp.Threading.Tasks;
 
 namespace BH.Services.GameEditor.Inspector
 {
@@ -275,24 +276,27 @@ namespace BH.Services.GameEditor.Inspector
         // is InspectorShapeView.OnShapePicked's shape, for the same reason.
         private void OnPrefabPicked(PrefabId prefabId)
         {
-            if (IsAlreadyInLevel(prefabId))
+            if (!IsAlreadyInLevel(prefabId))
             {
-                ExecuteForAll<OpLevelObjectPrefabId>((operation, obj) =>
-                {
-                    if (obj.PrefabId == prefabId) return false;
-                    operation.Init(obj.ObjectId, prefabId);
-                    return true;
-                });
+                PickFromLibrary(prefabId).Forget();
                 return;
             }
 
+            ExecuteForAll<OpLevelObjectPrefabId>((operation, obj) =>
+            {
+                if (obj.PrefabId == prefabId) return false;
+                operation.Init(obj.ObjectId, prefabId);
+                return true;
+            });
+        }
+
+        private async UniTaskVoid PickFromLibrary(PrefabId picked)
+        {
             using var builder = Editor.BeginGroup(OperationPool, GameData);
 
-            if (!_prefabs.TryStageFromLibrary(prefabId, builder, out var errorKey, out var errorArgs))
-            {
-                _logger.ErrorKey(errorKey, errorArgs);
-                return;
-            }
+            // The import may hand the template back under another id (a conflict answered "copy").
+            var staged = await _prefabs.StageFromLibraryAsync(picked, builder);
+            if (staged is not { } prefabId) return;
 
             var targets = Objects;
             for (var i = 0; i < targets.Count; i++)

@@ -7,6 +7,7 @@ using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using BH.SDK.Serialization.Serializers;
+using BH.SDK.Utils;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
@@ -18,7 +19,7 @@ namespace BH.Services.GameEditor.Services
     /// Add/remove/rename a Prefab resource on the currently open level. Same shape as
     /// LevelThemesService - see that class. Unlike Theme/Effect/Collider, Prefab has no
     /// game-defined preset tier (PrefabId's own doc comment: "prefabs are always per-level authored
-    /// data"), so AddFromLibrary/ExportToLibrary only ever bridge to the device-wide user library.
+    /// data"), so the library is its only bridge to reuse across levels (StageFromLibraryAsync / ExportToLibrary).
     /// A Prefab's actual content (Objects/ObjectIdCounter) is edited through Prefab Mode's own
     /// per-field/per-keyframe operations, not through this service.
     /// </summary>
@@ -28,14 +29,18 @@ namespace BH.Services.GameEditor.Services
         private readonly LevelEditor _levelEditor;
         private readonly OperationPool _operationPool;
         private readonly PrefabLibraryService _prefabLibrary;
+        private readonly CollectionImportService _importer;
+        private readonly UserLogger _logger;
 
         public LevelPrefabsService(GameData gameData, LevelEditor levelEditor, OperationPool operationPool,
-            PrefabLibraryService prefabLibrary)
+            PrefabLibraryService prefabLibrary, CollectionImportService importer, UserLogger logger)
         {
             _gameData = gameData;
             _levelEditor = levelEditor;
             _operationPool = operationPool;
             _prefabLibrary = prefabLibrary;
+            _importer = importer;
+            _logger = logger;
         }
 
         /// <summary> Creates a brand new, empty Prefab resource with the given name, returning its freshly allocated id. </summary>
@@ -86,77 +91,40 @@ namespace BH.Services.GameEditor.Services
             _levelEditor.Execute(operation, _gameData);
         }
 
-        /// <summary> Imports a prefab from the device library into the current level, keeping its original PrefabId. Throws if that id is already present in this level's Resources. </summary>
-        public void AddFromLibrary(PrefabId prefabId)
-        {
-            if (_gameData.Level.Resources.Prefabs.ContainsKey(prefabId))
-                throw new InvalidOperationException($"Prefab {prefabId} already exists in this level's resources.");
-            if (!TryResolveLibraryImport(prefabId, out var prefab, out var errorKey, out _))
-                throw new InvalidOperationException(errorKey);
-
-            var operation = _operationPool.Get<OpLevelAddPrefabResource>();
-            operation.Init(prefab.Copy());
-            _levelEditor.Execute(operation, _gameData);
-        }
-
-        // The picker's half of the same import, and the reason it is a separate entry point is the
-        // UNDO STEP: choosing a library prefab for a placement is one decision, so the resource
-        // arriving and the placement pointing at it must undo together (see SearchOrigin.Library).
-        // The browser's AddFromLibrary executes on its own because there is no second half there.
-
-        /// <summary> Stages the import this level needs before it may reference <paramref name="prefabId"/>,
-        /// into a group the caller also commits its own edit in. True with nothing staged means the
-        /// level can already reference it. </summary>
-        public bool TryStageFromLibrary(PrefabId prefabId, GroupBuilder builder,
-            out string errorKey, out object[] errorArgs)
-        {
-            if (!TryResolveLibraryImport(prefabId, out var prefab, out errorKey, out errorArgs))
-                return false;
-            if (prefab == null) return true;
-
-            builder.Add<OpLevelAddPrefabResource>().Init(prefab.Copy());
-            return true;
-        }
-
-        // A null prefab with a true result is "nothing to import", not "not found" - the id is
-        // already in the level, or is PrefabId.Null, which is a placement referencing no template
-        // and ordinary authored data.
+        // THE PICKER'S IMPORT, and the reason it is staged rather than executed is the UNDO STEP:
+        // choosing a library prefab for a placement is one decision, so the resource arriving - with
+        // everything it needs, through CollectionImportService - and the placement pointing at it must
+        // undo together (see SearchOrigin.Library).
         //
-        // The count check has no equivalent anywhere else in the editor: LevelRules.MaxPrefabs is
-        // declared only as a [RuleCollectionMaxCount] attribute on LevelResources.Prefabs, so it
-        // surfaces in the Rules tab AFTER a level is already over it. It is checked here rather than
-        // in the operation because refusing is a decision about an author's gesture, and an
-        // operation that refuses to apply is one the undo tree still holds a node for.
-        // A KEY AND ITS ARGUMENTS, not a sentence: both callers put this on screen through
-        // UserLogger, which resolves at render time so the line follows a language change. The one
-        // caller that throws instead spells the key into the exception, which is developer-facing
-        // and wants the identifier rather than a translation.
-        private bool TryResolveLibraryImport(PrefabId prefabId, out Prefab prefab,
-            out string errorKey, out object[] errorArgs)
+        // IT ANSWERS WITH AN ID, because the id can change on the way in: an author who answers a
+        // conflict with "import as a copy" gets the template under a fresh guid, and the placement has
+        // to point at THAT. Null means nothing may be assigned - not in the library, the author
+        // cancelled, or a file could not be brought in; each is reported where it happened.
+
+        /// <summary> Stages what the level needs before it may reference <paramref name="prefabId"/>,
+        /// into a group the caller commits its own edit in. The id to assign, or null. </summary>
+        public async UniTask<PrefabId?> StageFromLibraryAsync(PrefabId prefabId, GroupBuilder builder,
+            CancellationToken token = default)
         {
-            prefab = null;
-            errorKey = null;
-            errorArgs = null;
+            // Null is a placement referencing no template, and an id the level holds needs nothing.
+            if (!prefabId.IsEnabled()) return prefabId;
+            if (_gameData.Level.Resources.Prefabs.ContainsKey(prefabId)) return prefabId;
 
-            if (!prefabId.IsEnabled()) return true;
-            if (_gameData.Level.Resources.Prefabs.ContainsKey(prefabId)) return true;
-
-            if (!_prefabLibrary.Prefabs.TryGetValue(prefabId, out var source))
+            var entry = _prefabLibrary.Find(prefabId);
+            if (entry == null)
             {
-                errorKey = "editor_prefabs_library-missing";
-                errorArgs = new object[] { prefabId.ToString() };
-                return false;
-            }
-            if (_gameData.Level.Resources.Prefabs.Count >= LevelRules.MaxPrefabs)
-            {
-                errorKey = "editor_prefabs_limit-reached";
-                errorArgs = new object[] { LevelRules.MaxPrefabs };
-                return false;
+                _logger.ErrorKey("editor_prefabs_library-missing", prefabId.ToString());
+                return null;
             }
 
-            prefab = source;
-            return true;
+            var source = entry.Collection?.Content ?? CollectionImportService.FromLibrary(entry.Model);
+            var reference = ResourceRef.Of(prefabId);
+            var staged = await _importer.StageAsync(source, new[] { reference }, builder, token);
+            if (staged == null) return null;
+
+            return staged.Remap.Map(reference).AsPrefab;
         }
+
         /// <summary> Exports a prefab from the current level into the device library. Throws if a library file for its PrefabId already exists. </summary>
         public UniTask ExportToLibrary(PrefabId prefabId, CancellationToken token = default)
         {

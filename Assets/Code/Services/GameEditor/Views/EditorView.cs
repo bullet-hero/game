@@ -47,6 +47,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 using VContainer.Unity;
 using BH.Services.Shared.ViewsUnmanaged;
+using Cysharp.Threading.Tasks;
 
 namespace BH.Services.GameEditor.Views
 {
@@ -220,6 +221,7 @@ namespace BH.Services.GameEditor.Views
             SearchPaletteView searchPaletteView,
             DeleteSelectionService deleteSelection, InteropReportView interopReportView,
             UnsavedChangesView unsavedChangesView, ExpansionMaskView expansionMaskView,
+            ResourceConflictView resourceConflictView,
             LevelDirtyService dirty, BusyGateService busy,
             EditorReadOnlyService readOnly, PointerScrubService pointerScrub,
             TimelineFoldService timelineFold,
@@ -345,6 +347,8 @@ namespace BH.Services.GameEditor.Views
 
             AddChild(logView);
             AddChild(_editorInputCameraView);
+            // Asked by an import from a search picker - see ResourceConflictResolver for the twin.
+            AddChild(resourceConflictView);
             AddChild(notificationView);
 
             AddChild(frameHierarchyView);
@@ -1423,16 +1427,18 @@ namespace BH.Services.GameEditor.Views
         }
 
         private void OnPlacePrefabPicked(float2? world, PrefabId prefabId)
+            => PlacePickedPrefab(world, prefabId).Forget();
+
+        private async UniTaskVoid PlacePickedPrefab(float2? world, PrefabId picked)
         {
             if (!_gameData.ValidLevel) return;
 
             using var builder = _editor.BeginGroup(_operationPool, _gameData, "op_game_create-prefab-object");
 
-            if (!_prefabs.TryStageFromLibrary(prefabId, builder, out var errorKey, out var errorArgs))
-            {
-                _logger.ErrorKey(errorKey, errorArgs);
-                return;
-            }
+            // The import may hand the template back under another id (a conflict answered "copy").
+            var staged = await _prefabs.StageFromLibraryAsync(picked, builder);
+            if (staged is not { } prefabId) return;
+            if (!_gameData.ValidLevel) return;
 
             var create = builder.Add<OpLevelCreatePrefabObject>();
             // The parent is forced null for a positioned create, exactly as CreateHere does: a

@@ -262,7 +262,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
                 {
                     new SearchFixedOption("editor_search-option_none", SearchPayload.Of(ShapeId.Null),
                         !effectData.Core.ParticleShapeId.IsEnabled(), "editor_search-option_no-silhouette"),
-                }));
+                }, offerLibrary: false));
         }
         private void OnShapePicked(ShapeId shapeId)
         {

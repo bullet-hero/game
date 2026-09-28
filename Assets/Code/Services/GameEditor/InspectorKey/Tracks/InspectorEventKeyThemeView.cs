@@ -17,6 +17,8 @@ using UniRx;
 using UnityEngine.UIElements;
 using BH.Services.Shared.Search.Models;
 using BH.Shared.Localization;
+using Cysharp.Threading.Tasks;
+using BH.Services.GameEditor.Services;
 
 namespace BH.Services.GameEditor.InspectorKey.Tracks
 {
@@ -39,6 +41,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         private readonly GameData _gameData;
         private readonly GameResources _gameResources;
         private readonly SearchPickerView _picker;
+        private readonly LibraryPickStaging _libraryPicks;
         private readonly CompositeDisposable _disposables = new(1);
 
         private ThemeId _themeId;
@@ -56,8 +59,9 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
 
         public InspectorEventKeyThemeView(VisualElement root, EditorSettings settings,
             LevelEditor editor, OperationPool operationPool, GameData gameData, GameResources gameResources,
-            SearchPickerView picker, ILocalizedText loc)
+            SearchPickerView picker, ILocalizedText loc, LibraryPickStaging libraryPicks)
         {
+            _libraryPicks = libraryPicks;
             _foldout = root.Q<Foldout>("keyframe-theme-foldout");
             _foldout.Clear();
             _foldout.style.display = DisplayStyle.None;
@@ -148,9 +152,29 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         {
             if (!IsBind || themeId == _themeId) return;
 
+            if (_libraryPicks.NeedsImport(themeId))
+            {
+                PickFromLibrary(themeId).Forget();
+                return;
+            }
+
             _themeId = themeId;
             RefreshButtonText();
             Execute();
+        }
+
+        // A library theme is imported in the same undo step as the keyframes that switch to it - see
+        // LibraryPickStaging.
+        private async UniTaskVoid PickFromLibrary(ThemeId picked)
+        {
+            using var group = _editor.BeginGroup(_operationPool, _gameData);
+            if (await _libraryPicks.Stage(picked, group) is not { } themeId) return;
+            if (!IsBind) return;
+
+            _themeId = themeId;
+            RefreshButtonText();
+            AddEdits(group);
+            group.Commit();
         }
 
         private void Execute()

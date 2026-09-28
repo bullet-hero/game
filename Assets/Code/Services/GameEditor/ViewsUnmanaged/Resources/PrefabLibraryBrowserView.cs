@@ -1,159 +1,37 @@
-﻿using System;
+﻿using BH.Core.Services;
+using BH.SDK.Models.Data;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
+using BH.SDK.Utils;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
-using BH.Shared.Async;
-using BH.Shared.Extensions;
-using SimpleUITK;
-using UniRx;
+using BH.Services.Shared.Keybindings;
+using BH.Services.Shared.Progress;
+using BH.Shared.Localization;
 using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 {
-    /// <summary>
-    /// Modal browser over the device-wide Prefab library (PrefabLibraryService, PersistentData/
-    /// resources/prefabs/) - opened from LevelPrefabsView's "Import" button. Same shape as
-    /// ThemeLibraryBrowserView - see that class's own doc comment.
-    /// </summary>
-    public class PrefabLibraryBrowserView : View
+    /// <summary> The prefab library browser, opened from the Prefabs tab's Import button. </summary>
+    public class PrefabLibraryBrowserView : LibraryBrowserView<PrefabId, Prefab>
     {
-        private readonly PrefabLibraryService _library;
-        private readonly LevelPrefabsService _prefabsService;
-        private readonly GameData _gameData;
-        private readonly EditorSettings _editorSettings;
-        private readonly UserLogger _logger;
-
-        private readonly ListView _list;
-        private readonly Button _refresh;
-        private readonly Button _cancel;
-        private readonly Button _close;
-
-        private readonly AsyncRunner _fetchRunner;
-        private readonly KeybindingsService _keybindings;
-        private IDisposable _cancelDisposable;
-
-        private readonly CompositeDisposable _disposables = new(8);
-        private Action _onImported;
-
-        public PrefabLibraryBrowserView(PrefabLibraryService library, LevelPrefabsService prefabsService, GameData gameData,
-            EditorSettings editorSettings, UserLogger logger, VisualElement root,
-            KeybindingsService keybindings) : base(root)
+        public PrefabLibraryBrowserView(PrefabLibraryService library, CollectionImportService importer, GameData gameData,
+            BusyGateService busy, ILocalizedText text, LocalizationService localization,
+            KeybindingsService keybindings, EditorSettings editorSettings, VisualElement root)
+            : base(library, importer, gameData, busy, text, localization, keybindings,
+                editorSettings.Templates.PrefabLibraryItem, "prefab-library-browser-list", root)
         {
-            _keybindings = keybindings;
-            _library = library;
-            _prefabsService = prefabsService;
-            _gameData = gameData;
-            _editorSettings = editorSettings;
-            _logger = logger;
-
-            _fetchRunner = new AsyncRunner(_library.Fetch);
-
-            _list = Root.Q<ListView>("prefab-library-browser-list");
-            _refresh = Root.Q<Button>("refresh");
-            _cancel = Root.Q<Button>("cancel");
-            _close = Root.Q<Button>("close");
-
-            _list.itemsSource = _library.List;
-            _list.makeItem = MakeItem;
-            _list.bindItem = BindItem;
-            _list.selectionType = SelectionType.None;
         }
 
-        protected override void InitializeImpl()
+        protected override string RowText(Prefab model)
         {
-            base.InitializeImpl();
-            _refresh.SubscribeCallback<ClickEvent>(_ => _fetchRunner.CallAsync()).AddTo(_disposables);
-            _cancel.SubscribeCallback<ClickEvent>(OnCancelClicked).AddTo(_disposables);
-            _close.SubscribeCallback<ClickEvent>(OnCancelClicked).AddTo(_disposables);
-            Root.SubscribeBackdropClose(Hide).AddTo(_disposables);
-            _library.EntriesUpdated.Subscribe(_ => _list.RefreshItems()).AddTo(_disposables);
-            _fetchRunner.AddTo(_disposables);
-        }
-        protected override void DisposeImpl()
-        {
-            base.DisposeImpl();
-            _cancelDisposable?.Dispose();
-            _disposables.Dispose();
-        }
-        // Escape closes it, subscribed while shown and dropped when hidden - the shape every
-        // modal in this project uses, see KeybindingsService.SubscribeCancelWindow.
-        protected override void ShowImpl()
-        {
-            base.ShowImpl();
-            _cancelDisposable = _keybindings.SubscribeCancelWindow(Hide);
-            _fetchRunner.CallAsync();
-        }
-        protected override void HideImpl()
-        {
-            base.HideImpl();
-            _cancelDisposable?.Dispose();
-            _cancelDisposable = null;
-            _fetchRunner.Cancel();
-            _onImported = null;
+            var name = string.IsNullOrEmpty(model.Root?.Name) ? "(unnamed)" : model.Root.Name;
+            return $"{name} ({model.PrefabId.value})";
         }
 
-        /// <summary> Opens the browser, invoking onImported once a prefab was successfully imported into the current level. </summary>
-        public void Open(Action onImported)
-        {
-            _onImported = onImported;
-            Show();
-        }
-
-        private VisualElement MakeItem()
-        {
-            var element = _editorSettings.Templates.PrefabLibraryItem.Instantiate();
-            var state = new ItemState();
-            element.userData = state;
-            element.RegisterCallback<ClickEvent>(_ => state.OnPick?.Invoke());
-            element.Q<Button>("delete").RegisterCallback<ClickEvent>(evt =>
-            {
-                evt.StopPropagation();
-                state.OnDelete?.Invoke();
-            });
-            return element;
-        }
-        private sealed class ItemState
-        {
-            public Action OnPick;
-            public Action OnDelete;
-        }
-        private void BindItem(VisualElement element, int index)
-        {
-            var prefab = _library.List[index];
-            var name = string.IsNullOrEmpty(prefab.Root.Name) ? "(unnamed)" : prefab.Root.Name;
-            element.Q<Label>("name").text = $"{name} ({prefab.PrefabId.value})";
-
-            var inLevel = _gameData.ValidLevel && _gameData.Level.Resources.Prefabs.ContainsKey(prefab.PrefabId);
-            element.Q<Label>("in-level").style.display = inLevel ? DisplayStyle.Flex : DisplayStyle.None;
-
-            var state = (ItemState)element.userData;
-            state.OnPick = () => Pick(prefab.PrefabId);
-            state.OnDelete = () => Delete(prefab.PrefabId);
-        }
-
-        private void OnCancelClicked(ClickEvent evt) => Hide();
-        private void Delete(PrefabId prefabId)
-        {
-            _library.DeletePrefab(prefabId);
-        }
-        private void Pick(PrefabId prefabId)
-        {
-            try
-            {
-                _prefabsService.AddFromLibrary(prefabId);
-            }
-            catch (InvalidOperationException e)
-            {
-                _logger.Error(e.Message);
-                return;
-            }
-
-            var callback = _onImported;
-            Hide();
-            callback?.Invoke();
-        }
+        protected override bool IsInLevel(Prefab model) => GameData.Level.Resources.Prefabs.ContainsKey(model.PrefabId);
+        protected override ResourceRef RefOf(Prefab model) => ResourceRef.Of(model.PrefabId);
     }
 }

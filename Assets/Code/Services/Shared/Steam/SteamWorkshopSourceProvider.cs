@@ -1,4 +1,5 @@
 ﻿using System;
+using BH.Core.Models.Collections;
 using BH.Core.Models.Levels;
 using BH.SDK.Models.SettingGroups;
 
@@ -40,6 +41,18 @@ namespace BH.Services.Shared.Steam
         /// running - that is its own business, not a reason to have no source. </summary>
         public static ILevelSource Create(string id, uint appId, GeneralSettings settings)
             => Provider?.Invoke(id, appId, settings);
+
+        // THE SAME WORKSHOP, ASKED FOR COLLECTIONS. One Workshop item kind carries both levels and
+        // collections, told apart by the file at the item's root; the level source keeps everything
+        // that is not a collection and this one keeps only collections, so each browser sees its own.
+
+        /// <summary> Installed by `Specifics.Steam` alongside <see cref="Provider"/>. </summary>
+        public static Func<string, uint, GeneralSettings, ICollectionSource> CollectionProvider;
+
+        /// <summary> The workshop as a collection source, or null when this build ships no Steam
+        /// integration. </summary>
+        public static ICollectionSource CreateCollections(string id, uint appId, GeneralSettings settings)
+            => CollectionProvider?.Invoke(id, appId, settings);
 
         // WHY THE CLIENT COMES UP AT BOOT RATHER THAN ON THE FIRST QUESTION, which is what it used
         // to do. Steam decides what a session IS in the first second: its own log runs

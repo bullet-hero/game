@@ -126,20 +126,27 @@ rule costs nothing here.
   `Debug`/`Info`/`Warn`/... calls and stays empty outside `GameEditor`. Publishes `Models/
   ErrorReport.cs` (`ErrorSource` enum: Exception/UnhandledException/UnobservedTaskException, plus
   `Message`/`StackTrace`/`Time`/`FullText`) via `OnError` (UniRx `Subject`) for `ErrorView` to show.
-- `Services/ThemeLibraryService.cs` / `EffectLibraryService.cs` / `ColliderLibraryService.cs` /
-  `PrefabLibraryService.cs` - device-wide (not per-level) shared libraries of reusable Themes/
-  Effects/Colliders/Prefabs, backed by `PersistentData/resources/<kind>/<Id>.json|bson`. Same shape
-  as `LevelsCache`: `Fetch()` scans a folder, dedupes by id, appends to `List` incrementally (firing
-  `EntriesUpdated` per entry so a bound `ListView` can grow via `RefreshItems()` without a full
-  rebuild, and a large folder doesn't block a frame); plus `Save<X>` (throws on an existing id - no
-  silent overwrite) / `Delete<X>`. `PrefabLibraryService`'s own doc comment notes prefabs have no
-  game-defined preset tier (unlike Theme/Effect/Collider), so this is the only cross-level sharing
-  mechanism for prefabs - consumed by `Services.GameEditor`'s `Level*Service`s'
-  `AddFromLibrary`/`ExportToLibrary`.
-- `Services/ShapeLibraryService.cs` - the same shape again for `CompositeShapes`
-  (`PersistentData/resources/shapes/<ShapeId>.json|bson`), including the incremental
-  `List`/`EntriesUpdated`-per-item design. Listed separately only because a shape is also a
-  COLLIDER: one library feeds both of `ShapeObject`'s two ids.
+- `Services/CollectionsService.cs` - the player's resource COLLECTIONS: folders under
+  `persistentData/resources/collections/<guid>/` (manifest `collection.*`, the four data kinds in their
+  own subfolders, media in `media/`), plus subscribed Workshop items read in place. Sources are
+  `ICollectionSource`s built by `RootScope.BuildCollectionSources` (`local`, and `workshop` when the
+  build's spec has a Workshop level source) - the level-source pattern, confidence included. It owns
+  create / save / delete (writable only), archive import and export (the SDK's `CollectionArchive`) and
+  `CopyInto`, which runs the SDK's export planner so a copy always carries its CLOSURE and its credits.
+  It keeps its own `SerializationService`: the shared one is not safe across concurrent callers. The
+  format and planners are the SDK's `Services/Collections`; the plan is
+  `Docs/Plans/WORKSHOP_COLLECTIONS_PLAN_COMPLETED.md`.
+- `Services/ResourceLibrary.cs` + `ThemeLibraryService` / `EffectLibraryService` / `ShapeLibraryService` /
+  `PrefabLibraryService` - ONE generic library per data kind. An entry (`LibraryEntry<T>`) is a model
+  plus where it came from: the personal library (`persistentData/resources/<kind>/<Id>.json|bson`,
+  root id `library`, writable) or a collection (writable only when the collection is). The personal
+  library is treated as a one-resource collection everywhere downstream, which is what gives
+  `Services.GameEditor` ONE import path (`CollectionImportService`: closure, conflicts, one undo step)
+  instead of the two contradictory ones it had. `ById` answers first-wins; `Entries` keeps every copy,
+  so a browser can show the same prefab from two sources. The list rebuilds on
+  `CollectionsService.EntriesUpdated`. `Save` still refuses an existing id - no silent overwrite - and
+  `Fetch` skips a file whose payload id disagrees with its file name. A shape is also a COLLIDER: one
+  library feeds both of `ShapeObject`'s ids, and there is no collider library of its own.
 - `Services/LocalizationTextService.cs` - **the one path from a key NAME to localized text in
   C#**. It lives here because this is the layer that already reaches `UnityEngine.Localization`
   (`SettingsApplier` mirrors the language into it), it outlives every screen swap, and all three

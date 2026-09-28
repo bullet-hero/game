@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using BH.Core.Models.Primitives;
@@ -8,8 +9,13 @@ using BH.GameEditor;
 using BH.GameEditor.Base;
 using BH.GameEditor.Operations;
 using BH.GameEditor.Services;
+using BH.SDK.Models;
 using BH.SDK.Models.Enums.Resources;
+using BH.SDK.Models.Meta;
+using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Models.Resources;
+using BH.SDK.Rules;
+using BH.SDK.Utils;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
@@ -34,6 +40,13 @@ namespace BH.Services.GameEditor.Services
     // The REFERENCE (LevelMeta.LevelLogo) is an ordinary operation, so undo/redo works on it - and
     // because the reference can therefore move without this service being asked, the AnyApplied
     // subscription below is what keeps the loaded texture honest.
+    //
+    // THE COVER'S CREDIT RECORD (ResourceType.LevelLogo) FOLLOWS THE FILE, the way ResourceMetaSync
+    // keeps a resource's record in step with the resource: a new image gets a fresh record carrying
+    // only its hash - a different image is a different work, and the old credits would be wrong -
+    // unless the record already holds that very hash, and clearing the cover drops the record. Both
+    // halves go through one GroupBuilder with OpMetaLevelLogo, so one undo puts back the reference
+    // and the record together.
 
     /// <summary>
     /// Setting, clearing and (re)loading the open level's cover image.
@@ -136,7 +149,10 @@ namespace BH.Services.GameEditor.Services
                 return false;
             }
 
-            Apply(new ResourceKey(ResourceUriType.LevelPath, fileName));
+            var contentHash = await ComputeContentHash(Path.Combine(levelDirectory.FullName, fileName), token);
+            if (_gameData.MetaInfo.IsNotValid()) return false;
+
+            Apply(new ResourceKey(ResourceUriType.LevelPath, fileName), contentHash);
             await Reload(token);
             return true;
         }
@@ -147,7 +163,7 @@ namespace BH.Services.GameEditor.Services
         {
             if (!_gameData.ValidLevel || _gameData.MetaInfo.IsNotValid()) return;
 
-            Apply(new ResourceKey(ResourceUriType.LevelPath, string.Empty));
+            Apply(new ResourceKey(ResourceUriType.LevelPath, string.Empty), null);
             await Reload(token);
         }
 
@@ -190,13 +206,71 @@ namespace BH.Services.GameEditor.Services
             _changed.OnNext(Unit.Default);
         }
 
-        private void Apply(ResourceKey key)
+        private void Apply(ResourceKey key, string contentHash)
         {
-            if (_gameData.MetaInfo.Meta.LevelLogo != null && _gameData.MetaInfo.Meta.LevelLogo.Equals(key)) return;
+            var meta = _gameData.MetaInfo.Meta;
+            var keyChanged = meta.LevelLogo == null || !meta.LevelLogo.Equals(key);
+            var records = BuildLogoRecords(meta, key, contentHash);
+            if (!keyChanged && records == null) return;
 
-            var operation = _operationPool.Get<OpMetaLevelLogo>();
-            operation.Init(key);
-            _levelEditor.Execute(operation, _gameData);
+            using var builder = _levelEditor.BeginGroup(_operationPool, _gameData);
+            if (keyChanged) builder.Add<OpMetaLevelLogo>().Init(key);
+            if (records != null) builder.Add<OpMetaResourcesMeta>().Init(records);
+            builder.Commit();
+        }
+
+        /// <summary> The records the level should hold once its cover points at key, or null when the
+        /// ones it holds already fit. </summary>
+        private static List<ResourceMeta> BuildLogoRecords(LevelMeta meta, ResourceKey key, string contentHash)
+        {
+            var hasRecord = ResourceMetaSync.TryFindLogo(meta, out var existing);
+
+            if (string.IsNullOrWhiteSpace(key.Uri))
+                return hasRecord
+                    ? ResourceMetaSync.WithRemoved(meta, ResourceType.LevelLogo, TypedResourceId.Null)
+                    : null;
+
+            if (hasRecord && contentHash != null
+                          && existing.ResourceHashes.Exists(hash => ContentHashUtils.Matches(hash, contentHash)))
+                return null;
+
+            // Mirrors ResourceMetaSync.Ensure's cap: a list already full takes no new record, and the
+            // cover simply goes uncredited rather than failing to be set.
+            if (!hasRecord && meta.ResourcesMeta != null && meta.ResourcesMeta.Count >= LevelRules.MaxResourcesMeta)
+                return null;
+
+            var record = new ResourceMeta
+            {
+                ResourceType = ResourceType.LevelLogo,
+                ResourceId = TypedResourceId.Null,
+            };
+            ResourceMetaSync.AddHash(record, contentHash);
+
+            return ResourceMetaSync.WithReplaced(meta, ResourceType.LevelLogo, TypedResourceId.Null, record);
+        }
+
+        // Off the main thread for LevelResourcesService's reason: a large cover read synchronously is
+        // a hitch right after the picker closes. A file that cannot be re-read still becomes the cover,
+        // its record just carries no digest.
+        private static async UniTask<string> ComputeContentHash(string path, CancellationToken token)
+        {
+            try
+            {
+                return await UniTask.RunOnThreadPool(() =>
+                {
+                    using var stream = File.OpenRead(path);
+                    return ContentHashUtils.Sha256(stream);
+                }, cancellationToken: token);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception exception)
+            {
+                BHLogger.LogWarning<LevelLogoService>($"Can't hash logo at {path}: {exception.Message}");
+                return null;
+            }
         }
 
         // Undo/redo of OpMetaLevelLogo moves the reference without going through Reload, and so does

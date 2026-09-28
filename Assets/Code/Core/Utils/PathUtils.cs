@@ -111,6 +111,14 @@ namespace BH.Core.Utils
             return new DirectoryInfo(path);
         }
 
+        /// <summary> resources/collections/ - the player's own resource collections, one folder each,
+        /// beside the personal library's four kind folders. </summary>
+        public static DirectoryInfo GetCollectionsDirectoryInfo()
+        {
+            var path = GetPath(BasePathType.PersistentData, FileNames.ResourcesDirectory, FileNames.CollectionsDirectory);
+            return new DirectoryInfo(path);
+        }
+
         // Resolves a base file name (no extension, e.g. "level"/"metadata"/a GUID) to whichever
         // serialized variant actually exists on disk - this is the "resolved at load time, not stored
         // in the model" format-detection this project uses for level/metadata/theme/effect files

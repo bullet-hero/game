@@ -5,6 +5,7 @@ using BH.SDK.Models.Primitives;
 using BH.Services.Shared;
 using Cysharp.Threading.Tasks;
 using BH.Services.Shared.Search.Models;
+using BH.Services.Root.Services;
 
 namespace BH.Services.GameEditor.Services.Search.Sources
 {
@@ -26,18 +27,24 @@ namespace BH.Services.GameEditor.Services.Search.Sources
         public override string PickerTitleKey => "editor_search-title_effect";
         public override string ActionLabelKey => "editor_search-action_open";
         public override SearchCellLayout Layout => SearchCellLayout.List;
-        public override SearchOriginMask OfferedOrigins => SearchOriginMask.Game | SearchOriginMask.Level;
+        public override SearchOriginMask OfferedOrigins
+            => SearchOriginMask.Game | SearchOriginMask.Level | SearchOriginMask.Library;
+
+        private readonly EffectLibraryService _library;
 
         public EffectSearchProvider(GameData gameData, GameResources gameResources,
-            SearchNavigationService navigation)
+            SearchNavigationService navigation, EffectLibraryService library)
         {
+            _library = library;
             _gameData = gameData;
             _gameResources = gameResources;
             _navigation = navigation;
         }
 
-        public override UniTask CollectAsync(List<SearchEntry> output, CancellationToken token)
+        public override async UniTask CollectAsync(List<SearchEntry> output, CancellationToken token)
         {
+            await _library.EnsureFetched(token);
+
             // ONE running counter across both tiers, which is what keeps the game's own presets ahead
             // of the level's own resources now that ranking has no origin tier left to do it with.
             var order = 0;
@@ -49,9 +56,16 @@ namespace BH.Services.GameEditor.Services.Search.Sources
             {
                 foreach (var effectData in _gameData.Level.Resources.Effects.Values)
                     output.Add(Build(effectData.EffectId, effectData.Name, order++, SearchOrigin.Level));
-            }
 
-            return Completed;
+        // THE LIBRARY TIER: the personal library and every collection, minus what the level already
+        // holds under the same id. Picking one imports it (LibraryPickStaging) in the same undo step
+        // as the assignment; a caller that cannot import opens the picker with offerLibrary: false.
+                foreach (var pair in _library.ById)
+                {
+                    if (_gameData.Level.Resources.Effects.ContainsKey(pair.Key)) continue;
+                    output.Add(Build(pair.Key, pair.Value.Name, order++, SearchOrigin.Library));
+                }
+            }
         }
 
         private SearchEntry Build(EffectId id, string name, int order, SearchOrigin origin)

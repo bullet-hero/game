@@ -47,6 +47,7 @@ namespace BH.Services.GameEditor.Inspector
         private readonly GameResources _gameResources;
         private readonly RegistryManager _registryManager;
         private readonly SearchPickerView _picker;
+        private readonly LibraryPickStaging _libraryPicks;
         private readonly EditorPanelsService _panels;
         private readonly ReferenceNameService _names;
         private readonly LevelEffectsService _effects;
@@ -79,9 +80,11 @@ namespace BH.Services.GameEditor.Inspector
         public InspectorObjectEffectView(LevelEditor editor, OperationPool operationPool,
             EditorSettings editorSettings, GameData gameData, RegistryManager registryManager,
             GameResources gameResources, SearchPickerView picker, LevelEffectsService effects,
-            EditorPanelsService panels, ReferenceNameService names, ILocalizedText loc, VisualElement root)
+            EditorPanelsService panels, ReferenceNameService names, ILocalizedText loc,
+            LibraryPickStaging libraryPicks, VisualElement root)
             : base(editor, operationPool, editorSettings, gameData, loc, root)
         {
+            _libraryPicks = libraryPicks;
             _gameResources = gameResources;
             _effects = effects;
             _registryManager = registryManager;
@@ -279,12 +282,35 @@ namespace BH.Services.GameEditor.Inspector
 
         private void OnEffectPicked(EffectId effectId)
         {
+            if (_libraryPicks.NeedsImport(effectId))
+            {
+                PickEffectFromLibrary(effectId).Forget();
+                return;
+            }
+
             ExecuteForAll<OpLevelObjectEffectId>((operation, obj) =>
             {
                 if (obj.EffectId == effectId) return false;
                 operation.Init(obj.ObjectId, effectId);
                 return true;
             });
+        }
+
+        // A library effect is imported in the same undo step as the assignment - see LibraryPickStaging.
+        private async UniTaskVoid PickEffectFromLibrary(EffectId picked)
+        {
+            using var builder = Editor.BeginGroup(OperationPool, GameData);
+            if (await _libraryPicks.Stage(picked, builder) is not { } effectId) return;
+
+            var objects = Objects;
+            for (var i = 0; i < objects.Count; i++)
+            {
+                var obj = objects[i];
+                if (obj.EffectId == effectId) continue;
+                builder.Add<OpLevelObjectEffectId>().Init(obj.ObjectId, effectId);
+            }
+
+            builder.Commit();
         }
 
         private void OnNameChanged(ChangeEvent<string> evt)
@@ -362,7 +388,7 @@ namespace BH.Services.GameEditor.Inspector
                 {
                     new SearchFixedOption("editor_search-option_none", SearchPayload.Of(ShapeId.Null),
                         !effectData.Core.ParticleShapeId.IsEnabled(), "editor_search-option_no-silhouette"),
-                }));
+                }, offerLibrary: false));
         }
 
         private void OnShapePicked(ShapeId shapeId)

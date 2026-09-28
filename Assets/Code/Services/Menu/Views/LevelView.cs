@@ -60,6 +60,12 @@ namespace BH.Services.Menu.Views
         private readonly Label _musicLine;
         private readonly VisualElement _musicContainer;
 
+        // SHOWN FOR A DECLARED YES AND NOTHING ELSE. LevelMeta.ContainsAiContent is the one answer -
+        // the level, its cover or any resource record saying Yes - and an unspecified declaration is
+        // unknown, so it says nothing here rather than something reassuring.
+        private readonly Label _aiLine;
+        private readonly VisualElement _aiContainer;
+
         private readonly Label _identityLine;
 
         private LevelPlayerInfo _playerInfo;
@@ -123,6 +129,8 @@ namespace BH.Services.Menu.Views
             _authorsLine = Root.Q<Label>("authors-line");
             _musicLine = Root.Q<Label>("music-line");
             _musicContainer = Root.Q<VisualElement>("music-container");
+            _aiLine = Root.Q<Label>("ai-line");
+            _aiContainer = Root.Q<VisualElement>("ai-container");
             _identityLine = Root.Q<Label>("identity-line");
 
             _lifeOptionsView = new PlayerLifeOptionsView(_playerInfo.LifeCount, root.Q("life-options"));
@@ -301,6 +309,10 @@ namespace BH.Services.Menu.Views
                 ? DisplayStyle.None
                 : DisplayStyle.Flex;
 
+            var containsAi = meta.ContainsAiContent();
+            _aiLine.text = containsAi ? _text.Get("menu_levelview_ai-content") : string.Empty;
+            _aiContainer.style.display = containsAi ? DisplayStyle.Flex : DisplayStyle.None;
+
             _identityLine.text = BuildIdentityLine(_gameData.MetaInfo);
 
             // THE COMMAND LINE SEEDS THE CONTROLS AND THEN PRESSES THE BUTTON, rather than
@@ -342,6 +354,8 @@ namespace BH.Services.Menu.Views
             // state rather than from whatever the last one happened to hide.
             _musicLine.text = null;
             _musicContainer.style.display = DisplayStyle.Flex;
+            _aiLine.text = null;
+            _aiContainer.style.display = DisplayStyle.Flex;
 
             _identityLine.text = null;
 

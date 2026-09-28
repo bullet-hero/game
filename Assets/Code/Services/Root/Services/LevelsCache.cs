@@ -4,6 +4,7 @@ using System.Threading;
 using BH.Core.Models;
 using BH.Core.Models.Levels;
 using BH.Core.Services;
+using BH.Shared.Logging;
 using Cysharp.Threading.Tasks;
 using UniRx;
 
@@ -106,7 +107,14 @@ namespace BH.Services.Root.Services
             // level, and the second half is what makes a library of any size feel slow to open.
             // LoadLogos below fills them in afterwards, so the list draws its text first.
             info = await _levelLoader.LoadMetaInfo(location, token, loadLogo: false);
-            if (!info.IsValid()) return info;
+            if (!info.IsValid())
+            {
+                // A folder with no readable metadata is not a level. It used to vanish without a word;
+                // a Workshop item still downloading, or one that turns out to be something else, is
+                // worth one line when somebody is looking for it.
+                BHLogger.Log<LevelsCache>($"Not a level (no readable metadata): {key}");
+                return info;
+            }
 
             _cached.Add(key, info);
             Publish(key, info);

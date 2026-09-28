@@ -11,7 +11,7 @@ namespace BH.Services.GameEditor.Utils
     // makes for the same reason.
     //
     // ONE ID YIELDS ONE ENTRY, and the level's copy is the one that survives: importing a library
-    // prefab keeps its id (LevelPrefabsService.AddFromLibrary), so after an import the same PrefabId
+    // prefab keeps its id unless the author asked for a copy (CollectionImportService), so after an import the same PrefabId
     // is in both dictionaries, and a second row would offer to import what is already there. The
     // level's copy is also the one that may have been edited since.
     //

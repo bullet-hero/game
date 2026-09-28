@@ -26,6 +26,8 @@ namespace BH.Services.GameEditor.Views
 {
     public class LevelSettingsView : ViewParent
     {
+        private readonly LevelCollectionsView _collectionsView;
+        private readonly LevelPublicationView _publicationView;
         private readonly EditorService _editor;
         private readonly UnsavedChangesGuard _unsavedChanges;
         private readonly KeybindingsService _keybindings;
@@ -99,7 +101,8 @@ namespace BH.Services.GameEditor.Views
         public const string TabEffects = "effects";
         public const string TabPrefabs = "prefabs";
 
-        public LevelSettingsView(EditorLevelView levelView, LevelCoreView coreView, LevelMetadataView metadataView,
+        public LevelSettingsView(LevelCollectionsView collectionsView, LevelPublicationView publicationView,
+            EditorLevelView levelView, LevelCoreView coreView, LevelMetadataView metadataView,
             ResourceMetaEditorView resourceMetaEditorView, LevelTexturesView texturesView,
             LevelFontsView fontsView, LevelAudiosView audiosView, LevelShapesView shapesView,
             ShapeEditorView shapeEditorView, ShapeLibraryBrowserView shapeLibraryBrowserView,
@@ -111,6 +114,7 @@ namespace BH.Services.GameEditor.Views
             LevelHistoryView historyView, LevelRulesView rulesView, LevelFontCacheView fontCacheView,
             RawView rawView, RawAddView rawAddView, LevelDangerousView dangerousView,
             LevelBackupsView backupsView, ResourceDeleteConfirmView resourceDeleteView,
+            LevelResourceConflictView resourceConflictView,
             GeneratorsView generatorsView,
             EditorService editor, UnsavedChangesGuard unsavedChanges,
             KeybindingsService keybindings, FileSystemService fileSystem,
@@ -167,6 +171,8 @@ namespace BH.Services.GameEditor.Views
 
             AddChild(_levelView);
             AddChild(_coreView);
+            // Asked by an import from any resource tab or library browser on this screen.
+            AddChild(resourceConflictView);
             AddChild(_metadataView);
             // Opened from the Metadata tab, never by the tab button group - same treatment as the
             // library browser modals below.
@@ -184,6 +190,10 @@ namespace BH.Services.GameEditor.Views
             AddChild(_effectEditorView);
             AddChild(_effectLibraryBrowserView);
             AddChild(_prefabsView);
+            _collectionsView = collectionsView;
+            _publicationView = publicationView;
+            AddChild(_collectionsView);
+            AddChild(_publicationView);
             AddChild(_prefabLibraryBrowserView);
             AddChild(_historyView);
             AddChild(_rulesView);
@@ -247,7 +257,7 @@ namespace BH.Services.GameEditor.Views
             // NO VIEW CLASS: the Publication tab is a placeholder saying the feature is not built
             // yet, so it is bound to its element by name - the same by-name overload the editor
             // settings screen's static panels use. It gets one when there is something to publish.
-            _buttonGroupWrapper.Add(Root, "publication", "publication-view");
+            _buttonGroupWrapper.Add(Root, "publication", _publicationView);
             _buttonGroupWrapper.Add(Root, "textures", _texturesView);
             _buttonGroupWrapper.Add(Root, "fonts", _fontsView);
             _buttonGroupWrapper.Add(Root, "audios", _audiosView);
@@ -255,6 +265,7 @@ namespace BH.Services.GameEditor.Views
             _buttonGroupWrapper.Add(Root, "themes", _themesView);
             _buttonGroupWrapper.Add(Root, "effects", _effectsView);
             _buttonGroupWrapper.Add(Root, "prefabs", _prefabsView);
+            _buttonGroupWrapper.Add(Root, "collections", _collectionsView);
             _buttonGroupWrapper.Add(Root, "history", _historyView);
             _buttonGroupWrapper.Add(Root, "rules", _rulesView);
             _buttonGroupWrapper.Add(Root, "fontcache", _fontCacheView);

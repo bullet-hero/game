@@ -46,8 +46,9 @@ that folder.
   - **simulation and control**: `LevelPlayer`/`PlayerService`, `BotService` (`AsSelf()` only, see
     `Services/Bots/` below), `InframeAvatarService`, `ControlService` and `InframeCursorService`.
   - **content and browsing**: `LevelsCache`/`LevelsExplorer`, `LevelProtectionService`, and the
-    device-wide libraries `ThemeLibraryService`/`EffectLibraryService`/`ShapeLibraryService`/
-    `ColliderLibraryService`/`PrefabLibraryService` (see below).
+    device-wide libraries `CollectionsService` and the per-kind libraries
+    `ThemeLibraryService`/`EffectLibraryService`/`ShapeLibraryService`/`PrefabLibraryService` (see
+    `Services/CLAUDE.md`).
   - **presentation and app state**: `ViewManager`/`UserLogger`, the single `GameData` instance
     (`RegisterInstance`, shared app-wide mutable state - namespace `BH.Services.Shared`),
     `OverlayUIPanelService`, `SafeAreaService`, `ScopeManager`, `CameraColorService`,

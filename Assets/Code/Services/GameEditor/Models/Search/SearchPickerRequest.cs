@@ -63,12 +63,18 @@ namespace BH.Services.GameEditor.Models.Search
         /// <summary>Whether this opening offers a "create a new one" button.</summary>
         public bool CanCreate => OnCreate != null && !string.IsNullOrEmpty(CreateLabelKey);
 
+        // A LIBRARY ENTRY IS NOT IN THE LEVEL YET, so picking one is only safe where the caller imports
+        // it in the same step (LibraryPickStaging). A caller that writes the id straight through - a
+        // draft editor, a generator form - passes offerLibrary: false and the tier is never listed.
+
         /// <summary> The common case - one locked domain, a current value, a callback. </summary>
         public static SearchPickerRequest For(SearchDomain domain, SearchPayload current,
             Action<SearchPayload> onPicked, string titleKey = null,
             IReadOnlyList<SearchFixedOption> extraOptions = null,
-            Func<SearchPayload> onCreate = null, string createLabelKey = null)
-            => new(SearchQuery.Locked(domain), current, onPicked, titleKey, extraOptions,
-                onCreate, createLabelKey);
+            Func<SearchPayload> onCreate = null, string createLabelKey = null, bool offerLibrary = true)
+            => new(offerLibrary
+                    ? SearchQuery.Locked(domain)
+                    : SearchQuery.Locked(domain).WithOrigins(SearchOriginMask.Game | SearchOriginMask.Level),
+                current, onPicked, titleKey, extraOptions, onCreate, createLabelKey);
     }
 }

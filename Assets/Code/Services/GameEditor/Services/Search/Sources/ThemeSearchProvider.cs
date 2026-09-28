@@ -10,6 +10,8 @@ using Cysharp.Threading.Tasks;
 using UnityEngine;
 using BH.Services.Shared.Search.Models;
 using BH.Services.Shared.Search.Views;
+using BH.Services.Root.Services;
+using BH.Core.Models;
 
 namespace BH.Services.GameEditor.Services.Search.Sources
 {
@@ -41,19 +43,23 @@ namespace BH.Services.GameEditor.Services.Search.Sources
         public override SearchDomain Domain => SearchDomain.Theme;
         public override string PickerTitleKey => "editor_search-title_theme";
         public override string ActionLabelKey => "editor_search-action_open";
-        public override SearchOriginMask OfferedOrigins => SearchOriginMask.Game | SearchOriginMask.Level;
+        public override SearchOriginMask OfferedOrigins
+            => SearchOriginMask.Game | SearchOriginMask.Level | SearchOriginMask.Library;
+
+        private readonly ThemeLibraryService _library;
 
         public ThemeSearchProvider(GameData gameData, GameResources gameResources,
-            SearchNavigationService navigation)
+            SearchNavigationService navigation, ThemeLibraryService library)
         {
+            _library = library;
             _gameData = gameData;
             _gameResources = gameResources;
             _navigation = navigation;
         }
 
-        public override UniTask CollectAsync(List<SearchEntry> output, CancellationToken token)
+        public override async UniTask CollectAsync(List<SearchEntry> output, CancellationToken token)
         {
-            if (!_gameData.LevelState.Initialized) return Completed;
+            if (!_gameData.LevelState.Initialized) return;
 
             // TWO PASSES over one collection, and that is the point: Matrices is the runtime map, so
             // the game's own themes and the level's own sit mixed in it, while the picker has always
@@ -65,7 +71,18 @@ namespace BH.Services.GameEditor.Services.Search.Sources
             CollectTier(output, levelAuthored: false, ref order);
             CollectTier(output, levelAuthored: true, ref order);
 
-            return Completed;
+        // THE LIBRARY TIER: the personal library and every collection, minus what the level already
+        // holds under the same id. Picking one imports it (LibraryPickStaging) in the same undo step
+        // as the assignment; a caller that cannot import opens the picker with offerLibrary: false.
+            await _library.EnsureFetched(token);
+            foreach (var pair in _library.ById)
+            {
+                if (_gameData.LevelState.Themes.Matrices.ContainsKey(pair.Key)) continue;
+
+                var name = string.IsNullOrEmpty(pair.Value.Name) ? pair.Key.value.ToString() : pair.Value.Name;
+                output.Add(SearchEntry.Of(Domain, SearchPayload.Of(pair.Key), name, order: order++,
+                    origin: SearchOrigin.Library));
+            }
         }
 
         private void CollectTier(List<SearchEntry> output, bool levelAuthored, ref int order)
@@ -92,6 +109,16 @@ namespace BH.Services.GameEditor.Services.Search.Sources
         protected override void BindPreview(SearchCell cell, in SearchEntry entry)
         {
             var themeId = entry.Payload.AsThemeId();
+
+            // A library theme is in no runtime map yet, so its swatches are built from the model.
+            if (_gameData.LevelState.Initialized
+                && !_gameData.LevelState.Themes.Matrices.ContainsKey(themeId)
+                && _library.ById.TryGetValue(themeId, out var libraryTheme))
+            {
+                var built = new ThemeMatrix(libraryTheme);
+                cell.Preview.SetCanvas(() => new ThemeMatrixPreview(GridSide), preview => preview.SetMatrix(built));
+                return;
+            }
 
             if (!_gameData.LevelState.Initialized
                 || !_gameData.LevelState.Themes.Matrices.TryGetValue(themeId, out var matrix))

@@ -12359,6 +12359,650 @@ MonoBehaviour:
     m_Key: settings_controls-touchscreen_touch-cursor-return
     m_Metadata:
       m_Items: []
+  - m_Id: 37413971475554304
+    m_Key: enum_ai-generation_no
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37413971513303040
+    m_Key: enum_ai-generation_not-specified
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37413971513303041
+    m_Key: enum_ai-generation_yes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37413971513303042
+    m_Key: enum_resource-type_level-logo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37413971521691648
+    m_Key: hint_menu_level-ai
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37413971521691649
+    m_Key: level_licenses_ai-generated
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37413971521691650
+    m_Key: level_licenses_family_level-logo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37413971521691651
+    m_Key: level_licenses_level-ai-generated
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37413971521691652
+    m_Key: menu_levelview_ai-content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37413971525885952
+    m_Key: op_meta_level-ai-generated
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37413971525885953
+    m_Key: settings_level-settings_metadata-level-ai-generated
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37413971525885954
+    m_Key: settings_level-settings_metadata-level-logo-metadata
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37413971530080256
+    m_Key: settings_level-settings_resource-meta-ai-generated
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37413971530080257
+    m_Key: settings_level-settings_resource-meta-header-logo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219824488448
+    m_Key: editor_collections_build
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219824488449
+    m_Key: editor_collections_build-summary
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219870625792
+    m_Key: editor_collections_import
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219870625793
+    m_Key: editor_collections_import-copy-failed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219870625794
+    m_Key: editor_collections_import-load-failed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219870625795
+    m_Key: editor_collections_import-no-files
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219870625796
+    m_Key: editor_collections_import-nothing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219870625797
+    m_Key: editor_collections_import-summary
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219870625798
+    m_Key: editor_collections_imported
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219870625799
+    m_Key: editor_collections_mode-build
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219870625800
+    m_Key: editor_collections_mode-import
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219870625801
+    m_Key: editor_collections_pick-entries
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219870625802
+    m_Key: editor_collections_protected
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219870625803
+    m_Key: editor_collections_select-all
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219870625804
+    m_Key: editor_collections_select-none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219870625805
+    m_Key: editor_collections_target
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219870625806
+    m_Key: editor_collections_target-new
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820096
+    m_Key: editor_library-source_library
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820097
+    m_Key: editor_library-source_local
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820098
+    m_Key: editor_library-source_workshop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820099
+    m_Key: editor_library_back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820100
+    m_Key: editor_library_collection-detail
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820101
+    m_Key: editor_library_contents
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820102
+    m_Key: editor_library_copied
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820103
+    m_Key: editor_library_copy-target
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820104
+    m_Key: editor_library_copy-target-none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820105
+    m_Key: editor_library_copy-to
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820106
+    m_Key: editor_library_cover-failed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820107
+    m_Key: editor_library_cover-title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820108
+    m_Key: editor_library_delete
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820109
+    m_Key: editor_library_delete-collection-confirm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820110
+    m_Key: editor_library_delete-entry-confirm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820111
+    m_Key: editor_library_empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820112
+    m_Key: editor_library_export-archive-title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820113
+    m_Key: editor_library_export-failed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820114
+    m_Key: editor_library_export-targz
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820115
+    m_Key: editor_library_export-zip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820116
+    m_Key: editor_library_exported
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820117
+    m_Key: editor_library_field-authors
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820118
+    m_Key: editor_library_field-description
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820119
+    m_Key: editor_library_field-license
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820120
+    m_Key: editor_library_field-name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820121
+    m_Key: editor_library_import-archive
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820122
+    m_Key: editor_library_import-archive-title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820123
+    m_Key: editor_library_import-refused
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820124
+    m_Key: editor_library_import-replace-confirm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820125
+    m_Key: editor_library_import-unreadable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820126
+    m_Key: editor_library_imported
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820127
+    m_Key: editor_library_kind-audio
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820128
+    m_Key: editor_library_kind-collections
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820129
+    m_Key: editor_library_kind-effects
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820130
+    m_Key: editor_library_kind-fonts
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820131
+    m_Key: editor_library_kind-prefabs
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820132
+    m_Key: editor_library_kind-shapes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820133
+    m_Key: editor_library_kind-textures
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820134
+    m_Key: editor_library_kind-themes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820135
+    m_Key: editor_library_license-unspecified
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820136
+    m_Key: editor_library_new-collection
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820137
+    m_Key: editor_library_new-collection-name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820138
+    m_Key: editor_library_no-collections
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820139
+    m_Key: editor_library_open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820140
+    m_Key: editor_library_publish-heading
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820141
+    m_Key: editor_library_read-only
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820142
+    m_Key: editor_library_refresh
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820143
+    m_Key: editor_library_remove
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820144
+    m_Key: editor_library_row-in-collection
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820145
+    m_Key: editor_library_save
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820146
+    m_Key: editor_library_saved
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820147
+    m_Key: editor_library_set-cover
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820148
+    m_Key: editor_library_unreadable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820149
+    m_Key: editor_publish-rule_collection-empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820150
+    m_Key: editor_publish-rule_collection-license-unspecified
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820151
+    m_Key: editor_publish-rule_collection-media-missing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820152
+    m_Key: editor_publish-rule_collection-name-missing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820153
+    m_Key: editor_publish-rule_collection-reference-missing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820154
+    m_Key: editor_publish-rule_data-file-too-large
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820155
+    m_Key: editor_publish-rule_level-age-rating-missing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820156
+    m_Key: editor_publish-rule_level-authors-missing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820157
+    m_Key: editor_publish-rule_level-license-not-allowed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820158
+    m_Key: editor_publish-rule_payload-too-large
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820159
+    m_Key: editor_publish-rule_permission-expired
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820160
+    m_Key: editor_publish-rule_permission-incomplete
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820161
+    m_Key: editor_publish-rule_resource-attribution-missing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820162
+    m_Key: editor_publish-rule_resource-hash-missing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820163
+    m_Key: editor_publish-rule_resource-license-not-allowed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820164
+    m_Key: editor_publish-rule_resource-license-unspecified
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820165
+    m_Key: editor_publish-rule_resource-meta-missing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820166
+    m_Key: editor_publish-rule_resource-meta-orphaned
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820167
+    m_Key: editor_publish-rule_resource-too-large
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820168
+    m_Key: editor_publish-rule_resource-uri-type-not-allowed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820169
+    m_Key: editor_publish-rule_resource-url-missing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820170
+    m_Key: editor_publish-rule_source-needs-review
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820171
+    m_Key: editor_publish-rule_source-not-allowed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820172
+    m_Key: editor_publish-rule_source-unknown
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820173
+    m_Key: editor_publish_blocked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820174
+    m_Key: editor_publish_changelog
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820175
+    m_Key: editor_publish_check
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820176
+    m_Key: editor_publish_created
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820177
+    m_Key: editor_publish_failed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820178
+    m_Key: editor_publish_incomplete
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820179
+    m_Key: editor_publish_needs-agreement
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820180
+    m_Key: editor_publish_profile
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820181
+    m_Key: editor_publish_profile-local
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820182
+    m_Key: editor_publish_profile-standard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820183
+    m_Key: editor_publish_profile-strict
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820184
+    m_Key: editor_publish_progress
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820185
+    m_Key: editor_publish_protected
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820186
+    m_Key: editor_publish_publish
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820187
+    m_Key: editor_publish_ready
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820188
+    m_Key: editor_publish_summary
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820189
+    m_Key: editor_publish_tags
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820190
+    m_Key: editor_publish_unavailable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820191
+    m_Key: editor_publish_updated
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820192
+    m_Key: editor_publish_visibility
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820193
+    m_Key: editor_publish_visibility-friends-only
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820194
+    m_Key: editor_publish_visibility-private
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820195
+    m_Key: editor_publish_visibility-public
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820196
+    m_Key: editor_resource-conflict_all-copy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820197
+    m_Key: editor_resource-conflict_all-keep
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820198
+    m_Key: editor_resource-conflict_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820199
+    m_Key: editor_resource-conflict_cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820200
+    m_Key: editor_resource-conflict_copy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820201
+    m_Key: editor_resource-conflict_import
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820202
+    m_Key: editor_resource-conflict_row
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820203
+    m_Key: editor_resource-conflict_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820204
+    m_Key: editor_resource-kind_audio
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820205
+    m_Key: editor_resource-kind_effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820206
+    m_Key: editor_resource-kind_font
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820207
+    m_Key: editor_resource-kind_prefab
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820208
+    m_Key: editor_resource-kind_shape
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820209
+    m_Key: editor_resource-kind_texture
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219874820210
+    m_Key: editor_resource-kind_theme
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219883208704
+    m_Key: op_group_import-resources
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219883208705
+    m_Key: op_meta_merge-resource-records
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219883208706
+    m_Key: rule_resource_meta_id
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219883208707
+    m_Key: settings_editor-settings_library
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414219891597312
+    m_Key: settings_level-settings_collections
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414349726277632
+    m_Key: enum_resource-type_effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414349726277633
+    m_Key: enum_resource-type_prefab
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414349726277634
+    m_Key: enum_resource-type_shape
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37414349726277635
+    m_Key: enum_resource-type_theme
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37418903603765248
+    m_Key: hint_editor-settings_library_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37418903645708288
+    m_Key: hint_editor-settings_library_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37418903649902592
+    m_Key: hint_level_collections_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37418903649902593
+    m_Key: hint_level_collections_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37418903649902594
+    m_Key: hint_level_publication_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37418903649902595
+    m_Key: hint_level_publication_header
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

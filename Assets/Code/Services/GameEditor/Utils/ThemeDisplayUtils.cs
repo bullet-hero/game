@@ -12,9 +12,10 @@ namespace BH.Services.GameEditor.Utils
     /// Exists is decided purely by GameData.LevelState.Themes.Matrices (the same runtime
     /// NativeHashMap&lt;ThemeId, ThemeMatrix&gt; ResolveColor/FrameMath.GetTheme reads - the single
     /// source of truth for "does this id actually render to something"), while TryGetName is a
-    /// best-effort lookup into GameResources.ThemeMatrixPresets (game-defined, id &gt;= 1, name = the
+    /// best-effort lookup into GameResources.ThemeMatrixPresets (game-defined, name = the
     /// ScriptableObject's own asset name since presets carry no separate Name field) or
-    /// Level.Resources.Themes (user-defined, id &lt;= -1, name = Theme.Name). A theme can Exist
+    /// Level.Resources.Themes (user-defined, name = Theme.Name). A ThemeId is a guid, so which tier
+    /// an id belongs to is decided by which collection holds it, never by its value. A theme can Exist
     /// without a name resolving (treat as "(unnamed)"), but never the other way - gating existence
     /// on the name lookup instead (the original, wrong approach) made every game-defined theme read
     /// as "not found" the moment Level.Resources.Themes - which never contains game-defined entries

@@ -181,6 +181,10 @@ namespace BH.Services.GameEditor
             builder.Register<LevelThemesService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelEffectsService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelPrefabsService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<CollectionImportService>(Lifetime.Singleton).AsSelf();
+            builder.Register<LibraryPickStaging>(Lifetime.Singleton).AsSelf();
+            builder.Register<WorkshopPublishService>(Lifetime.Singleton).AsSelf();
+            builder.Register<ResourceConflictResolver>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<FileSystemService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<ABFolderService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelArchiveService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
@@ -284,6 +288,9 @@ namespace BH.Services.GameEditor
             builder.RegisterViewUnmanaged<CopyLevelView>(root, "copy-level");
             builder.RegisterViewUnmanaged<EditorLevelsView>(root, "open-level-view");
             builder.RegisterViewUnmanaged<EditorCreateLevelView>(root, "create-level-view");
+            builder.RegisterViewUnmanaged<LibraryView>(root, "library-view");
+            builder.RegisterViewUnmanaged<LevelCollectionsView>(root, "collections-view");
+            builder.RegisterViewUnmanaged<LevelPublicationView>(root, "publication-view");
             builder.RegisterViewUnmanaged<CommunityView>(root, "community-view");
 
             builder.RegisterView<LevelSettingsView>(root, "level-settings-screen");
@@ -319,6 +326,8 @@ namespace BH.Services.GameEditor
             // seven resource tabs, and NOT DangerousActionView - see its own header on why the
             // app-wide one cannot be reached from the Level Settings screen.
             builder.RegisterViewUnmanaged<ResourceDeleteConfirmView>(root, "resource-delete-window");
+            builder.RegisterViewUnmanaged<ResourceConflictView>(root, "resource-conflict-view");
+            builder.RegisterViewUnmanaged<LevelResourceConflictView>(root, "level-resource-conflict-view");
 
             // The Controls tab's panels: each is its own .uxml and its own unmanaged view, adopted by
             // SettingsView (and the device panel adopts the four device ones plus the shared gamepad block).

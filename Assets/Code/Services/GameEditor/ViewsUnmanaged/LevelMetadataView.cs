@@ -1,12 +1,15 @@
 using System;
 using System.Collections.Generic;
 using BH.GameEditor;
+using BH.GameEditor.Base;
 using BH.GameEditor.Composites.Values;
 using BH.GameEditor.Operations;
 using BH.GameEditor.Services;
 using BH.SDK.Models.Enums.Meta;
+using BH.SDK.Models.Enums.Resources;
 using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Meta;
+using BH.SDK.Models.Primitives.Resources;
 using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
@@ -25,7 +28,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
     // under, what it contains, and who made it. Per-resource attribution is NOT here - a
     // ResourceMeta record is about exactly one resource, so it is edited from that resource's own
     // row on the Textures/Audios/Fonts tabs (see BaseLevelResourceView), where it cannot drift out
-    // of step with the resources that actually exist.
+    // of step with the resources that actually exist. The COVER is the one record opened from here,
+    // since the logo block is the cover's own row: its record is addressed by ResourceType.LevelLogo
+    // alone, and LevelLogoService keeps it in step with the file.
     //
     // Every commit is one operation on the whole field/list (see OpMetaLevelAuthors' own comment on
     // why lists are replaced rather than patched), so one edit is one undo step.
@@ -53,12 +58,17 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly DropdownField _ageRating;
         private readonly LocalizedEnumDropdown<AgeRating> _ageRatingChoices;
 
+        private readonly DropdownField _aiGenerated;
+        private readonly LocalizedEnumDropdown<AiGeneration> _aiGeneratedChoices;
+
         private readonly LevelLogoService _logoService;
         private readonly BusyGateService _busy;
         private readonly Image _logoPreview;
         private readonly Label _logoStatus;
         private readonly Button _logoBrowse;
         private readonly Button _logoRemove;
+        private readonly Button _logoMetadata;
+        private readonly ResourceMetaEditorView _metaEditor;
 
         private readonly CompositeDisposable _disposables;
 
@@ -67,7 +77,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         public LevelMetadataView(GameData gameData, LevelEditor levelEditor, OperationPool operationPool,
             StringLocalizedEditorView localizedEditor, EditorSettings editorSettings,
             LevelLogoService logoService, ILocalizedText text, BusyGateService busy,
-            VisualElement root) : base(root)
+            ResourceMetaEditorView metaEditor, VisualElement root) : base(root)
         {
             _text = text;
             _gameData = gameData;
@@ -76,6 +86,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _localizedEditor = localizedEditor;
             _logoService = logoService;
             _busy = busy;
+            _metaEditor = metaEditor;
 
             _levelName = new StringValueView(root.Q<VisualElement>("metadata-level-name-value"), _text);
             _levelDescription = new StringValueView(root.Q<VisualElement>("metadata-level-description-value"), _text);
@@ -88,10 +99,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _logoStatus = root.Q<Label>("metadata-level-logo-status");
             _logoBrowse = root.Q<Button>("metadata-level-logo-browse");
             _logoRemove = root.Q<Button>("metadata-level-logo-remove");
+            _logoMetadata = root.Q<Button>("metadata-level-logo-metadata");
 
             _tags = root.Q<TextField>("metadata-level-tags-value");
             _ageRating = root.Q<DropdownField>("metadata-level-age-rating");
             _ageRatingChoices = new LocalizedEnumDropdown<AgeRating>(_ageRating, text);
+            _aiGenerated = root.Q<DropdownField>("metadata-level-ai-generated");
+            _aiGeneratedChoices = new LocalizedEnumDropdown<AiGeneration>(_aiGenerated, text);
 
             _disposables = new CompositeDisposable(16);
         }
@@ -108,9 +122,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _levelAuthors.Changed.Subscribe(OnLevelAuthorsChanged).AddTo(_disposables);
             _ageRatingChoices.Register().AddTo(_disposables);
             _ageRating.SubscribeCallbackValue(OnAgeRatingChanged).AddTo(_disposables);
+            _aiGeneratedChoices.Register().AddTo(_disposables);
+            _aiGenerated.SubscribeCallbackValue(OnAiGeneratedChanged).AddTo(_disposables);
 
             _logoBrowse.SubscribeCallback<ClickEvent>(OnLogoBrowseClicked).AddTo(_disposables);
             _logoRemove.SubscribeCallback<ClickEvent>(OnLogoRemoveClicked).AddTo(_disposables);
+            _logoMetadata.SubscribeCallback<ClickEvent>(OnLogoMetadataClicked).AddTo(_disposables);
             _logoBrowse.SetEnabled(_logoService.CanBrowse);
             _logoService.Changed.Subscribe(LogoChanged).AddTo(_disposables);
 
@@ -196,6 +213,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             _tags.SetValueWithoutNotify(JoinTags(meta.LevelTags));
             _ageRatingChoices.SetValueWithoutNotify(meta.LevelAgeRating);
+            _aiGeneratedChoices.SetValueWithoutNotify(meta.LevelAiGenerated);
 
             RefreshLogo();
         }
@@ -211,6 +229,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _logoPreview.image = hasFile ? metaInfo.Logo : null;
             _logoPreview.style.display = hasFile ? DisplayStyle.Flex : DisplayStyle.None;
             _logoRemove.SetEnabled(!string.IsNullOrWhiteSpace(uri));
+            _logoMetadata.SetEnabled(!string.IsNullOrWhiteSpace(uri));
 
             _logoStatus.text = !metaInfo.IsValid()
                 ? _text.Get("editor_metadata-logo_no-level")
@@ -241,6 +260,29 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             using var _ = slot;
 
             await _logoService.Clear();
+        }
+
+        // The cover's record is opened like any resource's, keyed by its type alone, and committed as
+        // the same whole-list swap - so one Apply is one undo step, exactly as on a resource row.
+        private void OnLogoMetadataClicked(ClickEvent evt)
+        {
+            if (!_gameData.ValidLevel) return;
+
+            var meta = _gameData.MetaInfo.Meta;
+            _metaEditor.Open(ResourceMetaSync.TryFindLogo(meta, out var record) ? record : null,
+                ResourceType.LevelLogo, TypedResourceId.Null, CommitLogoRecord, RemoveLogoRecord);
+        }
+        private void CommitLogoRecord(ResourceMeta committed)
+            => ExecuteRecords(ResourceMetaSync.WithReplaced(_gameData.MetaInfo.Meta, ResourceType.LevelLogo,
+                TypedResourceId.Null, committed));
+        private void RemoveLogoRecord()
+            => ExecuteRecords(ResourceMetaSync.WithRemoved(_gameData.MetaInfo.Meta, ResourceType.LevelLogo,
+                TypedResourceId.Null));
+        private void ExecuteRecords(List<ResourceMeta> records)
+        {
+            var operation = _operationPool.Get<OpMetaResourcesMeta>();
+            operation.Init(records);
+            _levelEditor.Execute(operation, _gameData);
         }
 
         private void OnLevelNameChanged(IString value)
@@ -275,6 +317,16 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             var operation = _operationPool.Get<OpMetaLevelAgeRating>();
             operation.Init(rating);
+            _levelEditor.Execute(operation, _gameData);
+        }
+        private void OnAiGeneratedChanged(ChangeEvent<string> evt)
+        {
+            if (!_gameData.ValidLevel) return;
+            var value = _aiGeneratedChoices.Value.Value;
+            if (value == _gameData.MetaInfo.Meta.LevelAiGenerated) return;
+
+            var operation = _operationPool.Get<OpMetaLevelAiGenerated>();
+            operation.Init(value);
             _levelEditor.Execute(operation, _gameData);
         }
         private void OnEditLocalizedNameRequested()

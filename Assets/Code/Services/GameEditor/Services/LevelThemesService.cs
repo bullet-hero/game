@@ -18,8 +18,8 @@ namespace BH.Services.GameEditor.Services
     /// <summary>
     /// Add/remove/update a Theme on the currently open level. Same shape as LevelShapesService -
     /// themes are pure in-editor-authored data (see ThemeEditorView), no file/URI/async load step,
-    /// just operation dispatch + id allocation. AddFromLibrary/ExportToLibrary are the exception -
-    /// they bridge to ThemeLibraryService's device-wide file library (see that class).
+    /// just operation dispatch + id allocation. Import goes through CollectionImportService;
+    /// ExportToLibrary is the exception - it bridges to ThemeLibraryService's device-wide file library (see that class).
     /// </summary>
     public class LevelThemesService
     {
@@ -81,18 +81,6 @@ namespace BH.Services.GameEditor.Services
             _levelEditor.Execute(addOperation, _gameData);
         }
 
-        /// <summary> Imports a theme from the device library into the current level, keeping its original ThemeId. Throws if that id is already present in this level's Resources. </summary>
-        public void AddFromLibrary(ThemeId themeId)
-        {
-            if (!_themeLibrary.Themes.TryGetValue(themeId, out var theme))
-                throw new InvalidOperationException($"No theme library file found for {themeId}.");
-            if (_gameData.Level.Resources.Themes.ContainsKey(themeId))
-                throw new InvalidOperationException($"Theme {themeId} already exists in this level's resources.");
-
-            var operation = _operationPool.Get<OpLevelAddThemeResource>();
-            operation.Init(theme.Copy());
-            _levelEditor.Execute(operation, _gameData);
-        }
         /// <summary> Exports a theme from the current level into the device library. Throws if a library file for its ThemeId already exists. </summary>
         public UniTask ExportToLibrary(ThemeId themeId, CancellationToken token = default)
         {
