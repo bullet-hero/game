@@ -1,21 +1,28 @@
 /* The progress bar's checkpoint notches. One per ACTIVE checkpoint, placed by GameView, which sets
    only the horizontal position - everything a notch looks like lives here. The negative margin is
    half the width, so a notch is centred on its own frame rather than starting at it; the bar clips
-   (overflow: hidden), so one at either end is trimmed instead of hanging off. */
+   (overflow: hidden), so one at either end is trimmed instead of hanging off. A notch is exactly as
+   tall as the line and told apart only by colour, and it carries no radius: on a line this thin any
+   rung of the scale would round it into a dot.
+
+   THE TWO STATES ARE COLOURED FOR WHAT LIES UNDER THEM, not as a pair. A notch is reached exactly
+   when the playhead has passed it, so an unreached one always sits on the dark track and a reached
+   one always on the light fill - a light notch that stays light when reached would vanish into the
+   fill, which is what the previous grey-on-grey pair did. The unreached one is the dimmest text grey
+   at half opacity: on the black track full foreground3 read as a glaring white mark. */
 .checkpoint-tick {
     position: absolute;
     top: 0;
     bottom: 0;
-    width: 4px;
-    margin-left: -2px;
-    border-radius: var(--radius-small);
+    width: 6px;
+    margin-left: -3px;
     background-color: var(--color-foreground1);
-    opacity: 0.55;
+    opacity: 0.5;
 }
 
 /* Banked - a lost run comes back to the last notch wearing this. */
 .checkpoint-tick--reached {
-    background-color: var(--color-foreground3);
+    background-color: var(--color-link);
     opacity: 1;
 }
 
@@ -228,34 +235,49 @@
    moved onto the avatar: this element is what the portrait override and the ShowGameProgress switch
    both address, and `.hud-progress` inherits its alignment for free.
 
-   The bar was `left: 25%; right: 25%` - half the screen. That is a readable length across a
-   landscape phone and a stub across a portrait one, where the same 50% is a much shorter physical
-   distance and the checkpoint notches on it stop being distinguishable. Portrait widens it. */
+   The bar was a rounded 12px pill across the middle half of the screen (`left: 25%; right: 25%`,
+   8% insets in portrait). It is a thin line across the WHOLE width now, sitting on the physical
+   bottom edge - the markup marks it `safe-area-ignore` for that. Full width is also what fixed the
+   pill's portrait problem for good: the longest line the screen has is the one on which checkpoint
+   notches stay furthest apart. No radius, because a line that runs off both edges has no ends to
+   round. */
 .hud-bar {
     position: absolute;
-    left: 25%;
-    right: 25%;
+    left: 0;
+    right: 0;
     top: auto;
     bottom: 0;
 }
 
-.portrait .hud-bar {
-    left: 8%;
-    right: 8%;
-    bottom: 8px;
-}
+/* 8px, not the 3px this line first shipped at: the panel scales from 1920x1080 (PanelSettings,
+   match 0.5), so 3px came out at a pixel or two in a small Game view or on a phone and could not be
+   seen at all.
 
+   The TRACK is opaque black, the fill the brightest text grey but one. The grey-on-grey pair it
+   replaced (94 under 128) was chosen for a 12px pill; on a line lying over a moving level the only
+   pair that reads everywhere is a solid dark ground under a light fill. Opaque rather than
+   --color-background-plate, by the author's call: a translucent track let the level through and
+   the line never read as one object. */
 .hud-progress {
-    height: 12px;
+    height: 8px;
     flex-grow: 0;
     flex-shrink: 0;
-    background-color: rgb(94, 94, 94);
-    border-radius: 6px;
+    background-color: var(--color-black);
     overflow: hidden;
 }
 
 .portrait .hud-progress {
-    height: 16px;
+    height: 10px;
+}
+
+/* The fill's colour lives here rather than inline in the markup, so the notch colours above and the
+   fill they are chosen against sit in one file. GameView writes only its width. */
+.hud-progress-fill {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    background-color: var(--color-foreground2);
 }
 
 /* Bigger in portrait for the same reason the progress bar is wider - it is a touch target on a

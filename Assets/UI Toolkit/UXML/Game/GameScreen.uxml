@@ -5,11 +5,14 @@
          went onto the avatar, as the dashed ring drawn at its collision radius - see
          Services.Shared.Avatars' HitboxRingMath. The container stays because the portrait
          override and the ShowGameProgress switch both hang off it.
-         picking-mode Ignore, for the reason the on-screen controls carry it: this block lies
-         along the bottom edge of a screen played through with a finger. -->
-    <ui:VisualElement name="hud-bar" picking-mode="Ignore" class="hud-bar">
-        <ui:VisualElement name="progress-container" class="hud-progress">
-            <ui:VisualElement name="progress" style="flex-grow: 1; position: absolute; height: 100%; width: 67%; background-color: rgb(128, 128, 128);"/>
+         safe-area-ignore because the bar is a thin line along the PHYSICAL bottom edge, edge to
+         edge: an inset would lift it off the edge and shorten it on exactly the phones where every
+         pixel of length matters.
+         picking-mode Ignore on all three, for the reason the on-screen controls carry it: this block
+         lies along the bottom edge of a screen played through with a finger. -->
+    <ui:VisualElement name="hud-bar" picking-mode="Ignore" class="hud-bar safe-area-ignore">
+        <ui:VisualElement name="progress-container" picking-mode="Ignore" class="hud-progress">
+            <ui:VisualElement name="progress" picking-mode="Ignore" class="hud-progress-fill" style="width: 67%;"/>
         </ui:VisualElement>
     </ui:VisualElement>
     <ui:Button icon-image="project://database/Assets/Art/Sprites/Vector/Pause.svg?fileID=7388822144124034973&amp;guid=4e12ea401890f1e4da25727269706409&amp;type=3#Pause" name="pause" class="hud-pause"/>
