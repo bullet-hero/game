@@ -45,6 +45,55 @@ The push order is not cosmetic:
 
 ---
 
+## A beta: a version that is not a release
+
+A beta is a build of the NEXT version handed to testers before the release - almost always a Steam
+beta branch, but any channel that has one qualifies (Google Play internal/closed tracks, TestFlight).
+It is written with a `b` and a number from 1, on BOTH axes that move, and the same string on both:
+
+```
+gv 1.1.0b1   sv 1.1.0b1      the first beta of 1.1.0
+gv 1.1.0b2   sv 1.1.0b2      the second
+gv 1.1.0     sv 1.1.0        the release itself - an ordinary bump, stages 1-5
+```
+
+The number is there from the first beta (`b1`, never a bare `b`), so every string names exactly one
+build.
+
+**Of the five stages, a beta runs only the first.** What moves and what does not:
+
+| | Beta | Release |
+|---|---|---|
+| `bundleVersion` | `X.Y.ZbN` | `X.Y.Z` |
+| `Android.bundleVersionCode` | **+1, as always** - a beta upload burns its number like any other | +1 |
+| `iOS`/`macOS.buildNumber` | when a TestFlight upload is prepared, as always | same |
+| `sv` - all three copies | `X.Y.ZbN` if the SDK moved | `X.Y.Z` |
+| `DocsPublic` version lines | **untouched** - they state the current release | raised |
+| `CHANGELOG.md`, the SDK's `CHANGELOG.md`, `DocsPublic/<lang>/changelog/` | **nothing written** | stage 2 |
+| tags | **none** - no `gv*`, and above all no `sv*`, which would publish the beta to NuGet | stage 4 |
+
+Because no beta carries a tag, the release's texts still come from `git diff gv<previous release>`,
+which is the range they must cover - the betas in between leave no trace to exclude.
+
+Four consequences, each of which is easy to miss:
+
+- **A beta ships.** For the "unshipped generation" rule under `mg` it counts exactly like a release:
+  the moment a beta build carrying `ModelGenerations.Current` reaches a tester, that generation is
+  closed, and the next model change of the same release takes `Current + 1`.
+- **A beta's files are refused by the release before it.** A beta that raised `mg` writes files a
+  player's stable build throws `NewerGenerationException` on. That is Rule 11 working, not a defect -
+  but a tester switching back to the default branch meets it.
+- **`BH.SDK.csproj` cannot carry `X.Y.ZbN` to NuGet**, which refuses the string before restore. Its
+  literal `<Version>` stays `X.Y.ZbN` (the copy `SdkVersionAgreementTests` and `release.yml` read), and
+  a conditional line under it rewrites a beta to `X.Y.Z-beta.N` for the build. A manual
+  `workflow_dispatch` of `release.yml` on a beta commit therefore publishes a NuGet PRERELEASE - do not
+  run it there unless that is the intent.
+- **The App Store takes no `b`.** `bundleVersion` becomes `CFBundleShortVersionString`, which is
+  digits and dots only, so an iOS or macOS App Store build of a beta must be made with `X.Y.Z` and
+  told apart by its `buildNumber`. Android's `versionName` and Steam take the string as it is.
+
+---
+
 ## `gv` - the client
 
 ### 1. Raise it in the Editor, not in the file

@@ -8,6 +8,9 @@ description: Write a release's texts - every client block in CHANGELOG.md in the
 Stage 2 of a release - `Docs/VERSION-BUMP.md`, "A release: five stages". The bump is done, the
 author commits next, so everything this skill produces is written in one sitting and then handed over.
 
+**A beta (`X.Y.ZbN`) gets nothing from this skill** - no section, no block, no page, in any file.
+The release that follows it is written from `gv<previous release>`, which covers the betas too.
+
 **The files carry entries and nothing else** - no preamble, no explanation of the format, no note
 about how they are maintained. That is what this skill is for, and a file that starts explaining
 itself has been written wrong.

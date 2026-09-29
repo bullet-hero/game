@@ -53,6 +53,15 @@ the one line that also carries the site's `fv`, which the author raises there by
 ships). Grep `DocsPublic/` for the old number afterwards - lines that name a version as a
 milestone ("after `gv 1.0.0`") or as a style example stay.
 
+## A beta is stage 1 alone
+
+`gv X.Y.ZbN` / `sv X.Y.ZbN` (`1.1.0b1`, `1.1.0b2`, then `1.1.0`) - a build of the next version for
+testers, almost always a Steam beta branch. Bump only: `bundleVersionCode` still +1, but no
+changelog of any kind, no `DocsPublic` version lines, no tags (an `sv*` tag would publish it to
+NuGet). A beta that reaches anyone closes `ModelGenerations.Current` exactly like a release.
+`Docs/VERSION-BUMP.md`, "A beta" - including why the csproj rewrites the string and why an App Store
+build of a beta takes plain `X.Y.Z`.
+
 ## A release is five stages
 
 Bump, texts, commit, tags, push - `Docs/VERSION-BUMP.md`, "A release: five stages". Claude does the
