@@ -14459,6 +14459,35 @@ MonoBehaviour:
     m_Localized: Which language a Workshop item's title and description are taken in first
     m_Metadata:
       m_Items: []
+  - m_Id: 37688628931067904
+    m_Localized: Remove "{0}"? This unsubscribes you from the Workshop item and deletes its files from this device
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 37711085498925056
+    m_Localized: Grid
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37711085549256704
+    m_Localized: List
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37711085561839616
+    m_Localized: 'How the level browser in the editor opens: a list of rows with descriptions or a grid of covers. The button beside the search field still switches it until you close the editor'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37711085566033920
+    m_Localized: 'How the level browser in the menu opens: a grid of covers or a list of rows with descriptions. The button beside the search field still switches it until you leave'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37711085570228224
+    m_Localized: Levels View
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37711085570228225
+    m_Localized: Levels View
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
@@ -14659,3 +14688,4 @@ MonoBehaviour:
         - id: 37653056564887564
         - id: 37653056569081861
         - id: 37653056569081868
+        - id: 37688628931067904

@@ -49,6 +49,7 @@ namespace BH.Services.Shared.ViewsUnmanaged
     {
         private const string TitleKey = "root_level-delete_title";
         private const string MessageKey = "root_level-delete_message";
+        private const string WorkshopMessageKey = "root_level-delete_message-workshop";
         private const string StatisticsKey = "root_level-delete_statistics";
         private const string BackupsKey = "root_level-delete_backups";
         private const string ConfirmKey = "root_level-delete_confirm";
@@ -132,15 +133,18 @@ namespace BH.Services.Shared.ViewsUnmanaged
         // A question already up is answered as a Cancel first: two overlapping asks would leave the
         // first one's awaiter parked forever, and a level browser can produce two presses.
 
-        /// <summary> Shows the window and waits for the answer. </summary>
-        public async UniTask<LevelDeleteAnswer> AskAsync(string levelName, CancellationToken token)
+        /// <summary> Shows the window and waits for the answer. <paramref name="workshop"/> says the
+        /// level is a Workshop subscription, which removing ends. </summary>
+        public async UniTask<LevelDeleteAnswer> AskAsync(string levelName, CancellationToken token,
+            bool workshop = false)
         {
             Answer(false);
 
-            // string.Format rather than the table's own substitution: an entry created by a CSV
-            // import carries IsSmart = false, so its {0} would reach the screen as literal braces.
+            // Get(key, args), never string.Format(Get(key), ...): the entry is Smart, and resolving it
+            // without its argument had already emptied the {0} - `Delete ""?`. Get(key, args) formats
+            // a plain (CSV-imported) entry as well.
             _title.text = _text.Get(TitleKey);
-            _message.text = string.Format(_text.Get(MessageKey), levelName);
+            _message.text = _text.Get(workshop ? WorkshopMessageKey : MessageKey, levelName);
 
             Show();
             _pending = new UniTaskCompletionSource<LevelDeleteAnswer>();

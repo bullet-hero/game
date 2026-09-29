@@ -111,14 +111,15 @@ namespace BH.Services.Root.ViewsUnmanaged
 
             RefreshLabels();
 
-            _orphanStatistics.SubscribeCallback<ClickEvent>(
-                _ => _planRunner.CallAsync(CacheCleanupKind.OrphanStatistics)).AddTo(_disposables);
-            _orphanBackups.SubscribeCallback<ClickEvent>(
-                _ => _planRunner.CallAsync(CacheCleanupKind.OrphanBackups)).AddTo(_disposables);
-            _allStatistics.SubscribeCallback<ClickEvent>(
-                _ => _planRunner.CallAsync(CacheCleanupKind.AllStatistics)).AddTo(_disposables);
-            _allBackups.SubscribeCallback<ClickEvent>(
-                _ => _planRunner.CallAsync(CacheCleanupKind.AllBackups)).AddTo(_disposables);
+            _orphanStatistics
+                .SubscribeCallback<ClickEvent>(_ => _planRunner.CallAsync(CacheCleanupKind.OrphanStatistics))
+                .AddTo(_disposables);
+            _orphanBackups.SubscribeCallback<ClickEvent>(_ => _planRunner.CallAsync(CacheCleanupKind.OrphanBackups))
+                .AddTo(_disposables);
+            _allStatistics.SubscribeCallback<ClickEvent>(_ => _planRunner.CallAsync(CacheCleanupKind.AllStatistics))
+                .AddTo(_disposables);
+            _allBackups.SubscribeCallback<ClickEvent>(_ => _planRunner.CallAsync(CacheCleanupKind.AllBackups))
+                .AddTo(_disposables);
 
             _orphanStatisticsBusy.Register().AddTo(_disposables);
             _orphanBackupsBusy.Register().AddTo(_disposables);
@@ -179,7 +180,7 @@ namespace BH.Services.Root.ViewsUnmanaged
 
             // string.Format rather than the table's own substitution: an entry created by a CSV
             // import carries IsSmart = false, so its {0} would reach the screen as literal braces.
-            var message = string.Format(_text.Get(ConfirmKeyOf(kind)), plan.Count);
+            var message = _text.Get(ConfirmKeyOf(kind), plan.Count);
             _dangerousAction.Open(message, () => _applyRunner.CallAsync(plan));
         }
 
@@ -188,7 +189,7 @@ namespace BH.Services.Root.ViewsUnmanaged
         private async UniTask Apply(CacheCleanupPlan plan, CancellationToken token)
         {
             var deleted = await _cleanup.ApplyAsync(plan);
-            _result.text = string.Format(_text.Get(ResultKey), deleted);
+            _result.text = _text.Get(ResultKey, deleted);
         }
 
         private static string ConfirmKeyOf(CacheCleanupKind kind) => kind switch

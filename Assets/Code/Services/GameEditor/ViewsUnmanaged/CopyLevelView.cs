@@ -131,7 +131,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             // string.Format rather than the table's own substitution: an entry created by a CSV
             // import carries IsSmart = false, so its {0} would reach the screen as literal braces.
-            _title.text = string.Format(_text.Get(TitleKey), levelName);
+            _title.text = _text.Get(TitleKey, levelName);
 
             Show();
             _pending = new UniTaskCompletionSource<CopyLevelAnswer>();

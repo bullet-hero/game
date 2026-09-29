@@ -7,6 +7,7 @@ using BH.Core.Models.Levels;
 using BH.Core.Services;
 using BH.Core.Utils;
 using BH.SDK.Models.Enums.Meta;
+using BH.SDK.Models.Enums.Settings;
 using BH.SDK.Rules;
 using BH.Services.Shared.Search.Models;
 using BH.Services.Shared.Search.Utils;
@@ -46,8 +47,9 @@ namespace BH.Services.Shared.Levels
     //
     // THE LAYOUT TOGGLE IS THE ONE CONTROL THE EDITOR'S SEARCH DOES NOT HAVE, and levels are the one
     // domain that earns it: a cover is worth seeing, and so is a description, and no single cell
-    // shape shows both well. It defaults to the grid in portrait and the list in landscape, since
-    // that is where each reads better, and the player can override it either way.
+    // shape shows both well. Which one a screen OPENS on is a setting per host (the menu's defaults to
+    // the grid, where the cover leads; the editor's to the list), applied by ApplyDefaultLayout; the
+    // toggle switches it for the session.
 
     /// <summary>
     /// The level browser: a search field, source and state filters, and the results as either a grid
@@ -80,6 +82,9 @@ namespace BH.Services.Shared.Levels
         // is claim the player finished it. See LevelProgressBadge.ClearedUnassisted for what is
         // actually being read, and for the one case it can get wrong.
         private const string BotClearedIconClass = "browser-facet--bot";
+
+        /// <summary> The tint of a level the host cannot write, drawn in LevelBrowserStyle.uss. </summary>
+        private const string ReadOnlyCellClass = "browser-cell--readonly";
 
         private const string SortKeyPrefix = "root_level-browser_sort";
 
@@ -135,7 +140,7 @@ namespace BH.Services.Shared.Levels
         // for a host that forgot to say.
         private Func<LevelMetaInfo, bool> _canDelete;
 
-        private SearchCellLayout _layout = SearchCellLayout.List;
+        private SearchCellLayout _layout = SearchCellLayout.Grid;
         private LevelSort _sort = LevelSort.Recent;
         private string _query = string.Empty;
 
@@ -201,6 +206,13 @@ namespace BH.Services.Shared.Levels
         /// Without one, nothing is deletable. </summary>
         public void SetDeletePolicy(Func<LevelMetaInfo, bool> canDelete) => _canDelete = canDelete;
 
+        // Only the editor asks: there a level it cannot write opens as a copy, and the tint says so
+        // before the press. On the menu every level plays the same, so nothing is marked.
+        private Func<LevelMetaInfo, bool> _isReadOnly;
+
+        /// <summary> Which levels are drawn with the read-only tint. Without one, none are. </summary>
+        public void SetReadOnlyPolicy(Func<LevelMetaInfo, bool> isReadOnly) => _isReadOnly = isReadOnly;
+
         // The menu belongs to the PANEL, not to this view, so it outlives the screen that opened it -
         // which is exactly what makes this necessary: leaving one standing would drop a menu of level
         // actions over whatever comes next. Every host calls it when it hides.
@@ -262,11 +274,6 @@ namespace BH.Services.Shared.Levels
             RefreshSortButton();
             RefreshRequested?.Invoke();
         }
-
-        /// <summary> Picks the layout that reads better in this orientation. The player can still
-        /// toggle it; this only decides what they see first. </summary>
-        public void SetPortrait(bool portrait)
-            => SetLayout(portrait ? SearchCellLayout.Grid : SearchCellLayout.List);
 
         /// <summary> Redraws from the given levels, applying the current query and filters. </summary>
         public void Refresh(IReadOnlyList<LevelMetaInfo> levels, Func<LevelMetaInfo, string> sourceOf,
@@ -336,6 +343,9 @@ namespace BH.Services.Shared.Levels
         private void Bind(SearchCell cell, in SearchMatch match, in LevelMetaInfo info)
         {
             cell.SetLayout(_layout);
+
+            // Set on every bind, both ways: cells are pooled and rebound to other levels.
+            cell.EnableInClassList(ReadOnlyCellClass, _isReadOnly?.Invoke(info) == true);
 
             // NOTHING OF A NEWER LEVEL WAS READ, so nothing of it is drawn: its id - the folder's name -
             // and a line saying why. In BOTH layouts, since that line is the whole of what it can say.
@@ -812,6 +822,22 @@ namespace BH.Services.Shared.Levels
                 case LevelSort.Progress: return _text.GetOr(SortKeyPrefix + "-progress", "Progress");
                 default: return _text.GetOr(SortKeyPrefix + "-relevance", "Best match");
             }
+        }
+
+        // THE SETTING IS WHERE A BROWSER STARTS, NOT A LOCK. It is applied the first time and again
+        // only when the SETTING moved since, so a layout the player toggled survives closing and
+        // reopening the screen, while a new choice in Settings takes effect on the next opening.
+        private SearchCellLayout? _appliedDefault;
+
+        /// <summary> Applies the layout the settings ask this browser to open on. Call from the host's
+        /// ShowImpl. </summary>
+        public void ApplyDefaultLayout(LevelBrowserLayout setting)
+        {
+            var layout = setting == LevelBrowserLayout.List ? SearchCellLayout.List : SearchCellLayout.Grid;
+            if (_appliedDefault == layout) return;
+
+            _appliedDefault = layout;
+            SetLayout(layout);
         }
 
         private void ToggleLayout()

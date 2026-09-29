@@ -10,7 +10,7 @@
    `.browser--grid` / `.browser--list` are written by LevelBrowserView onto the element carrying
    `.browser` (NOT onto the TemplateContainer a host resolves - see that constructor for what it
    cost), exactly one present. They are a LOCAL pair rather than the orientation classes: which
-   layout the results take is a player's choice that the orientation only picks a default for.
+   layout the results take is a player's choice, and the grid is where every browser opens.
    `.portrait` on the panel root still reaches in here for the things that are genuinely about the
    frame's shape. */
 
@@ -212,6 +212,17 @@
     background-color: var(--color-background-hovered);
 }
 
+/* A LEVEL THE HOST CANNOT WRITE, tinted rather than labelled - only the editor asks for it, where
+   opening one offers a copy instead of the level itself. Three classes so it outranks both rules
+   above whatever the sheet order is. */
+.browser .search-cell.browser-cell--readonly {
+    background-color: var(--color-background-readonly);
+}
+
+.browser .search-cell.browser-cell--readonly:hover {
+    background-color: var(--color-background-readonly-hovered);
+}
+
 /* --- list: the picture doubles, the type grows by half -------------------------------------- */
 
 /* 64px was a badge; at arm's length on a phone it says nothing about which level it is. The row's
@@ -277,9 +288,20 @@
 
 /* 270 = 180 * 1.5. The preview follows it by the arithmetic SearchStyle.uss spells out - the cell's
    width less its own 8px padding and 3px border on both sides - and the two must move together or
-   the cover stops being square. */
+   the cover stops being square.
+
+   THE GAP IS WIDER THAN THE PICKER'S 3px: a cover is a picture with its own edges, and two of them
+   3px apart read as one torn image. Cells in a line stretch to its tallest, so a card with a
+   progress line and one without still end on the same edge. */
 .browser .search-cell--grid {
     width: 270px;
+    margin: 8px;
+    justify-content: flex-start;
+}
+
+/* The row of cards gets the same 8px from the scroll view's edges as they get from each other. */
+.browser--grid .browser-results .unity-scroll-view__content-container {
+    padding: 4px;
 }
 
 .browser .search-cell--grid .search-preview {
@@ -290,11 +312,41 @@
 .browser .search-cell--grid .search-cell__title {
     font-size: 33px;
     -unity-text-auto-size: best-fit 18px 33px;
+    margin-top: 6px;
+}
+
+/* THE META LINE WRAPS HERE, unlike the picker's. It carries the length and rating, the source chip
+   and the confidence word - at browsing size that is wider than one 248px line, and the shared rule
+   (`nowrap`, nothing clipped) pushed the chip out over the next card. Wrapped, the facts go onto a
+   second centred line instead, and each one that is text ellipsizes against the cell's width. */
+.browser .search-cell--grid .search-cell__meta {
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 4px;
+}
+
+.browser .search-cell--grid .search-cell__type,
+.browser .search-cell--grid .search-cell__tag,
+.browser .search-cell--grid .search-cell__badge {
+    max-width: 100%;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    margin-left: 4px;
+    margin-right: 4px;
+    margin-top: 2px;
+    margin-bottom: 2px;
 }
 
 .browser .search-cell--grid .search-cell__type {
     font-size: 27px;
     -unity-text-auto-size: best-fit 15px 27px;
+}
+
+.browser .search-cell--grid .search-cell__badge {
+    font-size: 22px;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit 16px 22px;
 }
 
 /* Shown only when the results are empty - LevelBrowserView toggles its display, so nothing here
@@ -362,9 +414,10 @@
 
 /* Two columns rather than however many fit: a phone is wide enough for two of these cells and a
    third would have to shrink below the size a cover is worth showing at. The percentage overrides
-   the fixed width above, so here the cover follows the cell instead of the other way round. */
+   the fixed width above, so here the cover follows the cell instead of the other way round. 44%
+   rather than 46% since the 8px gap on both sides of each card now sits outside the percentage. */
 .portrait .browser--grid .search-cell--grid {
-    width: 46%;
+    width: 44%;
 }
 
 .portrait .browser--grid .search-cell--grid .search-preview {
@@ -397,6 +450,7 @@
 /* A grid cell is 180px wide and already carries a cover, a title and a badge, so the number gives
    two points back rather than competing with them. */
 .browser .search-cell--grid .search-cell__action-label {
+    margin-top: 4px;
     font-size: 22px;
     -unity-text-generator: advanced;
     -unity-text-auto-size: best-fit 16px 22px;

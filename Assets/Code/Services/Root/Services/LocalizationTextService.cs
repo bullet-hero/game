@@ -147,10 +147,26 @@ namespace BH.Services.Root.Services
 
             if (!TryGetEntry(key, out var entry)) return key;
 
-            // Smart Format runs only for an entry flagged IsSmart; for anything else this is the
-            // plain value and the arguments are ignored, which is why passing them is harmless when
-            // the text has not been written to take any yet.
-            var text = entry.GetLocalizedString(args);
+            // BOTH KINDS OF ENTRY SUBSTITUTE HERE, and that is the one way a caller gets it right. A
+            // Smart entry resolved WITHOUT its arguments formats every placeholder into nothing, so
+            // the old pattern - string.Format(Get(key), name) - showed `Удалить ""?` and a copy named
+            // " (копия)". A plain entry (a CSV import leaves IsSmart false) is String.Format'ed from
+            // its raw value instead, and one written with no placeholders comes back unchanged.
+            string text;
+            if (entry.IsSmart)
+                text = entry.GetLocalizedString(args);
+            else
+            {
+                try
+                {
+                    text = args is { Length: > 0 } ? string.Format(entry.Value, args) : entry.Value;
+                }
+                catch (FormatException)
+                {
+                    text = entry.Value;
+                }
+            }
+
             return string.IsNullOrEmpty(text) ? key : text;
         }
 

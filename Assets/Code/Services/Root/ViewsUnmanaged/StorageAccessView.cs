@@ -140,7 +140,7 @@ namespace BH.Services.Root.ViewsUnmanaged
         {
             // string.Format rather than the table's own substitution: an entry created by a CSV
             // import carries IsSmart = false, so its {0} would reach the screen as literal braces.
-            var message = string.Format(_text.Get(ConfirmRevokeKey), grant.Name);
+            var message = _text.Get(ConfirmRevokeKey, grant.Name);
             _dangerousAction.Open(message, () =>
             {
                 NativeStorageProvider.Available?.ReleaseGrant(grant.Location);

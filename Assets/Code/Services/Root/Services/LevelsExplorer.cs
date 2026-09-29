@@ -72,6 +72,23 @@ namespace BH.Services.Root.Services
         public bool IsWritable(LevelMetaInfo info)
             => LevelWritability.Resolve(info.LevelDirectory != null, _levelsCache.SourceOf(info), _sources);
 
+        /// <summary> The read-only source that can still let go of this level (the workshop), or null
+        /// when the level is writable, shipped, or unattributed. </summary>
+        public IReleasableLevelSource ReleasableSourceOf(LevelMetaInfo info)
+        {
+            if (info.LevelDirectory == null || IsWritable(info)) return null;
+
+            var id = _levelsCache.SourceOf(info);
+            foreach (var source in _sources)
+                if (source.Id == id) return source as IReleasableLevelSource;
+
+            return null;
+        }
+
+        /// <summary> Whether this level may be deleted from this device: a writable one, or one whose
+        /// read-only source can release it first. </summary>
+        public bool IsRemovable(LevelMetaInfo info) => IsWritable(info) || ReleasableSourceOf(info) != null;
+
         public async UniTask Fetch(CancellationToken token = new())
         {
             _entries.Clear();

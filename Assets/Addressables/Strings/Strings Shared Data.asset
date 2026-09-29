@@ -13467,6 +13467,34 @@ MonoBehaviour:
     m_Key: settings_game-editor_publish-language-tooltip
     m_Metadata:
       m_Items: []
+  - m_Id: 37688628931067904
+    m_Key: root_level-delete_message-workshop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37711085498925056
+    m_Key: enum_level-browser-layout_grid
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37711085549256704
+    m_Key: enum_level-browser-layout_list
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37711085561839616
+    m_Key: hint_settings_game-editor-interface-levels-layout
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37711085566033920
+    m_Key: hint_settings_interface-levels-layout
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37711085570228224
+    m_Key: settings_game-editor_interface-levels-layout
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37711085570228225
+    m_Key: settings_interface_levels-layout
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

@@ -51,8 +51,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly AsyncRunner<LevelMetaInfo> _loadLevelRunner;
 
         private readonly LoadingImageView _loadingImageView;
+
         private readonly LevelBrowserView _browser;
-        private readonly OrientationService _orientation;
+
         // See LevelsExplorer.Sources: injecting this list into a child scope yields an empty one.
         private readonly LevelsExplorer _levelsExplorer;
         private readonly CopyLevelView _copyLevel;
@@ -74,7 +75,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         public EditorLevelsView(GameData gameData, EditorSettings editorSettings, ViewManager manager,
             LevelsExplorer levelsExplorer, LevelsCache levelsCache, EditorService editorService,
             LevelProtectionService protection, LocalizationService localization, BusyGateService busy,
-            UnsavedChangesGuard unsavedChanges, ILocalizedText text, OrientationService orientation,
+            UnsavedChangesGuard unsavedChanges, ILocalizedText text,
             CopyLevelView copyLevel, LevelCopyService levelCopy, ContextMenuView contextMenu,
             LevelDeleteView levelDelete, LevelDeleteService levelDeleteService,
             IFieldInputOpener fieldInput, LaunchArgsService launchArgs,
@@ -101,7 +102,6 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _levelsExplorerFetchRunner = new AsyncRunner(levelsExplorer.Fetch);
             _loadLevelRunner = new AsyncRunner<LevelMetaInfo>(LoadLevel);
 
-            _orientation = orientation;
             _levelsExplorer = levelsExplorer;
             _copyLevel = copyLevel;
             _levelCopy = levelCopy;
@@ -151,8 +151,15 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             {
                 // The metadata did not say so, and the document still is: the copy's own read is
                 // what finds out.
-                try { await OfferCopy(info, token); }
-                catch (NewerGenerationException) { _updateRequired.Open(UpdateRequiredReason.Level); }
+                try
+                {
+                    await OfferCopy(info, token);
+                }
+                catch (NewerGenerationException)
+                {
+                    _updateRequired.Open(UpdateRequiredReason.Level);
+                }
+
                 return;
             }
 
@@ -236,7 +243,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         // level that was not open at all.
         private bool CanDelete(LevelMetaInfo info)
         {
-            if (!_levelsExplorer.IsWritable(info)) return false;
+            if (!_levelsExplorer.IsRemovable(info)) return false;
             if (!_editorService.HasOpenLevel) return true;
             if (!_gameData.MetaInfo.IsValid() || !info.IsValid()) return true;
 
@@ -255,7 +262,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             if (_busy.IsBusy) return;
 
             var name = info.NewerFile ? info.LevelDirectory.Name : _localizationForPrompt.Resolve(info.Meta.LevelName);
-            var answer = await _levelDelete.AskAsync(name, token);
+            var answer = await _levelDelete.AskAsync(name, token, !_levelsExplorer.IsWritable(info));
             if (!answer.Confirmed) return;
 
             await _levelDeleteService.DeleteAsync(info, answer.DeleteStatistics,
@@ -325,9 +332,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _browser.RefreshRequested += RefreshBrowser;
             _browser.RescanRequested += Rescan;
             _browser.Chosen.Subscribe(info => _loadLevelRunner.CallAsync(info)).AddTo(_disposables);
-            _orientation.PortraitChanged.Subscribe(_browser.SetPortrait).AddTo(_disposables);
 
             _browser.SetDeletePolicy(CanDelete);
+            _browser.SetReadOnlyPolicy(info => !_levelsExplorer.IsWritable(info));
             _browser.DeleteRequested.Subscribe(info => _deleteLevelRunner.CallAsync(info))
                 .AddTo(_disposables);
 
@@ -366,7 +373,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             base.ShowImpl();
 
-            _browser.SetPortrait(_orientation.IsPortrait);
+            _browser.ApplyDefaultLayout(_gameData.Settings.GameEditor.Interface.LevelsLayout);
 
             // A RESCAN RATHER THAN A FETCH, and this is the one host that needs it: the levels in
             // this list are the ones being EDITED, so between two openings of this panel a level

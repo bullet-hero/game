@@ -139,6 +139,8 @@ namespace BH.Services.Shared.Utils
         public readonly Toggle Interface_OpenMenuOnLose;
         public readonly DropdownField Interface_MenuBackground;
         private readonly LocalizedEnumDropdown<MenuBackgroundKind> Interface_MenuBackground_Choices;
+        public readonly DropdownField Interface_LevelsLayout;
+        private readonly LocalizedEnumDropdown<LevelBrowserLayout> Interface_LevelsLayout_Choices;
         public readonly DropdownField Interface_ScreenOrientation;
         private readonly LocalizedEnumDropdown<ScreenOrientationLock> Interface_ScreenOrientation_Choices;
         public readonly Toggle Interface_ShowGameProgress;
@@ -236,6 +238,8 @@ namespace BH.Services.Shared.Utils
 
         public readonly DropdownField GameEditor_Interface_RotationUnit;
         private readonly LocalizedEnumDropdown<AngleDisplayUnit> GameEditor_Interface_RotationUnit_Choices;
+        public readonly DropdownField GameEditor_Interface_LevelsLayout;
+        private readonly LocalizedEnumDropdown<LevelBrowserLayout> GameEditor_Interface_LevelsLayout_Choices;
 
         private readonly CompositeDisposable _disposables = new();
 
@@ -362,6 +366,9 @@ namespace BH.Services.Shared.Utils
             Interface_MenuBackground = root.Q<DropdownField>("interface-menu-background");
             Interface_MenuBackground_Choices =
                 new LocalizedEnumDropdown<MenuBackgroundKind>(Interface_MenuBackground, text);
+            Interface_LevelsLayout = root.Q<DropdownField>("interface-levels-layout");
+            Interface_LevelsLayout_Choices =
+                new LocalizedEnumDropdown<LevelBrowserLayout>(Interface_LevelsLayout, text);
             Interface_ScreenOrientation = root.Q<DropdownField>("interface-screen-orientation");
             Interface_ScreenOrientation_Choices =
                 new LocalizedEnumDropdown<ScreenOrientationLock>(Interface_ScreenOrientation, text);
@@ -454,6 +461,9 @@ namespace BH.Services.Shared.Utils
             GameEditor_Interface_RotationUnit = root.Q<DropdownField>("game-editor-interface-rotation-unit");
             GameEditor_Interface_RotationUnit_Choices =
                 new LocalizedEnumDropdown<AngleDisplayUnit>(GameEditor_Interface_RotationUnit, text);
+            GameEditor_Interface_LevelsLayout = root.Q<DropdownField>("game-editor-interface-levels-layout");
+            GameEditor_Interface_LevelsLayout_Choices =
+                new LocalizedEnumDropdown<LevelBrowserLayout>(GameEditor_Interface_LevelsLayout, text);
         }
 
         public void Register()
@@ -569,6 +579,9 @@ namespace BH.Services.Shared.Utils
             Interface_MenuBackground_Choices.Register().AddTo(_disposables);
             Interface_MenuBackground_Choices.Value
                 .Subscribe(Interface_MenuBackground_Changed).AddTo(_disposables);
+            Interface_LevelsLayout_Choices.Register().AddTo(_disposables);
+            Interface_LevelsLayout_Choices.Value
+                .Subscribe(Interface_LevelsLayout_Changed).AddTo(_disposables);
             Interface_ScreenOrientation_Choices.Register().AddTo(_disposables);
             Interface_ScreenOrientation_Choices.Value
                 .Subscribe(Interface_ScreenOrientation_Changed).AddTo(_disposables);
@@ -699,6 +712,9 @@ namespace BH.Services.Shared.Utils
             GameEditor_Interface_RotationUnit_Choices.Register().AddTo(_disposables);
             GameEditor_Interface_RotationUnit_Choices.Value
                 .Subscribe(GameEditor_Interface_RotationUnit_Changed).AddTo(_disposables);
+            GameEditor_Interface_LevelsLayout_Choices.Register().AddTo(_disposables);
+            GameEditor_Interface_LevelsLayout_Choices.Value
+                .Subscribe(GameEditor_Interface_LevelsLayout_Changed).AddTo(_disposables);
         }
 
         public void Unregister()
@@ -778,6 +794,8 @@ namespace BH.Services.Shared.Utils
             GameEditor_ExpansionMask.Dispose();
             _statsAlignmentPresets.Dispose();
             Interface_MenuBackground_Choices.Dispose();
+            Interface_LevelsLayout_Choices.Dispose();
+            GameEditor_Interface_LevelsLayout_Choices.Dispose();
             Interface_ScreenOrientation_Choices.Dispose();
             Graphics_WindowMode_Choices.Dispose();
             Graphics_VSync_Choices.Dispose();
@@ -866,6 +884,12 @@ namespace BH.Services.Shared.Utils
         private void Interface_MenuBackground_Changed(MenuBackgroundKind value)
         {
             _gameData.Settings.Interface.MenuBackground = value;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        private void Interface_LevelsLayout_Changed(LevelBrowserLayout value)
+        {
+            _gameData.Settings.Interface.LevelsLayout = value;
             _onAnyChanged.OnNext(Unit.Default);
         }
 
@@ -1705,6 +1729,12 @@ namespace BH.Services.Shared.Utils
             _onAnyChanged.OnNext(Unit.Default);
         }
 
+        private void GameEditor_Interface_LevelsLayout_Changed(LevelBrowserLayout value)
+        {
+            _gameData.Settings.GameEditor.Interface.LevelsLayout = value;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
 
         // ONE ROW, for the one thing that changes this model from OUTSIDE this screen: F11
         // (FullscreenToggleService). A full Push() would be wrong here rather than merely
@@ -1797,6 +1827,7 @@ namespace BH.Services.Shared.Utils
 
             Interface_OpenMenuOnLose.value = _gameData.Settings.Interface.OpenMenuOnLose;
             Interface_MenuBackground_Choices.SetValueWithoutNotify(_gameData.Settings.Interface.MenuBackground);
+            Interface_LevelsLayout_Choices.SetValueWithoutNotify(_gameData.Settings.Interface.LevelsLayout);
             Interface_ScreenOrientation_Choices.SetValueWithoutNotify(
                 _gameData.Settings.Interface.ScreenOrientation);
             Interface_ShowGameProgress.value = _gameData.Settings.Interface.ShowGameProgress;
@@ -1883,6 +1914,8 @@ namespace BH.Services.Shared.Utils
                 _gameData.Settings.GameEditor.Interface.SelectionAutoOpenActive;
             GameEditor_Interface_RotationUnit_Choices.SetValueWithoutNotify(
                 _gameData.Settings.GameEditor.Interface.RotationDisplayUnit);
+            GameEditor_Interface_LevelsLayout_Choices.SetValueWithoutNotify(
+                _gameData.Settings.GameEditor.Interface.LevelsLayout);
         }
 
         public void Pull()
@@ -1962,6 +1995,7 @@ namespace BH.Services.Shared.Utils
             _gameData.Settings.Interface.ShowGameInterface = Interface_ShowGameInterface.value;
             _gameData.Settings.Interface.HitboxRingOpacity = Interface_HitboxRingOpacity.value;
             _gameData.Settings.Interface.AlertOnException = Interface_AlertOnException.value;
+            _gameData.Settings.Interface.LevelsLayout = Interface_LevelsLayout_Choices.Value.Value;
             _gameData.Settings.Interface.StatsActive = Interface_StatsActive.value;
             _gameData.Settings.Interface.StatsFrameObjects = Interface_StatsFrameObjects.value;
             _gameData.Settings.Interface.StatsLevelObjects = Interface_StatsLevelObjects.value;
@@ -2034,6 +2068,8 @@ namespace BH.Services.Shared.Utils
                 GameEditor_Interface_AutoOpenPanel.value;
             _gameData.Settings.GameEditor.Interface.RotationDisplayUnit =
                 GameEditor_Interface_RotationUnit_Choices.Value.Value;
+            _gameData.Settings.GameEditor.Interface.LevelsLayout =
+                GameEditor_Interface_LevelsLayout_Choices.Value.Value;
         }
     }
 }

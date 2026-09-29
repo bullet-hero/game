@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.IO;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 
@@ -37,5 +38,20 @@ namespace BH.Core.Models.Levels
         /// <summary> Appends every level this source currently offers. Implementations append rather
         /// than return, so one list serves every source and a partial scan is still usable. </summary>
         UniTask CollectAsync(List<LevelSourceEntry> output, CancellationToken token);
+    }
+
+    // A SOURCE THE GAME MAY NOT WRITE TO CAN STILL LET GO OF A LEVEL. A workshop folder is Steam's:
+    // saving into it is overwritten by the next update, and deleting it alone is undone by the next
+    // download, since the subscription is what puts it there. So removal is the SOURCE's step first
+    // (end the subscription) and only then the ordinary folder delete. A source with no such step -
+    // a shipped catalogue - simply does not implement this, and its levels stay undeletable.
+
+    /// <summary> A read-only source whose levels can still be removed from this device. </summary>
+    public interface IReleasableLevelSource : ILevelSource
+    {
+        /// <summary> Lets go of the level in <paramref name="directory"/> (for the workshop,
+        /// unsubscribes), so deleting the folder afterwards sticks. False when it could not, and the
+        /// folder must then be kept. </summary>
+        UniTask<bool> ReleaseAsync(DirectoryInfo directory, CancellationToken token);
     }
 }

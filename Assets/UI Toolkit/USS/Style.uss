@@ -43,6 +43,11 @@
     --color-background3: rgb(37, 37, 38);
     --color-background-hovered: rgb(42, 45, 46);
     --color-background-checked: rgb(55, 93, 138);
+    /* A plate that can be opened and not written to - a level the game ships or a Workshop one in
+       the editor's browser. Background2 with a cool cast, so it reads as "different", never as
+       disabled or as an error. */
+    --color-background-readonly: rgb(30, 32, 40);
+    --color-background-readonly-hovered: rgb(40, 44, 54);
 
     --color-foreground1: rgb(154, 160, 174);
     --color-foreground2: rgb(188, 195, 200);

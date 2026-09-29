@@ -52,7 +52,6 @@ namespace BH.Services.Menu.Views
         private readonly Button _back;
         private readonly LoadingImageView _loadingImageView;
         private readonly LevelBrowserView _browser;
-        private readonly OrientationService _orientation;
 
         private readonly StatisticsService _statistics;
         private readonly LaunchArgsService _launchArgs;
@@ -69,7 +68,7 @@ namespace BH.Services.Menu.Views
 
         public LevelsView(GameData gameData, KeybindingsService keybindings,
             LevelsExplorer levelsExplorer, LevelsCache levelsCache, LevelProtectionService protection,
-            LocalizationService localization, ILocalizedText text, OrientationService orientation,
+            LocalizationService localization, ILocalizedText text,
             StatisticsService statistics, ContextMenuView contextMenu, LevelDeleteView levelDelete,
             LevelDeleteService levelDeleteService, IFieldInputOpener fieldInput,
             LaunchArgsService launchArgs, UpdateRequiredView updateRequired, VisualElement root)
@@ -87,7 +86,6 @@ namespace BH.Services.Menu.Views
             _gameData = gameData;
             _keybindings = keybindings;
             _levelsCache = levelsCache;
-            _orientation = orientation;
             _levelsExplorer = levelsExplorer;
 
             _levelsExplorerFetchRunner = new AsyncRunner(levelsExplorer.Fetch);
@@ -131,17 +129,12 @@ namespace BH.Services.Menu.Views
             _browser.RescanRequested += Rescan;
             _browser.Chosen.Subscribe(info => _loadLevelRunner.CallAsync(info)).AddTo(_disposables);
 
-            // WRITABILITY IS THE WHOLE RULE HERE, unlike in the editor, which additionally refuses
-            // the level it currently has open. A shipped level has no folder to remove and a
-            // workshop one may not be touched; both come back false from the one shared resolver.
-            _browser.SetDeletePolicy(_levelsExplorer.IsWritable);
+            // REMOVABILITY IS THE WHOLE RULE HERE, unlike in the editor, which additionally refuses
+            // the level it currently has open. A shipped level has no folder to remove; a workshop
+            // one is removed by unsubscribing first (LevelDeleteService).
+            _browser.SetDeletePolicy(_levelsExplorer.IsRemovable);
             _browser.DeleteRequested.Subscribe(info => _deleteLevelRunner.CallAsync(info))
                 .AddTo(_disposables);
-
-            // A resize across the breakpoint changes which layout reads better, and the browser only
-            // uses this to pick a DEFAULT - a player who toggled it keeps their choice until the next
-            // time the frame's shape changes.
-            _orientation.PortraitChanged.Subscribe(_browser.SetPortrait).AddTo(_disposables);
 
             _levelsCache.EntriesUpdated.Subscribe(_ => OnEntriesUpdated()).AddTo(_disposables);
 
@@ -175,8 +168,8 @@ namespace BH.Services.Menu.Views
         {
             base.ShowImpl();
 
+            _browser.ApplyDefaultLayout(_gameData.Settings.Interface.LevelsLayout);
             _cancelDisposable = _keybindings.SubscribeCancelWindow(Close);
-            _browser.SetPortrait(_orientation.IsPortrait);
             _levelsExplorerFetchRunner.CallAsync();
         }
 
@@ -287,7 +280,7 @@ namespace BH.Services.Menu.Views
             if (!info.IsValid()) return;
 
             var name = info.NewerFile ? info.LevelDirectory.Name : _localization.Resolve(info.Meta.LevelName);
-            var answer = await _levelDelete.AskAsync(name, token);
+            var answer = await _levelDelete.AskAsync(name, token, !_levelsExplorer.IsWritable(info));
             if (!answer.Confirmed) return;
 
             await _levelDeleteService.DeleteAsync(info, answer.DeleteStatistics,

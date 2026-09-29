@@ -660,6 +660,14 @@
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_interface-menu-background" class="hint-btn--field"/>
                         </ui:VisualElement>
                         <ui:VisualElement style="flex-direction: row;">
+                            <ui:DropdownField style="flex-grow: 1;" label="Levels View" name="interface-levels-layout" choices="Grid,List" index="0" class="dropdown2">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37711085570228225)"/>
+                                </Bindings>
+                            </ui:DropdownField>
+                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_interface-levels-layout" class="hint-btn--field"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement style="flex-direction: row;">
                             <ui:DropdownField style="flex-grow: 1;" label="Screen Orientation" name="interface-screen-orientation" choices="Auto-Rotate,Horizontal,Vertical" index="1" tooltip="Which way round the device is held. Horizontal and Vertical lock an axis rather than a side, so turning the device over keeps playing. On desktop this reports the shape of the window instead" class="dropdown2">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26083461486862338)"/>
@@ -1205,6 +1213,14 @@
                                 </Bindings>
                             </ui:DropdownField>
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-interface-rotation-unit" class="hint-btn--field"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement style="flex-direction: row;">
+                            <ui:DropdownField style="flex-grow: 1;" label="Levels View" name="game-editor-interface-levels-layout" choices="Grid,List" index="1" class="dropdown2">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37711085570228224)"/>
+                                </Bindings>
+                            </ui:DropdownField>
+                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-interface-levels-layout" class="hint-btn--field"/>
                         </ui:VisualElement>
                         <ui:VisualElement style="flex-direction: row;">
                             <ui:Toggle style="flex-grow: 1;" label="Report Clamped Values" name="game-editor-interface-log-clamps" value="true" class="toggle1">

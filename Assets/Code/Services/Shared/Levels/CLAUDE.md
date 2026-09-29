@@ -51,8 +51,14 @@ were near-identical copies before, down to both having a `search` field whose ha
     longer RANKS, exactly as Duration and Progress already behave. Best match is one menu item away.
 - **The grid/list toggle is the one control the editor's search does not have**, and levels are
   the one domain that earns it: a cover is worth seeing and so is a description, and no single
-  cell shape shows both. Orientation picks the default (grid in portrait, list in landscape); the
-  player can override it.
+  cell shape shows both. **Where each host STARTS is a setting** - `InterfaceSettings.LevelsLayout`
+  for the menu (Grid, the cover leads) and `EditorInterfaceSettings.LevelsLayout` for the editor
+  (List, an author finds a level by name) - applied by `ApplyDefaultLayout` from the host's
+  `ShowImpl`, and re-applied only when the SETTING moved, so a session toggle survives reopening.
+  The orientation no longer picks it.
+- **A level the host cannot write is TINTED** (`SetReadOnlyPolicy`, `.browser-cell--readonly`,
+  `--color-background-readonly`). Only the editor sets it - opening one there offers a copy - and
+  the class is written on every bind, both ways, because cells are pooled.
 - **The layout classes go on the element carrying `.browser`, never on the TemplateContainer.**
   Both hosts reach the browser through `<ui:Instance>`, so what `root.Q(name)` returns is the
   container and the browser proper is its child. Writing `browser--grid` onto the container left
@@ -84,10 +90,14 @@ were near-identical copies before, down to both having a `search` field whose ha
   in the panel's `overlay-host`, so it survives a screen swap - hence `CloseMenu()`, which every
   host calls when it hides, and the `Hide()` in `Dispose`.
 - **Which level may be deleted is the HOST's answer** (`SetDeletePolicy`), because it is not the
-  same question in the two of them: the menu asks only `LevelsExplorer.IsWritable`, the editor also
+  same question in the two of them: the menu asks only `LevelsExplorer.IsRemovable`, the editor also
   refuses the level it currently has open - that one is deleted through `EditorService.Delete`,
   which disposes it. Absent, nothing is deletable. `DeleteRequested` is the browser's whole part in
   it; confirming and carrying it out is the host's, exactly as opening a row is.
+- **Removable is wider than writable.** A read-only source may implement Core's
+  `IReleasableLevelSource`; the workshop does (unsubscribe). `LevelDeleteService` releases first and
+  deletes the folder only when that succeeded - no running Steam client means no delete, since the
+  next download would put the folder back. A shipped catalogue has no release and stays undeletable.
 - **`Levels/LevelWritability`** is the rule behind that first half, lifted out of the editor's own
   browser host once the menu's browser needed the same answer (`Tests/LevelWritabilityTests`).
   **`Levels/LevelCacheOrphans`** is the other pure piece: which kept files belong to levels no

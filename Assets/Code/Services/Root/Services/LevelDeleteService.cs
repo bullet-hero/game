@@ -72,6 +72,16 @@ namespace BH.Services.Root.Services
 
             var levelId = info.Meta.LevelId;
 
+            // A READ-ONLY SOURCE LETS GO FIRST (the workshop unsubscribes), or the folder deleted
+            // below comes straight back with the next download. A source that cannot release keeps
+            // its folder, and a level from a source with no release step is not deletable at all.
+            if (!_levelsExplorer.IsWritable(info))
+            {
+                var releasable = _levelsExplorer.ReleasableSourceOf(info);
+                if (releasable == null) return false;
+                if (!await releasable.ReleaseAsync(info.LevelDirectory, token)) return false;
+            }
+
             try
             {
                 await _levelLoader.DeleteLevel(info.LevelDirectory);
