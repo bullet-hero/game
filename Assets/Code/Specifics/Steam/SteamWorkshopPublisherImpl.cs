@@ -33,13 +33,14 @@ namespace BH.Specifics.Steam
     public static class SteamWorkshopPublisherImpl
     {
         private const int MaxOwnedPages = 20;
+        private const long MinPreviewBytes = 16;
 
         /// <summary> Creates or updates the item <paramref name="request"/> describes. </summary>
         public static async UniTask<WorkshopPublishResult> PublishAsync(WorkshopPublishRequest request,
             IProgress<float> progress, CancellationToken token)
         {
             if (!SteamRuntime.IsRunning)
-                return WorkshopPublishResult.Failed("Steam is not running.");
+                return WorkshopPublishResult.Failed(WorkshopFailure.SteamNotRunning, "Steam is not running.");
 
             var isCollection = request.Content == WorkshopItemContent.Collection;
             var tags = WorkshopTags.For(isCollection, request.ContentKinds);
@@ -47,7 +48,8 @@ namespace BH.Specifics.Steam
             var description = WorkshopRequestValidator.FitDescription(request.Description ?? string.Empty);
             var preview = request.PreviewFile;
             var previewBytes = !string.IsNullOrEmpty(preview) && File.Exists(preview) ? new FileInfo(preview).Length : 0;
-            if (previewBytes == 0) preview = null;
+            // Steam refuses a preview under 16 bytes with the same InvalidParam as everything else.
+            if (previewBytes < MinPreviewBytes) preview = null;
             var files = Directory.Exists(request.ContentFolder)
                 ? Directory.GetFiles(request.ContentFolder, "*", SearchOption.AllDirectories).Length
                 : 0;
@@ -55,13 +57,15 @@ namespace BH.Specifics.Steam
             var problems = WorkshopRequestValidator.Validate(request.Bhid, title, description, preview, previewBytes,
                 tags, files);
             if (problems.Count > 0)
-                return WorkshopPublishResult.Failed("The item cannot be submitted: " + string.Join(", ", problems));
+                return WorkshopPublishResult.Failed(WorkshopFailure.InvalidRequest,
+                    "The item cannot be submitted: " + string.Join(", ", problems));
 
             try
             {
                 var existing = await FindOwnedAsync(request.Bhid, token);
                 if (existing.HasValue && existing.Value.Owner.Id.Value != SteamClient.SteamId.Value)
-                    return WorkshopPublishResult.Failed("This item belongs to another author - publish it as a new one.");
+                    return WorkshopPublishResult.Failed(WorkshopFailure.NotOwner,
+                        $"Item {existing.Value.Id.Value} belongs to another Steam account - publish it as a new one.");
 
                 var editor = existing.HasValue ? new Editor(existing.Value.Id) : Editor.NewCommunityFile;
                 editor = editor
@@ -89,21 +93,68 @@ namespace BH.Specifics.Steam
 
                 var result = await SteamRuntime.AwaitPumped(editor.SubmitAsync(progress, null), token);
                 if (!result.Success)
-                    return WorkshopPublishResult.Failed($"Steam refused the item: {result.Result}.");
+                {
+                    // A file id of zero means CreateItem itself failed (the app's Workshop setup); a real
+                    // one means the item exists and only the update was refused (content, preview, tags).
+                    var detail = $"Steam answered {result.Result} at " +
+                                 $"{(result.FileId.Value == 0 ? "CreateItem" : "SubmitItemUpdate of " + result.FileId.Value)}. " +
+                                 $"App {SteamClient.AppId.Value}, account {SteamClient.SteamId.Value}, " +
+                                 $"{(existing.HasValue ? "update of " + existing.Value.Id.Value : "new item")}, " +
+                                 $"{files} files, preview {(preview == null ? "none" : previewBytes + " bytes")}, " +
+                                 $"tags [{string.Join(", ", tags)}], title {title?.Length ?? 0} chars, " +
+                                 $"description {description.Length} chars.";
+                    BHLogger.LogError($"Workshop publish refused. {detail} Content '{request.ContentFolder}', preview '{preview}'.");
+                    // A NEW item whose update was refused is an empty private item with no `bhid`, so
+                    // no later publish can find it again: every retry would leave one more orphan in
+                    // the author's Workshop. It is removed here; an existing item is never touched.
+                    if (!existing.HasValue && result.FileId.Value != 0)
+                    {
+                        var deleted = await SteamRuntime.AwaitPumped(SteamUGC.DeleteFileAsync(result.FileId), token);
+                        if (!deleted) BHLogger.LogError($"Could not remove the empty Workshop item {result.FileId.Value}.");
+                    }
+
+                    return WorkshopPublishResult.Failed(FailureOf(result.Result), detail);
+                }
+
+                // Descriptors go up in an update of their own (SteamContentDescriptors says why). A new
+                // item with none ticked has nothing to set; an existing one always gets the full set,
+                // since unticking has to remove what an earlier upload declared.
+                string warning = null;
+                if (existing.HasValue || request.Descriptors != WorkshopContentDescriptors.None)
+                {
+                    var applied = await SteamContentDescriptors.ApplyAsync(result.FileId, request.Descriptors, token);
+                    if (applied != null)
+                    {
+                        warning = "The content descriptors were not set: " + applied;
+                        BHLogger.LogError($"Workshop item {result.FileId.Value}: {warning}");
+                    }
+                }
 
                 return new WorkshopPublishResult(true, result.FileId.Value, !existing.HasValue,
-                    result.NeedsWorkshopAgreement, null);
+                    result.NeedsWorkshopAgreement, null, WorkshopFailure.None, warning);
             }
             catch (OperationCanceledException)
             {
-                return WorkshopPublishResult.Failed("Publishing was cancelled.");
+                return WorkshopPublishResult.Failed(WorkshopFailure.Cancelled, "Publishing was cancelled.");
             }
             catch (Exception exception)
             {
                 BHLogger.LogError($"Workshop publish failed: {exception}");
-                return WorkshopPublishResult.Failed(exception.Message);
+                return WorkshopPublishResult.Failed(WorkshopFailure.Other, exception.Message);
             }
         }
+
+        /// <summary> What a Steam result means to the author. </summary>
+        private static WorkshopFailure FailureOf(Result result) => result switch
+        {
+            Result.AccessDenied or Result.InsufficientPrivilege or Result.Banned or Result.AccountDisabled
+                => WorkshopFailure.AccessDenied,
+            Result.InvalidParam => WorkshopFailure.InvalidParam,
+            Result.LimitExceeded => WorkshopFailure.LimitExceeded,
+            Result.Timeout or Result.NoConnection or Result.ServiceUnavailable or Result.Busy
+                or Result.RemoteCallFailed => WorkshopFailure.Connection,
+            _ => WorkshopFailure.Other,
+        };
 
         /// <summary> Opens an item's page in the Steam overlay - where its legal agreement is accepted. </summary>
         public static void OpenItemPage(ulong fileId)

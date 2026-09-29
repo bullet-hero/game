@@ -82,10 +82,12 @@ namespace BH.Core.Utils
 
             if (text == null) return Fallback(number);
 
-            if (languageCode != null && text.TryGetInLanguage(key, languageCode, out var localized))
+            if (languageCode != null && text.TryGetTemplate(key, languageCode, out var localized))
                 return localized;
 
-            return text.TryGet(key, out var current) ? current : Fallback(number);
+            // TryGetTemplate, never TryGet: the entry is Smart, and resolving it with no arguments
+            // turns "{0} (copy)" into " (copy)" - which is what every copy used to be called.
+            return text.TryGetTemplate(key, null, out var current) ? current : Fallback(number);
         }
 
         // Used when nothing resolves at all - a name is still better than an empty label, and this

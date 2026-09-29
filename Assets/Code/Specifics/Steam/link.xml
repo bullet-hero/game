@@ -1,0 +1,28 @@
+<!-- SteamContentDescriptors reaches Facepunch's internal ISteamUGC by reflection, which managed code
+     stripping cannot see. These keep the members it names in every player build. -->
+<linker>
+    <assembly fullname="Facepunch.Steamworks.Win64" ignoreIfMissing="1">
+        <type fullname="Steamworks.SteamUGC" preserve="all"/>
+        <type fullname="Steamworks.ISteamUGC" preserve="all"/>
+        <type fullname="Steamworks.UGCContentDescriptorID" preserve="all"/>
+        <type fullname="Steamworks.CallResult`1" preserve="all"/>
+        <type fullname="Steamworks.Data.SubmitItemUpdateResult_t" preserve="all"/>
+        <type fullname="Steamworks.Data.UGCUpdateHandle_t" preserve="all"/>
+    </assembly>
+    <assembly fullname="Facepunch.Steamworks.Win32" ignoreIfMissing="1">
+        <type fullname="Steamworks.SteamUGC" preserve="all"/>
+        <type fullname="Steamworks.ISteamUGC" preserve="all"/>
+        <type fullname="Steamworks.UGCContentDescriptorID" preserve="all"/>
+        <type fullname="Steamworks.CallResult`1" preserve="all"/>
+        <type fullname="Steamworks.Data.SubmitItemUpdateResult_t" preserve="all"/>
+        <type fullname="Steamworks.Data.UGCUpdateHandle_t" preserve="all"/>
+    </assembly>
+    <assembly fullname="Facepunch.Steamworks.Posix" ignoreIfMissing="1">
+        <type fullname="Steamworks.SteamUGC" preserve="all"/>
+        <type fullname="Steamworks.ISteamUGC" preserve="all"/>
+        <type fullname="Steamworks.UGCContentDescriptorID" preserve="all"/>
+        <type fullname="Steamworks.CallResult`1" preserve="all"/>
+        <type fullname="Steamworks.Data.SubmitItemUpdateResult_t" preserve="all"/>
+        <type fullname="Steamworks.Data.UGCUpdateHandle_t" preserve="all"/>
+    </assembly>
+</linker>

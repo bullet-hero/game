@@ -39,6 +39,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly VisualElement _body;
         private readonly Button _run;
         private readonly Label _status;
+        private readonly VisualElement _outcome;
         private readonly BusyButtonView _runBusy;
         private readonly CompositeDisposable _disposables = new(4);
 
@@ -78,12 +79,24 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _body.AddToClassList("share-body");
             root.Add(_body);
 
+            // Progress reads beside the button that started it; how the run ended goes under both, past
+            // a separator, so the result never reads as one more finding of the report above.
+            var runRow = new VisualElement();
+            runRow.AddToClassList("share-run-row");
+            root.Add(runRow);
+
+            _status = Line(runRow);
+            _status.AddToClassList("share-run-row__status");
+
             _run = new Button(() => Run().Forget());
             _run.AddToClassList("btn-safe1");
             _run.AddToClassList("share-run");
-            root.Add(_run);
+            runRow.Add(_run);
 
-            _status = Line(root);
+            _outcome = new VisualElement();
+            _outcome.AddToClassList("share-outcome");
+            _outcome.style.display = DisplayStyle.None;
+            root.Add(_outcome);
 
             _runBusy = new BusyButtonView(context.Busy, _run, () => _session?.CanRun == true);
             _runBusy.Register().AddTo(_disposables);
@@ -95,6 +108,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             _subject = subject;
             _status.text = string.Empty;
+            ClearOutcome();
 
             var available = _context.Registry.For(subject);
             var remembered = _context.Remembered(subject.Kind);
@@ -156,6 +170,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _session?.Dispose();
             _session = null;
             _body.Clear();
+            ClearOutcome();
+        }
+
+        private void ClearOutcome()
+        {
+            _outcome.Clear();
+            _outcome.style.display = DisplayStyle.None;
         }
 
         private void Pick()
@@ -186,7 +207,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             using (slot)
             {
                 _status.text = string.Empty;
-                await session.Run(_status, CancellationToken.None);
+                ClearOutcome();
+                await session.Run(_status, _outcome, CancellationToken.None);
             }
         }
 

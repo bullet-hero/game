@@ -14136,6 +14136,329 @@ MonoBehaviour:
     m_Localized: Textures, fonts and audio go to the Workshop only as part of a prefab, theme, shape or effect. Add one to the collection, or share it as an archive
     m_Metadata:
       m_Items: []
+  - m_Id: 37632832067207168
+    m_Localized: The collection has nothing in it. Add at least one resource before sharing it
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37632832121733120
+    m_Localized: The collection has no license of its own, so nobody knows what they may do with its contents. Pick one on the collection card, CC BY 4.0 is the usual choice
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37632832121733121
+    m_Localized: '{0} "{1}" points at the file {2}, and that file is not in the collection folder. Put the file back or remove the resource'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 37632832130121728
+    m_Localized: The collection has no name. Set one on the collection card
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37632832130121729
+    m_Localized: '{2} "{3}" uses {0} {1}, which this collection does not carry. Add it to the collection, or it will be missing in every level that imports this one'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 37632832130121730
+    m_Localized: '{0} weighs {1}, the limit for one data file is {2}. That usually means too many objects or keyframes'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 37632832130121731
+    m_Localized: The level has no age rating. Set it in Level Settings, Metadata
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37632832130121732
+    m_Localized: The level credits nobody. Add yourself in Level Settings, Metadata, Authors
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37632832130121733
+    m_Localized: 'The level is licensed as {0}. This service accepts: {1}. Change the license in Level Settings, Metadata'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 37632832130121734
+    m_Localized: The level has no license of its own. Choose one in Level Settings, Metadata
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37632832130121735
+    m_Localized: Everything together weighs {0}, the limit is {1}. Compress the audio or the textures, or remove what is not used
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 37632832130121736
+    m_Localized: Every permission recorded for {0} "{1}" has expired. Renew it with the rights holder or replace the resource
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 37632832130121737
+    m_Localized: A permission of {0} "{1}" names no scope or no link to the proof, so nobody can check it. Fill both in its credits
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 37632832130121738
+    m_Localized: '{0} "{1}" credits nobody, and this service wants a credit on every resource. Add the author in its credits'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 37632832130121739
+    m_Localized: '{0} "{1}" has no checksum in its credits, so a takedown could not find it again'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 37632832130121740
+    m_Localized: '{0} "{1}" is licensed as {2}. This service accepts: {3}. Replace the resource or record the rights holder''s permission in its credits'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 37632832130121741
+    m_Localized: '{0} "{1}" states no license, and without one nobody may pass it on. Open its credits and choose the license written on the page it came from'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 37632832130121742
+    m_Localized: '{0} "{1}" has no credits at all. Open its tab and press Credits: who made it and under what license'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 37632832130121743
+    m_Localized: A credits record points at {0} "{1}", which the level no longer has. It does no harm, delete it to keep the list clean
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 37632832130121744
+    m_Localized: '{0} "{1}" weighs {2}, the limit for one file is {3}. Re-encode or shrink it'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 37632832130121745
+    m_Localized: '{0} "{1}" is stored as {2}. This service accepts: {3}. Copy the file into the level folder'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 37632832130121746
+    m_Localized: '{0} "{1}" has no link to the page it came from. Not required, it only helps answer "where is this from". If you made it yourself, ignore this'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 37632832130121747
+    m_Localized: '{0} "{1}" comes from {2}, which hosts works under different terms. Check the license on the exact page. {3}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 37632832130121748
+    m_Localized: '{0} "{1}" comes from {2}, and nothing from there may be published. {3}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 37632832130121749
+    m_Localized: '{0} "{1}" comes from {2}, a site this service knows nothing about. Make sure the license in its credits is the one written on that page'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 37632832130121750
+    m_Localized: any
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37632832130121751
+    m_Localized: Why, and what to do
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37632832130121752
+    m_Localized: '{0} "{1}"'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 37653056522944512
+    m_Localized: Steam refuses this when the account does not own the game, is limited (no purchases on Steam yet), or is restricted from the Workshop. Check that the game is in this account's library
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056564887552
+    m_Localized: The upload was stopped before it finished. Nothing was published
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056564887553
+    m_Localized: Steam did not answer in time. Check the connection and the Steam status, then try again
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056564887554
+    m_Localized: Steam refuses this when the game's Workshop is not set up to take uploads, or when Steam runs under another game's id. Restart Steam and the game. If it repeats, tell the developer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056564887555
+    m_Localized: 'The title, description, preview or tags break one of Steam''s limits: a title up to 128 characters, a description up to 8000, a png or jpg preview up to 1 MB'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056564887556
+    m_Localized: Your Workshop storage on Steam is full. Delete old items in your Workshop files and try again
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056564887557
+    m_Localized: Textures, fonts and audio go up only as part of a prefab, theme, shape or effect. Add one to the collection
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056564887558
+    m_Localized: This item was published from another Steam account. Publish from that account, or make a copy of the level so it goes up as a new item
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056564887559
+    m_Localized: Steam answered in a way the game does not recognise. Try once more. If it repeats, send the line above to the developer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056564887560
+    m_Localized: A protected level never leaves the device. Remove the protection on the Dangerous tab or share an archive
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056564887561
+    m_Localized: The game could not copy the files into a temporary folder. Check free disk space and that no other program holds the level files open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056564887562
+    m_Localized: Start the Steam client, sign in, and restart the game from Steam
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056564887563
+    m_Localized: Only the Steam version of the game can publish to the Workshop. Share the level as an archive instead
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056564887564
+    m_Localized: 'What was sent and what Steam answered: {0}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 37653056569081856
+    m_Localized: Workshop legal agreement
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056569081857
+    m_Localized: Publishing guide
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056569081858
+    m_Localized: https://bullethero.space/en/docs/editor/reference/publishing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056569081859
+    m_Localized: Steam Support
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056569081860
+    m_Localized: Open in the Workshop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056569081861
+    m_Localized: 'Published, but: {0}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 37653056569081862
+    m_Localized: Adult-only sexual content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056569081863
+    m_Localized: Frequent nudity or sexual content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056569081864
+    m_Localized: General mature content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056569081865
+    m_Localized: Some nudity or sexual content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056569081866
+    m_Localized: Frequent violence or gore
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056569081867
+    m_Localized: Content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056569081868
+    m_Localized: 'Title and description go up in: {0}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 37653056569081869
+    m_Localized: as written, the text is not localized
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056569081870
+    m_Localized: English
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056569081871
+    m_Localized: System
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056577470464
+    m_Localized: Steam denied access
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056577470465
+    m_Localized: cancelled
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056577470466
+    m_Localized: Steam could not be reached
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056577470467
+    m_Localized: Steam did not accept the item
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056577470468
+    m_Localized: the item breaks a Steam limit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056577470469
+    m_Localized: your Workshop storage is full
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056577470470
+    m_Localized: the collection holds only media
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056577470471
+    m_Localized: no error
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056577470472
+    m_Localized: the item belongs to another account
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056577470473
+    m_Localized: an unexpected error
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056577470474
+    m_Localized: the level is protected
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056577470475
+    m_Localized: the files could not be prepared
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056577470476
+    m_Localized: Steam is not running
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056577470477
+    m_Localized: this build has no Steam
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056585859072
+    m_Localized: Which language a Workshop item's title and description go up in first. <b><color=#D4B483>English</color></b>, or <b><color=#D4B483>System</color></b> - the device's own language
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056598441984
+    m_Localized: Publish Language
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056598441985
+    m_Localized: Which language a Workshop item's title and description are taken in first
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
@@ -14313,3 +14636,26 @@ MonoBehaviour:
         - id: 37574697877110797
         - id: 37584532366557197
         - id: 37584532454637571
+        - id: 37632832121733121
+        - id: 37632832130121729
+        - id: 37632832130121730
+        - id: 37632832130121733
+        - id: 37632832130121735
+        - id: 37632832130121736
+        - id: 37632832130121737
+        - id: 37632832130121738
+        - id: 37632832130121739
+        - id: 37632832130121740
+        - id: 37632832130121741
+        - id: 37632832130121742
+        - id: 37632832130121743
+        - id: 37632832130121744
+        - id: 37632832130121745
+        - id: 37632832130121746
+        - id: 37632832130121747
+        - id: 37632832130121748
+        - id: 37632832130121749
+        - id: 37632832130121752
+        - id: 37653056564887564
+        - id: 37653056569081861
+        - id: 37653056569081868

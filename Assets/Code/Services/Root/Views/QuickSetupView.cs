@@ -340,23 +340,12 @@ namespace BH.Services.Root.Views
         {
             var captions = new string[_languageCodes.Count];
             for (var i = 0; i < captions.Length; i++)
-                captions[i] = i == 0 ? _text.Get(SystemLanguageKey) : NativeName(_languageCodes[i]);
+                captions[i] = i == 0
+                    ? LanguageLabels.System(_text.Get(SystemLanguageKey), _text.CurrentLanguage)
+                    : LanguageLabels.Of(_languageCodes[i]);
 
             var index = _languageCodes.IndexOf(_gameData.Settings.General.Language ?? string.Empty);
             _language.Push(_text, captions, null, -1, index);
-        }
-
-        private static string NativeName(string code)
-        {
-            try
-            {
-                var name = CultureInfo.GetCultureInfo(code).NativeName;
-                return string.IsNullOrEmpty(name) ? code : char.ToUpperInvariant(name[0]) + name.Substring(1);
-            }
-            catch (CultureNotFoundException)
-            {
-                return code;
-            }
         }
 
         private void OnLanguagePicked(int index)

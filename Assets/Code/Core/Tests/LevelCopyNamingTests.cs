@@ -22,6 +22,7 @@ namespace BH.Core.Tests
 
             public IObservable<Unit> LanguageChanged => new Subject<Unit>();
             public IReadOnlyList<string> AvailableLanguages { get; } = new List<string> { "en", "ru" };
+            public string CurrentLanguage => "en";
 
             public Text()
             {
@@ -33,14 +34,29 @@ namespace BH.Core.Tests
                 _perLanguage["ru/" + LevelCopyNaming.NumberedSuffixKey] = "{0} (копия {1})";
             }
 
-            public bool TryGet(string key, out string text) => _current.TryGetValue(key, out text);
+            // What the real service does to a Smart entry resolved with no arguments: every
+            // placeholder formats into nothing. Naming a copy through this is the defect that
+            // produced " (copy)" with no name in front of it.
+            public bool TryGet(string key, out string text)
+            {
+                text = null;
+                if (!_current.TryGetValue(key, out var raw)) return false;
 
-            public bool TryGetInLanguage(string key, string languageCode, out string text)
-                => _perLanguage.TryGetValue(languageCode + "/" + key, out text);
+                text = string.Format(raw, string.Empty, string.Empty);
+                return true;
+            }
+
+            public bool TryGetTemplate(string key, string languageCode, out string text)
+                => languageCode == null
+                    ? _current.TryGetValue(key, out text)
+                    : _perLanguage.TryGetValue(languageCode + "/" + key, out text);
 
             public string Get(string key) => TryGet(key, out var text) ? text : key;
             public string GetOr(string key, string fallback) => TryGet(key, out var text) ? text : fallback;
-            public string Get(string key, params object[] args) => string.Format(Get(key), args);
+
+            public string Get(string key, params object[] args)
+                => _current.TryGetValue(key, out var raw) ? string.Format(raw, args) : key;
+
             public IReadOnlyList<string> KeysWithPrefix(string prefix) => new List<string>();
         }
 

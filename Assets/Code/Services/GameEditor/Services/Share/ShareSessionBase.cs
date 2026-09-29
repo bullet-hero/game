@@ -36,7 +36,9 @@ namespace BH.Services.GameEditor.Services.Share
 
         public abstract bool CanRun { get; }
 
-        public abstract UniTask Run(Label status, CancellationToken token);
+        /// <summary> Runs the destination. <paramref name="status"/> is the line beside the run button,
+        /// for progress; <paramref name="outcome"/> sits under the button, for how the run ended. </summary>
+        public abstract UniTask Run(Label status, VisualElement outcome, CancellationToken token);
 
         /// <summary> Cancelled when the session closes, so a check still running drops its answer. </summary>
         protected CancellationToken Lifetime => _lifetime.Token;
@@ -80,13 +82,54 @@ namespace BH.Services.GameEditor.Services.Share
             return field;
         }
 
+        // A MULTILINE FIELD TAKES ITS LABEL ON A LINE OF ITS OWN, the shape LevelMetadataView's
+        // description and the marker inspector already use: field1 styles a one-line input, and a
+        // labelled multiline under it stayed one line tall however long the text got.
         protected TextField Field(string labelKey, bool multiline = false, bool password = false)
         {
-            var field = new TextField(Text.Get(labelKey)) { multiline = multiline, isPasswordField = password };
-            field.AddToClassList("field1");
-            if (multiline) field.AddToClassList("share-multiline");
+            if (!multiline)
+            {
+                var single = new TextField(Text.Get(labelKey)) { isPasswordField = password };
+                single.AddToClassList("field1");
+                Host.Add(single);
+                return single;
+            }
+
+            var label = new Label(Text.Get(labelKey));
+            label.AddToClassList("text1");
+            label.AddToClassList("runtime-text");
+            label.AddToClassList("share-multiline__label");
+            Host.Add(label);
+
+            var field = new TextField(string.Empty)
+            {
+                multiline = true,
+                verticalScrollerVisibility = ScrollerVisibility.Auto,
+            };
+            field.AddToClassList("field-description1");
+            field.AddToClassList("share-multiline");
             Host.Add(field);
             return field;
+        }
+
+        /// <summary> A foldout in the destination's own column, closed until the author opens it. </summary>
+        protected Foldout Group(string titleKey)
+        {
+            var foldout = new Foldout { text = Text.Get(titleKey), value = false };
+            foldout.AddToClassList("foldout1");
+            foldout.AddToClassList("share-group");
+            Host.Add(foldout);
+            return foldout;
+        }
+
+        /// <summary> A toggle, into <paramref name="parent"/> or the destination's own column. </summary>
+        protected Toggle Check(string labelKey, VisualElement parent = null)
+        {
+            var toggle = new Toggle(Text.Get(labelKey));
+            toggle.AddToClassList("toggle1");
+            toggle.AddToClassList("share-check");
+            (parent ?? Host).Add(toggle);
+            return toggle;
         }
 
         protected Button Button(string key, Action onClick)
@@ -111,29 +154,6 @@ namespace BH.Services.GameEditor.Services.Share
             PublishReportRows.Fill(into, report, Text);
             for (var i = 0; i < into.childCount; i++)
                 into[i].AddToClassList(i == 0 ? "share-report__summary" : "share-finding");
-        }
-
-        /// <summary> A labelled row of tag chips. </summary>
-        protected void Tags(string labelKey, IEnumerable<string> tags)
-        {
-            var row = new VisualElement();
-            row.AddToClassList("share-tags");
-            Host.Add(row);
-
-            var label = new Label(Text.Get(labelKey));
-            label.AddToClassList("text1");
-            label.AddToClassList("runtime-text");
-            label.AddToClassList("share-tags__label");
-            row.Add(label);
-
-            foreach (var tag in tags)
-            {
-                var chip = new Label(tag);
-                chip.AddToClassList("text1");
-                chip.AddToClassList("runtime-text");
-                chip.AddToClassList("share-tag");
-                row.Add(chip);
-            }
         }
 
         /// <summary> A name a save dialog can offer: the subject's own, minus what no file system accepts. </summary>

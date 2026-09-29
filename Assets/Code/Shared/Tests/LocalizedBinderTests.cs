@@ -219,13 +219,14 @@ namespace BH.Shared.Tests
             /// <summary> What a fake ships. Empty unless a test says otherwise - nothing here reads
             /// it, and a fake answering a question nobody asked is a fake that can lie. </summary>
             public IReadOnlyList<string> AvailableLanguages { get; set; } = new List<string>();
+            public string CurrentLanguage { get; set; }
 
             public void Set(string key, string text) => _entries[key] = text;
             public void ChangeLanguage() => _changed.OnNext(Unit.Default);
 
             /// <summary> Nothing bound to a UI element reads a language other than the current one,
             /// so this always misses - a caller falls back exactly as it would in a build. </summary>
-            public bool TryGetInLanguage(string key, string languageCode, out string text)
+            public bool TryGetTemplate(string key, string languageCode, out string text)
             {
                 text = null;
                 return false;

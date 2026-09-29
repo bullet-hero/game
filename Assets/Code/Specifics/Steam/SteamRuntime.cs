@@ -42,10 +42,14 @@ namespace BH.Specifics.Steam
     // on screen is a caller's "cannot resolve", with its cause erased by Clear on Play. That is
     // exactly the shape a silent failure takes, and it cost a session to trace.
     //
-    // The reset asks `SteamClient` rather than assuming: in the Editor `Application.quitting` fires
-    // when the EDITOR quits, not when Play mode ends, so a client brought up in an earlier session
-    // is genuinely still up and must not be initialized twice. Still valid means "keep both flags";
-    // anything else means "try again, and say so this time".
+    // The reset asks `SteamClient` rather than assuming: a client still valid means "keep both
+    // flags", anything else means "try again, and say so this time".
+    //
+    // IN THE EDITOR THE CLIENT DIES WITH THE PLAY SESSION, not with the Editor. `Application.quitting`
+    // fires only when the EDITOR quits, and Steam counts the process that called Init as the running
+    // game - so a client left up after Play mode kept the Unity Editor listed as "running" in Steam
+    // for the rest of the day, and Steam's own Stop button then killed the Editor. Leaving Play mode
+    // is therefore a shutdown there (`OnPlayModeChanged`), and the next session initializes afresh.
 
     /// <summary> Brings the Steam client up, once, and puts it down on quit. </summary>
     public static class SteamRuntime
@@ -77,12 +81,16 @@ namespace BH.Specifics.Steam
             Application.quitting -= Shutdown;
             Application.quitting += Shutdown;
 
-            // THE PUMP IS RESTARTED, NOT MERELY STOPPED, and the asymmetry is the same one the two
-            // flags above have: in the Editor the client legitimately SURVIVES a Play session (only
-            // the Editor quitting shuts it down), so `EnsureInitialized` takes its early exit next
-            // run and never reaches StartPump. Meanwhile the previous session's loop is dead - its
-            // player loop went with the session - so a client that is still up would go unpumped
-            // from the second run onwards, which is precisely the state that is hard to reproduce.
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.playModeStateChanged -= OnPlayModeChanged;
+            UnityEditor.EditorApplication.playModeStateChanged += OnPlayModeChanged;
+#endif
+
+            // THE PUMP IS RESTARTED, NOT MERELY STOPPED, for a client that is still valid here -
+            // `EnsureInitialized` takes its early exit for it and never reaches StartPump, while the
+            // previous session's loop went with that session's player loop. The Editor now shuts the
+            // client down on leaving Play mode, so this branch is the safety net for whatever else
+            // might leave one up, rather than the ordinary path.
             if (_initialized) StartPump();
             else
             {
@@ -186,6 +194,18 @@ namespace BH.Specifics.Steam
 
             return await task;
         }
+
+#if UNITY_EDITOR
+        // ExitingPlayMode rather than EnteredEditMode: the session's objects are still alive, so
+        // nothing that asks Steam during its own teardown finds the client already gone.
+        private static void OnPlayModeChanged(UnityEditor.PlayModeStateChange change)
+        {
+            if (change != UnityEditor.PlayModeStateChange.ExitingPlayMode) return;
+
+            UnityEditor.EditorApplication.playModeStateChanged -= OnPlayModeChanged;
+            Shutdown();
+        }
+#endif
 
         private static void Shutdown()
         {

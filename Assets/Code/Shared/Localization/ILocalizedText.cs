@@ -49,10 +49,16 @@ namespace BH.Shared.Localization
         // to the current locale: the project ships two locales while a level may carry any number,
         // and a table for an unselected locale may simply not be loaded - which this reports as a
         // miss rather than by blocking on it.
+        //
+        // THE ENTRY COMES BACK AS AUTHORED, PLACEHOLDERS UNEXPANDED. A template like "{0} (copy)" is
+        // a Smart entry, and resolving one with no arguments formats "{0}" into nothing - the copy
+        // of a level came out named " (copy)" in every language exactly that way. The caller
+        // substitutes the arguments itself.
 
-        /// <summary> Text for <paramref name="key"/> in one specific language. False when that
-        /// language, or that entry within it, does not resolve. </summary>
-        bool TryGetInLanguage(string key, string languageCode, out string text);
+        /// <summary> The raw entry for <paramref name="key"/> in one language, or in the language on
+        /// screen when <paramref name="languageCode"/> is null. False when that language, or that
+        /// entry within it, does not resolve. </summary>
+        bool TryGetTemplate(string key, string languageCode, out string text);
 
         /// <summary> Every key in the table starting with <paramref name="prefix"/>, ordered. Lets a
         /// consumer derive an index from the table itself rather than from a second list kept in
@@ -66,5 +72,9 @@ namespace BH.Shared.Localization
 
         /// <summary> The language codes the project ships, in the order the locales are declared. </summary>
         IReadOnlyList<string> AvailableLanguages { get; }
+
+        /// <summary> The code of the locale the UI is drawn in right now, one of
+        /// <see cref="AvailableLanguages"/>; null before any locale is selected. </summary>
+        string CurrentLanguage { get; }
     }
 }

@@ -28,6 +28,81 @@ namespace BH.Services.Shared.Steam
         Collection = 1,
     }
 
+    // THE STEAM CONTENT DESCRIPTORS, as a mask the author ticks right before an upload. They are
+    // Steam's own vocabulary (EUGCContentDescriptorID) and are sent with every publish, never stored in
+    // the level: the item's page on Steam is where they live, and a level copied to somebody else must
+    // not carry the first author's answers into the second author's upload.
+
+    /// <summary> What a Workshop item's content includes, in Steam's own terms. </summary>
+    [Flags]
+    public enum WorkshopContentDescriptors
+    {
+        /// <summary> Nothing that needs a warning. </summary>
+        None = 0,
+
+        /// <summary> General mature content (AnyMatureContent). </summary>
+        MatureContent = 1 << 0,
+
+        /// <summary> Frequent violence or gore. </summary>
+        ViolenceOrGore = 1 << 1,
+
+        /// <summary> Some nudity or sexual content (NudityOrSexualContent). </summary>
+        SomeNudity = 1 << 2,
+
+        /// <summary> Frequent nudity or sexual content (GratuitousSexualContent). </summary>
+        FrequentNudity = 1 << 3,
+
+        /// <summary> Adult-only sexual content. </summary>
+        AdultOnlySexualContent = 1 << 4,
+    }
+
+    /// <summary> Why a publish failed, as a reason the client can explain in its own language. The
+    /// result's Error carries the technical detail beside it. </summary>
+    public enum WorkshopFailure
+    {
+        /// <summary> Not a failure. </summary>
+        None = 0,
+
+        /// <summary> Anything the other members do not name. </summary>
+        Other = 1,
+
+        /// <summary> This build has no Steam integration. </summary>
+        Unavailable = 2,
+
+        /// <summary> The Steam client is not running or did not initialize. </summary>
+        SteamNotRunning = 3,
+
+        /// <summary> The author cancelled. </summary>
+        Cancelled = 4,
+
+        /// <summary> A protected level, which never leaves the device. </summary>
+        Protected = 5,
+
+        /// <summary> A collection of media alone. </summary>
+        MediaOnly = 6,
+
+        /// <summary> The content could not be copied into the staging folder. </summary>
+        Staging = 7,
+
+        /// <summary> The request breaks one of Steam's own limits (title, description, preview, tags). </summary>
+        InvalidRequest = 8,
+
+        /// <summary> The item to update belongs to another Steam account. </summary>
+        NotOwner = 9,
+
+        /// <summary> Steam's AccessDenied: no license for the game, or a Workshop restriction on the account. </summary>
+        AccessDenied = 10,
+
+        /// <summary> Steam's InvalidParam: the game's Workshop is not set up to take uploads. </summary>
+        InvalidParam = 11,
+
+        /// <summary> Steam's LimitExceeded: the account's Workshop storage is full. </summary>
+        LimitExceeded = 12,
+
+        /// <summary> Steam could not be reached or timed out. </summary>
+        Connection = 13,
+    }
+
     /// <summary> Everything a publish needs, decided before Steam is asked anything. </summary>
     public sealed class WorkshopPublishRequest
     {
@@ -64,6 +139,10 @@ namespace BH.Services.Shared.Steam
         /// <summary> The model generation the content was written at, so a client can tell an item it
         /// cannot open before downloading it. </summary>
         public int Generation;
+
+        /// <summary> The content descriptors ticked for this upload. Every publish sends the full set,
+        /// so an unticked one is removed from an existing item. </summary>
+        public WorkshopContentDescriptors Descriptors;
     }
 
     /// <summary> How a publish ended. </summary>
@@ -82,21 +161,36 @@ namespace BH.Services.Shared.Steam
         /// hidden until they do. Success is still success. </summary>
         public readonly bool NeedsAgreement;
 
-        /// <summary> Why it failed, for the log; null on success. </summary>
+        /// <summary> What went wrong in client terms: what was sent and what Steam answered. English, for
+        /// the log and for the author to quote; null on success. </summary>
         public readonly string Error;
 
+        /// <summary> Why it failed, as a reason the client explains; None on success. </summary>
+        public readonly WorkshopFailure Failure;
+
+        /// <summary> Something that did not land although the item did - the content descriptors, which
+        /// go up in an update of their own. Null when everything landed. </summary>
+        public readonly string Warning;
+
         /// <summary> Built from its parts. </summary>
-        public WorkshopPublishResult(bool success, ulong fileId, bool created, bool needsAgreement, string error)
+        public WorkshopPublishResult(bool success, ulong fileId, bool created, bool needsAgreement, string error,
+            WorkshopFailure failure = WorkshopFailure.None, string warning = null)
         {
             Success = success;
             FileId = fileId;
             Created = created;
             NeedsAgreement = needsAgreement;
             Error = error;
+            Failure = success ? WorkshopFailure.None : failure == WorkshopFailure.None ? WorkshopFailure.Other : failure;
+            Warning = warning;
         }
 
-        /// <summary> A failure with a reason. </summary>
-        public static WorkshopPublishResult Failed(string error) => new(false, 0, false, false, error);
+        /// <summary> A failure with a reason and its detail. </summary>
+        public static WorkshopPublishResult Failed(WorkshopFailure failure, string error)
+            => new(false, 0, false, false, error, failure);
+
+        /// <summary> The item's public page on the Steam Community. </summary>
+        public string PageUrl => "https://steamcommunity.com/sharedfiles/filedetails/?id=" + FileId;
     }
 
     // THE UPLOAD HALF OF THE STEAM SEAM, for SteamWorkshopSourceProvider's reason exactly: Specifics.Steam
@@ -121,6 +215,7 @@ namespace BH.Services.Shared.Steam
             IProgress<float> progress, CancellationToken token)
             => Publisher != null
                 ? Publisher(request, progress, token)
-                : UniTask.FromResult(WorkshopPublishResult.Failed("This build has no Steam integration."));
+                : UniTask.FromResult(WorkshopPublishResult.Failed(WorkshopFailure.Unavailable,
+                    "This build has no Steam integration."));
     }
 }

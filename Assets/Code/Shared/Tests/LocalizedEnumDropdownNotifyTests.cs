@@ -130,6 +130,7 @@ namespace BH.Shared.Tests
 
             public IObservable<Unit> LanguageChanged => _changed;
             public IReadOnlyList<string> AvailableLanguages { get; } = new List<string>();
+            public string CurrentLanguage => null;
 
             /// <summary> Always a miss: every caller then falls back exactly as it does in a build
             /// whose table has no entry for the key, which is the case that must keep working. </summary>
@@ -143,7 +144,7 @@ namespace BH.Shared.Tests
             public string GetOr(string key, string fallback) => fallback;
             public string Get(string key, params object[] args) => key;
 
-            public bool TryGetInLanguage(string key, string languageCode, out string text)
+            public bool TryGetTemplate(string key, string languageCode, out string text)
             {
                 text = null;
                 return false;

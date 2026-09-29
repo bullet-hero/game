@@ -30,10 +30,11 @@ namespace BH.Core.Tests
 
             public IObservable<Unit> LanguageChanged => new Subject<Unit>();
             public IReadOnlyList<string> AvailableLanguages { get; } = new List<string> { "en" };
+            public string CurrentLanguage => "en";
 
             public bool TryGet(string key, out string text) => _entries.TryGetValue(key, out text);
 
-            public bool TryGetInLanguage(string key, string languageCode, out string text)
+            public bool TryGetTemplate(string key, string languageCode, out string text)
                 => TryGet(key, out text);
 
             public string Get(string key) => TryGet(key, out var text) ? text : key;

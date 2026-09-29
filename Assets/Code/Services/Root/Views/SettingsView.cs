@@ -115,6 +115,7 @@ namespace BH.Services.Root.Views
             "game-editor-timeline-time-format", "game-editor-interface-rotation-unit",
             "game-editor-interface-hierarchy-expansion", "game-editor-interface-timeline-expansion",
             "game-editor-level-serialize-mode", "game-editor-resources-serialize-mode",
+            "game-editor-publish-language",
         };
 
         private readonly List<SegmentedDropdown> _segments = new();

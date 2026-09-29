@@ -120,6 +120,30 @@ namespace BH.Services.Root.Services
                 return Args is { Length: > 0 } ? text.Get(Key, Args) : text.Get(Key);
             }
 
+            // THE UNITY CONSOLE AND THE LOG FILE ARE ALWAYS ENGLISH. They are read by whoever fixes
+            // the game, and a player's report in Russian or Chinese is a line nobody can grep for. The
+            // key's English entry is formatted positionally; a template that needs Smart Format's
+            // richer syntax falls back to the language on screen rather than losing the line.
+
+            /// <summary> The line's text in English, for the Unity console and the log file. </summary>
+            public string ResolveEnglish(ILocalizedText text)
+            {
+                if (string.IsNullOrEmpty(Key) || text == null) return Text;
+                if (!text.TryGetTemplate(Key, EnglishCode, out var template)) return Resolve(text);
+                if (Args is not { Length: > 0 }) return template;
+
+                try
+                {
+                    return string.Format(System.Globalization.CultureInfo.InvariantCulture, template, Args);
+                }
+                catch (FormatException)
+                {
+                    return Resolve(text);
+                }
+            }
+
+            private const string EnglishCode = "en";
+
             private static readonly StringBuilder Builder = new(512);
 
             public string GetNotifyText(UserLoggerSettings settings, ILocalizedText text)
@@ -141,11 +165,11 @@ namespace BH.Services.Root.Services
                 Builder.Append(Type.ToString());
                 Builder.Append("</b></color>]: ");
 
-                Builder.Append(Resolve(text));
+                var prefix = Builder.ToString();
+                BHLogger.Log<UserLogger>(prefix + ResolveEnglish(text));
 
-                var result = Builder.ToString();
-                BHLogger.Log<UserLogger>(result);
-                return result;
+                Builder.Append(Resolve(text));
+                return Builder.ToString();
             }
 
             public string GetLogText(ILocalizedText text)

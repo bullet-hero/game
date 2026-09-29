@@ -19,6 +19,7 @@ namespace BH.Services.GameEditor.Tests
         public IObservable<Unit> LanguageChanged => _changed;
 
         public IReadOnlyList<string> AvailableLanguages { get; set; } = new List<string>();
+        public string CurrentLanguage { get; set; }
 
         // Per-language entries live under "<language>/<key>", so a test can make one language
         // answer and another miss - which is the branch the copy-name suffix cares about.
@@ -31,10 +32,11 @@ namespace BH.Services.GameEditor.Tests
 
         public void ChangeLanguage() => _changed.OnNext(Unit.Default);
 
-        public bool TryGetInLanguage(string key, string languageCode, out string text)
+        public bool TryGetTemplate(string key, string languageCode, out string text)
         {
             text = null;
-            if (string.IsNullOrEmpty(key) || string.IsNullOrEmpty(languageCode)) return false;
+            if (string.IsNullOrEmpty(key)) return false;
+            if (languageCode == null) return TryGet(key, out text);
             return _perLanguage.TryGetValue(languageCode + "/" + key, out text)
                    && !string.IsNullOrEmpty(text);
         }

@@ -252,8 +252,9 @@ namespace BH.Services.Root.Tests
         #endregion
 
         // ONLY THE MEMBERS THE LOGGER ACTUALLY CALLS ARE ANSWERED. The interface is wide because the
-        // settings screen and the level browser need it to be; a logger asks two of its members, and
-        // a fake pretending to answer the rest would be describing a table nobody consults here.
+        // settings screen and the level browser need it to be; a logger asks three of its members (the
+        // two Gets, and TryGetTemplate for the English line it writes to the Unity console), and a fake
+        // pretending to answer the rest would be describing a table nobody consults here.
         private sealed class FakeText : ILocalizedText
         {
             private readonly string _key;
@@ -284,11 +285,16 @@ namespace BH.Services.Root.Tests
             public bool TryGet(string key, out string text) => throw new NotSupportedException();
             public string GetOr(string key, string fallback) => throw new NotSupportedException();
 
-            public bool TryGetInLanguage(string key, string languageCode, out string text)
-                => throw new NotSupportedException();
+            // No English entry: the console line falls back to the resolved one.
+            public bool TryGetTemplate(string key, string languageCode, out string text)
+            {
+                text = null;
+                return false;
+            }
 
             public IReadOnlyList<string> KeysWithPrefix(string prefix) => throw new NotSupportedException();
             public IReadOnlyList<string> AvailableLanguages => throw new NotSupportedException();
+            public string CurrentLanguage => throw new NotSupportedException();
         }
     }
 }

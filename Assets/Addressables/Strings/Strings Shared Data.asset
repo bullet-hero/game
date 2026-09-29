@@ -13167,6 +13167,306 @@ MonoBehaviour:
     m_Key: editor_share_steam-media-only
     m_Metadata:
       m_Items: []
+  - m_Id: 37632832067207168
+    m_Key: editor_publish-rule-detail_collection-empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37632832121733120
+    m_Key: editor_publish-rule-detail_collection-license-unspecified
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37632832121733121
+    m_Key: editor_publish-rule-detail_collection-media-missing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37632832130121728
+    m_Key: editor_publish-rule-detail_collection-name-missing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37632832130121729
+    m_Key: editor_publish-rule-detail_collection-reference-missing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37632832130121730
+    m_Key: editor_publish-rule-detail_data-file-too-large
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37632832130121731
+    m_Key: editor_publish-rule-detail_level-age-rating-missing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37632832130121732
+    m_Key: editor_publish-rule-detail_level-authors-missing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37632832130121733
+    m_Key: editor_publish-rule-detail_level-license-not-allowed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37632832130121734
+    m_Key: editor_publish-rule-detail_level-license-not-allowed-bare
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37632832130121735
+    m_Key: editor_publish-rule-detail_payload-too-large
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37632832130121736
+    m_Key: editor_publish-rule-detail_permission-expired
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37632832130121737
+    m_Key: editor_publish-rule-detail_permission-incomplete
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37632832130121738
+    m_Key: editor_publish-rule-detail_resource-attribution-missing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37632832130121739
+    m_Key: editor_publish-rule-detail_resource-hash-missing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37632832130121740
+    m_Key: editor_publish-rule-detail_resource-license-not-allowed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37632832130121741
+    m_Key: editor_publish-rule-detail_resource-license-unspecified
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37632832130121742
+    m_Key: editor_publish-rule-detail_resource-meta-missing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37632832130121743
+    m_Key: editor_publish-rule-detail_resource-meta-orphaned
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37632832130121744
+    m_Key: editor_publish-rule-detail_resource-too-large
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37632832130121745
+    m_Key: editor_publish-rule-detail_resource-uri-type-not-allowed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37632832130121746
+    m_Key: editor_publish-rule-detail_resource-url-missing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37632832130121747
+    m_Key: editor_publish-rule-detail_source-needs-review
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37632832130121748
+    m_Key: editor_publish-rule-detail_source-not-allowed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37632832130121749
+    m_Key: editor_publish-rule-detail_source-unknown
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37632832130121750
+    m_Key: editor_publish_any
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37632832130121751
+    m_Key: editor_publish_help
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37632832130121752
+    m_Key: editor_publish_subject
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056522944512
+    m_Key: editor_publish-failure-help_access-denied
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056564887552
+    m_Key: editor_publish-failure-help_cancelled
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056564887553
+    m_Key: editor_publish-failure-help_connection
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056564887554
+    m_Key: editor_publish-failure-help_invalid-param
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056564887555
+    m_Key: editor_publish-failure-help_invalid-request
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056564887556
+    m_Key: editor_publish-failure-help_limit-exceeded
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056564887557
+    m_Key: editor_publish-failure-help_media-only
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056564887558
+    m_Key: editor_publish-failure-help_not-owner
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056564887559
+    m_Key: editor_publish-failure-help_other
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056564887560
+    m_Key: editor_publish-failure-help_protected
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056564887561
+    m_Key: editor_publish-failure-help_staging
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056564887562
+    m_Key: editor_publish-failure-help_steam-not-running
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056564887563
+    m_Key: editor_publish-failure-help_unavailable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056564887564
+    m_Key: editor_publish_client-data
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056569081856
+    m_Key: editor_publish_help-agreement
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056569081857
+    m_Key: editor_publish_help-docs
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056569081858
+    m_Key: editor_publish_help-docs-url
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056569081859
+    m_Key: editor_publish_help-steam-support
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056569081860
+    m_Key: editor_publish_open-item
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056569081861
+    m_Key: editor_publish_warning
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056569081862
+    m_Key: editor_share_steam-descriptor-adult-only
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056569081863
+    m_Key: editor_share_steam-descriptor-frequent-nudity
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056569081864
+    m_Key: editor_share_steam-descriptor-mature
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056569081865
+    m_Key: editor_share_steam-descriptor-some-nudity
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056569081866
+    m_Key: editor_share_steam-descriptor-violence
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056569081867
+    m_Key: editor_share_steam-descriptors
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056569081868
+    m_Key: editor_share_steam-language
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056569081869
+    m_Key: editor_share_steam-language-as-written
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056569081870
+    m_Key: enum_publish-language_english
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056569081871
+    m_Key: enum_publish-language_system
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056577470464
+    m_Key: enum_workshop-failure_access-denied
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056577470465
+    m_Key: enum_workshop-failure_cancelled
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056577470466
+    m_Key: enum_workshop-failure_connection
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056577470467
+    m_Key: enum_workshop-failure_invalid-param
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056577470468
+    m_Key: enum_workshop-failure_invalid-request
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056577470469
+    m_Key: enum_workshop-failure_limit-exceeded
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056577470470
+    m_Key: enum_workshop-failure_media-only
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056577470471
+    m_Key: enum_workshop-failure_none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056577470472
+    m_Key: enum_workshop-failure_not-owner
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056577470473
+    m_Key: enum_workshop-failure_other
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056577470474
+    m_Key: enum_workshop-failure_protected
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056577470475
+    m_Key: enum_workshop-failure_staging
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056577470476
+    m_Key: enum_workshop-failure_steam-not-running
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056577470477
+    m_Key: enum_workshop-failure_unavailable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056585859072
+    m_Key: hint_settings_game-editor-publish-language
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056598441984
+    m_Key: settings_game-editor_publish-language
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37653056598441985
+    m_Key: settings_game-editor_publish-language-tooltip
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

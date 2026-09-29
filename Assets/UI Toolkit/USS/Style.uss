@@ -1077,31 +1077,50 @@
     margin-bottom: 8px;
 }
 
-/* Tags as chips, the way the site marks a page's audience: a label, then one rounded plate per tag. */
-.share-tags {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    flex-shrink: 0;
-    margin-top: 4px;
-    margin-bottom: 4px;
-}
-
-.share-tags__label {
-    width: var(--size-field-label-width);
-    flex-shrink: 0;
-}
-
-.share-tag {
-    font-size: 24px;
-    padding: 4px 14px;
-    margin: 4px 8px 4px 0;
-    border-radius: var(--radius-control);
-    background-color: var(--color-btn-background-hovered);
+/* A multiline field: its label on a line of its own, then a fixed-height area that scrolls. A height
+   rather than a min-height, since the multiline scroll view sizes to its content otherwise. */
+.share-multiline__label {
+    margin-top: 6px;
 }
 
 .share-multiline {
-    min-height: 160px;
+    height: 160px;
+    flex-shrink: 0;
+    margin-bottom: 4px;
+}
+
+/* A heading line inside a destination's column, such as the content descriptors above their ticks. */
+.share-group {
+    flex-shrink: 0;
+    margin-top: 6px;
+}
+
+.share-check {
+    flex-shrink: 0;
+}
+
+/* The status line and the run button share one row: progress reads beside what started it. */
+.share-run-row {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    margin-top: 8px;
+}
+
+.share-run-row__status {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin-right: 12px;
+    white-space: normal;
+}
+
+/* How the run ended, under the button and past a line, so it never reads as part of the report. */
+.share-outcome {
+    flex-shrink: 0;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top-width: 1px;
+    border-top-color: var(--color-btn-background-hovered);
 }
 
 .share-report {
@@ -1139,10 +1158,46 @@
     border-left-color: var(--color-foreground1);
 }
 
+/* How a publish ended: a plate like a finding's, with the item's link on success, and on failure the
+   client's data plus a `?` that folds open why Steam refuses that way and where to get help. */
+.publish-outcome {
+    margin-top: 0;
+}
+
+.publish-outcome__button {
+    align-self: flex-start;
+    margin-top: 6px;
+}
+
+.publish-outcome__help {
+    margin-top: 4px;
+}
+
+.publish-outcome__link {
+    align-self: flex-start;
+    margin-top: 4px;
+}
+
+/* A finding's first line and its `?`; the facts fold open under them. */
+.publish-finding__head {
+    flex-direction: row;
+    align-items: center;
+}
+
+.publish-finding__title {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.publish-finding__detail {
+    margin-top: 6px;
+    opacity: 0.8;
+}
+
 .share-run {
-    align-self: flex-end;
     min-width: 320px;
-    margin-top: 8px;
+    flex-shrink: 0;
+    margin-left: auto;
 }
 
 /* ============================================================

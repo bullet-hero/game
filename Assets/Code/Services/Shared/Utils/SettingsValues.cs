@@ -36,8 +36,8 @@ namespace BH.Services.Shared.Utils
         // than being rejected.
         private const string SystemLanguageChoice = "System";
 
-        /// <summary>The localized "follow the device" row. The language CODES beside it stay as they
-        /// are - a BCP-47 code is not prose, and it is what the player picks the locale by.</summary>
+        /// <summary>The localized "follow the device" row, captioned with the locale on screen
+        /// ("System (en)"). Every other row names its language in itself ("Русский (ru)").</summary>
         private const string SystemLanguageKey = "settings_general_language_system";
 
         private const string NativeResolutionKey = "settings_graphics_resolution_native";
@@ -47,6 +47,10 @@ namespace BH.Services.Shared.Utils
         // language change re-resolves it and rebuilds both lists (RefreshLocalizedChoices), which is
         // the one moment the two could disagree.
         private string _systemLanguageChoice = SystemLanguageChoice;
+
+        /// <summary> The code behind each row of <see cref="General_Language"/>, index for index;
+        /// the empty code is "System". </summary>
+        private readonly List<string> _languageCodes = new();
 
         // The order the markup authored and every index in this file assumes, which is
         // AntiAliasingModeUtils.TypeToIndex's own - not the enum's declaration order.
@@ -165,6 +169,7 @@ namespace BH.Services.Shared.Utils
         /// <summary> What `--autosave` forced for this process, or null. While set, the toggle SHOWS it
         /// and the setting is never written from the toggle - the override is not the author's own tick. </summary>
         public bool? AutosaveOverride { get; set; }
+
         public readonly FloatField GameEditor_AutosaveRate;
         public readonly IntegerField GameEditor_MaxAutosaveFiles;
         public readonly FloatField GameEditor_CameraMinSize;
@@ -193,6 +198,8 @@ namespace BH.Services.Shared.Utils
         private readonly LocalizedEnumDropdown<TimelineTimeFormat> GameEditor_TimeFormat_Choices;
         public readonly DropdownField GameEditor_LevelSerializeMode;
         public readonly DropdownField GameEditor_ResourcesSerializeMode;
+        public readonly DropdownField GameEditor_PublishLanguage;
+        private readonly LocalizedEnumDropdown<PublishLanguage> GameEditor_PublishLanguage_Choices;
 
         public readonly IntegerField GameEditor_Savings_HistoryLength;
         public readonly IntegerField GameEditor_Savings_HistoryObjects;
@@ -239,9 +246,7 @@ namespace BH.Services.Shared.Utils
         {
             _gameData = gameData;
             _text = text;
-            _systemLanguageChoice = text == null
-                ? SystemLanguageChoice
-                : text.GetOr(SystemLanguageKey, SystemLanguageChoice);
+            _systemLanguageChoice = ResolveSystemChoice();
 
             General_ShowAllFoundContent = root.Q<Toggle>("general-show-all-found-content");
             General_ResourceParallelLoadCount = root.Q<IntegerField>("general-resource-parallel-load-count");
@@ -409,6 +414,9 @@ namespace BH.Services.Shared.Utils
                 new LocalizedEnumDropdown<TimelineTimeFormat>(GameEditor_TimeFormat, text);
             GameEditor_LevelSerializeMode = root.Q<DropdownField>("game-editor-level-serialize-mode");
             GameEditor_ResourcesSerializeMode = root.Q<DropdownField>("game-editor-resources-serialize-mode");
+            GameEditor_PublishLanguage = root.Q<DropdownField>("game-editor-publish-language");
+            GameEditor_PublishLanguage_Choices =
+                new LocalizedEnumDropdown<PublishLanguage>(GameEditor_PublishLanguage, text);
 
             GameEditor_Savings_HistoryLength = root.Q<IntegerField>("game-editor-history-length");
             GameEditor_Savings_HistoryObjects = root.Q<IntegerField>("game-editor-history-objects");
@@ -624,6 +632,9 @@ namespace BH.Services.Shared.Utils
             GameEditor_ResourcesSerializeMode
                 .SubscribeCallbackValue(GameEditor_ResourcesSerializeMode_Changed, GameEditor_ResourcesSerializeMode)
                 .AddTo(_disposables);
+            GameEditor_PublishLanguage_Choices.Register().AddTo(_disposables);
+            GameEditor_PublishLanguage_Choices.Value
+                .Subscribe(GameEditor_PublishLanguage_Changed).AddTo(_disposables);
 
             GameEditor_Savings_HistoryLength.SubscribeCallbackValue(GameEditor_Savings_HistoryLength_Changed)
                 .AddTo(_disposables);
@@ -697,28 +708,51 @@ namespace BH.Services.Shared.Utils
 
         // Empty code <-> "System": stored empty means "follow the device", and showing a blank
         // dropdown row for it would read as a broken setting rather than as a choice.
+        // A row is a CAPTION ("Русский (ru)", see LanguageLabels) and the code behind it lives in
+        // _languageCodes at the same index - a caption is prose, and parsing it back is what would
+        // break the day a runtime names a culture differently.
         private List<string> BuildLanguageChoices()
         {
-            var languages = _text?.AvailableLanguages;
-            var choices = new List<string>((languages?.Count ?? 0) + 1) { _systemLanguageChoice };
-            if (languages == null) return choices;
+            _languageCodes.Clear();
+            _languageCodes.Add(string.Empty);
 
-            foreach (var code in languages)
-                if (!string.IsNullOrEmpty(code))
-                    choices.Add(code);
+            var languages = _text?.AvailableLanguages;
+            if (languages != null)
+                foreach (var code in languages)
+                    if (!string.IsNullOrEmpty(code))
+                        _languageCodes.Add(code);
+
+            var choices = new List<string>(_languageCodes.Count);
+            foreach (var code in _languageCodes)
+                choices.Add(string.IsNullOrEmpty(code) ? _systemLanguageChoice : LanguageLabels.Of(code));
             return choices;
         }
 
+        // A stored code the build does not ship still shows as itself rather than as a blank row.
         private string ChoiceOfCode(string code)
-            => string.IsNullOrEmpty(code) ? _systemLanguageChoice : code;
+        {
+            if (string.IsNullOrEmpty(code)) return _systemLanguageChoice;
 
-        // Matched against BOTH spellings on purpose: the row carries the localized one, while a
-        // settings file or a test written before this was translated carries the literal. Neither
-        // is a language code, so neither can be mistaken for one.
+            var index = _languageCodes.IndexOf(code);
+            return index >= 0 && index < General_Language.choices.Count
+                ? General_Language.choices[index]
+                : code;
+        }
+
+        // Matched against BOTH spellings of "System" on purpose: the row carries the localized one,
+        // while a settings file or a test written before this was translated carries the literal.
         private string CodeOfChoice(string choice)
-            => choice == _systemLanguageChoice || choice == SystemLanguageChoice
-                ? string.Empty
-                : choice;
+        {
+            if (choice == _systemLanguageChoice || choice == SystemLanguageChoice) return string.Empty;
+
+            var index = General_Language.choices.IndexOf(choice);
+            return index >= 0 && index < _languageCodes.Count ? _languageCodes[index] : choice;
+        }
+
+        private string ResolveSystemChoice()
+            => _text == null
+                ? SystemLanguageChoice
+                : LanguageLabels.System(_text.GetOr(SystemLanguageKey, SystemLanguageChoice), _text.CurrentLanguage);
 
         // The language dropdown is the one control that re-labels ITSELF: picking Russian in it is
         // what makes its own first row read «Системный». The list is rebuilt rather than repainted
@@ -728,7 +762,7 @@ namespace BH.Services.Shared.Utils
         {
             if (_text == null) return;
 
-            _systemLanguageChoice = _text.GetOr(SystemLanguageKey, SystemLanguageChoice);
+            _systemLanguageChoice = ResolveSystemChoice();
 
             var code = _gameData.Settings.General.Language;
             General_Language.choices = BuildLanguageChoices();
@@ -748,6 +782,7 @@ namespace BH.Services.Shared.Utils
             Graphics_WindowMode_Choices.Dispose();
             Graphics_VSync_Choices.Dispose();
             GameEditor_TimeFormat_Choices.Dispose();
+            GameEditor_PublishLanguage_Choices.Dispose();
             GameEditor_HierarchyExpansion_Choices.Dispose();
             GameEditor_TimelineExpansion_Choices.Dispose();
             Graphics_Textures_Compression_Choices.Dispose();
@@ -1458,6 +1493,12 @@ namespace BH.Services.Shared.Utils
             _onAnyChanged.OnNext(Unit.Default);
         }
 
+        private void GameEditor_PublishLanguage_Changed(PublishLanguage value)
+        {
+            _gameData.Settings.GameEditor.Publishing.Language = value;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
         private void GameEditor_Savings_HistoryLength_Changed(ChangeEvent<int> e)
         {
             _gameData.Settings.GameEditor.Savings.HistoryLength = e.newValue;
@@ -1801,6 +1842,8 @@ namespace BH.Services.Shared.Utils
                 SerializationModeUtils.ToIndex(_gameData.Settings.GameEditor.Serialization.LevelMode);
             GameEditor_ResourcesSerializeMode.index =
                 SerializationModeUtils.ToIndex(_gameData.Settings.GameEditor.Serialization.ResourcesMode);
+            GameEditor_PublishLanguage_Choices.SetValueWithoutNotify(
+                _gameData.Settings.GameEditor.Publishing.Language);
 
             GameEditor_Savings_HistoryLength.value = _gameData.Settings.GameEditor.Savings.HistoryLength;
             GameEditor_Savings_HistoryObjects.value = _gameData.Settings.GameEditor.Savings.HistoryObjects;
@@ -1951,6 +1994,7 @@ namespace BH.Services.Shared.Utils
                 SerializationModeUtils.FromIndex(GameEditor_LevelSerializeMode.index);
             _gameData.Settings.GameEditor.Serialization.ResourcesMode =
                 SerializationModeUtils.FromIndex(GameEditor_ResourcesSerializeMode.index);
+            _gameData.Settings.GameEditor.Publishing.Language = GameEditor_PublishLanguage_Choices.Value.Value;
 
             _gameData.Settings.GameEditor.Savings.HistoryLength = GameEditor_Savings_HistoryLength.value;
             _gameData.Settings.GameEditor.Savings.HistoryObjects = GameEditor_Savings_HistoryObjects.value;

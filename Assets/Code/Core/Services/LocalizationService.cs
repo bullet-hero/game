@@ -55,7 +55,8 @@ namespace BH.Core.Services
         // useless as one ("ChineseSimplified"). Only the handful the format's own language codes are
         // likely to name are mapped; anything else falls back to the default rather than inventing a
         // code no level would match against.
-        private static string SystemLanguageCode() => Application.systemLanguage switch
+        /// <summary> The device's own language as a code the format uses. </summary>
+        public static string SystemLanguageCode() => Application.systemLanguage switch
         {
             SystemLanguage.English => "en",
             SystemLanguage.Russian => "ru",

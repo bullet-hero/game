@@ -55,9 +55,34 @@ namespace BH.Services.Root.Services
         // every code path already goes through.
         private readonly BuildSpecService _build;
 
+        // THE ENGLISH TABLE IS THE ONE EXCEPTION TO "NOTHING HERE WAITS ON A LOAD" (TryGetTemplate).
+        // UserLogger writes every line to the Unity console and the log file in English whatever the
+        // player reads (UserLogger.Entry.ResolveEnglish), and with another language on screen that
+        // table is cold. It is loaded once, synchronously, on the first English miss: one table, once a
+        // session, against a log nobody can grep. The async load would need Unity.ResourceManager,
+        // which this assembly does not reference. Every other language keeps answering a miss.
+        private const string LogLanguage = "en";
+        private bool _logLanguageLoaded;
+
         public LocalizationTextService(BuildSpecService build)
         {
             _build = build;
+        }
+
+        private bool TryLoadLogLanguage(string key, UnityEngine.Localization.Locale locale)
+        {
+            if (_logLanguageLoaded) return false;
+            _logLanguageLoaded = true;
+            try
+            {
+                LocalizationSettings.StringDatabase.GetLocalizedString(Table, key, locale);
+                return true;
+            }
+            catch (Exception exception)
+            {
+                BHLogger.LogWarning<LocalizationTextService>($"The English table did not load: {exception.Message}");
+                return false;
+            }
         }
 
         /// <inheritdoc/>
@@ -76,17 +101,19 @@ namespace BH.Services.Root.Services
         }
 
         /// <inheritdoc/>
-        public bool TryGetInLanguage(string key, string languageCode, out string text)
+        public bool TryGetTemplate(string key, string languageCode, out string text)
         {
             text = null;
-            if (string.IsNullOrEmpty(key) || string.IsNullOrEmpty(languageCode)) return false;
+            if (string.IsNullOrEmpty(key)) return false;
 
             // A build spec's own text has no language dimension - it answers for the build, not for
             // a locale - so it is deliberately NOT consulted here. This member exists for level
             // content, and a level's own strings never come from a spec.
             if (!LocalizationSettings.HasSettings) return false;
 
-            var locale = LocalizationSettings.AvailableLocales?.GetLocale(languageCode);
+            var locale = string.IsNullOrEmpty(languageCode)
+                ? LocalizationSettings.SelectedLocale
+                : LocalizationSettings.AvailableLocales?.GetLocale(languageCode);
             if (locale == null) return false;
 
             // Asking for an unselected locale can reach a table that is not loaded. GetTableEntry
@@ -95,9 +122,13 @@ namespace BH.Services.Root.Services
             // on a load: blocking the main thread on an Addressables handle to suffix a name is a
             // trade nobody would make.
             var result = LocalizationSettings.StringDatabase.GetTableEntry(Table, key, locale);
+            if (result.Entry == null && languageCode == LogLanguage && TryLoadLogLanguage(key, locale))
+                result = LocalizationSettings.StringDatabase.GetTableEntry(Table, key, locale);
             if (result.Entry == null) return false;
 
-            text = result.Entry.GetLocalizedString();
+            // Value, NOT GetLocalizedString: the entry is Smart, and formatting it with no arguments
+            // would empty every placeholder the caller is about to fill.
+            text = result.Entry.Value;
             return !string.IsNullOrEmpty(text);
         }
 
@@ -141,6 +172,10 @@ namespace BH.Services.Root.Services
                 return found;
             }
         }
+
+        /// <inheritdoc/>
+        public string CurrentLanguage
+            => LocalizationSettings.HasSettings ? LocalizationSettings.SelectedLocale?.Identifier.Code : null;
 
         /// <inheritdoc/>
         public IReadOnlyList<string> KeysWithPrefix(string prefix)

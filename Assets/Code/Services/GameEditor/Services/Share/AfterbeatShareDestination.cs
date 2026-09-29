@@ -88,7 +88,7 @@ namespace BH.Services.GameEditor.Services.Share
 
             public override bool CanRun => _convertible && _owner._gameData.ValidLevel;
 
-            public override async UniTask Run(Label status, CancellationToken token)
+            public override async UniTask Run(Label status, VisualElement result, CancellationToken token)
             {
                 if (!CanRun) return;
 

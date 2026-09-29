@@ -58,7 +58,7 @@ namespace BH.Services.GameEditor.Services.Share
 
         /// <summary> Sends the subject. The caller holds the busy slot; progress and the outcome are
         /// written to <paramref name="status"/> and the log. </summary>
-        UniTask Run(Label status, CancellationToken token);
+        UniTask Run(Label status, VisualElement outcome, CancellationToken token);
     }
 
     /// <summary> Every destination the game has, in the order the picker lists them. </summary>

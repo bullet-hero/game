@@ -4,6 +4,8 @@ using System.IO;
 using System.Threading;
 using BH.Core.Services;
 using BH.SDK.Models.Enums.Resources;
+using BH.SDK.Models.Enums.Settings;
+using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Publishing;
 using BH.SDK.Serialization;
 using BH.SDK.Services.Archive;
@@ -53,9 +55,44 @@ namespace BH.Services.GameEditor.Services
         /// <summary> Whether this build can publish at all. </summary>
         public bool IsAvailable => SteamWorkshopPublisher.IsAvailable;
 
+        /// <summary> The first language the author's setting asks for: English, or the device's own. </summary>
+        private string PublishLanguageFirst()
+            => _gameData.Settings.GameEditor.Publishing.Language == PublishLanguage.System
+                ? LocalizationService.SystemLanguageCode()
+                : WorkshopText.English;
+
+        /// <summary> The languages a Workshop item's text is looked for in, in order (WorkshopText). </summary>
+        public List<string> LanguageOrder()
+            => WorkshopText.Order(PublishLanguageFirst(), _localization.Current);
+
+        /// <summary> The title and description an item goes up with, the language they were taken in
+        /// (null for a text that is not localized) and why earlier languages were passed over. The
+        /// description is looked for in the title's language first, so the two do not disagree. </summary>
+        public (string Title, string Description, string Language, List<string> Notes) TextOf(IString name,
+            IString description)
+        {
+            var order = LanguageOrder();
+            var notes = new List<string>();
+            var title = WorkshopText.Pick(name, order, out var language, notes);
+
+            var descriptionOrder = language == null ? order : WorkshopText.Order(language, null);
+            if (language != null) descriptionOrder.AddRange(order);
+            var text = WorkshopText.Pick(description, descriptionOrder, out _, null);
+            return (title, text, language, notes);
+        }
+
+        /// <summary> What the open level goes up with. </summary>
+        public (string Title, string Description, string Language, List<string> Notes) LevelText()
+            => TextOf(_gameData.MetaInfo.Meta.LevelName, _gameData.MetaInfo.Meta.LevelDescription);
+
+        /// <summary> What a collection goes up with. </summary>
+        public (string Title, string Description, string Language, List<string> Notes) CollectionText(
+            CollectionContent content) => TextOf(content.Manifest.Name, content.Manifest.Description);
+
         /// <summary> Every service profile an author may grade against, the Workshop's own first. </summary>
         public static IReadOnlyList<PublishProfile> Profiles { get; } = new[]
         {
+            PublishProfile.CreateWorkshop(),
             PublishProfile.CreateStandard(),
             PublishProfile.CreateStrict(),
             PublishProfile.CreateOpen(),
@@ -83,11 +120,12 @@ namespace BH.Services.GameEditor.Services
 
         /// <summary> Publishes the open level - created, or updated when this author already published it. </summary>
         public async UniTask<WorkshopPublishResult> PublishLevel(WorkshopVisibility visibility, string changeLog,
-            IProgress<float> progress, CancellationToken token = default)
+            WorkshopContentDescriptors descriptors, IProgress<float> progress, CancellationToken token = default)
         {
             var info = _gameData.MetaInfo;
             if (info.LevelProtected)
-                return WorkshopPublishResult.Failed("A protected level cannot be published to the Workshop.");
+                return WorkshopPublishResult.Failed(WorkshopFailure.Protected,
+                    "A protected level cannot be published to the Workshop.");
 
             var meta = info.Meta;
             var staging = PrepareStaging(meta.LevelId.value.ToString("D"));
@@ -107,19 +145,19 @@ namespace BH.Services.GameEditor.Services
                     PreviewFile = PreviewOf(meta.LevelLogo.UriType == ResourceUriType.LevelPath
                         ? Path.Combine(info.LevelDirectory.FullName, meta.LevelLogo.Uri)
                         : null),
-                    Title = _localization.Resolve(meta.LevelName),
-                    Description = _localization.Resolve(meta.LevelDescription),
                     ChangeLog = changeLog ?? string.Empty,
                     Visibility = visibility,
                     Generation = LevelGenerations.Required(),
+                    Descriptors = descriptors,
                 };
+                Describe(request, LevelText());
 
                 return await SteamWorkshopPublisher.PublishAsync(request, progress, token);
             }
             catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException)
             {
                 BHLogger.LogError<WorkshopPublishService>($"Staging the level failed: {exception}");
-                return WorkshopPublishResult.Failed(exception.Message);
+                return WorkshopPublishResult.Failed(WorkshopFailure.Staging, exception.Message);
             }
             finally
             {
@@ -129,11 +167,13 @@ namespace BH.Services.GameEditor.Services
 
         /// <summary> Publishes a collection - created, or updated when this author already published it. </summary>
         public async UniTask<WorkshopPublishResult> PublishCollection(CollectionEntry entry, WorkshopVisibility visibility,
-            string changeLog, IProgress<float> progress, CancellationToken token = default)
+            string changeLog, WorkshopContentDescriptors descriptors, IProgress<float> progress,
+            CancellationToken token = default)
         {
             var content = entry.Content;
             if (!CarriesOwnContent(content))
-                return WorkshopPublishResult.Failed("A collection of textures, fonts and audio alone cannot be published to the Workshop.");
+                return WorkshopPublishResult.Failed(WorkshopFailure.MediaOnly,
+                    "A collection of textures, fonts and audio alone cannot be published to the Workshop.");
 
             var bhid = CollectionsService.FolderName(content.Manifest.CollectionId);
             var staging = PrepareStaging(bhid);
@@ -154,25 +194,34 @@ namespace BH.Services.GameEditor.Services
                     Content = WorkshopItemContent.Collection,
                     ContentFolder = staging.FullName,
                     PreviewFile = PreviewOf(cover),
-                    Title = _localization.Resolve(content.Manifest.Name),
-                    Description = _localization.Resolve(content.Manifest.Description),
                     ChangeLog = changeLog ?? string.Empty,
                     Visibility = visibility,
                     Generation = ModelGenerations.Current,
                     ContentKinds = ContentKindsOf(content),
+                    Descriptors = descriptors,
                 };
+                Describe(request, CollectionText(content));
 
                 return await SteamWorkshopPublisher.PublishAsync(request, progress, token);
             }
             catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException)
             {
                 BHLogger.LogError<WorkshopPublishService>($"Staging the collection failed: {exception}");
-                return WorkshopPublishResult.Failed(exception.Message);
+                return WorkshopPublishResult.Failed(WorkshopFailure.Staging, exception.Message);
             }
             finally
             {
                 ClearStaging(staging);
             }
+        }
+
+        private static void Describe(WorkshopPublishRequest request,
+            (string Title, string Description, string Language, List<string> Notes) text)
+        {
+            request.Title = text.Title;
+            request.Description = text.Description;
+            BHLogger.Log<WorkshopPublishService>($"Workshop text taken in '{text.Language ?? "as written"}'" +
+                (text.Notes.Count > 0 ? ": " + string.Join("; ", text.Notes) : "."));
         }
 
         /// <summary> Opens a published item's page in the Steam overlay, where the legal agreement is. </summary>

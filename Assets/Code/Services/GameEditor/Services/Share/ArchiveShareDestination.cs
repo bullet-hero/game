@@ -143,7 +143,7 @@ namespace BH.Services.GameEditor.Services.Share
                 RaiseChanged();
             }
 
-            public override async UniTask Run(Label status, CancellationToken token)
+            public override async UniTask Run(Label status, VisualElement result, CancellationToken token)
             {
                 if (!CanRun) return;
 
@@ -277,7 +277,7 @@ namespace BH.Services.GameEditor.Services.Share
                     : fileSystem.SaveFileAsync(title, name + ".tar", "gz");
             }
 
-            public override async UniTask Run(Label status, CancellationToken token)
+            public override async UniTask Run(Label status, VisualElement result, CancellationToken token)
             {
                 if (!CanRun) return;
 

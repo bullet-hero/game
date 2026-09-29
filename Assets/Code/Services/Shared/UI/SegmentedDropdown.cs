@@ -36,6 +36,8 @@ namespace BH.Services.Shared.UI
         private readonly List<string> _shown = new();
         private readonly CompositeDisposable _disposables = new(4);
 
+        private bool _rebuilding;
+
         public SegmentedDropdown(DropdownField dropdown)
         {
             _dropdown = dropdown ?? throw new ArgumentNullException(nameof(dropdown));
@@ -56,20 +58,47 @@ namespace BH.Services.Shared.UI
             Refresh();
         }
 
+        // A LANGUAGE CHANGE RENAMES THE SEGMENTS, IT DOES NOT REBUILD THEM. Clearing the group and
+        // adding fresh buttons leaves a ToggleButtonGroup with no selection, and one that may not be
+        // empty (allowEmptySelection = false) selects its FIRST button on its own and reports it as
+        // a change - which OnPicked read as a press and wrote into the dropdown. Every segmented
+        // setting jumped to its first member on a language switch that way; the menu background
+        // (first member None, default Bot) is where it was visible. A rebuild is still needed when
+        // the NUMBER of choices moves, so that path is fenced too: _rebuilding for an event raised
+        // inside it, and the stale check in OnPicked for one the dispatcher queued until after.
+
         /// <summary> Re-reads the dropdown's choices and selection. Call after every push. </summary>
         public void Refresh()
         {
             var choices = _dropdown.choices;
             if (choices == null) return;
 
-            if (!SameAsShown(choices))
+            if (choices.Count == _shown.Count && _group.childCount == _shown.Count)
             {
-                _group.Clear();
-                _shown.Clear();
-                foreach (var choice in choices)
+                for (var i = 0; i < choices.Count; i++)
                 {
-                    _shown.Add(choice);
-                    _group.Add(new Button { text = choice, focusable = true });
+                    if (string.Equals(choices[i], _shown[i], StringComparison.Ordinal)) continue;
+
+                    _shown[i] = choices[i];
+                    if (_group[i] is Button button) button.text = choices[i];
+                }
+            }
+            else
+            {
+                _rebuilding = true;
+                try
+                {
+                    _group.Clear();
+                    _shown.Clear();
+                    foreach (var choice in choices)
+                    {
+                        _shown.Add(choice);
+                        _group.Add(new Button { text = choice, focusable = true });
+                    }
+                }
+                finally
+                {
+                    _rebuilding = false;
                 }
             }
 
@@ -88,20 +117,16 @@ namespace BH.Services.Shared.UI
             _disposables.Dispose();
         }
 
-        private bool SameAsShown(List<string> choices)
-        {
-            if (choices.Count != _shown.Count) return false;
-            for (var i = 0; i < choices.Count; i++)
-                if (!string.Equals(choices[i], _shown[i], StringComparison.Ordinal)) return false;
-            return true;
-        }
-
         private void OnPicked(ChangeEvent<ToggleButtonGroupState> e)
         {
             e.StopPropagation();
+            if (_rebuilding) return;
 
             var index = e.newValue.GetFirstActiveValue();
             if (index < 0 || index == _dropdown.index) return;
+
+            // A state the group no longer holds is an event queued from a rebuild, not a press.
+            if (_group.value.GetFirstActiveValue() != index) return;
 
             _dropdown.index = index;
         }

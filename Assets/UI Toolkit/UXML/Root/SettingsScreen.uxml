@@ -1304,6 +1304,15 @@
                             </ui:DropdownField>
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-resources-serialize-mode" class="hint-btn--field"/>
                         </ui:VisualElement>
+                        <ui:VisualElement style="flex-direction: row;">
+                            <ui:DropdownField style="flex-grow: 1;" label="Publish Language" name="game-editor-publish-language" tooltip="Which language a Workshop item's title and description are taken in first" class="dropdown2">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37653056598441984)"/>
+                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37653056598441985)"/>
+                                </Bindings>
+                            </ui:DropdownField>
+                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-publish-language" class="hint-btn--field"/>
+                        </ui:VisualElement>
                     </ui:Foldout>
                 </ui:ScrollView>
                 <Bindings>

@@ -93,6 +93,14 @@ own kind, so neither lists the other's folders. The plan that built it is
   description 8000, preview 1 MB png/jpg, tag 255, non-empty content), so a refusal has a reason.
 - **What is uploaded is staged by the host** (`Services.GameEditor`'s `WorkshopPublishService`, a clean
   copy under `temporaryCachePath/workshop-staging/<bhid>`), never the live folder.
+- **A refused NEW item is deleted** (`SteamUGC.DeleteFileAsync`): CreateItem succeeding and the update
+  failing leaves an empty item with no `bhid` that no later publish can find. A failure carries a
+  `WorkshopFailure` reason (mapped from Steam's `Result` in `FailureOf`) plus the client's own data in
+  `Error`, which the editor explains and the author can quote.
+- **Content descriptors go up by reflection, in a second update** (`SteamContentDescriptors`): Facepunch's
+  `Ugc.Editor` has no descriptor API, only the internal `ISteamUGC` does. It fails soft (a warning on a
+  published item), and `link.xml` beside it keeps the members IL2CPP stripping would remove. Replace it
+  if Facepunch grows a public API.
 
 **`Specifics.Steam` CAN be compile-checked without a Steam build**, and should be after any change:
 a throwaway `netstandard2.1` csproj with `DefineConstants=BH_BUILD_STEAM`, `Compile` over
