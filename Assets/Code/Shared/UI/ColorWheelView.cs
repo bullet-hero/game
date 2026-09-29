@@ -1,11 +1,10 @@
-using BH.GameEditor.Composites.Fields;
 using System;
 using BH.Shared.Extensions;
 using UniRx;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-namespace BH.GameEditor.Composites.Values
+namespace BH.Shared.UI
 {
     /// <summary>
     /// Standalone HSV color wheel - same "hue ring + saturation/value square" layout as Unity
@@ -43,7 +42,12 @@ namespace BH.GameEditor.Composites.Values
         private const int PointerSegments = 16;
         private const float PointerStrokeWidth = 2f;
 
-        private enum DragMode { None, Ring, Square }
+        private enum DragMode
+        {
+            None,
+            Ring,
+            Square
+        }
 
         private readonly bool _includeAlpha;
         private VisualElement _root;
@@ -51,7 +55,9 @@ namespace BH.GameEditor.Composites.Values
         private Slider _rSlider;
         private Slider _gSlider;
         private Slider _bSlider;
+
         private Slider _alphaSlider;
+
         // A DRAG IS ONE EDIT, NOT SIXTY. ColorChanged fires on every pointer move and every slider
         // tick, which is what a live preview wants and exactly what an UNDO STEP must not be: one
         // pass around the hue ring used to leave a step in the history per frame it was dragged
@@ -75,12 +81,15 @@ namespace BH.GameEditor.Composites.Values
         public IObservable<Color> ColorCommitted => _colorCommitted;
 
         private IVisualElementScheduledItem _commitSchedule;
+        private bool _commitPending;
 
         private DragMode _dragMode = DragMode.None;
         private float _hue;
         private float _saturation;
         private float _value = 1f;
         private float _alpha = 1f;
+        private bool _alphaLocked;
+        private float _alphaBeforeLock = 1f;
         private bool _updatingSliders;
 
         public ColorWheelView(VisualTreeAsset template, bool includeAlpha)
@@ -138,15 +147,35 @@ namespace BH.GameEditor.Composites.Values
         // Dimmed rather than disabled: the wheel has no way to draw "several colours at once", but
         // it must stay grabbable - the first drag is what commits one absolute colour to every
         // target, which is the only way out of a mixed state.
-        public void SetMixed(bool mixed) => MixedValueUI.Set(_root, mixed);
+        public void SetMixed(bool mixed) => _root.EnableInClassList("mixed-value", mixed); // MixedValueUI.Set's rule
 
         public void SetWheelEnabled(bool enabled) => _root.SetEnabled(enabled);
+
+        /// <summary> Locks the alpha row at 1 without forgetting the alpha: <see cref="CurrentColor"/>
+        /// reads alpha 1 while locked, and the value set before locking comes back on unlock. </summary>
+        public void SetAlphaLocked(bool locked)
+        {
+            if (_alphaLocked == locked) return;
+            _alphaLocked = locked;
+
+            if (locked)
+            {
+                _alphaBeforeLock = _alpha;
+                _alpha = 1f;
+            }
+            else _alpha = _alphaBeforeLock;
+
+            UpdateSlidersFromHsv();
+            _alphaSlider?.SetEnabled(!locked);
+        }
 
         /// <summary> Syncs the wheel/sliders from an external color change without notifying. </summary>
         public void SetColor(Color color)
         {
             Color.RGBToHSV(color, out _hue, out _saturation, out _value);
-            _alpha = _includeAlpha ? color.a : 1f;
+            var alpha = _includeAlpha ? color.a : 1f;
+            if (_alphaLocked) _alphaBeforeLock = alpha;
+            else _alpha = alpha;
             UpdateSlidersFromHsv();
             _canvas.MarkDirtyRepaint();
         }
@@ -181,6 +210,7 @@ namespace BH.GameEditor.Composites.Values
             _canvas.MarkDirtyRepaint();
             Emit();
         }
+
         private void OnAlphaChanged(ChangeEvent<float> evt)
         {
             if (_updatingSliders) return;
@@ -207,6 +237,7 @@ namespace BH.GameEditor.Composites.Values
                 _commitSchedule.Pause();
             }
 
+            _commitPending = true;
             _commitSchedule?.ExecuteLater(CommitSettleMs);
         }
 
@@ -214,8 +245,17 @@ namespace BH.GameEditor.Composites.Values
         // gesture is the whole thing this exists to avoid.
         private void Commit()
         {
+            _commitPending = false;
             _commitSchedule?.Pause();
             _colorCommitted.OnNext(CurrentColor);
+        }
+
+        /// <summary> Commits a slider edit still waiting out its settle, now. A host that hides this wheel
+        /// calls it first: a detached subtree's scheduler is paused, so the settle would otherwise fire on
+        /// the next open - after the host has rebound the wheel to another value. </summary>
+        public void FlushPendingCommit()
+        {
+            if (_commitPending) Commit();
         }
 
         // ==================== Input ====================
@@ -253,6 +293,7 @@ namespace BH.GameEditor.Composites.Values
             _canvas.MarkDirtyRepaint();
             Emit();
         }
+
         private void OnPointerMove(PointerMoveEvent evt)
         {
             if (_dragMode == DragMode.None) return;
@@ -297,6 +338,7 @@ namespace BH.GameEditor.Composites.Values
             if (angle < 0f) angle += Mathf.PI * 2f;
             _hue = angle / (Mathf.PI * 2f);
         }
+
         private void UpdateSvFromPoint(Vector2 d, float squareHalf)
         {
             if (squareHalf <= 0f) return;
@@ -328,7 +370,8 @@ namespace BH.GameEditor.Composites.Values
 
         // Ring as one triangle-strip mesh, inner/outer vertex per angular sample, colors shared at
         // the seam between adjacent wedges - no gap for anti-aliasing to disagree across.
-        private static void DrawHueRingMesh(MeshGenerationContext ctx, Vector2 center, float innerRadius, float outerRadius)
+        private static void DrawHueRingMesh(MeshGenerationContext ctx, Vector2 center, float innerRadius,
+            float outerRadius)
         {
             var sampleCount = RingSegments + 1; // +1 to close the loop (last sample == first angle)
             var vertexCount = sampleCount * 2;
@@ -435,6 +478,7 @@ namespace BH.GameEditor.Composites.Values
             var p = center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
             DrawPointerCircle(painter, p, Color.white);
         }
+
         private void DrawSquarePointer(Painter2D painter, Vector2 center, float squareHalf)
         {
             var origin = center - new Vector2(squareHalf, squareHalf);
@@ -442,6 +486,7 @@ namespace BH.GameEditor.Composites.Values
             var pointerColor = _value < 0.5f ? Color.white : Color.black;
             DrawPointerCircle(painter, p, pointerColor);
         }
+
         private static void DrawPointerCircle(Painter2D painter, Vector2 p, Color strokeColor)
         {
             painter.strokeColor = strokeColor;
@@ -454,6 +499,7 @@ namespace BH.GameEditor.Composites.Values
                 if (i == 0) painter.MoveTo(point);
                 else painter.LineTo(point);
             }
+
             painter.Stroke();
         }
 
@@ -461,6 +507,7 @@ namespace BH.GameEditor.Composites.Values
         {
             _commitSchedule?.Pause();
             _commitSchedule = null;
+            _commitPending = false;
             _disposables.Dispose();
             _colorChanged.Dispose();
             _colorCommitted.Dispose();

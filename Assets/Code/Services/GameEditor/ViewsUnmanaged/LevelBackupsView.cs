@@ -154,6 +154,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             Refresh();
         }
 
+        // A window that stays closed for most of a session, and nothing in it lives on the
+        // scheduler - the two conditions Docs/Plans/UI_PANEL_COST_PLAN.md sets for this.
+        protected override bool DetachWhenHidden => true;
+
         // The confirmation is a child of this view's decision, not of its element, so closing the
         // browser has to take it with it - otherwise it would be left floating over the tab behind.
         protected override void HideImpl()

@@ -85,6 +85,10 @@ namespace BH.Services.Root.Views
             _cancelDisposable = _keybindings.SubscribeCancelWindow(Close);
         }
 
+        // A window that stays closed for most of a session, and nothing in it lives on the
+        // scheduler - the two conditions Docs/Plans/UI_PANEL_COST_PLAN.md sets for this.
+        protected override bool DetachWhenHidden => true;
+
         protected override void HideImpl()
         {
             base.HideImpl();
@@ -111,7 +115,7 @@ namespace BH.Services.Root.Views
             // and a screen whose panel has already released its elements throws on every write here,
             // turning one logged exception into a second one raised inside the handler for the first.
             // An element outside a panel is on nobody's screen, so there is nothing to show anyway.
-            if (Root?.panel == null) return;
+            if (HostPanel == null) return;
 
             _current = report;
             _message.text = report.Message;

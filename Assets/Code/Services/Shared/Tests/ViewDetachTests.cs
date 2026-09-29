@@ -381,5 +381,42 @@ namespace BH.Services.Shared.Tests
             Assert.Less(host.hierarchy.IndexOf(second), host.hierarchy.IndexOf(modal),
                 "showing the screen covered the modal that was already open");
         }
+
+        // ErrorView asks for a panel before it opens, and a detached window's own Root has none -
+        // so HostPanel answers through the parent it was taken from. Both sides are null here (no
+        // panel in EditMode); what this pins is that the detached root is never the one read.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void HostPanel_WhileDetached_AnswersForTheParentItWasTakenFrom()
+        {
+            var element = new VisualElement();
+            var host = Host(element);
+            var view = new DetachingProbeView(element);
+            view.Initialize();
+
+            view.Hide();
+
+            Assert.IsTrue(view.IsDetached, "precondition: the view is out of the tree");
+            Assert.AreSame(host.panel, view.HostPanel);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void HostPanel_WhileAttached_IsTheRootsOwnPanel()
+        {
+            var element = new VisualElement();
+            Host(element);
+            var view = new DetachingProbeView(element);
+            view.Initialize();
+
+            view.Show();
+
+            Assert.IsFalse(view.IsDetached);
+            Assert.AreSame(view.Root.panel, view.HostPanel);
+        }
     }
 }

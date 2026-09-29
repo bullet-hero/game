@@ -27,14 +27,12 @@ preview - see those two folders' own `CLAUDE.md`s for that side.
   all any more (`AvatarSettings` is a `RootScope`-level instance shared across screens, see
   `Services.Root`'s `CLAUDE.md`, and `GameSettings` was deleted when its one number became
   `AvatarRules.DamageTimeout`), then `KeybindingsService`/`GameCameraService`/
-  `GameCycleService`/`GameService`/`GameAvatarService` as singletons, then UI views (`GameView`→
+  `GameCollidersOnlyService`/`GameCycleService`/`GameService`/`GameAvatarService` as singletons, then UI views (`GameView`→
   `game-screen`, `OnScreenControlsView`→`onscreen-controls`, `GamePauseView`→`game-pause-view`,
-  `GameResultView`→`game-result-screen`), then `GameEntryPoint` last. **The settings screen is not
-  one view but a dozen**, all of them defined in `Services.Root.Views` and all registered here
-  verbatim the way `MenuScope`/`EditorScope` register them: `SettingsView`→`settings-screen`,
-  `ErrorView`→`error-screen`, `KeybindingsView`→`keybindings-panel`, and the seven
-  `Controls*View`s (active summary, common, one foldout per device, device host). A view added to that screen has to be added to all three scopes - there is no shared
-  registration helper.
+  `GameResultView`→`game-result-screen`), then `GameEntryPoint` last. **The settings screen is
+  NOT registered here**: `SettingsView`→`settings-screen`, `ErrorView`→`error-screen` and the views
+  the settings screen adopts (the `Controls*View`s, `KeybindingsView`, `ProfileView`, the storage
+  rows) are registered once, in `Services.Root`'s `RootScope`, and shared by every screen.
 - `GameEntryPoint.cs` - `IAsyncStartable`. Wires the two cross-cutting lifecycle links
   (`PlayerService.LevelStarted → GameCycleService.Start()`, `GameCycleService.GameDeath →
   CheckpointService.OnDeath()` - it used to be an unconditional `PlayerService.Stop()`, and it is one
@@ -64,6 +62,14 @@ preview - see those two folders' own `CLAUDE.md`s for that side.
     class's own doc comment). Also sets `Camera.backgroundColor` from
     `LevelFrameState.FrameBackground` each tick (falls back to `Color.black` while
     `!levelInitialized`). `Dispose()` resets `Camera.rect`/aspect on scope teardown.
+  - `GameCollidersOnlyService` - `IInitializable`, `IDisposable`. Applies
+    `GraphicsSettings.CollidersMode` (switch, fill colour, alpha toggle, background) to `LevelPlayer` on
+    initialize and on every `GameData.OnSettingsChanged`, and turns post-processing off while the
+    mode is on. **`LevelPlayer` is a root singleton, so `Dispose` undoes all of it**: the mode off,
+    the forced transparency off, and post-processing back on only if THIS service turned it off -
+    which keeps the editor's own post-processing toggle intact on the Game -> Editor round trip. Game
+    screen only, by the author's decision; `GamePlayer`'s CLAUDE.md, "Colliders Only", is what it
+    switches.
   - `GameAvatarService` - this screen's `BaseAvatarService` (`Services.Root.Utils`) subclass: owns
     one `AvatarController`, wires `GameCycleService.GameDamage → _controller.Damage` in
     `Initialize()`, spawns/destroys via `InframeAvatarService` on `OnLevelStarted`/`OnLevelStopped`,

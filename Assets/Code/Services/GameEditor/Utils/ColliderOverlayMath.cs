@@ -1,4 +1,5 @@
 using BH.SDK;
+using BH.SDK.Models.Values;
 using BH.Shared;
 using BH.SDK.Transforms;
 using Unity.Mathematics;
@@ -19,16 +20,12 @@ namespace BH.Services.GameEditor.Utils
     /// that fix the overlay would have needed a transform of its own, and any such conversion is a
     /// second place for the two to drift apart. There is no conversion here on purpose.
     ///
-    /// The HUE is a constant rather than a setting. A hitbox means one thing, an author has no reason
-    /// to recolour it, and a colour field on an asset is a way for it to end up invisible. Only the
-    /// opacity is tunable (GameEditorSettings.Selection.ColliderOpacitySelection / ColliderOpacityView).
+    /// The HUE is GraphicsSettings.CollidersMode.Color, shared with the game's Colliders Only mode; only its
+    /// RGB is read here. The opacity stays the editor's own per-overlay setting
+    /// (GameEditorSettings.Selection.ColliderOpacitySelection / ColliderOpacityView).
     /// </summary>
     public static class ColliderOverlayMath
     {
-        /// <summary> Red, because the overwhelming majority of colliders in this game kill the
-        /// player, and it is the one hue level content rarely competes with at this alpha. </summary>
-        private static readonly float3 Hue = new(1f, 0.25f, 0.2f);
-
         // NO MARGIN ANY MORE, and the constant stays only to say so. It was 1.25 because 31 of the
         // 80 shipped presets reached outside their own rect, out to roughly 0.58, so culling on the
         // rect alone dropped objects whose collider still poked into the viewport. Every built-in
@@ -37,9 +34,10 @@ namespace BH.Services.GameEditor.Utils
         // IS the bound and padding it only draws overlays nobody can see.
         private const float ShapeBoundsMargin = 1f;
 
-        /// <summary> The overlay's colour: the fixed hue at the caller's opacity. </summary>
-        public static float4 ResolveColor(float opacity)
-            => new(Hue.x, Hue.y, Hue.z, math.saturate(opacity));
+        /// <summary> The overlay's colour: the setting's RGB at the caller's opacity - the setting's
+        /// own alpha belongs to Colliders Only and is not read here. </summary>
+        public static float4 ResolveColor(Color4Value color, float opacity)
+            => new(color.R, color.G, color.B, math.saturate(opacity));
 
         /// <summary> The transform an overlay draws its target's collider with - the target's own,
         /// lifted onto the overlay band. </summary>

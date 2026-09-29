@@ -48,6 +48,11 @@ namespace SimpleUITK
         /// <summary> True while this view's subtree is out of the panel - see <see cref="DetachWhenHidden"/>. </summary>
         public bool IsDetached => _detachedParent != null;
 
+        /// <summary> The panel this view belongs to, whether or not its subtree is attached right now -
+        /// the panel of the parent it was detached from while <see cref="IsDetached"/>. Null only when the
+        /// view is on no panel at all (never added, or the screen was torn down). </summary>
+        public IPanel HostPanel => _detachedParent != null ? _detachedParent.panel : Root?.panel;
+
         // `display: none` takes a subtree out of layout and out of drawing, but NOT out of the
         // panel: UI Toolkit's per-frame UpdatePanels walk (bindings, styles, layout, transform)
         // still visits every element in it. Measured on the editor screen, where closed windows are

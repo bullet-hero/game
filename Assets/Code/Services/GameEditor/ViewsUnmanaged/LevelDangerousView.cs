@@ -180,6 +180,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         private void RefreshCopyCaption() => _copyLabel.text = _loc.Get(CopyLevelKey);
 
+        // A tab: ButtonMaskGroupWrapper hides it whenever another one is picked, so it leaves the
+        // panel while unselected, and anything it schedules waits for the next show.
+        // Docs/Plans/UI_PANEL_COST_PLAN.md sets the conditions.
+        protected override bool DetachWhenHidden => true;
+
         // Both dropdowns show what the files on disk ACTUALLY are, so they are pushed on every show:
         // creating, loading or converting a level all move MetaInfo behind this screen's back, and a
         // stale dropdown here would offer to "convert" a level to the format it is already in.

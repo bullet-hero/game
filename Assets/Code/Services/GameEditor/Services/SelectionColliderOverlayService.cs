@@ -130,7 +130,7 @@ namespace BH.Services.GameEditor.Services
 
             Reconcile(ref levelState, ref levelFrameState);
 
-            var color = ColliderOverlayMath.ResolveColor(
+            var color = ColliderOverlayMath.ResolveColor(GameData.Settings.Graphics.CollidersMode.Color,
                 GameData.Settings.GameEditor.Selection.ColliderOpacitySelection);
             foreach (var pair in _overlays)
                 UpdateOverlay(pair.Key, pair.Value, color, ref levelState, ref levelFrameState);

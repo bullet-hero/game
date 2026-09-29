@@ -7,6 +7,7 @@
     <ui:Template name="ControlsCommonPanel" src="project://database/Assets/UI%20Toolkit/UXML/Root/Controls/ControlsCommonPanel.uxml"/>
     <ui:Template name="ControlsDevicePanel" src="project://database/Assets/UI%20Toolkit/UXML/Root/Controls/ControlsDevicePanel.uxml"/>
     <ui:Template name="ProfilePanel" src="project://database/Assets/UI%20Toolkit/UXML/Root/Statistics/ProfilePanel.uxml"/>
+    <ui:Template name="ColorWheelView" src="project://database/Assets/UI%20Toolkit/UXML/Values/ColorWheelView.uxml?fileID=9197481963319205126&amp;guid=9be05b378de713b498dbafc01cb9ba60&amp;type=3#ColorWheelView"/>
     <ui:VisualElement name="container" class="bg1 bg1--screen safe-area-bleed settings-screen">
         <ui:VisualElement name="header" class="settings-header">
             <ui:Button text="Back" name="back" icon-image="project://database/Assets/Art/Sprites/Vector/Back.svg?fileID=7388822144124034973&amp;guid=4de0993a39ad2e84cbd6616cb0430168&amp;type=3#Back" class="btn1 settings-back">
@@ -337,6 +338,49 @@
                                 </Bindings>
                             </ui:Toggle>
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-antialiasing-hdr" class="hint-btn--field"/>
+                        </ui:VisualElement>
+                    </ui:Foldout>
+                    <ui:Foldout text="Colliders Only Mode" value="false" class="foldout1 settings-section">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37760151023771655)"/>
+                        </Bindings>
+                        <ui:VisualElement style="flex-direction: row;">
+                            <ui:Toggle style="flex-grow: 1;" label="Enable Mode" name="graphics-colliders-mode-active" tooltip="A practice mode: a level you play draws only what can hit you, as flat fills of one colour" class="toggle1">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37760151023771652)"/>
+                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37760151023771648)"/>
+                                </Bindings>
+                            </ui:Toggle>
+                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-colliders-mode-active" class="hint-btn--field"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement style="flex-direction: row;">
+                            <ui:Toggle style="flex-grow: 1;" label="Use Transparency" name="graphics-colliders-mode-use-alpha" tooltip="Off, every fill is solid and the colour&apos;s alpha is locked at full" class="toggle1">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37760151023771656)"/>
+                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37760151023771651)"/>
+                                </Bindings>
+                            </ui:Toggle>
+                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-colliders-mode-use-alpha" class="hint-btn--field"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement style="flex-direction: row; align-items: flex-start;">
+                            <ui:Foldout text="Fill Color" value="false" tooltip="The fill colour of the mode. The editor&apos;s collider view takes the same hue" class="foldout1" style="flex-grow: 1;">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37760151023771654)"/>
+                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37760151023771650)"/>
+                                </Bindings>
+                                <ui:Instance template="ColorWheelView" name="graphics-colliders-mode-color"/>
+                            </ui:Foldout>
+                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-colliders-mode-color" class="hint-btn--field"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement style="flex-direction: row; align-items: flex-start;">
+                            <ui:Foldout text="Background Color" value="false" tooltip="What the camera clears to while the mode is on, in place of the level&apos;s theme background" class="foldout1" style="flex-grow: 1;">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37760151023771653)"/>
+                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37760151023771649)"/>
+                                </Bindings>
+                                <ui:Instance template="ColorWheelView" name="graphics-colliders-mode-background"/>
+                            </ui:Foldout>
+                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-colliders-mode-background" class="hint-btn--field"/>
                         </ui:VisualElement>
                     </ui:Foldout>
                     <ui:Foldout text="Textures" value="false" class="foldout1 settings-section">

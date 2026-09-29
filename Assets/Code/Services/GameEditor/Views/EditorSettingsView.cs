@@ -140,6 +140,7 @@ namespace BH.Services.GameEditor.Views
 
         public void Tick()
         {
+            if (!IsVisible) return;
             _levelsView.Tick();
         }
 

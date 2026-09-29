@@ -46,6 +46,10 @@ namespace BH.GamePlayer.Jobs
         // keeps its slot, and goes on colliding. Zero is the no-mesh value.
         [ReadOnly] public NativeArray<int> MeshIds;
 
+        /// <summary> Colliders Only hides every level effect; inframe ones (the avatar's) stay. Not
+        /// LevelPlayer.EffectsActive, which settings rewrite and which would hide the avatar's too. </summary>
+        [ReadOnly] public bool CollidersOnly;
+
         // MaxChildInherit is enforced by the loop condition rather than by the assertion below,
         // because [Conditional("UNITY_ASSERTIONS")] takes the assertion out of player builds while
         // childIndexStack stays a MaxChildInherit-sized stackalloc - an over-deep chain would then
@@ -133,7 +137,8 @@ namespace BH.GamePlayer.Jobs
             {
                 var effectIndex = FrameIds.Index2EffectIndex[index];
                 if (effectIndex != FrameIndex.Invalid)
-                    EffectRenders[effectIndex] = EffectRenders[effectIndex] && visible;
+                    EffectRenders[effectIndex] = EffectRenders[effectIndex] && visible
+                                                 && (!CollidersOnly || FrameIds.Ids[index].IsInframe());
             }
         }
 

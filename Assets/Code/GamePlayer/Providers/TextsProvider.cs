@@ -76,6 +76,11 @@ namespace BH.GamePlayer.Providers
         private const int MaskSlotLength = TextRules.MaxAppearingMask;
         private const int MaskSlotsPerPage = 1024;
 
+        /// <summary> Colliders Only: hides every level text; inframe ones (the avatar's eyes) stay.
+        /// Not done through LocalActiveMasks, which composes down to children and would remove their
+        /// collision too. </summary>
+        public bool HideLevelTexts { get; set; }
+
         public TextsProvider(GameResources gameResources, FontRegistry fontRegistry,
             FrameCapacities capacities)
         {
@@ -334,7 +339,8 @@ namespace BH.GamePlayer.Providers
 
                 // Textures have honoured this since they were written; text never did, so a text
                 // object switched invisible - or one whose parent was - kept rendering.
-                if (!state.FrameInstances.GlobalActiveMasks[instanceIndex])
+                if (!state.FrameInstances.GlobalActiveMasks[instanceIndex]
+                    || (HideLevelTexts && !state.FrameTextInstances.TextObjectIds[textIndex].IsInframe()))
                 {
                     text.SetText(_output.GetPage(textIndex), _output.GetOffsetInPage(textIndex), 0);
                     continue;

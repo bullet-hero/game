@@ -12,6 +12,7 @@ using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
 using BH.Shared.Extensions;
 using BH.Shared.Localization;
+using BH.Shared.UI;
 using SimpleUITK;
 using UniRx;
 using UnityEngine;
@@ -50,11 +51,14 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private readonly CompositeDisposable _disposables = new(8);
 
         private ThemeId _themeId;
+
         // The id this editor was originally opened with (Null for a brand new theme) - if
         // _themeId no longer matches this on Save, Regenerate Id was used and the save must
         // remove-then-add under the new id instead of a plain in-place update.
         private ThemeId _originalThemeId;
+
         private Color4Value[] _matrix;
+
         // Null until a slot is actually named, and collapsed back to null on Save when every
         // entry is empty again - an unnamed palette has to keep costing nothing in the file.
         private List<string> _colorNames;
@@ -115,6 +119,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _colorWheel.ColorChanged.Subscribe(OnColorWheelChanged).AddTo(_disposables);
             _slotNameField.SubscribeCallbackValue(OnSlotNameChanged).AddTo(_disposables);
         }
+
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
@@ -122,6 +127,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _disposables.Dispose();
             _colorWheel.Dispose();
         }
+
         // Escape closes it, subscribed while shown and dropped when hidden - the shape every
         // modal in this project uses, see KeybindingsService.SubscribeCancelWindow.
         protected override void ShowImpl()
@@ -129,6 +135,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             base.ShowImpl();
             _cancelDisposable = _keybindings.SubscribeCancelWindow(Hide);
         }
+
+        // A window that stays closed for most of a session, and nothing in it lives on the
+        // scheduler - the two conditions Docs/Plans/UI_PANEL_COST_PLAN.md sets for this.
+        protected override bool DetachWhenHidden => true;
 
         protected override void HideImpl()
         {
@@ -166,6 +176,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             RefreshSelection();
             Show();
         }
+
         /// <summary> Opens the editor pre-loaded with an existing theme's name/matrix (deep-copied - nothing here touches the level until Save). </summary>
         public void OpenExisting(ThemeId themeId, string name, Color4Value[] matrix,
             List<string> colorNames = null, Action onSaved = null)
@@ -207,6 +218,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _selectedIndex = _selectedIndex == index ? -1 : index;
             RefreshSelection();
         }
+
         private void RefreshSelection()
         {
             for (var i = 0; i < ValueRules.ThemeCount; i++)
@@ -252,6 +264,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
                 _colorNames = new List<string>(ValueRules.ThemeCount);
                 for (var i = 0; i < ValueRules.ThemeCount; i++) _colorNames.Add(string.Empty);
             }
+
             _colorNames[_selectedIndex] = name;
         }
 
@@ -307,7 +320,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             Hide();
             callback?.Invoke();
         }
+
         private void OnCancelClicked(ClickEvent evt) => Hide();
+
         // Only changes the local draft id - nothing in Level.Resources.Themes is touched until
         // Save, matching this editor's "local working copy" philosophy (see class doc comment).
         private void OnRegenerateIdClicked(ClickEvent evt)

@@ -13495,6 +13495,98 @@ MonoBehaviour:
     m_Key: settings_interface_levels-layout
     m_Metadata:
       m_Items: []
+  - m_Id: 37755075555221504
+    m_Key: hint_settings_interface-collider-color
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37755075588775936
+    m_Key: hint_settings_interface-collider-use-alpha
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37755075588775937
+    m_Key: hint_settings_interface-colliders-only
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37755075601358848
+    m_Key: settings_interface-collider-color_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37755075601358849
+    m_Key: settings_interface-collider-use-alpha_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37755075601358850
+    m_Key: settings_interface-colliders-only_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37755075601358851
+    m_Key: settings_interface_collider-color
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37755075601358852
+    m_Key: settings_interface_collider-use-alpha
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37755075601358853
+    m_Key: settings_interface_colliders-only
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37755075601358854
+    m_Key: settings_interface_colliders-view
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37760150981828608
+    m_Key: hint_settings_graphics-colliders-mode-active
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37760151015383040
+    m_Key: hint_settings_graphics-colliders-mode-background
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37760151015383041
+    m_Key: hint_settings_graphics-colliders-mode-color
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37760151015383042
+    m_Key: hint_settings_graphics-colliders-mode-use-alpha
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37760151023771648
+    m_Key: settings_graphics-colliders-mode-active_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37760151023771649
+    m_Key: settings_graphics-colliders-mode-background_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37760151023771650
+    m_Key: settings_graphics-colliders-mode-color_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37760151023771651
+    m_Key: settings_graphics-colliders-mode-use-alpha_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37760151023771652
+    m_Key: settings_graphics-colliders-mode_active
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37760151023771653
+    m_Key: settings_graphics-colliders-mode_background
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37760151023771654
+    m_Key: settings_graphics-colliders-mode_color
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37760151023771655
+    m_Key: settings_graphics-colliders-mode_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37760151023771656
+    m_Key: settings_graphics-colliders-mode_use-alpha
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

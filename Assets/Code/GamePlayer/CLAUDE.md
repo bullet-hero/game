@@ -211,8 +211,8 @@ fragment shading, ~60-70x overdraw in the 1000-shape stress scene).
   folds it into `ShapeVisibles` for shapes and into `EffectRenders` for effects
   (`EffectRenders[i] && visible` - `BuildInstancesJob` wrote the effect RESOURCE's own `Render` flag
   there, and `Active` is per OBJECT, so an effect placed twice needs both). Effects went without it
-  for a while and an inactive one kept emitting; **`TextsProvider` still reads no visibility at all**,
-  so `Active` currently does nothing to a `TextObject`.
+  for a while and an inactive one kept emitting. Texts are the exception to "a per-type array":
+  `TextsProvider.Update` reads `GlobalActiveMasks` itself and blanks a slot whose object is inactive.
 - **The pool and the material are two decisions off one verdict, and nothing reconciles them.**
   `BuildIdsJob` picks the index range; `BuildInstancesJob.GetMaterialId` picks the batch material,
   reading `ShapeInstances.Shaders` again rather than deriving it back out of the index. They must
@@ -225,6 +225,41 @@ fragment shading, ~60-70x overdraw in the 1000-shape stress scene).
   `LevelCapacityUtils.GetPeakUsage` (and `EditorService.Save` does the same when writing the hint).
   Without it every `Auto` object - the default - measures into the transparent family and the opaque
   pool stays at its recommended size.
+
+## Colliders Only (the game's practice mode)
+
+`LevelPlayer.CollidersOnly` / `CollidersOnlyTransparent` / `CollidersOnlyColor` /
+`CollidersOnlyBackground` (read by the camera owner, not by any job), driven by `Services.Game`'s
+`GameCollidersOnlyService` from `GraphicsSettings.CollidersMode`. No overlay objects are
+created - the editor's overlay route is capped at `ColliderViewMaxObjects` and cannot carry a frame -
+the Build jobs substitute data in place instead, in `BuildInstancesJob`'s ShapeObject branch:
+
+| Field | Normal | In this mode |
+|---|---|---|
+| `MeshIds` | the shape's mesh | the COLLIDER's mesh; 0 (not drawn) when the collider is null or unregistered |
+| `MaterialIds` | per texture and verdict | the Null-texture material |
+| `ShapeUVs` | the shape's UV | `defaults.uv` |
+| `ShapeColorMatrices` | the shape's colour | the flat fill colour |
+
+- Correct because collider ids live in the same `ShapeId` space and resolve through the same
+  `ShapeId2MeshId` map - exactly how the editor draws one. Collision reads `ColliderIds`,
+  transforms and `CompositeShapes`, never meshes, so it is untouched; `ColliderIds` is still written
+  unconditionally.
+- **Inframe objects are ALWAYS exempt** (`ObjectId.IsInframe()`): the avatar and the cursor. Level
+  effects are hidden in `BuildInstancesParentingJob` (not through `EffectsActive`, which settings
+  rewrite and which would hide the avatar's inframe effects too), level texts by
+  `TextsProvider.HideLevelTexts`.
+- **The pool and the material must still agree.** With alpha used, the material is transparent, so
+  `BuildIdsJob` sends every level shape to the TRANSPARENT pool too, and its batch-key helpers mirror
+  the substitution. Both jobs ask `Utils/CollidersOnlyMath`, the same way both ask
+  `BuildInstancesJob.GetMaterialId` normally. Without alpha each shape keeps its own verdict and the
+  Null material follows it.
+- **The transparent pool is sized from the level's measured split**, so while transparency is forced
+  `LevelPlayer.EnsureCapacity` grows the transparent request by the opaque one
+  (`CollidersOnlyMath.ForForcedTransparency`), and turning `CollidersOnlyTransparent` on re-runs it.
+  Otherwise the first frame overflows and `TryGrowForFrame` logs a mid-playback warning.
+- `BuildGeometry` (the bot lookahead) goes through the same jobs; harmless, since geometry and
+  collision read none of the substituted fields.
 
 ## Per-frame pipeline (read this before touching any Build/Render job)
 

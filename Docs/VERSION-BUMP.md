@@ -77,9 +77,12 @@ which is the range they must cover - the betas in between leave no trace to excl
 
 Four consequences, each of which is easy to miss:
 
-- **A beta ships.** For the "unshipped generation" rule under `mg` it counts exactly like a release:
-  the moment a beta build carrying `ModelGenerations.Current` reaches a tester, that generation is
-  closed, and the next model change of the same release takes `Current + 1`.
+- **A beta does not ship.** Testers are not players: they are treated like developers, get the same
+  dumps, and their files carry no guarantee (author's decision, 2026-09-30). For the "unshipped
+  generation" rule under `mg` only a RELEASE closes a generation - a beta build carrying
+  `ModelGenerations.Current` leaves it open, and a later model change of the same release may still
+  join it. A tester's file written between two such changes may then fail to read or read back
+  partly; that is accepted, not migrated.
 - **A beta's files are refused by the release before it.** A beta that raised `mg` writes files a
   player's stable build throws `NewerGenerationException` on. That is Rule 11 working, not a defect -
   but a tester switching back to the default branch meets it.
@@ -277,9 +280,10 @@ reading a `LevelSettingsV0` envelope inside a level of today.
 Then, for the domain that is moving:
 
 **An unshipped generation may take another domain.** "Current + 1" below protects players' files
-from a build that already knows the number. While NO build carrying `Current` has reached anyone -
-no store, beta branch, internal track or TestFlight - a further domain may join that same generation
-instead of taking the next one: nothing on any disk can hold it yet. The domain still gets its full
+from a build that already knows the number. While NO release carrying `Current` has reached a
+player - a beta branch, internal track or TestFlight build does not count, see "A beta does not
+ship" above - a further domain may join that same generation instead of taking the next one: no
+player's disk can hold it yet. The domain still gets its full
 snapshot and migrator. Done once, on 2026-09-29: `LevelMeta` joined `V2_SimplifyEntrance`
 (`WORKSHOP_COLLECTIONS_PLAN`), confirmed by the author against every channel; the same generation
 then also took the AI declarations and the cover's record (`AI_CONTENT_FLAG_PLAN`), extending the

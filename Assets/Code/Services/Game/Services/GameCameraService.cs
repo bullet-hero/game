@@ -59,7 +59,9 @@ namespace BH.Services.Game.Services
             ApplyTarget();
             ApplyPresenter();
 
-            var color = _player.LevelFrameState.FrameBackground.Value.ToColor();
+            var color = _player.CollidersOnly
+                ? _player.CollidersOnlyBackground.ToColor()
+                : _player.LevelFrameState.FrameBackground.Value.ToColor();
             _cameraColor.Set(color);
         }
 

@@ -51,6 +51,10 @@ namespace BH.GamePlayer.Jobs
         [ReadOnly] public EffectInstancesGroup EffectInstances;
         [ReadOnly] public TextInstancesGroup TextInstances;
 
+        [ReadOnly] public bool CollidersOnly;
+        [ReadOnly] public bool CollidersOnlyTransparent;
+        [ReadOnly] public float4x4 CollidersOnlyColor;
+
         public NativeArray<ObjectType> FrameObjectTypes;
         public NativeArray<bool> LocalActiveMasks;
         public NativeArray<RectTransform2D> LocalTransforms;
@@ -173,6 +177,19 @@ namespace BH.GamePlayer.Jobs
                     var defaultUV = GetDefaultUV(ShapeInstances, textureId);
 
                     ColliderIds[shapeIndex] = colliderId;
+
+                    // Colliders Only draws the COLLIDER in one flat colour instead of the shape (see
+                    // CollidersOnlyMath). Inframe objects - the avatar, the cursor - are exempt.
+                    if (CollidersOnly && !id.IsInframe())
+                    {
+                        MaterialIds[shapeIndex] = CollidersOnlyMath.GetMaterialId(ShapeInstances, id,
+                            CollidersOnlyTransparent);
+                        MeshIds[shapeIndex] = CollidersOnlyMath.GetColliderMeshId(ShapeInstances, colliderId);
+                        ShapeUVs[shapeIndex] = defaults.uv;
+                        ShapeColorMatrices[shapeIndex] = CollidersOnlyColor;
+                        break;
+                    }
+
                     MaterialIds[shapeIndex] = GetMaterialId(ShapeInstances, id, textureId);
 
                     // Geometry comes from the SHAPE now, not from the texture. Zero means "no mesh"

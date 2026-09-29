@@ -9,6 +9,7 @@ using BH.SDK.Rules;
 using BH.Shared.Localization;
 using BH.Services.Shared.Elements;
 using BH.Services.Shared.UI;
+using BH.Shared.UI;
 using BH.Shared.Extensions;
 using BH.Shared.Profiling;
 using UniRx;
@@ -95,6 +96,10 @@ namespace BH.Services.Shared.Utils
         // All three take their dropdown index straight from the enum value, unlike the anti-aliasing
         // pair above: every one of them starts at Auto = 0 and offers every member in declaration
         // order, so there is no list to disagree with.
+        public readonly Toggle Graphics_CollidersMode_Active;
+        public readonly Toggle Graphics_CollidersMode_UseAlpha;
+        public readonly ColorWheelView Graphics_CollidersMode_Color;
+        public readonly ColorWheelView Graphics_CollidersMode_Background;
         public readonly DropdownField Graphics_Textures_Compression;
         private readonly LocalizedEnumDropdown<TextureCompressionMode> Graphics_Textures_Compression_Choices;
         public readonly DropdownField Graphics_Textures_SizeLimit;
@@ -306,6 +311,12 @@ namespace BH.Services.Shared.Utils
             // TextureSizeLimit lands wherever it was appended rather than where it belongs on the
             // ladder. Supplying an order is also what makes an index stop equalling a member's value,
             // which is why all five read through Value and write through SetValueWithoutNotify.
+            Graphics_CollidersMode_Active = root.Q<Toggle>("graphics-colliders-mode-active");
+            Graphics_CollidersMode_UseAlpha = root.Q<Toggle>("graphics-colliders-mode-use-alpha");
+            Graphics_CollidersMode_Color = new ColorWheelView(
+                root.Q<VisualElement>("graphics-colliders-mode-color"), includeAlpha: true);
+            Graphics_CollidersMode_Background = new ColorWheelView(
+                root.Q<VisualElement>("graphics-colliders-mode-background"), includeAlpha: false);
             Graphics_Textures_Compression = root.Q<DropdownField>("graphics-textures-compression");
             Graphics_Textures_Compression_Choices =
                 new LocalizedEnumDropdown<TextureCompressionMode>(Graphics_Textures_Compression, text,
@@ -505,6 +516,15 @@ namespace BH.Services.Shared.Utils
                 .AddTo(_disposables);
             Graphics_AntiAliasing_Hdr.SubscribeCallbackValue(Graphics_AntiAliasing_Hdr_Changed).AddTo(_disposables);
 
+            Graphics_CollidersMode_Active
+                .SubscribeCallbackValue(Graphics_CollidersMode_Active_Changed).AddTo(_disposables);
+            Graphics_CollidersMode_UseAlpha
+                .SubscribeCallbackValue(Graphics_CollidersMode_UseAlpha_Changed).AddTo(_disposables);
+            // Committed, not ColorChanged: a drag across a wheel is one write, not sixty.
+            Graphics_CollidersMode_Color.ColorCommitted
+                .Subscribe(Graphics_CollidersMode_Color_Committed).AddTo(_disposables);
+            Graphics_CollidersMode_Background.ColorCommitted
+                .Subscribe(Graphics_CollidersMode_Background_Committed).AddTo(_disposables);
             Graphics_Textures_Compression_Choices.Register().AddTo(_disposables);
             Graphics_Textures_SizeLimit_Choices.Register().AddTo(_disposables);
             Graphics_Textures_Mipmaps_Choices.Register().AddTo(_disposables);
@@ -803,6 +823,8 @@ namespace BH.Services.Shared.Utils
             GameEditor_PublishLanguage_Choices.Dispose();
             GameEditor_HierarchyExpansion_Choices.Dispose();
             GameEditor_TimelineExpansion_Choices.Dispose();
+            Graphics_CollidersMode_Color.Dispose();
+            Graphics_CollidersMode_Background.Dispose();
             Graphics_Textures_Compression_Choices.Dispose();
             Graphics_Textures_SizeLimit_Choices.Dispose();
             Graphics_Textures_Mipmaps_Choices.Dispose();
@@ -1178,6 +1200,50 @@ namespace BH.Services.Shared.Utils
         // AntiAliasingApplier applies its own - the next level (or the next Reimport in the editor)
         // is when they take effect. That is stated in each field's tooltip rather than enforced by
         // reloading every open texture behind the player's back.
+
+        private void Graphics_CollidersMode_Active_Changed(ChangeEvent<bool> e)
+        {
+            _gameData.Settings.Graphics.CollidersMode.Active = e.newValue;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        private void Graphics_CollidersMode_UseAlpha_Changed(ChangeEvent<bool> e)
+        {
+            _gameData.Settings.Graphics.CollidersMode.UseAlpha = e.newValue;
+            Graphics_CollidersMode_Color.SetAlphaLocked(!e.newValue);
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        private void Graphics_CollidersMode_Color_Committed(UnityEngine.Color c)
+        {
+            WriteCollidersModeColor(c);
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        private void Graphics_CollidersMode_Background_Committed(UnityEngine.Color c)
+        {
+            WriteCollidersModeBackground(c);
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        /// <summary> Into the EXISTING instance, and the alpha only while it is used: locked, the wheel
+        /// reads alpha 1, and writing that back would lose the alpha the player turns back on. </summary>
+        private void WriteCollidersModeColor(UnityEngine.Color c)
+        {
+            var mode = _gameData.Settings.Graphics.CollidersMode;
+            mode.Color.R = c.r;
+            mode.Color.G = c.g;
+            mode.Color.B = c.b;
+            if (mode.UseAlpha) mode.Color.A = c.a;
+        }
+
+        private void WriteCollidersModeBackground(UnityEngine.Color c)
+        {
+            var background = _gameData.Settings.Graphics.CollidersMode.Background;
+            background.R = c.r;
+            background.G = c.g;
+            background.B = c.b;
+        }
 
         private void Graphics_Textures_Compression_Changed(TextureCompressionMode value)
         {
@@ -1777,6 +1843,15 @@ namespace BH.Services.Shared.Utils
                 AntiAliasingModeUtils.MsaaToIndex(_gameData.Settings.Graphics.AntiAliasing.MSAA);
             Graphics_AntiAliasing_Hdr.value = _gameData.Settings.Graphics.AntiAliasing.HDR;
 
+            var collidersMode = _gameData.Settings.Graphics.CollidersMode;
+            Graphics_CollidersMode_Active.value = collidersMode.Active;
+            Graphics_CollidersMode_UseAlpha.value = collidersMode.UseAlpha;
+            Graphics_CollidersMode_Color.SetColor(new UnityEngine.Color(collidersMode.Color.R,
+                collidersMode.Color.G, collidersMode.Color.B, collidersMode.Color.A));
+            Graphics_CollidersMode_Color.SetAlphaLocked(!collidersMode.UseAlpha);
+            Graphics_CollidersMode_Background.SetColor(new UnityEngine.Color(collidersMode.Background.R,
+                collidersMode.Background.G, collidersMode.Background.B));
+
             Graphics_Textures_Compression_Choices
                 .SetValueWithoutNotify(_gameData.Settings.Graphics.Textures.Compression);
             Graphics_Textures_SizeLimit_Choices
@@ -1940,6 +2015,11 @@ namespace BH.Services.Shared.Utils
             _gameData.Settings.Graphics.AntiAliasing.MSAA =
                 AntiAliasingModeUtils.MsaaFromIndex(Graphics_AntiAliasing_Msaa.index);
             _gameData.Settings.Graphics.AntiAliasing.HDR = Graphics_AntiAliasing_Hdr.value;
+
+            _gameData.Settings.Graphics.CollidersMode.Active = Graphics_CollidersMode_Active.value;
+            _gameData.Settings.Graphics.CollidersMode.UseAlpha = Graphics_CollidersMode_UseAlpha.value;
+            WriteCollidersModeColor(Graphics_CollidersMode_Color.CurrentColor);
+            WriteCollidersModeBackground(Graphics_CollidersMode_Background.CurrentColor);
 
             _gameData.Settings.Graphics.Textures.Compression =
                 Graphics_Textures_Compression_Choices.Value.Value;

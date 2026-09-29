@@ -1,4 +1,5 @@
 using BH.SDK;
+using BH.SDK.Models.Values;
 using BH.Services.GameEditor.Utils;
 using BH.Shared;
 using BH.SDK.Transforms;
@@ -51,17 +52,22 @@ namespace BH.Services.GameEditor.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void ResolveColor_KeepsOneHueAndClampsTheAlpha()
         {
-            var quiet = ColliderOverlayMath.ResolveColor(0.25f);
-            var loud = ColliderOverlayMath.ResolveColor(0.5f);
+            // The setting's own alpha (0.9) must not leak in: only its RGB is shared with the editor.
+            var setting = new Color4Value(0.1f, 0.6f, 0.3f, 0.9f);
+            var quiet = ColliderOverlayMath.ResolveColor(setting, 0.25f);
+            var loud = ColliderOverlayMath.ResolveColor(setting, 0.5f);
 
+            Assert.AreEqual(0.1f, quiet.x, Epsilon);
+            Assert.AreEqual(0.6f, quiet.y, Epsilon);
+            Assert.AreEqual(0.3f, quiet.z, Epsilon);
             Assert.AreEqual(quiet.x, loud.x, Epsilon);
             Assert.AreEqual(quiet.y, loud.y, Epsilon);
             Assert.AreEqual(quiet.z, loud.z, Epsilon);
             Assert.AreEqual(0.25f, quiet.w, Epsilon);
             Assert.AreEqual(0.5f, loud.w, Epsilon);
 
-            Assert.AreEqual(1f, ColliderOverlayMath.ResolveColor(4f).w, Epsilon);
-            Assert.AreEqual(0f, ColliderOverlayMath.ResolveColor(-1f).w, Epsilon);
+            Assert.AreEqual(1f, ColliderOverlayMath.ResolveColor(setting, 4f).w, Epsilon);
+            Assert.AreEqual(0f, ColliderOverlayMath.ResolveColor(setting, -1f).w, Epsilon);
         }
 
         [Test]

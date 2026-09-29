@@ -5,6 +5,7 @@ using BH.Core.Models.Primitives;
 using BH.Core.Utils;
 using BH.GamePlayer.Models;
 using BH.GamePlayer.Models.Groups;
+using BH.GamePlayer.Utils;
 using BH.SDK.Models.Enums;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Primitives.Resources;
@@ -38,6 +39,12 @@ namespace BH.GamePlayer.Jobs
 
         /// <summary> The whole shape group: the opaque verdict plus the material/mesh lookups. </summary>
         [ReadOnly] public ShapeInstancesGroup ShapeInstances;
+
+        /// <summary> Colliders Only: level shapes draw as their colliders (see CollidersOnlyMath). </summary>
+        [ReadOnly] public bool CollidersOnly;
+
+        /// <summary> Colliders Only with alpha: every level shape draws through the transparent material. </summary>
+        [ReadOnly] public bool CollidersOnlyTransparent;
 
         public IdsFrameGroup FrameIds;
 
@@ -113,8 +120,11 @@ namespace BH.GamePlayer.Jobs
                         // is handed. Its archetype cannot change afterwards, so a wrong answer is
                         // wrong for the whole frame - and a missing verdict deliberately reads as
                         // transparent, which renders correctly and merely gives up early-Z.
+                        // Colliders Only with alpha sends every level shape to the transparent pool,
+                        // because its material is transparent.
                         var wantsOpaque = ShapeInstances.Shaders.IsCreated
-                                          && ShapeInstances.Shaders.TryGetValue(instanceId, out var opaque) && opaque;
+                                          && ShapeInstances.Shaders.TryGetValue(instanceId, out var opaque) && opaque
+                                          && !(CollidersOnly && CollidersOnlyTransparent && !instanceId.IsInframe());
                         if (wantsOpaque)
                         {
                             if (FrameIds.ShapeOpaqueOrder.Length >= shapesOpaqueCapacity)
@@ -229,6 +239,9 @@ namespace BH.GamePlayer.Jobs
         /// <summary> The batch material this object will draw with, via the same rule the render job uses. </summary>
         private int GetBatchMaterialId(ObjectId objectId)
         {
+            if (CollidersOnly && !objectId.IsInframe())
+                return CollidersOnlyMath.GetMaterialId(ShapeInstances, objectId, CollidersOnlyTransparent);
+
             var textureId = ShapeInstances.Textures.TryGetValue(objectId, out var id)
                 ? id
                 : TextureResourceId.Null;
@@ -238,6 +251,14 @@ namespace BH.GamePlayer.Jobs
         /// <summary> The batch mesh this object will draw with; 0 is "no mesh", same as the render job. </summary>
         private int GetBatchMeshId(ObjectId objectId)
         {
+            if (CollidersOnly && !objectId.IsInframe())
+            {
+                var collider = ShapeInstances.Colliders.TryGetValue(objectId, out var colliderId)
+                    ? colliderId
+                    : default; // ShapeId.Null, without a static readonly load in Burst
+                return CollidersOnlyMath.GetColliderMeshId(ShapeInstances, collider);
+            }
+
             if (!ShapeInstances.Shapes.TryGetValue(objectId, out var shapeId)) return 0;
             return ShapeInstances.ShapeId2MeshId.TryGetValue(shapeId, out var meshId) ? meshId : 0;
         }

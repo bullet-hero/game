@@ -58,7 +58,8 @@ milestone ("after `gv 1.0.0`") or as a style example stay.
 `gv X.Y.ZbN` / `sv X.Y.ZbN` (`1.1.0b1`, `1.1.0b2`, then `1.1.0`) - a build of the next version for
 testers, almost always a Steam beta branch. Bump only: `bundleVersionCode` still +1, but no
 changelog of any kind, no `DocsPublic` version lines, no tags (an `sv*` tag would publish it to
-NuGet). A beta that reaches anyone closes `ModelGenerations.Current` exactly like a release.
+NuGet). A beta does NOT close `ModelGenerations.Current` - testers are treated like developers and
+their files carry no guarantee; only a release closes a generation.
 `Docs/VERSION-BUMP.md`, "A beta" - including why the csproj rewrites the string and why an App Store
 build of a beta takes plain `X.Y.Z`.
 

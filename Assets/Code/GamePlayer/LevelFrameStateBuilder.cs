@@ -10,12 +10,22 @@ using BH.SDK;
 using BH.Shared;
 using Unity.Collections;
 using Unity.Jobs;
+using Unity.Mathematics;
 
 namespace BH.GamePlayer
 {
     public class LevelFrameStateBuilder : IDisposable
     {
         private readonly LevelPlayerSettings _playerSettings;
+
+        /// <summary> Colliders Only: level shapes draw as their colliders, level effects are hidden. </summary>
+        public bool CollidersOnly;
+
+        /// <summary> Colliders Only with alpha: every level shape goes to the transparent pool. </summary>
+        public bool CollidersOnlyTransparent;
+
+        /// <summary> The flat fill colour, one per corner. </summary>
+        public float4x4 CollidersOnlyColor;
 
         public LevelFrameStateBuilder(LevelPlayerSettings playerSettings)
         {
@@ -159,6 +169,8 @@ namespace BH.GamePlayer
 
                 ObjectTypes = state.Instances.ObjectTypes,
                 ShapeInstances = state.ShapeInstances,
+                CollidersOnly = CollidersOnly,
+                CollidersOnlyTransparent = CollidersOnlyTransparent,
 
                 FrameIds = frameState.FrameIds,
             };
@@ -279,6 +291,10 @@ namespace BH.GamePlayer
                 EffectInstances = state.EffectInstances,
                 TextInstances = state.TextInstances,
 
+                CollidersOnly = CollidersOnly,
+                CollidersOnlyTransparent = CollidersOnlyTransparent,
+                CollidersOnlyColor = CollidersOnlyColor,
+
                 FrameObjectTypes = frameState.FrameInstances.FrameObjectTypes,
                 LocalActiveMasks = frameState.FrameInstances.LocalActiveMasks,
                 LocalTransforms = frameState.FrameInstances.LocalTransforms,
@@ -316,6 +332,7 @@ namespace BH.GamePlayer
             var job = new BuildInstancesParentingJob
             {
                 MaxChildInherit = _playerSettings.MaxChildInherit,
+                CollidersOnly = CollidersOnly,
 
                 FrameIds = frameState.FrameIds,
 

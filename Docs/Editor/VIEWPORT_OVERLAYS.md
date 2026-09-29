@@ -156,6 +156,12 @@ render objects like the grid and the gizmos, and both drawing while playback is 
   are all the colliders" reads as a complete one. That cap sits inside
   `ResourceSettings.InframeCapacity`, which is shared with every other overlay here; raising one
   means raising the other.
+- **The hue is `GraphicsSettings.CollidersMode.Color`** (Settings > Graphics > Colliders Only Mode >
+  Fill Color), shared with the game's Colliders Only mode; only its RGB is read here. The two OPACITIES stay editor settings
+  (`EditorSelectionSettings.ColliderOpacitySelection` / `ColliderOpacityView`). It used to be a
+  constant on purpose - a colour field is a way for a hitbox to end up invisible - and became a
+  setting at the author's request; Reset Graphics is what brings the red back.
+
 ## What the bot sees (`ReflexDebugOverlayService` + `Utils/ReflexDebugOverlayMath`)
 
 Settings → Game Editor → Player → **Show What The Bot Sees**: the reflex bot's clearance field,

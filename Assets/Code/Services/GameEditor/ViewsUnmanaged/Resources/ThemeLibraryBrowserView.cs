@@ -33,5 +33,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         protected override bool IsInLevel(ThemeData model) => GameData.Level.Resources.Themes.ContainsKey(model.ThemeId);
         protected override ResourceRef RefOf(ThemeData model) => ResourceRef.Of(model.ThemeId);
+
+        // A window that stays closed for most of a session, and nothing in it lives on the
+        // scheduler - the two conditions Docs/Plans/UI_PANEL_COST_PLAN.md sets for this.
+        protected override bool DetachWhenHidden => true;
     }
 }

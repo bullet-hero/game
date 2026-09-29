@@ -1303,7 +1303,7 @@ namespace BH.Services.GameEditor.Timelines
         /// appearance if it is not. Never touches which tab is up - that is the author's. </summary>
         public void RequestScrollIntoView(in TimelineItem item)
         {
-            if (Root.IsDisplayedInHierarchy() && !float.IsNaN(_view.contentViewport.layout.width))
+            if (IsOnScreen && !float.IsNaN(_view.contentViewport.layout.width))
             {
                 _hasPendingReveal = false;
                 ScrollIntoView(item);
@@ -1440,7 +1440,7 @@ namespace BH.Services.GameEditor.Timelines
         // focused-text-field guard is inside the service.
         private void OnMarqueeCancelPressed()
         {
-            if (!Root.IsDisplayedInHierarchy()) return;
+            if (!IsOnScreen) return;
 
             if (_marqueeActive)
             {
@@ -2134,7 +2134,13 @@ namespace BH.Services.GameEditor.Timelines
         /// <summary> What this view's AnyApplied rebuild does - run now by RebuildOrDefer, or later by
         /// EnsureDataFresh. Other triggers (load, selection, expansions) keep calling their rebuild
         /// directly. </summary>
-        protected virtual void RebuildData() { }
+        protected virtual void RebuildData()
+        {
+        }
+
+        /// <summary> On screen = on a panel AND displayed all the way up. <c>IsDisplayedInHierarchy</c>
+        /// alone answers true for a detached subtree. </summary>
+        private bool IsOnScreen => Root.panel != null && Root.IsDisplayedInHierarchy();
 
         /// <summary> Rebuilds now when this view is on screen, else records that the data is stale. </summary>
         protected void RebuildOrDefer()

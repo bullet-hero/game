@@ -12,6 +12,7 @@ using BH.Shared.Logging;
 using BH.Shared.Profiling;
 using BH.Shared.Utils;
 using UniRx;
+using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -120,6 +121,7 @@ namespace BH.GamePlayer
             // BEFORE THE BUFFERS MOVE. EnsureCapacity below frees and reallocates, and the render
             // job may be reading exactly those arrays right now - see ShapesProvider.CompleteRenderJobs.
             _shapesProvider.CompleteRenderJobs();
+            if (CollidersOnlyTransparent) requested = CollidersOnlyMath.ForForcedTransparency(requested);
 
             var target = _playerSettings.Resolve(requested);
             var change = LevelFrameState.EnsureCapacity(target);
@@ -258,6 +260,41 @@ namespace BH.GamePlayer
             get => !_postProcessingProvider.ForceDisabled;
             set => _postProcessingProvider.ForceDisabled = !value;
         }
+
+        /// <summary> Draws every level shape as its collider in one flat colour and hides everything else
+        /// that is only visual - effects and texts. Inframe objects are exempt. Collision is unaffected. </summary>
+        public bool CollidersOnly
+        {
+            get => _frameStateBuilder.CollidersOnly;
+            set
+            {
+                _frameStateBuilder.CollidersOnly = value;
+                _textsProvider.HideLevelTexts = value;
+            }
+        }
+
+        /// <summary> Whether Colliders Only moves every level shape to the transparent pool (the fill's
+        /// alpha is used). Turning it on grows the transparent pool to hold the opaque one's share. </summary>
+        public bool CollidersOnlyTransparent
+        {
+            get => _frameStateBuilder.CollidersOnlyTransparent;
+            set
+            {
+                if (_frameStateBuilder.CollidersOnlyTransparent == value) return;
+                _frameStateBuilder.CollidersOnlyTransparent = value;
+                if (value) EnsureCapacity(Capacities);
+            }
+        }
+
+        /// <summary> The fill colour, already resolved by CollidersOnlyMath.ResolveFill. </summary>
+        public float4 CollidersOnlyColor
+        {
+            set => _frameStateBuilder.CollidersOnlyColor = new float4x4(value, value, value, value);
+        }
+
+        /// <summary> What the camera clears to while <see cref="CollidersOnly"/> is on, in place of the
+        /// theme background. Read by whoever owns the camera; nothing in the frame build uses it. </summary>
+        public float4 CollidersOnlyBackground { get; set; }
 
         /// <summary> Keeps URP's post-processing pass on the camera while the stack itself is off -
         /// see PostProcessingProvider.RequireCameraPass. Set by whoever needs that pass for its own

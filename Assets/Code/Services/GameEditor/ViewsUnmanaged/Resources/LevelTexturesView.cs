@@ -535,5 +535,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private const string KeyUnknownSource = "level_resources_texture-report-source-unknown";
         private const string KeyMips = "level_resources_texture-report-mips";
         private const string KeyAlphaDropped = "level_resources_texture-report-alpha-dropped";
+
+        // A tab: ButtonMaskGroupWrapper hides it whenever another one is picked, so it leaves the
+        // panel while unselected, and anything it schedules waits for the next show.
+        // Docs/Plans/UI_PANEL_COST_PLAN.md sets the conditions.
+        protected override bool DetachWhenHidden => true;
     }
 }

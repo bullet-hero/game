@@ -33,5 +33,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         protected override bool IsInLevel(CompositeShape model) => GameData.Level.Resources.CompositeShapes.ContainsKey(model.ShapeId);
         protected override ResourceRef RefOf(CompositeShape model) => ResourceRef.Of(model.ShapeId);
+
+        // A window that stays closed for most of a session, and nothing in it lives on the
+        // scheduler - the two conditions Docs/Plans/UI_PANEL_COST_PLAN.md sets for this.
+        protected override bool DetachWhenHidden => true;
     }
 }

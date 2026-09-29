@@ -24,6 +24,7 @@ using BH.Services.Shared.UI;
 using BH.Shared.Async;
 using BH.Shared.Extensions;
 using BH.Shared.Localization;
+using BH.Shared.UI;
 using BH.Shared.Utils;
 using Cysharp.Threading.Tasks;
 using SimpleUITK;
@@ -270,8 +271,19 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             FocusSelected();
         }
 
+        // A window that stays closed for most of a session. Its strip lives on the scheduler, which
+        // pauses while detached and resumes on attach - BaseTimelineView's visibility latch already
+        // handles "reattached without having been seen hidden", and its two out-of-scheduler guards
+        // check the panel (IsOnScreen). Docs/Plans/UI_PANEL_COST_PLAN.md sets the conditions.
+        protected override bool DetachWhenHidden => true;
+
         protected override void HideImpl()
         {
+            // First, while the wheel is still bound to the segment it was edited on: a detached
+            // subtree's scheduler is paused, so the slider settle would otherwise fire on the next
+            // open, after RefreshAll has rebound the wheel.
+            _color.FlushPendingCommit();
+
             base.HideImpl();
 
             _tap.IsCapturing = false;
@@ -380,6 +392,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 _logger.WarnKey("editor_beat_min-taps", BeatTapMath.MinTaps);
                 return;
             }
+
             if (!_tap.TryFit(out var fit))
             {
                 _logger.WarnKey("editor_beat_no-tempo");
@@ -505,6 +518,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 _boundStartFrame = startFrame;
                 break;
             }
+
             RefreshFields();
             RefreshList();
             RefreshPreview();

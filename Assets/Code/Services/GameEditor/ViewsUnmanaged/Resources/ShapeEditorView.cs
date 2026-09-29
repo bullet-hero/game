@@ -67,7 +67,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private ShapeId _shapeId;
         private Action _onSaved;
 
-        public ShapeEditorView(LevelShapesService shapesService, EditorSettings settings, ILocalizedText loc, VisualElement root,
+        public ShapeEditorView(LevelShapesService shapesService, EditorSettings settings, ILocalizedText loc,
+            VisualElement root,
             KeybindingsService keybindings) : base(root)
         {
             _keybindings = keybindings;
@@ -131,6 +132,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             SetMode(ShapeMeshCanvas.Mode.Points);
             RefreshAll();
         }
+
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
@@ -138,6 +140,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _canvas.Dispose();
             _disposables.Dispose();
         }
+
         // Escape closes it, subscribed while shown and dropped when hidden - the shape every
         // modal in this project uses, see KeybindingsService.SubscribeCancelWindow.
         protected override void ShowImpl()
@@ -145,6 +148,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             base.ShowImpl();
             _cancelDisposable = _keybindings.SubscribeCancelWindow(Hide);
         }
+
+        // A window that stays closed for most of a session, and nothing in it lives on the
+        // scheduler - the two conditions Docs/Plans/UI_PANEL_COST_PLAN.md sets for this.
+        protected override bool DetachWhenHidden => true;
 
         protected override void HideImpl()
         {
@@ -193,6 +200,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             SetMode(ShapeMeshCanvas.Mode.Points);
             Show();
         }
+
         /// <summary> Opens the editor pre-loaded with an existing shape (into a local graph - nothing
         /// here touches the level until Save). </summary>
         public void OpenExisting(ShapeId shapeId, string shapeName,
@@ -245,6 +253,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _canvas.Refresh();
             RefreshAll();
         }
+
         private void Redo()
         {
             if (_redo.Count == 0) return;
@@ -375,6 +384,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             Hide();
             callback?.Invoke();
         }
+
         private void OnCancelClicked(ClickEvent evt) => Hide();
     }
 }

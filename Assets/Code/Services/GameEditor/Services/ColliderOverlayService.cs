@@ -128,7 +128,8 @@ namespace BH.Services.GameEditor.Services
                 return;
             }
 
-            var color = ColliderOverlayMath.ResolveColor(GameData.Settings.GameEditor.Selection.ColliderOpacityView);
+            var color = ColliderOverlayMath.ResolveColor(GameData.Settings.Graphics.CollidersMode.Color,
+                GameData.Settings.GameEditor.Selection.ColliderOpacityView);
 
             Resize(_candidates.Count, ref levelState);
             for (var i = 0; i < _candidates.Count; i++)

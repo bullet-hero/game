@@ -23,7 +23,8 @@ layer-wide conventions. This file is folder-local.
   "put this on the pentagon's centre of mass" is not an answer either of those questions has.
   `Vector2Fields` is a smaller reusable "X/Y pair" building block used both inside `Vector2ValueView`
   and directly by UV editing (concrete `Vector2Value`, no dropdown needed); `ColorWheelView` (HSV
-  wheel + RGB/alpha sliders) is composed inside `Color3ValueView`/`Color4ValueView` but isn't itself
+  wheel + RGB/alpha sliders; it lives in `Shared/UI` now, namespace `BH.Shared.UI`, so the settings
+  screen can use it too) is composed inside `Color3ValueView`/`Color4ValueView` but isn't itself
   an `IValueView<T>`. **It emits TWO streams and picking the wrong one fills the undo history**:
   `ColorChanged` fires on every pointer move and every slider tick (a live preview), `ColorCommitted`
   once the author has stopped - on the wheel's own pointer-up, and after a short settle for the

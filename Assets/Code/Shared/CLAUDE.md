@@ -30,6 +30,7 @@ that folder.
 | `Spatial/` | `Spatial/CLAUDE.md` | 318 tok |
 | `States/` | `States/CLAUDE.md` | 383 tok |
 | `Tests/` | `Tests/CLAUDE.md` | 215 tok |
+| `UI/` | none - the colour wheel (`ColorWheelView`), shared by the editor's value views and the settings screen | - |
 | `Utils/` | `Utils/CLAUDE.md` | 1381 tok |
 
 ## What lives at the namespace root (no subfolder)

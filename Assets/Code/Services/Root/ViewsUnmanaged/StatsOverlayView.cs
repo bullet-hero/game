@@ -120,6 +120,10 @@ namespace BH.Services.Root.ViewsUnmanaged
             _sinceLevelRefresh = LevelRefreshInterval;
         }
 
+        // A window that stays closed for most of a session, and nothing in it lives on the
+        // scheduler - the two conditions Docs/Plans/UI_PANEL_COST_PLAN.md sets for this.
+        protected override bool DetachWhenHidden => true;
+
         public void Tick()
         {
             if (!IsVisible) return;

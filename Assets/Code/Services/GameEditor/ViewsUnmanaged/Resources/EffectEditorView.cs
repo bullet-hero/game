@@ -71,7 +71,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private Action<EffectData> _detachedSave;
         private bool _readOnly;
 
-        public EffectEditorView(GameData gameData, LevelEditor editor, OperationPool operationPool, EditorSettings settings,
+        public EffectEditorView(GameData gameData, LevelEditor editor, OperationPool operationPool,
+            EditorSettings settings,
             LevelEffectsService effectsService, RegistryManager registryManager, GameResources gameResources,
             SearchPickerView picker, ReferenceNameService names,
             CurveEditorView curveEditor, GradientEditorView gradientEditor, ThemeRefSelectorView themeRefSelector,
@@ -96,9 +97,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
                 editor, operationPool, gameData, gameResources, _loc);
             _forcesView = new InspectorEffectForcesView(root, settings, editor, operationPool, gameData, _loc);
             _shapeView = new InspectorEffectShapeView(root, settings, editor, operationPool, gameData, loc, binder);
-            _angleView = new InspectorEffectAngleView(root, settings, editor, operationPool, gameData, curveEditor, loc, binder);
-            _scaleView = new InspectorEffectScaleView(root, settings, editor, operationPool, gameData, curveEditor, loc, binder);
-            _colorView = new InspectorEffectColorView(root, settings, editor, operationPool, gameData, gradientEditor, themeRefSelector, loc, binder);
+            _angleView = new InspectorEffectAngleView(root, settings, editor, operationPool, gameData, curveEditor, loc,
+                binder);
+            _scaleView = new InspectorEffectScaleView(root, settings, editor, operationPool, gameData, curveEditor, loc,
+                binder);
+            _colorView = new InspectorEffectColorView(root, settings, editor, operationPool, gameData, gradientEditor,
+                themeRefSelector, loc, binder);
         }
 
         protected override void InitializeImpl()
@@ -111,6 +115,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             Root.SubscribeBackdropClose(Hide).AddTo(_disposables);
             _regenerateId.SubscribeCallback<ClickEvent>(OnRegenerateIdClicked).AddTo(_disposables);
         }
+
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
@@ -124,6 +129,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _scaleView.Dispose();
             _colorView.Dispose();
         }
+
         // Escape closes it, subscribed while shown and dropped when hidden - the shape every
         // modal in this project uses, see KeybindingsService.SubscribeCancelWindow.
         protected override void ShowImpl()
@@ -131,6 +137,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             base.ShowImpl();
             _cancelDisposable = _keybindings.SubscribeCancelWindow(Hide);
         }
+
+        // A window that stays closed for most of a session, and nothing in it lives on the
+        // scheduler - the two conditions Docs/Plans/UI_PANEL_COST_PLAN.md sets for this.
+        protected override bool DetachWhenHidden => true;
 
         protected override void HideImpl()
         {
@@ -146,7 +156,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         /// <summary> Opens the modal on a fresh draft copy of an already-existing effect resource. </summary>
         public void Open(EffectId effectId)
         {
-            if (!_gameData.ValidLevel || !_gameData.Level.Resources.Effects.TryGetValue(effectId, out var effectData)) return;
+            if (!_gameData.ValidLevel ||
+                !_gameData.Level.Resources.Effects.TryGetValue(effectId, out var effectData)) return;
 
             BindDraft(effectData.Copy());
             _regenerateId.style.display = DisplayStyle.Flex;
@@ -206,6 +217,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             if (!IsBound) return;
             _draft.Name = evt.newValue;
         }
+
         private void OnSaveClicked(ClickEvent evt)
         {
             if (_detachedSave != null)
@@ -225,9 +237,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
                 else
                     _effectsService.UpdateEffect(_effectId, _draft);
             }
+
             Hide();
         }
+
         private void OnCancelClicked(ClickEvent evt) => Hide();
+
         // Only changes the local draft's id - nothing in Level.Resources.Effects is touched until
         // Save, matching this editor's "local working copy" philosophy (see class doc comment).
         private void OnRegenerateIdClicked(ClickEvent evt)

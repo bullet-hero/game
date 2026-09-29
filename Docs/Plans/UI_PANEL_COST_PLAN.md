@@ -185,36 +185,48 @@ opens. Cosmetic, but visible.
 - **Three screens opted in beside the windows**: `SettingsView` (root), `EditorSettingsView`,
   `LevelSettingsView`. All three are managed views, so `ViewManager` hides them and the detach runs
   off that; none uses `element.schedule` or reads geometry when shown.
-- **Ten windows opted in**: `generators-view`, `clipboard-view`, `interop-report-view`,
-  `search-picker-view`, `search-palette-view`, `curve-editor-view`, `gradient-editor-view`,
-  `theme-ref-selector-view`, `string-localized-editor-container`, `console-view`. Each was checked
-  against (3) and (6): none uses `element.schedule`, none reads `resolvedStyle`, `worldBound` or
-  `layout` when shown.
-- **Pinned by `Services.Shared.Tests`' `ViewDetachTests`** - nine cases, including the sibling-index
-  restore, the stale-index clamp, the reattach before `DisposeImpl`, and the managed
-  show-after-hide that the old style-derived `IsVisible` turned into a no-op.
+- **Fifty-seven views opted in** (`grep "DetachWhenHidden => true"` outside the tests is the list):
+  - the first pass, beside the three screens: `LogView`, `GeneratorsView`, `ClipboardView`,
+    `InteropReportView`, `SearchPaletteView`, `ExpansionMaskView`, `ResourceDeleteConfirmView`,
+    `SearchPickerView`, `ThemeRefSelectorView`, `CurveEditorView`, `GradientEditorView`,
+    `StringLocalizedEditorView`. Each was checked against (3) and (6): none uses
+    `element.schedule`, none reads `resolvedStyle`, `worldBound` or `layout` when shown.
+  - `UI_PANEL_DETACH_ROLLOUT_PLAN.md` added the rest: `BeatWindowView`; the root overlays
+    `ErrorView`, `QuickSetupView`, `DangerousActionView`, `LevelDeleteView`, `StorageConsentView`,
+    `TutorialOfferView`, `UpdateRequiredView`, `HintWindowView`, `StatsOverlayView`; the resource
+    editors `ShapeEditorView`, `ThemeEditorView`, `EffectEditorView`; `UnsavedChangesView`; every
+    view `LevelSettingsView` adopts except `LevelResourceConflictView`; and `EditorLevelsView`,
+    `EditorCreateLevelView`, `LibraryView`, `CopyLevelView` under `EditorSettingsView`.
+  - The three places a detached view misbehaved were fixed first: `View.HostPanel` answers for a
+    detached view (`ErrorView` asks it), `BaseTimelineView.IsOnScreen` checks the panel where a
+    guard runs outside the scheduler, and `ColorWheelView.FlushPendingCommit` commits a slider
+    settle before the Beat window hides.
+- **Pinned by `Services.Shared.Tests`' `ViewDetachTests`** - fourteen cases, including the
+  sibling-index restore, the stale-index clamp, the reattach before `DisposeImpl`, the managed
+  show-after-hide that the old style-derived `IsVisible` turned into a no-op, the stack order, and
+  `HostPanel` both attached and detached.
 
 ## What is left
 
-- **`beat-view` is deliberately NOT opted in.** `beat-strip` - `BeatTimelineView`, a `BaseTimelineView`
-  with `_hiddenRetry` and a `.Every(...)` arrow sync - lives inside it (`EditorScreen.uxml:1836`,
-  `:1851`), so detaching the window takes the scheduler away from a timeline. It is the largest
-  single window left attached and worth revisiting once the timeline stops depending on the poll.
-- **The two settings screens** (`editor-settings-screen`, `level-settings-screen`) are `ViewParent`s
-  holding many nested views, `LevelHistoryView` among them (`RefreshTimes` on the scheduler). Same
-  question, more of it.
+- **The rollout is `UI_PANEL_DETACH_ROLLOUT_PLAN.md`; what it deliberately skipped is listed there.**
+- **`beat-view` is opted in now**, via `IsOnScreen` and `FlushPendingCommit`. `beat-strip` -
+  `BeatTimelineView`, a `BaseTimelineView` with the `_visibilityPoll` parent-chain poll and no
+  `.Every(...)` arrow sync of its own - lives inside it (`EditorScreen.uxml`). The poll pauses while
+  the window is out and resumes on attach, which the timeline's visibility latch already handles.
 - **The docked panels and tabs** (hierarchy, inspector, timelines) stay as they are: they rest on
-  `_hiddenRetry` and `IsDisplayedInHierarchy`, and the fix for them is virtualization, not detaching.
+  `_visibilityPoll` and `IsDisplayedInHierarchy`, and the fix for them is virtualization, not
+  detaching.
 - **The hidden TABS, which are probably what is left of the mass.** An inspector has six tabs and a
   timeline five, one visible in each, and every hidden timeline tab holds a clip per object of the
   level. Those are hidden by `TabView` writing `display`, not by `View.Hide`, so nothing here reaches
-  them - and each one rests on `_hiddenRetry` besides. This is the virtualization job, and it is
+  them - and each one rests on `_visibilityPoll` besides. This is the virtualization job, and it is
   where the next measurement should look first.
 - **A measurement of what shipped.** The 4.6 ms figure comes from detaching EVERY hidden subtree,
   including the tabs; the windows and the three screens are a part of that, not all of it. Nothing
   has been measured since.
   **The element count is no longer a throwaway harness** - `Services.Root`'s `PanelCensusService`
-  reports it permanently as the `BH.UI.Elements` / `BH.UI.HiddenElements` profiler counters and in
+  reports it permanently as the `BH.UI.Elements` / `BH.UI.HiddenElements` / `BH.UI.DetachedViews`
+  profiler counters and in
   the overlay's profiling block. See `Docs/PROFILING.md`; that is the number to watch here.
 
 The menu numbers say this is worth continuing, not only in the editor: 2 293 of its 2 329 elements

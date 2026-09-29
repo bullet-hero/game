@@ -29,6 +29,7 @@ namespace BH.Services.Game
         {
 
             builder.Register<GameCameraService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+            builder.Register<GameCollidersOnlyService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<GameCycleService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<GameService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             
