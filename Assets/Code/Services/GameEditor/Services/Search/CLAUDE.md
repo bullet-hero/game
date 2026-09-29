@@ -30,6 +30,10 @@ separates them is not the search but what choosing a row DOES.
   Ctrl+Shift+P) - `EditorCommandRegistry` and nothing else. Choosing runs it.
 - **The pickers** (`SearchPickerView`, one modal for nine domains) - locked to one domain by whoever
   opened it. Choosing hands a payload back to the caller; nothing in the editor moves.
+  `SearchDomain.ShareDestination` is the one domain that is not content at all: the ways to share a
+  level, a collection or a resource (`ShareDestinationSearchProvider`, payload = index in
+  `ShareDestinationRegistry`). What it lists depends on the subject, so `ShareView` sets the
+  provider's `Subject` and invalidates the domain before every opening; no palette mask reaches it.
 
 Four things about the shape of this are decisions, and three of them are things that were REMOVED:
 

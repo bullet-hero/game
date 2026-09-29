@@ -53,11 +53,17 @@
     margin-bottom: 8px;
 }
 
+/* The same 80px header row as the level list's (`.levels-back` + `.browser-search`), so Back does
+   not jump between the two screens. */
 .level-back {
-    min-width: 160px;
-    min-height: 64px;
+    flex-shrink: 0;
+    min-width: 200px;
+    min-height: 80px;
     margin: 0;
-    margin-right: 12px;
+    margin-right: 8px;
+    font-size: 38px;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit 23px 38px;
 }
 
 /* The level's name is the header, so it takes the type scale a screen title takes rather than the
@@ -66,6 +72,7 @@
 .level-title {
     flex-grow: 1;
     flex-shrink: 1;
+    min-height: 80px;
     color: var(--color-foreground3);
     background-color: var(--color-background-plate);
     border-radius: var(--radius-panel);
@@ -300,6 +307,14 @@
 
 .portrait .level-title {
     font-size: 32px;
+}
+
+/* Matches `.portrait .levels-back`, for the same reason the landscape pair match. */
+.portrait .level-back {
+    min-width: 162px;
+    font-size: 36px;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit 22px 36px;
 }
 
 .portrait .level-hero {

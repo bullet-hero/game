@@ -21,9 +21,23 @@ namespace BH.Specifics.Shared.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Easy)]
-        public void ACollection_ListsItsFamilies_InListingOrder_AndDropsUnknownOnes()
-            => Assert.That(WorkshopTags.For(true, new[] { "audio", "prefabs", "sounds", "shapes" }),
-                Is.EqualTo(new[] { "collection", "prefabs", "shapes", "audio" }));
+        public void ACollection_ListsItsFamilies_InListingOrder_AndDropsMediaAndUnknownOnes()
+            => Assert.That(WorkshopTags.For(true, new[] { "audio", "prefabs", "sounds", "shapes", "textures" }),
+                Is.EqualTo(new[] { "collection", "prefabs", "shapes" }));
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void ACollectionOfMediaAlone_IsRefused_AndOneWithAFamilyIsNot()
+        {
+            var mediaOnly = WorkshopTags.For(true, new[] { "textures", "fonts", "audio" });
+            var withPrefabs = WorkshopTags.For(true, new[] { "textures", "prefabs" });
+
+            Assert.That(WorkshopRequestValidator.Validate("id", "Title", null, null, 0, mediaOnly, 3),
+                Is.EqualTo(new[] { WorkshopRequestProblem.MediaOnly }));
+            Assert.That(WorkshopRequestValidator.Validate("id", "Title", null, null, 0, withPrefabs, 3), Is.Empty);
+        }
 
         [Test]
         [Author(Metadata.Author.Vertoker)]

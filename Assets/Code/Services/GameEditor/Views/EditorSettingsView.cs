@@ -120,8 +120,8 @@ namespace BH.Services.GameEditor.Views
             // carries the note on bringing both halves back.
             _buttonGroupWrapper.Add(Root, "open-level", _levelsView);
             _buttonGroupWrapper.Add(Root, "create-level", _createLevelView);
-            _buttonGroupWrapper.Add(Root, "library", _libraryView);
             _buttonGroupWrapper.Add(Root, "community", "community-view");
+            _buttonGroupWrapper.Add(Root, "library", _libraryView);
             _buttonGroupWrapper.AddTo(_disposables);
 
             // The starting tab, opened here rather than seeded as a bit on the mask: `Open` addresses

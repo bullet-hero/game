@@ -354,7 +354,9 @@
 .search-cell--list {
     flex-direction: row;
     align-items: center;
-    width: 100%;
+    /* Stretched, not width 100%: the cell's 3px margins sit OUTSIDE a percentage width, so a list cell
+       ran 6px past the list and its selection border was cut by the window's edge. */
+    align-self: stretch;
     min-height: 84px;
     padding-top: 8px;
     padding-bottom: 8px;

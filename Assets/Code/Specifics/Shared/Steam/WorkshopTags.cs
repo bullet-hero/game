@@ -12,6 +12,11 @@ namespace BH.Specifics.Shared.Steam
     //
     // THE VOCABULARY IS FIXED HERE AND DECLARED ON THE PARTNER SITE, and the two are edited together:
     // an undeclared tag is still accepted by the API, but only a declared one becomes a web filter.
+    //
+    // MEDIA IS NOT A WORKSHOP FAMILY. Textures, fonts and audio travel inside a collection as what its
+    // prefabs, themes, shapes and effects use, and never as an item of their own: a collection holding
+    // nothing but media is refused (WorkshopRequestProblem.MediaOnly), and media gets no tag, since a
+    // filter for "audio" would list every collection whose prefab happens to play a sound.
 
     /// <summary> The Workshop tags and key-value tags of a published item. </summary>
     public static class WorkshopTags
@@ -22,10 +27,11 @@ namespace BH.Specifics.Shared.Steam
         /// <summary> The tag of a collection item. </summary>
         public const string Collection = "collection";
 
-        /// <summary> Every resource-family tag a collection may carry, in listing order. </summary>
+        /// <summary> Every resource-family tag a collection may carry, in listing order. Media is not
+        /// one of them. </summary>
         public static IReadOnlyList<string> ContentKinds { get; } = new[]
         {
-            "prefabs", "themes", "shapes", "effects", "textures", "fonts", "audio",
+            "prefabs", "themes", "shapes", "effects",
         };
 
         /// <summary> The key-value key holding our own identity of the content. </summary>

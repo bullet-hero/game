@@ -60,6 +60,179 @@
 
 
 /* ============================================================
+   library
+   ============================================================ */
+
+/* THE LIBRARY TAB, built in code by LibraryView. The kind column is wider than the screen's own
+   navigation needs to be for "Collections" at the largest text rung, and narrower than the Create
+   Level presets, whose generator names are the longest labels this screen has. */
+.library-body {
+    flex-direction: row;
+    flex-grow: 1;
+}
+
+.library-kinds {
+    width: 22%;
+    flex-shrink: 0;
+}
+
+.library-content {
+    flex-grow: 1;
+    flex-shrink: 1;
+    padding-left: 8px;
+}
+
+/* The page title on the left, its buttons on the right, ONE row that never wraps: a toolbar that
+   wrapped inside a row grew a second line the header had not measured for, and it drew over the list
+   as soon as the list was long. Whatever does not fit goes to a row of its own below (actions, target,
+   chips) and the title gives way with an ellipsis. */
+.library-header {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    min-height: 75px;
+}
+
+/* One rung above --size-text-min: it names the page the rows below belong to, and the screen's own
+   tab title above it already sits at the base size. */
+.library-title {
+    flex-grow: 1;
+    flex-shrink: 1;
+    font-size: 40px;
+    -unity-text-align: middle-left;
+    -unity-font-style: bold;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.library-toolbar {
+    flex-direction: row;
+    justify-content: flex-end;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+/* A page's primary actions, on a row of their own under the title when the header would crowd them,
+   right-aligned like the toolbar above them. */
+.library-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+/* The target collection: the second row of every page that has one, the whole width. */
+.library-target-row {
+    flex-direction: row;
+    flex-shrink: 0;
+}
+
+.library-target {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+/* The source chips: the next row, sharing the width equally so a long collection name is read rather
+   than cut after two letters. */
+.library-chips {
+    flex-direction: row;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+}
+
+.library-chip {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 240px;
+}
+
+/* min-height 0: a column child does not shrink below its content's size by default, and the list is
+   the one thing on the page that must give way to the rows above it. */
+.library-list {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+    position: relative;
+}
+
+.library-rows {
+    flex-grow: 1;
+}
+
+.library-section {
+    margin-top: 16px;
+    -unity-font-style: bold;
+}
+
+/* The two windows the tab draws itself - a collection's card and a picture - over the tab only,
+   the way copy-level sits over its screen: centred and capped. */
+.library-modal {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: var(--color-background-plate);
+}
+
+.library-modal__window {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+    width: 1100px;
+    max-width: 94%;
+    max-height: 90%;
+    padding: 24px;
+}
+
+.library-modal__title {
+    font-size: 36px;
+    padding-left: var(--size-btn-close);
+    padding-right: var(--size-btn-close);
+    -unity-text-align: middle-center;
+    margin-bottom: 12px;
+}
+
+/* A modal whose contents can outgrow the window (the share surface) scrolls inside it. */
+.library-modal__scroll {
+    flex-shrink: 1;
+    flex-grow: 1;
+}
+
+.library-modal__multiline {
+    min-height: 160px;
+}
+
+.library-modal__row {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.library-modal__grow {
+    flex-grow: 1;
+}
+
+.library-modal__buttons {
+    flex-direction: row;
+    justify-content: flex-end;
+    flex-shrink: 0;
+    margin-top: 16px;
+}
+
+.library-modal__image {
+    height: 560px;
+    flex-shrink: 1;
+}
+
+.library-modal__caption {
+    -unity-text-align: middle-center;
+}
+
+/* ============================================================
    a button never flattens
    ============================================================ */
 

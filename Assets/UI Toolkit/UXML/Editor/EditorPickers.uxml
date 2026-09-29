@@ -1,0 +1,177 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
+    <Style src="project://database/Assets/UI%20Toolkit/UXML/Editor/EditorStyle.uss?fileID=7433441132597879392&amp;guid=1dbca10fdebe9ed4bbaf035252518ad3&amp;type=3#EditorStyle"/>
+    <Style src="project://database/Assets/UI%20Toolkit/UXML/Utils/FrameHierarchyStyle.uss?fileID=7433441132597879392&amp;guid=4c1f8ba26d3e7f04ab52c9d17e6f30a8&amp;type=3#FrameHierarchyStyle"/>
+    <Style src="project://database/Assets/UI%20Toolkit/UXML/Utils/TimelineStyle.uss?fileID=7433441132597879392&amp;guid=9504b5398b7dad74c95b288e6ba1efb3&amp;type=3#TimelineStyle"/>
+    <Style src="project://database/Assets/UI%20Toolkit/UXML/Editor/SearchStyle.uss?fileID=7433441132597879392&amp;guid=add5840e3d0a6344c879d7daba2fb709&amp;type=3#SearchStyle"/>
+    <!-- THE PICKERS the inspector and the resource editors open, instanced by EditorRoot.uxml above
+         every screen and above ResourceEditors.uxml. They used to sit inside EditorScreen.uxml, the
+         lowest of the three screens, so one opened from the effect editor landed underneath it. The
+         styles are EditorScreen's own, so every rule reaches them exactly as it did. -->
+    <ui:VisualElement name="theme-ref-selector-view" class="safe-area-bleed" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
+        <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 10%; right: 15%; bottom: 10%; left: 15%;">
+            <ui:VisualElement name="top" style="height: 8%; flex-direction: row;">
+                <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_theme-ref"/>
+                <ui:Label text="Select Theme Color" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264054554624)"/>
+                    </Bindings>
+                </ui:Label>
+            </ui:VisualElement>
+            <ui:VisualElement name="content" style="flex-grow: 1; flex-direction: row; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
+                <ui:VisualElement name="theme-ref-selector-grid" style="width: 496px; flex-shrink: 0; flex-direction: row; flex-wrap: wrap; justify-content: center; align-content: flex-start; align-self: center;"/>
+                <ui:VisualElement style="width: 280px; flex-grow: 1; flex-shrink: 1; justify-content: center; padding-top: 8px; padding-right: 8px; padding-bottom: 8px; padding-left: 8px;">
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:VisualElement name="theme-ref-prev-panel" style="flex-grow: 1; flex-shrink: 1; align-items: center; padding-right: 4px;">
+                            <ui:Label text="None prev" name="theme-ref-prev-theme" class="text1" style="margin-bottom: 2px; -unity-text-align: middle-center; white-space: normal;">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264058748928)"/>
+                                </Bindings>
+                            </ui:Label>
+                            <ui:Label text="" name="theme-ref-prev-id" class="text1 runtime-text" style="margin-bottom: 2px; font-size: 14px; opacity: 0.5; -unity-text-align: middle-center; white-space: normal;"/>
+                            <ui:Label text="" name="theme-ref-prev-name" class="text1 runtime-text" style="margin-bottom: 6px; -unity-text-align: middle-center; white-space: normal;"/>
+                            <ui:VisualElement name="theme-ref-prev-swatch" class="img1" style="width: 48px; height: 48px; display: none;"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement name="theme-ref-next-panel" style="flex-grow: 1; flex-shrink: 1; align-items: center; padding-left: 4px;">
+                            <ui:Label text="None next" name="theme-ref-next-theme" class="text1" style="margin-bottom: 2px; -unity-text-align: middle-center; white-space: normal;">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264058748929)"/>
+                                </Bindings>
+                            </ui:Label>
+                            <ui:Label text="" name="theme-ref-next-id" class="text1 runtime-text" style="margin-bottom: 2px; font-size: 14px; opacity: 0.5; -unity-text-align: middle-center; white-space: normal;"/>
+                            <ui:Label text="" name="theme-ref-next-name" class="text1 runtime-text" style="margin-bottom: 6px; -unity-text-align: middle-center; white-space: normal;"/>
+                            <ui:VisualElement name="theme-ref-next-swatch" class="img1" style="width: 48px; height: 48px; display: none;"/>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:Label text="Index: —" name="theme-ref-index-label" class="text1 runtime-text" style="margin-top: 16px; margin-bottom: 4px; -unity-text-align: middle-center;"/>
+                    <ui:IntegerField label="Index" name="theme-ref-index-field" class="field1" style="width: 100%; margin-bottom: 8px;">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264071331840)"/>
+                        </Bindings>
+                    </ui:IntegerField>
+                    <ui:VisualElement name="theme-ref-current-swatch" class="img1" style="width: 64px; height: 64px; align-self: center;"/>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="buttons" style="height: 10%; flex-direction: row; justify-content: center; align-items: center;">
+                <ui:Button text="Save" name="save" tooltip="Save the level to its folder" class="btn1">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264075526144)"/>
+                        <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(32998782332297216)"/>
+                    </Bindings>
+                </ui:Button>
+                <ui:Button text="Cancel" name="cancel" class="btn1">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264079720448)"/>
+                    </Bindings>
+                </ui:Button>
+            </ui:VisualElement>
+            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;);"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:VisualElement name="curve-editor-view" class="safe-area-bleed" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
+        <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 15%; right: 30%; bottom: 15%; left: 30%;">
+            <ui:VisualElement name="top" style="height: 10%; flex-direction: row;">
+                <BH.Services.Shared.Elements.HintTooltipButton key="hint_editor_curve-editor"/>
+                <ui:Label text="Curve" name="curve-editor-title" class="text1 runtime-text" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="content" style="flex-grow: 1; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
+                <ui:VisualElement name="curve-editor-content" style="flex-grow: 1;"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="buttons" style="height: 12%; flex-direction: row; justify-content: center; align-items: center;">
+                <ui:Button text="Cancel" name="cancel" class="btn1" style="font-size: 30px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 18px 30px;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264121663488)"/>
+                    </Bindings>
+                </ui:Button>
+            </ui:VisualElement>
+            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;);"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:VisualElement name="gradient-editor-view" class="safe-area-bleed" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
+        <ui:VisualElement name="window" class="background bg1 gradient-window">
+            <ui:VisualElement name="top" style="height: 10%; flex-direction: row;">
+                <BH.Services.Shared.Elements.HintTooltipButton key="hint_editor_gradient-editor"/>
+                <ui:Label text="Gradient" name="gradient-editor-title" class="text1 runtime-text" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="content" style="flex-grow: 1; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
+                <ui:VisualElement name="gradient-editor-content" style="flex-grow: 1;"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="buttons" style="height: 12%; flex-direction: row; justify-content: center; align-items: center;">
+                <ui:Button text="Done" name="done" class="btn1" style="font-size: 30px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 18px 30px;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30862474328141827)"/>
+                    </Bindings>
+                </ui:Button>
+            </ui:VisualElement>
+            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;);"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:VisualElement name="search-picker-view" class="safe-area-bleed" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
+        <ui:VisualElement name="window" class="background bg1 search-window">
+            <ui:VisualElement name="header" class="search-header">
+                <BH.Services.Shared.Elements.HintTooltipButton key="hint_editor_search-picker"/>
+                <ui:Label text="Select" name="search-picker-title" class="text1 search-title runtime-text"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="input-row" class="search-input-row">
+                <ui:TextField name="search-picker-input" class="field1 search-input"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="search-picker-filters" class="search-filters-row">
+                <ui:Label text="" name="search-picker-chip" class="text1 search-chip"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="body" class="search-body">
+                <ui:Button text="Create New" name="search-picker-create" tooltip="Create a new resource and pick it" class="btn1 runtime-text" style="flex-shrink: 0; font-size: 24px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 24px; display: none;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(33241328572686386)"/>
+                    </Bindings>
+                </ui:Button>
+                <ui:VisualElement name="search-picker-fixed" class="search-fixed"/>
+                <ui:ListView name="search-picker-grid" virtualization-method="DynamicHeight" class="scrollview1 search-grid"/>
+                <ui:ListView name="search-picker-list" virtualization-method="DynamicHeight" class="scrollview1 search-list"/>
+                <ui:Label text="Nothing found" name="search-picker-empty" class="text1 search-empty" style="display: none;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264142635010)"/>
+                    </Bindings>
+                </ui:Label>
+            </ui:VisualElement>
+            <ui:VisualElement name="footer" class="search-footer">
+                <ui:Label text="Type to filter · tag:inactive · press Enter to choose" class="text1 search-hint">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264151023616)"/>
+                    </Bindings>
+                </ui:Label>
+                <ui:Button text="Cancel" name="cancel" class="btn1" style="flex-shrink: 0; font-size: 24px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 24px;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264155217920)"/>
+                    </Bindings>
+                </ui:Button>
+            </ui:VisualElement>
+            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;);"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:VisualElement name="interop-report-view" class="safe-area-bleed" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.4); display: none;">
+        <ui:VisualElement name="window" class="background bg1 interop-report__window">
+            <ui:VisualElement name="top" style="height: 60px; flex-direction: row; align-items: center;">
+                <BH.Services.Shared.Elements.HintTooltipButton key="hint_editor_interop-report"/>
+                <ui:Label text="Conversion Notes" name="interop-report-title" class="text1 runtime-text" style="flex-grow: 1; flex-shrink: 1; font-size: 32px; -unity-text-align: middle-center;"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="content" style="flex-grow: 1; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
+                <ui:Label text="" name="interop-report-summary" class="text1 interop-report__summary"/>
+                <ui:ListView name="interop-report-list" virtualization-method="DynamicHeight" fixed-item-height="80" selection-type="None" class="scrollview1" style="flex-grow: 1;"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="buttons" class="interop-report__buttons">
+                <ui:Button text="Copy All" name="interop-report-copy" tooltip="Copy the whole report as text" class="btn1 interop-report__button">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264171995136)"/>
+                        <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(32998782365851648)"/>
+                    </Bindings>
+                </ui:Button>
+                <ui:Button text="OK" name="interop-report-ok" class="btn1 interop-report__button">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264171995137)"/>
+                    </Bindings>
+                </ui:Button>
+            </ui:VisualElement>
+            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;);"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

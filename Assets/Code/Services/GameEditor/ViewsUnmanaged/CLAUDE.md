@@ -42,7 +42,7 @@ jumping.
 **Collections**), `LevelPublicationView` (Level Settings **Publication**) and `ResourceConflictView` each
 own a host element in the uxml holding at most its header (the title and the `?` hint, so the
 hint keys stay visible to `HintKeyValidator`) and build every row themselves, since every row is a
-list known only at runtime. Four consequences:
+list known only at runtime. What follows from that:
 
 - **Text is set from `ILocalizedText` and re-set on `LanguageChanged`** (each view rebuilds), never
   bound by id - there is no markup to bind. Every key is a FULL literal (`LibraryView.KindKey`,
@@ -55,9 +55,30 @@ list known only at runtime. Four consequences:
   `level-resource-conflict-view` in `LevelSettingsScreen.uxml`), because Level Settings covers the
   editor screen and sibling order is draw order. `ResourceConflictResolver` opens whichever host's
   ancestors are displayed - which is also why the view must not `DetachWhenHidden`.
-- `PublishReportRows` is the one rendering of a readiness report, shared by the Library tab's collection
-  page and the Publication tab; `ResourceRows` is the one enumeration of a `LevelResources` both
-  collection surfaces list.
+- **`ShareView` is the one share surface** (plain class, built by `ShareViewFactory`): the
+  Publication tab hosts it for the open level, the Library tab in its modal for a collection or a
+  single theme/shape/effect/prefab. It owns the destination choice (the generic search picker, not a
+  dropdown - `SearchDomain.ShareDestination`), the run button and the busy slot; the controls and the
+  check are the destination's (`Services/Share`). The archive and Afterbeat exports that sat on the
+  Dangerous tab, and the Library's export and publish buttons, are destinations now.
+- `PublishReportRows` is the one rendering of a readiness report, used by every share destination;
+  `ResourceRows` is the one enumeration of a `LevelResources` both collection surfaces list.
+- **A row is Style.uss' `.list-row1`**, shared by both list surfaces: a button's ground and radius,
+  `--pressable` when pressing it does something (open a collection, open an editor, show a texture,
+  tick an entry), `--checked` for a ticked entry. Buttons inside it stop the click from reaching the
+  row. An empty list shows `.list-empty1`, laid OVER the scroll view so it is centred in the space the
+  rows would fill. Layout numbers are `library-*` in `EditorSettingsStyle.uss` and `collections-*` in
+  `LevelSettingsStyle.uss`, never inline.
+- **The Library edits entries where they live.** A theme, a shape or an effect opens in the level's own
+  resource editor in DETACHED mode (`OpenDetached`, `Resources/CLAUDE.md`), and the result goes to
+  `ResourceLibrary.Put`: the personal library file, or the player's own collection. A Workshop entry
+  opens read only. `Create` saves into the page's target collection, or the personal library when
+  none is picked. A collection's manifest is edited in a modal the view draws itself; so is a texture
+  preview. Audio plays from the row's own button through `AppAudioService`, one track at a time,
+  stopped when the page or the tab changes. `Add file` goes through `CollectionsService.AddMedia`.
+  `Open folder` exists only where `FileSystemService.CanRevealFolder` - desktop. A page whose header
+  would crowd the title (Collections) puts its primary actions on `library-actions`, a row of their
+  own under it.
 
 ## ViewsUnmanaged/
 

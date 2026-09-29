@@ -10,6 +10,7 @@ using BH.Services.GameEditor.InspectorKey;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Services.Search;
 using BH.Services.GameEditor.Services.Search.Sources;
+using BH.Services.GameEditor.Services.Share;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Timelines;
 using BH.Services.GameEditor.Utils;
@@ -160,6 +161,7 @@ namespace BH.Services.GameEditor
             builder.Register<ThemeSearchProvider>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<EaseSearchProvider>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<AudioTrackSearchProvider>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<ShareDestinationSearchProvider>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<SearchSourceRegistry>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<SearchIndexService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
 
@@ -188,6 +190,15 @@ namespace BH.Services.GameEditor
             builder.Register<FileSystemService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<ABFolderService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelArchiveService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+
+            // How a level, a collection or a resource leaves the device (Services/Share): one class per
+            // destination, the registry the picker lists them from, and what every share surface is
+            // built with.
+            builder.Register<ArchiveShareDestination>(Lifetime.Singleton).AsSelf();
+            builder.Register<AfterbeatShareDestination>(Lifetime.Singleton).AsSelf();
+            builder.Register<SteamWorkshopShareDestination>(Lifetime.Singleton).AsSelf();
+            builder.Register<ShareDestinationRegistry>(Lifetime.Singleton).AsSelf();
+            builder.Register<ShareViewFactory>(Lifetime.Singleton).AsSelf();
             builder.Register<EditorSoundService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<EditorAudioMuteService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<EditorPostProcessingService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();

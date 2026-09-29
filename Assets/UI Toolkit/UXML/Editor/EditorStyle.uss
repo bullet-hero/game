@@ -854,9 +854,52 @@
 /* The places a finding was hit, under its sentence. Dimmer than the sentence for the same reason
    the sentence is dimmer than the label: it is the third thing a reader wants, not the first. */
 .interop-row__paths {
-    font-size: 16px;
+    font-size: 22px;
     opacity: 0.55;
     white-space: normal;
+}
+
+.interop-row__head {
+    font-size: var(--size-text-min);
+    white-space: normal;
+}
+
+.interop-row__detail {
+    font-size: 26px;
+    white-space: normal;
+    opacity: 0.75;
+}
+
+/* THE CONVERSION NOTES WINDOW. It lives in EditorPickers.uxml now, above every screen: it is opened
+   from the Publication tab too, and declared inside EditorScreen.uxml it opened UNDER Level Settings.
+   Its buttons were 26px text squeezed by best-fit into a 70px strip, and overlapped on a narrow
+   window; they are ordinary buttons now. */
+.interop-report__window {
+    position: absolute;
+    top: 8%;
+    right: 12%;
+    bottom: 8%;
+    left: 12%;
+    padding: 12px;
+}
+
+.interop-report__summary {
+    flex-shrink: 0;
+    white-space: normal;
+    margin-bottom: 8px;
+}
+
+.interop-report__buttons {
+    flex-shrink: 0;
+    flex-direction: row;
+    justify-content: flex-end;
+    align-items: center;
+    margin-top: 8px;
+}
+
+.interop-report__button {
+    min-width: 280px;
+    flex-shrink: 0;
 }
 
 /* THE GRADIENT EDITOR'S CARD. It was 40% of the width and 70% of the height, written inline on the

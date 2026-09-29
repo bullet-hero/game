@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using BH.GameEditor.Composites.Values;
+using BH.SDK.Models.Data;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Values;
 using BH.SDK.Rules;
@@ -59,6 +60,14 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private List<string> _colorNames;
         private int _selectedIndex;
         private Action _onSaved;
+
+        // THE LIBRARY'S WAY IN. A theme that lives in the personal library or a collection has no level
+        // operation to go through, so Save hands the finished model to whoever opened it instead, and
+        // the level is never touched. Read only (a Workshop collection) greys Save: the author can
+        // look, and edits a copy of their own after "Copy to collection".
+        private Action<ThemeData> _detachedSave;
+        private ThemeData _detachedSource;
+        private bool _readOnly;
 
         private readonly ILocalizedText _text;
 
@@ -132,6 +141,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _colorNames = null;
             _selectedIndex = -1;
             _onSaved = null;
+            _detachedSave = null;
+            _detachedSource = null;
+            _readOnly = false;
+            _save.SetEnabled(true);
             _nameField.SetValueWithoutNotify(string.Empty);
             _slotNameField.SetValueWithoutNotify(string.Empty);
         }
@@ -170,6 +183,18 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             Show();
         }
 
+        /// <summary> Opens a theme that lives outside the level - null for a new one. Save hands the
+        /// result to <paramref name="save"/>; <paramref name="readOnly"/> only shows it. </summary>
+        public void OpenDetached(ThemeData theme, bool readOnly, Action<ThemeData> save)
+        {
+            _detachedSave = save;
+            _detachedSource = theme;
+            _readOnly = readOnly;
+            if (theme == null) OpenNew();
+            else OpenExisting(theme.ThemeId, theme.Name, theme.Matrix, theme.ColorNames);
+            _save.SetEnabled(!readOnly);
+        }
+
         private void RebuildGrid()
         {
             for (var i = 0; i < ValueRules.ThemeCount; i++)
@@ -197,7 +222,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _themeIdLabel.text = _themeId.IsEnabled()
                 ? _text.Get("editor_theme-editor_theme-id", _themeId.value)
                 : _text.Get("settings_level-settings_theme-editor-theme-id");
-            _regenerateId.style.display = _originalThemeId.IsEnabled() ? DisplayStyle.Flex : DisplayStyle.None;
+            _regenerateId.style.display = _originalThemeId.IsEnabled() && _detachedSave == null
+                ? DisplayStyle.Flex
+                : DisplayStyle.None;
 
             _colorWheel.SetWheelEnabled(hasSelection);
             if (hasSelection)
@@ -254,6 +281,20 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             var name = _nameField.value;
             var matrix = _matrix.Select(c => c.Copy()).ToArray();
             var colorNames = ComposeColorNames();
+
+            if (_detachedSave != null)
+            {
+                if (_readOnly) return;
+                var theme = _detachedSource?.Copy() ?? new ThemeData(ThemeId.NewGuid());
+                theme.Name = name;
+                theme.Matrix = matrix;
+                theme.ColorNames = colorNames;
+
+                var sink = _detachedSave;
+                Hide();
+                sink(theme);
+                return;
+            }
 
             if (_originalThemeId.IsEnabled() && _originalThemeId != _themeId)
                 _themesService.ReplaceThemeId(_originalThemeId, _themeId, name, matrix, colorNames);

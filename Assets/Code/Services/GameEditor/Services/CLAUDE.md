@@ -332,6 +332,20 @@ DI singletons with editor-domain logic (selection, camera input, resource
   through `LevelArchiveWriter.WriteFolderAsync`, collections through `CollectionWriter`), cleared before
   and after, and hands `Services.Shared`'s `SteamWorkshopPublisher` a request. A protected level is
   refused. The Steam half is `Specifics.Steam` - see `Assets/Code/Specifics/CLAUDE.md`.
+- `Share/` - **every way something leaves the device**, one class per destination behind
+  `IShareDestination`: `ArchiveShareDestination` (every subject; the level's seven export modes, a
+  collection or a single resource as .zip/.tar.gz, each optionally behind a password - encryption is
+  a property of the archive, not of its content), `AfterbeatShareDestination` (level, desktop only)
+  and `SteamWorkshopShareDestination` (level and own collections, Steam build only). Availability is a
+  capability, never a platform name, and a destination the game does not offer yet has no class at
+  all. Each `Open` returns an `IShareSession` that draws its own controls, runs its OWN check by
+  itself (Archive: `PublishProfile.CreateOpen`; Steam: `CreateStandard`, fixed; Afterbeat: the
+  conversion itself, in memory, before a folder is picked) and exposes `CanRun`. There is no Check
+  button and no profile dropdown - a grade against a profile the destination does not use answered
+  nothing. A SINGLE RESOURCE is shared as a collection of one built in memory
+  (`CollectionsService.BuildSelection`, the same planner as `CopyInto`, so it carries its closure and
+  credits). `ShareDestinationRegistry` is the order the picker lists them; `ViewsUnmanaged/ShareView`
+  is the one surface drawing them.
 - `EditorAudioMuteService`, `EditorPostProcessingService` - tiny editor-preview-toggle services (mute
   all audio / force post-processing off while editing); both reset their `LevelPlayer` flag to the
   "on" default in `Dispose` so leaving the editor never leaves gameplay silently muted/PP-disabled.

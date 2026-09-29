@@ -9897,10 +9897,6 @@ MonoBehaviour:
     m_Localized: Publication
     m_Metadata:
       m_Items: []
-  - m_Id: 30059616057946115
-    m_Localized: In development
-    m_Metadata:
-      m_Items: []
   - m_Id: 30059616057946116
     m_Localized: Scan again
     m_Metadata:
@@ -12920,7 +12916,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 37211706837041179
-    m_Localized: The ring grows past the edges of the screen, so there is nowhere to walk. Dash through its rim - during a dash nothing hits you
+    m_Localized: The ring grows past the edges of the screen, so there is nowhere to walk. Dash through its rim, two rings to pass - during a dash nothing hits you
     m_Metadata:
       m_Items: []
   - m_Id: 37211706837041180
@@ -13426,11 +13422,11 @@ MonoBehaviour:
       m_Items:
       - rid: 8394835541296415184
   - m_Id: 37414219874820103
-    m_Localized: Copy into
+    m_Localized: Target collection
     m_Metadata:
       m_Items: []
   - m_Id: 37414219874820104
-    m_Localized: Nowhere
+    m_Localized: Not chosen
     m_Metadata:
       m_Items: []
   - m_Id: 37414219874820105
@@ -13942,10 +13938,20 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 37418903649902594
-    m_Localized: 'Checks the level against a service''s rules and, in a Steam build, publishes it to the Workshop. An error in the report blocks publishing, warnings and advice are left to you
+    m_Localized: 'Everything that sends this level somewhere. Pick a way at the top, and it shows its own settings and checks the level by itself. An error in the report blocks sending, warnings and advice are left to you
 
 
-      <color=#5EC8C8><b>Tip:</b></color> publish with <b>Only me</b> first and look at the item before showing it to everyone. A second publish updates the same item
+      <b>Archive</b> works everywhere. A plain <b>.zip</b> opens in Windows Explorer with nothing installed. <b>+ password</b> opens in 7-Zip or any other archiver, <b>(gpg)</b> opens with gpg
+
+      <b>Afterbeat</b> writes an Afterbeat level folder, desktop only
+
+      <b>Steam Workshop</b> exists only in the Steam build and checks the level against the Workshop''s rules
+
+
+      <color=#5EC8C8><b>Tip:</b></color> publish to the Workshop with <b>Only me</b> first and look at the item before showing it to everyone. A second publish updates the same item
+
+
+      <color=#E8B04B><b>Warning:</b></color> a password is not DRM. Anyone holding the file and the password can always open it
 
 
       More: <link="https://bullethero.space/en/docs/editor/reference/publishing"><color=#59A6FF>Publishing</color></link>'
@@ -13953,6 +13959,181 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 37418903649902595
     m_Localized: Publication
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37574697755475968
+    m_Localized: Add file
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37574697805807616
+    m_Localized: 'The file could not be added: {0}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 37574697877110784
+    m_Localized: Choose a file to add
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37574697877110785
+    m_Localized: File added to "{0}"
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 37574697877110786
+    m_Localized: Cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37574697877110787
+    m_Localized: Close
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37574697877110788
+    m_Localized: No cover
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37574697877110789
+    m_Localized: 'Cover: set'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37574697877110790
+    m_Localized: Edit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37574697877110791
+    m_Localized: Edit collection
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37574697877110792
+    m_Localized: '"{0}" already holds this file'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 37574697877110793
+    m_Localized: Create
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37574697877110794
+    m_Localized: Open folder
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37574697877110795
+    m_Localized: Play
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37574697877110796
+    m_Localized: Could not open {0}
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 37574697877110797
+    m_Localized: 'Could not save: {0}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 37584532312031232
+    m_Localized: Afterbeat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37584532366557184
+    m_Localized: Everything converts, nothing is lost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37584532366557185
+    m_Localized: The level as an Afterbeat level folder. Desktop only
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37584532366557186
+    m_Localized: What is lost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37584532366557187
+    m_Localized: This level cannot be converted to Afterbeat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37584532366557188
+    m_Localized: Writes level.vgd and the metadata into a folder you pick. The song is not copied - put it beside the level yourself
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37584532366557189
+    m_Localized: Archive
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37584532366557190
+    m_Localized: A file you send any way you like. Works on every platform
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37584532366557191
+    m_Localized: Share via
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37584532366557192
+    m_Localized: Export
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37584532366557193
+    m_Localized: Format
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37584532366557194
+    m_Localized: This build has no way to send this from here
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37584532366557195
+    m_Localized: Password
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37584532366557196
+    m_Localized: How to share
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37584532366557197
+    m_Localized: Saved to {0}
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 37584532454637568
+    m_Localized: Share
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37584532454637569
+    m_Localized: Steam Workshop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37584532454637570
+    m_Localized: Publish to the Workshop, checked against its rules
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37584532454637571
+    m_Localized: Share "{0}"
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 37584532458831872
+    m_Localized: Share
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37596514071216128
+    m_Localized: This archive is encrypted. Enter its password to open it
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37596514159296512
+    m_Localized: Open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37596514159296513
+    m_Localized: Password required
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37596514159296514
+    m_Localized: That password does not open this archive. Try again
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37596514159296515
+    m_Localized: Tags
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37617816760877056
+    m_Localized: Textures, fonts and audio go to the Workshop only as part of a prefab, theme, shape or effect. Add one to the collection, or share it as an archive
     m_Metadata:
       m_Items: []
   references:
@@ -14125,3 +14306,10 @@ MonoBehaviour:
         - id: 37414219874820191
         - id: 37414219874820198
         - id: 37414219874820202
+        - id: 37574697805807616
+        - id: 37574697877110785
+        - id: 37574697877110792
+        - id: 37574697877110796
+        - id: 37574697877110797
+        - id: 37584532366557197
+        - id: 37584532454637571

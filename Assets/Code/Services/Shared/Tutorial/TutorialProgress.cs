@@ -16,8 +16,8 @@ namespace BH.Services.Shared.Tutorial
         /// <summary> Survive volleys for a while without a hit - dodging by walking. </summary>
         Dodge = 2,
 
-        /// <summary> Survive a closing ring, which has no walking answer: the only way out is a dash
-        /// through its rim. </summary>
+        /// <summary> Survive closing rings, which have no walking answer: the only way out is a dash
+        /// through the rim - <see cref="TutorialProgress.RingsNeeded"/> of them. </summary>
         DashThrough = 3,
 
         /// <summary> Pick a control mode - any confirm counts, the current one stays preselected. </summary>
@@ -138,6 +138,11 @@ namespace BH.Services.Shared.Tutorial
         /// its cap refuses a wave rather than queueing it. </summary>
         public const float RefireSeconds = 1f;
 
+        /// <summary> Rings the Dash-through step asks the player to pass - one could be luck, two
+        /// are the gesture. The rings go up exactly as before; only the count changed, and a failed
+        /// ring does not take a passed one back. </summary>
+        public const int RingsNeeded = 2;
+
         private const int StepCount = (int)TutorialStep.Done;
 
         private readonly bool[] _passed = new bool[StepCount];
@@ -152,6 +157,7 @@ namespace BH.Services.Shared.Tutorial
         private bool _waveSeen;
         private bool _dashed;
         private bool _hit;
+        private int _rings;
 
         /// <summary> The step the player is on. </summary>
         public TutorialStep Step { get; private set; }
@@ -247,8 +253,9 @@ namespace BH.Services.Shared.Tutorial
         }
 
         // The ring's own life is the arena's business, so its measure is in stages rather than in
-        // time: a third for the ring being up, two thirds once the dash is in, whole on the pass. A
-        // hit empties it again, which is what the bar has to say at that moment.
+        // time: per ring, a third for it being up, two thirds once the dash is in, whole on the pass,
+        // and RingsNeeded of those make the bar. A hit empties the current ring's share again, which
+        // is what the bar has to say at that moment; rings already passed stay counted.
         private TutorialTick AdvanceDashThrough(in TutorialSample sample)
         {
             if (sample.HazardsAlive > 0) _waveSeen = true;
@@ -257,15 +264,17 @@ namespace BH.Services.Shared.Tutorial
             var failed = sample.Damaged && !_hit;
             if (sample.Damaged) _hit = true;
 
-            StepFraction = _hit || !_waveSeen ? 0f : _dashed ? 2f / 3f : 1f / 3f;
+            var stage = _hit || !_waveSeen ? 0f : _dashed ? 2f / 3f : 1f / 3f;
+            StepFraction = (_rings + stage) / RingsNeeded;
 
             if (_waveSeen && sample.HazardsAlive == 0)
             {
-                if (_dashed && !_hit) return Next();
+                if (_dashed && !_hit && ++_rings >= RingsNeeded) return Next();
 
                 // The ring has cleared, so the next one can go up without two overlapping. A ring
                 // that simply ran out with no dash is a failure the player has not been told about.
-                failed |= !_hit;
+                failed |= !_dashed && !_hit;
+                StepFraction = (float)_rings / RingsNeeded;
                 ResetWave(sample.DashCount);
             }
 
@@ -292,6 +301,7 @@ namespace BH.Services.Shared.Tutorial
             _timer = 0f;
             _sinceFire = DodgeFireGap; // the first volley goes up at once rather than one gap later
             StepFraction = 0f;
+            _rings = 0;
             ResetWave(sample.DashCount);
         }
 

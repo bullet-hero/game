@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace BH.Specifics.Shared.Steam
 {
@@ -33,6 +34,9 @@ namespace BH.Specifics.Shared.Steam
 
         /// <summary> The staged folder holds nothing. </summary>
         ContentEmpty = 7,
+
+        /// <summary> A collection carries no family of its own, only media. </summary>
+        MediaOnly = 8,
     }
 
     /// <summary> Checks a publish request against Steam's own limits. </summary>
@@ -69,13 +73,25 @@ namespace BH.Specifics.Shared.Steam
                 if (!IsPreviewFormat(previewPath)) problems.Add(WorkshopRequestProblem.PreviewWrongFormat);
             }
 
+            var collection = false;
+            var family = false;
             if (tags != null)
+            {
+                foreach (var tag in tags)
+                {
+                    if (tag == WorkshopTags.Collection) collection = true;
+                    else if (tag != null && WorkshopTags.ContentKinds.Contains(tag)) family = true;
+                }
+
                 foreach (var tag in tags)
                     if (tag != null && tag.Length > MaxTagLength)
                     {
                         problems.Add(WorkshopRequestProblem.TagTooLong);
                         break;
                     }
+            }
+
+            if (collection && !family) problems.Add(WorkshopRequestProblem.MediaOnly);
 
             if (contentFileCount <= 0) problems.Add(WorkshopRequestProblem.ContentEmpty);
             return problems;

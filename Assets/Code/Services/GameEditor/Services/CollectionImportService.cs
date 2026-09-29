@@ -12,6 +12,7 @@ using BH.SDK.Models.Resources;
 using BH.SDK.Rules;
 using BH.SDK.Serialization.Serializers;
 using BH.SDK.Services.Collections;
+using BH.SDK.Services.Content;
 using BH.SDK.Utils;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Root.Services;
@@ -107,8 +108,18 @@ namespace BH.Services.GameEditor.Services
             if (!_gameData.ValidLevel || source == null) return null;
 
             var levelFolder = _gameData.ResourceContext.LevelBase;
+
+            // Both sides' file digests, so a texture or a track the level already holds is pointed at
+            // instead of copied in again under a "_1" name. The personal library has no store and no
+            // files; a level with no folder yet has nothing to match.
+            var sourceFingerprints = await MediaFingerprints.ComputeAsync(source.Resources, source.Store, token);
+            var targetFingerprints = string.IsNullOrEmpty(levelFolder) || !Directory.Exists(levelFolder)
+                ? null
+                : await MediaFingerprints.ComputeAsync(_gameData.Level.Resources,
+                    new DirectoryContentStore(new DirectoryInfo(levelFolder), "level"), token);
+
             var plan = CollectionImportPlanner.Plan(_gameData.Level.Resources, _gameData.MetaInfo.Meta, source, selection,
-                ExistingFileNames(levelFolder));
+                ExistingFileNames(levelFolder), sourceFingerprints, targetFingerprints);
 
             Dictionary<ResourceRef, ConflictAnswer> answers = null;
             if (plan.HasConflicts)

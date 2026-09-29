@@ -36,13 +36,15 @@
 /* THE SEARCH ROW IS THE LARGEST TYPE ON THIS SCREEN, half a step above the cell titles under it:
    it is the one control a player uses before they know what they are looking at, and on a phone it
    is reached with a thumb. Every number in this block and the two below it is the earlier one times
-   1.5, heights included - a font that grows inside a box that does not is a clipped font. */
+   1.5, heights included - a font that grows inside a box that does not is a clipped font. The field
+   itself was then brought down to the 80px header row the level screen shares (`.levels-back`). */
 .browser-search {
     flex-grow: 1;
     flex-shrink: 1;
-    font-size: 48px;
+    min-height: 80px;
+    font-size: 40px;
     -unity-text-generator: advanced;
-    -unity-text-auto-size: best-fit 29px 48px;
+    -unity-text-auto-size: best-fit 24px 40px;
     margin: 0;
     margin-right: 8px;
 }

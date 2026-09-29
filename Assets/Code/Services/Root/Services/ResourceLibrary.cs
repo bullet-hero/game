@@ -93,6 +93,9 @@ namespace BH.Services.Root.Services
         /// <summary> resources/&lt;kind&gt;/. </summary>
         protected abstract DirectoryInfo Directory { get; }
 
+        /// <summary> The personal library's folder for this kind, for a caller that reveals it. </summary>
+        public DirectoryInfo Folder => Directory;
+
         /// <summary> The model's own id. </summary>
         protected abstract TId IdOf(TModel model);
 
@@ -188,6 +191,43 @@ namespace BH.Services.Root.Services
 
             _personal.Add(new LibraryEntry<TModel>(model, CollectionSourceIds.Library, null));
             Rebuild();
+        }
+
+        // AN EDIT IS WRITTEN WHERE THE ENTRY LIVES, unlike Save, which refuses to overwrite: Save is the
+        // "export from a level" gesture, where an existing file means somebody else's resource under the
+        // same id, while this is the Library's own editor writing back the entry it opened. A personal
+        // file keeps the format it already has, so an edit never leaves a .json beside the old .blob.
+
+        /// <summary> Writes an edited or new model where it belongs: over its file in the personal
+        /// library when <paramref name="collection"/> is null, otherwise into that collection of the
+        /// player's own. The caller holds the busy slot. </summary>
+        public async UniTask Put(TModel model, CollectionEntry collection, SerializationType format,
+            CancellationToken token = default)
+        {
+            if (model == null) throw new ArgumentNullException(nameof(model));
+            var id = IdOf(model);
+
+            if (collection == null)
+            {
+                var directory = Directory;
+                if (!directory.Exists) directory.Create();
+
+                var name = FileNameOf(id);
+                var existing = PathUtils.FindDataFile(directory, name);
+                await _fileLoader.SaveEnvelope(directory, name, model, existing?.Format ?? format, token);
+
+                _personal.RemoveAll(entry => EqualityComparer<TId>.Default.Equals(IdOf(entry.Model), id));
+                _personal.Add(new LibraryEntry<TModel>(model, CollectionSourceIds.Library, null));
+                Rebuild();
+                return;
+            }
+
+            if (!collection.IsWritable || collection.Content == null)
+                throw new InvalidOperationException("Only a readable collection of the player's own can be written.");
+
+            // The collection rewrite fires CollectionsService.EntriesUpdated, which rebuilds this list.
+            KindOf(collection.Content.Resources)[id] = model;
+            await _collections.Save(collection, token: token);
         }
 
         /// <summary> Removes an entry: its file from the personal library, or the resource from a

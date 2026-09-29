@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using BH.SDK.Models.Data;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Values;
 using BH.SDK.Utils;
@@ -152,8 +153,31 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _cancelDisposable = null;
             _shapeId = ShapeId.Null;
             _onSaved = null;
+            _detachedSave = null;
+            _detachedSource = null;
+            _readOnly = false;
             _nameField.SetValueWithoutNotify(string.Empty);
             ClearGraph(recordUndo: false);
+        }
+
+        // THE LIBRARY'S WAY IN. A shape that lives in the personal library or a collection has no level
+        // operation to go through, so Save hands the finished model to whoever opened it instead, and
+        // the level is never touched. Read only (a Workshop collection) greys Save: the author can
+        // look, and edits a copy of their own after "Copy to collection".
+        private Action<CompositeShape> _detachedSave;
+        private CompositeShape _detachedSource;
+        private bool _readOnly;
+
+        /// <summary> Opens a shape that lives outside the level - null for a new one. Save hands the
+        /// result to <paramref name="save"/>; <paramref name="readOnly"/> only shows it. </summary>
+        public void OpenDetached(CompositeShape shape, bool readOnly, Action<CompositeShape> save)
+        {
+            _detachedSave = save;
+            _detachedSource = shape;
+            _readOnly = readOnly;
+            if (shape == null) OpenNew();
+            else OpenExisting(shape.ShapeId, shape.ShapeName, shape.Vertices, shape.Indices);
+            RefreshAll();
         }
 
         /// <summary> Opens the editor empty, for authoring a brand new shape. </summary>
@@ -295,7 +319,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
                 return;
             }
 
-            _save.SetEnabled(true);
+            _save.SetEnabled(!_readOnly);
 
             var report = Preview();
             _issuesLabel.text = report.IsClean
@@ -330,6 +354,20 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             }
 
             var shapeName = _nameField.value;
+            if (_detachedSave != null)
+            {
+                if (_readOnly) return;
+                var shape = _detachedSource?.Copy() ?? new CompositeShape { ShapeId = ShapeId.NewGuid() };
+                shape.ShapeName = shapeName;
+                shape.Vertices = vertices;
+                shape.Indices = indices;
+
+                var sink = _detachedSave;
+                Hide();
+                sink(shape);
+                return;
+            }
+
             if (_shapeId.IsEnabled()) _shapesService.UpdateShape(_shapeId, shapeName, vertices, indices);
             else _shapesService.AddShape(shapeName, vertices, indices);
 

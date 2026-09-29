@@ -64,6 +64,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         private readonly ILocalizedText _loc;
 
+        // THE LIBRARY'S WAY IN. An effect that lives in the personal library or a collection has no
+        // level operation to go through, so Save hands the draft to whoever opened it instead, and the
+        // level is never touched - the group views already write only to the draft in this mode. Read
+        // only (a Workshop collection) greys Save.
+        private Action<EffectData> _detachedSave;
+        private bool _readOnly;
+
         public EffectEditorView(GameData gameData, LevelEditor editor, OperationPool operationPool, EditorSettings settings,
             LevelEffectsService effectsService, RegistryManager registryManager, GameResources gameResources,
             SearchPickerView picker, ReferenceNameService names,
@@ -131,6 +138,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _cancelDisposable?.Dispose();
             _cancelDisposable = null;
             UnbindCurrent();
+            _detachedSave = null;
+            _readOnly = false;
+            _save.SetEnabled(true);
         }
 
         /// <summary> Opens the modal on a fresh draft copy of an already-existing effect resource. </summary>
@@ -138,10 +148,30 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         {
             if (!_gameData.ValidLevel || !_gameData.Level.Resources.Effects.TryGetValue(effectId, out var effectData)) return;
 
-            _effectId = effectId;
-            _draft = effectData.Copy();
-            _effectIdLabel.text = _loc.Get("editor_effect-editor_effect-id", effectId.value);
+            BindDraft(effectData.Copy());
             _regenerateId.style.display = DisplayStyle.Flex;
+            Show();
+        }
+
+        /// <summary> Opens an effect that lives outside the level - null for a new one. Save hands the
+        /// draft to <paramref name="save"/>; <paramref name="readOnly"/> only shows it. </summary>
+        public void OpenDetached(EffectData effect, bool readOnly, Action<EffectData> save)
+        {
+            // NOT LOCALIZED, for ShapeEditorView's reason: the default lands in the effect's saved Name.
+            BindDraft(effect?.Copy() ?? new EffectData { EffectId = EffectId.NewGuid(), Name = "New Effect" });
+            _detachedSave = save;
+            _readOnly = readOnly;
+            _regenerateId.style.display = DisplayStyle.None;
+            _save.SetEnabled(!readOnly);
+            Show();
+        }
+
+        private void BindDraft(EffectData draft)
+        {
+            var effectId = draft.EffectId;
+            _effectId = effectId;
+            _draft = draft;
+            _effectIdLabel.text = _loc.Get("editor_effect-editor_effect-id", effectId.value);
             _nameField.SetValueWithoutNotify(_draft.Name);
 
             // Draft mode is single-target by nature - this screen edits one copy of one preset, with
@@ -154,8 +184,6 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _angleView.Bind(_draftIds, _draft);
             _scaleView.Bind(_draftIds, _draft);
             _colorView.Bind(_draftIds, _draft);
-
-            Show();
         }
 
         private void UnbindCurrent()
@@ -180,6 +208,16 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         }
         private void OnSaveClicked(ClickEvent evt)
         {
+            if (_detachedSave != null)
+            {
+                if (_readOnly || !IsBound) return;
+                var draft = _draft;
+                var sink = _detachedSave;
+                Hide();
+                sink(draft);
+                return;
+            }
+
             if (IsBound)
             {
                 if (_draft.EffectId != _effectId)

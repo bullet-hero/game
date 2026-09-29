@@ -821,6 +821,12 @@
     aspect-ratio: 1;
 }
 
+/* The cross glyph itself, for a window built in code: markup sets it inline on each close button, and
+   a view that builds its own window has no markup to set it in. */
+.btn-icon--close-glyph {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&guid=f10b49c664575ec4cb4e714c4a45d9c0&type=3#Clear");
+}
+
 /* ============================================================
    btn-hint
    ============================================================ */
@@ -932,6 +938,211 @@
 }
 .hint-btn--window {
     background-image: url("project://database/Assets/Art/Sprites/Vector/Help.svg?fileID=7388822144124034973&guid=db9e7ed9fe4c2d242ae73b3cbffae106&type=3#Help");
+}
+
+/* ============================================================
+   list-row
+   ============================================================ */
+
+/* A LIST ENTRY THAT READS AS A BUTTON, for the lists built in code (the Library tab, the level's
+   Collections tab). `.container1` was the first try and read as a text box: a window-radius outline
+   around text is what a field looks like, not something to press. So the row takes a button's own
+   ground and radius, and its hover, and is tall enough to be a touch target with a button inside it.
+
+   The buttons INSIDE it take the panel's darker ground rather than the button one, or a `.btn1` on a
+   `.btn1`-coloured row would only exist while hovered. The rules sit after `.btn1` so equal
+   specificity resolves to them. */
+.list-row1 {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    min-height: 88px;
+    margin: 3px 2px;
+    padding: 6px 8px 6px 16px;
+    background-color: var(--color-btn-background);
+    border-radius: var(--radius-control);
+    transition-duration: var(--transition-duration);
+}
+.list-row1--pressable:hover {
+    background-color: var(--color-btn-background-hovered);
+}
+.list-row1--checked,
+.list-row1--checked:hover {
+    background-color: var(--color-btn-background-focused);
+}
+
+.list-row1__name {
+    flex-grow: 1;
+    flex-shrink: 1;
+    -unity-text-align: middle-left;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Where it lives or what kind it is - read once, after the name, so it steps down a size. */
+.list-row1__detail {
+    flex-shrink: 0;
+    font-size: 24px;
+    -unity-text-align: middle-right;
+    margin-left: 12px;
+    margin-right: 8px;
+}
+
+.list-row1__btn {
+    background-color: var(--color-background1);
+    border-color: var(--color-background1);
+    padding-left: 12px;
+    padding-right: 12px;
+}
+.list-row1__btn:enabled:hover {
+    background-color: var(--color-background-hovered);
+    border-color: var(--color-background-hovered);
+}
+
+.list-row1__icon {
+    width: 56px;
+    height: 56px;
+    flex-shrink: 0;
+}
+
+.list-row1__delete {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/Delete%20Object.svg?fileID=7388822144124034973&guid=c29d56e5e0b639b4297678436d92ca96&type=3#Delete%20Object");
+}
+
+/* THE PLACEHOLDER OF AN EMPTY LIST, laid over the list rather than put inside it, so it is centred in
+   the space the rows would fill both ways. It ignores the pointer from code (picking is not a style
+   property), so the list under it stays scrollable. */
+.list-empty1 {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    -unity-text-align: middle-center;
+    white-space: normal;
+    padding: 24px;
+}
+
+/* ============================================================
+   share
+   ============================================================ */
+
+/* THE SHARE SURFACE (ShareView), shared by the Publication tab and the Library tab's share modal:
+   a destination row (label, then the button that opens the destination picker), the destination's
+   own controls and report, and the run button. */
+.share {
+    flex-shrink: 0;
+}
+
+.share-row {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    min-height: 75px;
+}
+
+.share-row__label {
+    flex-shrink: 0;
+    margin-right: 12px;
+}
+
+.share-row__pick {
+    flex-grow: 1;
+}
+
+.share-line {
+    white-space: normal;
+    flex-shrink: 0;
+}
+
+.share-body {
+    flex-shrink: 0;
+    padding-left: 8px;
+    padding-right: 8px;
+}
+
+/* One label rung for every labelled control a destination draws, so a dropdown and a text field line
+   up in one column instead of each taking its own class's label width. */
+.share-body .unity-base-field__label {
+    width: var(--size-field-label-width);
+    min-width: 0;
+    flex-shrink: 0;
+    -unity-text-align: middle-left;
+    white-space: normal;
+}
+
+.share-description {
+    opacity: 0.75;
+    margin-bottom: 8px;
+}
+
+/* Tags as chips, the way the site marks a page's audience: a label, then one rounded plate per tag. */
+.share-tags {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    flex-shrink: 0;
+    margin-top: 4px;
+    margin-bottom: 4px;
+}
+
+.share-tags__label {
+    width: var(--size-field-label-width);
+    flex-shrink: 0;
+}
+
+.share-tag {
+    font-size: 24px;
+    padding: 4px 14px;
+    margin: 4px 8px 4px 0;
+    border-radius: var(--radius-control);
+    background-color: var(--color-btn-background-hovered);
+}
+
+.share-multiline {
+    min-height: 160px;
+}
+
+.share-report {
+    flex-shrink: 0;
+    margin-top: 8px;
+}
+
+/* The report's first line is its summary; every line after it is one finding on a plate of its own,
+   its left edge tinted by severity like the Rules tab's rows. The tints are restated here because the
+   Library modal does not load LevelSettingsStyle.uss. */
+.share-report__summary {
+    -unity-font-style: bold;
+    margin-bottom: 4px;
+}
+
+.share-finding {
+    padding: 8px 12px;
+    margin-top: 4px;
+    border-radius: var(--radius-control);
+    border-left-width: 4px;
+    border-left-color: var(--color-transparent);
+    background-color: var(--color-btn-background);
+    white-space: normal;
+}
+
+.share-finding.rule-row--error {
+    border-left-color: var(--color-error);
+}
+
+.share-finding.rule-row--warning {
+    border-left-color: var(--color-warning);
+}
+
+.share-finding.rule-row--advice {
+    border-left-color: var(--color-foreground1);
+}
+
+.share-run {
+    align-self: flex-end;
+    min-width: 320px;
+    margin-top: 8px;
 }
 
 /* ============================================================

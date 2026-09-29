@@ -9115,10 +9115,6 @@ MonoBehaviour:
     m_Key: settings_level-settings_publication
     m_Metadata:
       m_Items: []
-  - m_Id: 30059616057946115
-    m_Key: settings_level-settings_publication-wip
-    m_Metadata:
-      m_Items: []
   - m_Id: 30059616057946116
     m_Key: root_level-browser_refresh
     m_Metadata:
@@ -13001,6 +12997,174 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 37418903649902595
     m_Key: hint_level_publication_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37574697755475968
+    m_Key: editor_library_add-file
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37574697805807616
+    m_Key: editor_library_add-file-failed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37574697877110784
+    m_Key: editor_library_add-file-title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37574697877110785
+    m_Key: editor_library_added-file
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37574697877110786
+    m_Key: editor_library_cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37574697877110787
+    m_Key: editor_library_close
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37574697877110788
+    m_Key: editor_library_cover-none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37574697877110789
+    m_Key: editor_library_cover-present
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37574697877110790
+    m_Key: editor_library_edit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37574697877110791
+    m_Key: editor_library_edit-collection
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37574697877110792
+    m_Key: editor_library_file-already
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37574697877110793
+    m_Key: editor_library_new-entry
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37574697877110794
+    m_Key: editor_library_open-folder
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37574697877110795
+    m_Key: editor_library_play
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37574697877110796
+    m_Key: editor_library_preview-failed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37574697877110797
+    m_Key: editor_library_save-failed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37584532312031232
+    m_Key: editor_share_afterbeat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37584532366557184
+    m_Key: editor_share_afterbeat-clean
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37584532366557185
+    m_Key: editor_share_afterbeat-description
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37584532366557186
+    m_Key: editor_share_afterbeat-details
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37584532366557187
+    m_Key: editor_share_afterbeat-failed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37584532366557188
+    m_Key: editor_share_afterbeat-note
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37584532366557189
+    m_Key: editor_share_archive
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37584532366557190
+    m_Key: editor_share_archive-description
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37584532366557191
+    m_Key: editor_share_destination
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37584532366557192
+    m_Key: editor_share_export
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37584532366557193
+    m_Key: editor_share_format
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37584532366557194
+    m_Key: editor_share_none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37584532366557195
+    m_Key: editor_share_passphrase
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37584532366557196
+    m_Key: editor_share_pick-title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37584532366557197
+    m_Key: editor_share_saved
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37584532454637568
+    m_Key: editor_share_share
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37584532454637569
+    m_Key: editor_share_steam
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37584532454637570
+    m_Key: editor_share_steam-description
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37584532454637571
+    m_Key: editor_share_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37584532458831872
+    m_Key: enum_search-domain_share-destination
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37596514071216128
+    m_Key: editor_library_passphrase-needed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37596514159296512
+    m_Key: editor_library_passphrase-open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37596514159296513
+    m_Key: editor_library_passphrase-title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37596514159296514
+    m_Key: editor_library_passphrase-wrong
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37596514159296515
+    m_Key: editor_share_tags
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37617816760877056
+    m_Key: editor_share_steam-media-only
     m_Metadata:
       m_Items: []
   m_Metadata:

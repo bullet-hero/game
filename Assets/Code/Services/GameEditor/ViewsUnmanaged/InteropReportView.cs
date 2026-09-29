@@ -40,9 +40,6 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
     /// <summary> Everything a conversion had to give up, in one window. </summary>
     public class InteropReportView : View
     {
-        private const int HeadFontSize = 22;
-        private const int DetailFontSize = 18;
-
         private readonly Label _title;
         private readonly Label _summary;
         private readonly ListView _list;
@@ -153,15 +150,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             var head = new Label { name = "head" };
             head.AddToClassList("text1");
-            head.style.fontSize = HeadFontSize;
-            head.style.whiteSpace = WhiteSpace.Normal;
+            head.AddToClassList("interop-row__head");
             row.Add(head);
 
             var detail = new Label { name = "detail" };
             detail.AddToClassList("text1");
-            detail.style.fontSize = DetailFontSize;
-            detail.style.whiteSpace = WhiteSpace.Normal;
-            detail.style.opacity = 0.75f;
+            detail.AddToClassList("interop-row__detail");
             row.Add(detail);
 
             var paths = new Label { name = "paths" };

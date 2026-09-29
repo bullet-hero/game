@@ -50,6 +50,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly VisualElement _toolbar;
         private readonly Label _status;
         private readonly ScrollView _rows;
+        private readonly Label _empty;
 
         private readonly HashSet<ResourceRef> _selection = new();
         private readonly CompositeDisposable _disposables = new(4);
@@ -71,40 +72,47 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _localization = localization;
             _logger = logger;
 
+            // Every number below is a class in LevelSettingsStyle.uss; a row is Style.uss' `.list-row1`,
+            // the same one the Library tab lists with.
             var header = new VisualElement();
-            header.style.flexDirection = FlexDirection.Row;
-            header.style.flexShrink = 0;
-            header.style.height = 75;
+            header.AddToClassList("collections-modes");
             Root.Add(header);
 
             _importMode = new Button(() => SetMode(Mode.Import));
             _importMode.AddToClassList("btn-check1");
-            _importMode.style.flexGrow = 1;
+            _importMode.AddToClassList("collections-mode");
             header.Add(_importMode);
 
             _buildMode = new Button(() => SetMode(Mode.Build));
             _buildMode.AddToClassList("btn-check1");
-            _buildMode.style.flexGrow = 1;
+            _buildMode.AddToClassList("collections-mode");
             header.Add(_buildMode);
 
             _toolbar = new VisualElement();
-            _toolbar.style.flexDirection = FlexDirection.Row;
-            _toolbar.style.flexWrap = Wrap.Wrap;
-            _toolbar.style.alignItems = Align.Center;
-            _toolbar.style.flexShrink = 0;
+            _toolbar.AddToClassList("collections-toolbar");
             Root.Add(_toolbar);
 
             _status = new Label();
             _status.AddToClassList("text1");
             _status.AddToClassList("runtime-text");
-            _status.style.whiteSpace = WhiteSpace.Normal;
-            _status.style.flexShrink = 0;
+            _status.AddToClassList("collections-status");
             Root.Add(_status);
+
+            // The placeholder sits OVER the list, so it is centred in the space the rows would fill.
+            var list = new VisualElement();
+            list.AddToClassList("collections-list");
+            Root.Add(list);
 
             _rows = new ScrollView(ScrollViewMode.Vertical);
             _rows.AddToClassList("scrollview1");
-            _rows.style.flexGrow = 1;
-            Root.Add(_rows);
+            _rows.AddToClassList("collections-rows");
+            list.Add(_rows);
+
+            _empty = new Label();
+            _empty.AddToClassList("text1");
+            _empty.AddToClassList("list-empty1");
+            _empty.pickingMode = PickingMode.Ignore;
+            list.Add(_empty);
         }
 
         protected override void InitializeImpl()
@@ -145,10 +153,16 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _toolbar.Clear();
             _rows.Clear();
             _status.text = string.Empty;
+            _empty.text = string.Empty;
 
             if (_mode == Mode.Build) BuildBuild();
             else if (_source == null) BuildSources();
             else BuildImport(_source);
+
+            _status.style.display = string.IsNullOrEmpty(_status.text) ? DisplayStyle.None : DisplayStyle.Flex;
+            _empty.style.display = _rows.childCount == 0 && !string.IsNullOrEmpty(_empty.text)
+                ? DisplayStyle.Flex
+                : DisplayStyle.None;
         }
 
         // ==================== Import ====================
@@ -163,11 +177,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 if (entry.Content == null) continue;
                 any = true;
 
-                var row = Row(NameOf(entry), _text.Get("editor_library_collection-detail",
-                    _text.GetOr("editor_library-source_" + entry.SourceId, entry.SourceId),
-                    ResourceRows.Count(entry.Content.Resources)));
                 var target = entry;
-                Button(row, "editor_library_open", () =>
+                Row(NameOf(entry), _text.Get("editor_library_collection-detail",
+                    _text.GetOr("editor_library-source_" + entry.SourceId, entry.SourceId),
+                    ResourceRows.Count(entry.Content.Resources)), () =>
                 {
                     _source = target;
                     _selection.Clear();
@@ -175,7 +188,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 });
             }
 
-            if (!any) Row(_text.Get("editor_library_no-collections"), null);
+            if (!any) _empty.text = _text.Get("editor_library_no-collections");
         }
 
         private void BuildImport(CollectionEntry entry)
@@ -197,6 +210,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             foreach (var reference in ResourceRows.All(resources))
                 Check(ResourceRows.NameOf(resources, reference), reference);
+
+            _empty.text = _text.Get("editor_library_empty");
         }
 
         private int DependencyCount(CollectionEntry entry)
@@ -226,7 +241,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             var info = _gameData.MetaInfo;
             if (info.LevelProtected)
             {
-                Row(_text.Get("editor_collections_protected"), null);
+                _empty.text = _text.Get("editor_collections_protected");
                 return;
             }
 
@@ -242,8 +257,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 _buildTarget = target.index <= 0 ? null : writable[target.index - 1].Directory.FullName;
                 Rebuild();
             });
-            target.AddToClassList("field1");
-            target.style.minWidth = Length.Percent(40);
+            target.AddToClassList("dropdown1");
+            target.AddToClassList("dropdown2");
+            target.AddToClassList("collections-target");
             _toolbar.Add(target);
 
             if (index <= 0)
@@ -251,7 +267,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 var name = new TextField(_text.Get("editor_library_field-name")) { value = _newName };
                 name.RegisterValueChangedCallback(evt => _newName = evt.newValue);
                 name.AddToClassList("field1");
-                name.style.minWidth = Length.Percent(30);
+                name.AddToClassList("collections-name");
                 _toolbar.Add(name);
             }
 
@@ -269,7 +285,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             foreach (var reference in ResourceRows.All(resources))
                 Check(ResourceRows.NameOf(resources, reference), reference);
 
-            if (ResourceRows.Count(resources) == 0) Row(_text.Get("editor_library_empty"), null);
+            _empty.text = _text.Get("editor_library_empty");
         }
 
         private async UniTaskVoid Build(CollectionEntry target)
@@ -306,35 +322,41 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             return string.IsNullOrWhiteSpace(name) ? entry.Directory.Name : name;
         }
 
+        // A row is the checkbox: pressing anywhere on it ticks it, and a ticked row takes the checked
+        // ground, so the selection reads from across the list rather than from a 30 px box alone.
         private void Check(string name, ResourceRef reference)
         {
-            var toggle = new Toggle($"{name}  ·  {_text.Get(ResourceRows.KindKey(reference.Type))}")
+            var selected = _selection.Contains(reference);
+            var row = Row(name, _text.Get(ResourceRows.KindKey(reference.Type)), () =>
             {
-                value = _selection.Contains(reference),
-            };
-            toggle.AddToClassList("runtime-text");
-            toggle.RegisterValueChangedCallback(evt =>
-            {
-                if (evt.newValue) _selection.Add(reference);
-                else _selection.Remove(reference);
+                if (!_selection.Remove(reference)) _selection.Add(reference);
                 Rebuild();
             });
-            _rows.Add(toggle);
+            row.EnableInClassList("list-row1--checked", selected);
+
+            var tick = new Toggle { value = selected, focusable = false };
+            tick.AddToClassList("toggle1");
+            tick.AddToClassList("collections-tick");
+            tick.pickingMode = PickingMode.Ignore;
+            foreach (var child in tick.Query<VisualElement>().ToList()) child.pickingMode = PickingMode.Ignore;
+            row.Insert(0, tick);
         }
 
-        private VisualElement Row(string name, string detail)
+        private VisualElement Row(string name, string detail, Action onPress = null)
         {
             var row = new VisualElement();
-            row.style.flexDirection = FlexDirection.Row;
-            row.style.alignItems = Align.Center;
-            row.AddToClassList("container1");
+            row.AddToClassList("list-row1");
+            if (onPress != null)
+            {
+                row.AddToClassList("list-row1--pressable");
+                row.RegisterCallback<ClickEvent>(_ => onPress());
+            }
 
             var label = new Label(name);
             label.AddToClassList("text1");
             label.AddToClassList("runtime-text");
-            label.style.flexGrow = 1;
-            label.style.flexShrink = 1;
-            label.style.whiteSpace = WhiteSpace.Normal;
+            label.AddToClassList("list-row1__name");
+            label.pickingMode = PickingMode.Ignore;
             row.Add(label);
 
             if (!string.IsNullOrEmpty(detail))
@@ -342,6 +364,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 var info = new Label(detail);
                 info.AddToClassList("text1");
                 info.AddToClassList("runtime-text");
+                info.AddToClassList("list-row1__detail");
+                info.pickingMode = PickingMode.Ignore;
                 row.Add(info);
             }
 

@@ -36,6 +36,9 @@ namespace BH.Services.Shared.Search.Models
         Prefab,
         Theme,
         Ease,
+
+        /// <summary> A way to share a level, a collection or a resource - picked, never searched for. </summary>
+        ShareDestination,
     }
 
     /// <summary> Which domains a query accepts. </summary>
@@ -58,6 +61,8 @@ namespace BH.Services.Shared.Search.Models
         Theme = 1 << 9,
         Ease = 1 << 10,
 
+        ShareDestination = 1 << 11,
+
         /// <summary>
         /// What content search looks through: the things an author placed on the timeline. The eight
         /// resource domains are NOT here - a resource is picked through the field that needs it, by a
@@ -67,7 +72,7 @@ namespace BH.Services.Shared.Search.Models
         Content = Object | AudioTrack,
 
         All = Command | Content
-              | Shape | Texture | Font | Audio | Effect | Prefab | Theme | Ease,
+              | Shape | Texture | Font | Audio | Effect | Prefab | Theme | Ease | ShareDestination,
     }
 
     public static class SearchDomainExtensions
@@ -86,6 +91,7 @@ namespace BH.Services.Shared.Search.Models
             SearchDomain.Prefab => SearchDomainMask.Prefab,
             SearchDomain.Theme => SearchDomainMask.Theme,
             SearchDomain.Ease => SearchDomainMask.Ease,
+            SearchDomain.ShareDestination => SearchDomainMask.ShareDestination,
             _ => SearchDomainMask.None,
         };
 

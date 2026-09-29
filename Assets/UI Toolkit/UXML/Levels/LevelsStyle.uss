@@ -30,16 +30,17 @@
 
 /* Back has no row of its own any more - LevelsView moves it into the browser's leading slot, so
    these numbers describe a control sitting INSIDE the search row and have to match the field it
-   stands next to (`.browser-search`, which is 64px tall by its own font size). */
+   stands next to (`.browser-search`, 80px). The same 80px header row is what the level screen's
+   `.level-back`/`.level-title` draw, so going from the list into a level keeps Back where it was. */
 .levels-back {
     flex-shrink: 0;
-    min-width: 240px;
-    min-height: 96px;
+    min-width: 200px;
+    min-height: 80px;
     margin: 0;
     margin-right: 8px;
-    font-size: 45px;
+    font-size: 38px;
     -unity-text-generator: advanced;
-    -unity-text-auto-size: best-fit 27px 45px;
+    -unity-text-auto-size: best-fit 23px 38px;
 }
 
 .levels-browser {

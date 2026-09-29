@@ -186,7 +186,43 @@ namespace BH.Services.Shared.Tests
             progress.Advance(Sample(dashes: 1, hazards: 0));
             Assert.AreEqual(TutorialStep.DashThrough, progress.Step);
 
-            // Dashed and untouched.
+            // Dashed and untouched - one ring is not enough yet.
+            progress.Advance(Sample(dashes: 1, hazards: 1));
+            progress.Advance(Sample(dashes: 2, hazards: 1));
+            var next = progress.Advance(Sample(dashes: 2, hazards: 0));
+            Assert.AreEqual(TutorialStep.DashThrough, progress.Step);
+            Assert.IsTrue(next.Fire, "the second ring goes up at once");
+            Assert.IsFalse(next.Failed);
+
+            // The second ring, dashed and untouched.
+            progress.Advance(Sample(dashes: 2, hazards: 1));
+            progress.Advance(Sample(dashes: 3, hazards: 1));
+            progress.Advance(Sample(dashes: 3, hazards: 0));
+            Assert.AreEqual(TutorialStep.ChooseMode, progress.Step);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void DashThrough_AFailedRingKeepsThePassedOne()
+        {
+            var progress = AtStep(TutorialStep.DashThrough);
+
+            // One ring passed.
+            progress.Advance(Sample(dashes: 0));
+            progress.Advance(Sample(dashes: 0, hazards: 1));
+            progress.Advance(Sample(dashes: 1, hazards: 1));
+            progress.Advance(Sample(dashes: 1, hazards: 0));
+            Assert.AreEqual(1f / TutorialProgress.RingsNeeded, progress.StepFraction, 1e-5f);
+
+            // The next one runs out with no dash: a failure, but the passed one still counts.
+            progress.Advance(Sample(dashes: 1, hazards: 1));
+            var failed = progress.Advance(Sample(dashes: 1, hazards: 0));
+            Assert.IsTrue(failed.Failed);
+            Assert.AreEqual(1f / TutorialProgress.RingsNeeded, progress.StepFraction, 1e-5f);
+
+            // So one more pass finishes the step.
             progress.Advance(Sample(dashes: 1, hazards: 1));
             progress.Advance(Sample(dashes: 2, hazards: 1));
             progress.Advance(Sample(dashes: 2, hazards: 0));
@@ -233,10 +269,10 @@ namespace BH.Services.Shared.Tests
             Assert.AreEqual(0f, progress.StepFraction, "no ring up yet");
 
             progress.Advance(Sample(hazards: 1));
-            Assert.AreEqual(1f / 3f, progress.StepFraction, 1e-5f, "the ring is up");
+            Assert.AreEqual(1f / 3f / TutorialProgress.RingsNeeded, progress.StepFraction, 1e-5f, "the ring is up");
 
             progress.Advance(Sample(dashes: 1, hazards: 1));
-            Assert.AreEqual(2f / 3f, progress.StepFraction, 1e-5f, "the dash is in");
+            Assert.AreEqual(2f / 3f / TutorialProgress.RingsNeeded, progress.StepFraction, 1e-5f, "the dash is in");
 
             var hit = progress.Advance(Sample(dashes: 1, hazards: 1, damaged: true));
             Assert.IsTrue(hit.Failed);

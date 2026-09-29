@@ -2,11 +2,18 @@
     <ui:Template name="EditorScreen" src="project://database/Assets/UI%20Toolkit/UXML/Editor/EditorScreen.uxml?fileID=9197481963319205126&amp;guid=f7076bb480139c9449051cbd2b8a3333&amp;type=3#EditorScreen"/>
     <ui:Template name="EditorSettingsScreen" src="project://database/Assets/UI%20Toolkit/UXML/Editor/LevelSettingsScreen.uxml?fileID=9197481963319205126&amp;guid=c66162ec99762df44ba84eff64a58ced&amp;type=3#LevelSettingsScreen"/>
     <ui:Template name="LevelSettingsScreen" src="project://database/Assets/UI%20Toolkit/UXML/Editor/EditorSettingsScreen.uxml?fileID=9197481963319205126&amp;guid=05ac6519d494fb4438d32c9cb203b1f5&amp;type=3#EditorSettingsScreen"/>
+    <ui:Template name="ResourceEditors" src="project://database/Assets/UI%20Toolkit/UXML/Editor/ResourceEditors.uxml"/>
+    <ui:Template name="EditorPickers" src="project://database/Assets/UI%20Toolkit/UXML/Editor/EditorPickers.uxml"/>
     <ui:Template name="StringLocalizedEditorViewTemplate" src="project://database/Assets/UI%20Toolkit/UXML/Values/StringLocalizedEditorView.uxml?fileID=9197481963319205126&amp;guid=48d5bde1db866b44ebab673d25156bff&amp;type=3#StringLocalizedEditorView"/>
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
     <ui:Instance class="safe-area-bleed" template="EditorScreen" name="editor-screen" style="display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
     <ui:Instance class="safe-area-bleed nav-layer covers-world" template="EditorSettingsScreen" name="level-settings-screen" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;"/>
     <ui:Instance class="safe-area-bleed nav-layer covers-world" template="LevelSettingsScreen" name="editor-settings-screen" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;"/>
+    <!-- Two layers of modals over all three screens, the pickers over the editors that open them.
+         Full-screen so their windows can inset against it, and ignoring the pointer so an empty
+         layer never swallows a click meant for the screen below. -->
+    <ui:Instance template="ResourceEditors" name="resource-editors" picking-mode="Ignore" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
+    <ui:Instance template="EditorPickers" name="editor-pickers" picking-mode="Ignore" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
     <ui:Instance class="safe-area-bleed" template="StringLocalizedEditorViewTemplate" name="string-localized-editor-container" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;"/>
     <!-- THE UNSAVED-CHANGES MODAL LIVES HERE, ABOVE ALL THREE SCREENS, and that placement is the
          feature. It used to sit inside EditorSettingsScreen.uxml, so it could only ever be asked by

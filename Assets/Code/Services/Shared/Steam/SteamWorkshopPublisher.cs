@@ -57,7 +57,7 @@ namespace BH.Services.Shared.Steam
         public WorkshopVisibility Visibility;
 
         /// <summary> Which resource families a collection carries, by their tag names ("prefabs",
-        /// "textures"...). Empty for a level. The Steam side turns these and <see cref="Content"/> into
+        /// "themes"...; media is not a family). Empty for a level. The Steam side turns these and <see cref="Content"/> into
         /// tags (Specifics.Shared's WorkshopTags), since tags are a Steam vocabulary. </summary>
         public List<string> ContentKinds = new();
 

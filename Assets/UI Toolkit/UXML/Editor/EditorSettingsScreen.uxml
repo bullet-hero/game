@@ -37,17 +37,17 @@
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264226521091)"/>
                     </Bindings>
                 </ui:Button>
-                <ui:Button text="Library" name="library" icon-image="project://database/Assets/Art/Sprites/Vector/Folder.svg?fileID=7388822144124034973&amp;guid=7a0face4a6366f44c82ab762cdb4730c&amp;type=3#Folder" class="btn-check1">
-                    <Bindings>
-                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37414219883208707)"/>
-                    </Bindings>
-                </ui:Button>
                 <ui:VisualElement name="border-horizontal1" class="border-horizontal1">
                     <ui:VisualElement name="border-line-horizontal4" class="border-line-horizontal1"/>
                 </ui:VisualElement>
                 <ui:Button text="Community" name="community" icon-image="project://database/Assets/Art/Sprites/Vector/Community.svg?fileID=7388822144124034973&amp;guid=6ac2c0728737b9149956a498377d51db&amp;type=3#Community" class="btn-check1">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264226521092)"/>
+                    </Bindings>
+                </ui:Button>
+                <ui:Button text="Library" name="library" icon-image="project://database/Assets/Art/Sprites/Vector/Folder.svg?fileID=7388822144124034973&amp;guid=7a0face4a6366f44c82ab762cdb4730c&amp;type=3#Folder" class="btn-check1">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37414219883208707)"/>
                     </Bindings>
                 </ui:Button>
             </ui:ScrollView>

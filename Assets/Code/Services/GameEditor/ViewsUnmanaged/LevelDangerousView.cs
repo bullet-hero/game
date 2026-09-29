@@ -27,6 +27,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
     // beside the level's authored settings because rewriting a level in another format deletes the
     // file the old one left behind (FileLoaderService.SaveEnvelope) - it touches the files, not the
     // content. Nothing is reloaded by it: see EditorService.SaveLevelAs.
+    //
+    // Exporting the level, as an archive or as an Afterbeat folder, is NOT here any more: it moved to the
+    // Publication tab (ShareView), which is where every way of sending the level lives now.
     public class LevelDangerousView : View
     {
         private readonly Button _deleteLevelOpen;
@@ -50,25 +53,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly Button _levelFormatSave;
         private readonly Button _metadataFormatSave;
 
-        private readonly ABFolderService _afterBeatFolders;
         private readonly UserLogger _userLogger;
-        private readonly InteropReportView _interopReport;
-        private readonly Button _afterBeatExport;
-        private readonly Label _afterBeatExportStatus;
-        private readonly VisualElement _afterBeatExportRow;
-        private readonly BusyButtonView _afterBeatExportBusy;
-
         private readonly BusyGateService _busy;
-
-        private readonly LevelArchiveService _archives;
-        private readonly Label _archiveHeader;
-        private readonly DropdownField _archiveMode;
-        private readonly Label _archiveStatus;
-        private readonly Button _archiveExport;
-        private readonly VisualElement _archivePassphraseRow;
-        private readonly TextField _archivePassphrase;
-        private readonly AsyncRunner<ClickEvent> _archiveExportRunner;
-        private readonly BusyButtonView _archiveExportBusy;
 
         private readonly TextField _protectPassword;
         private readonly Label _protectStatus;
@@ -101,8 +87,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly CompositeDisposable _disposables;
 
         public LevelDangerousView(ViewManager manager, EditorService editor, GameData gameData,
-            ABFolderService afterBeatFolders, LevelArchiveService archives, UserLogger userLogger,
-            LevelBackupsView backups, InteropReportView interopReport,
+            UserLogger userLogger, LevelBackupsView backups,
             ILocalizedText loc, BusyGateService busy, LevelCopyService levelCopy,
             LocalizationService localization, UnsavedChangesGuard unsavedChanges,
             LevelDeleteView levelDelete, StatisticsService statistics,
@@ -113,10 +98,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _loc = loc;
             _levelCopy = levelCopy;
             _localization = localization;
-            _afterBeatFolders = afterBeatFolders;
-            _archives = archives;
             _userLogger = userLogger;
-            _interopReport = interopReport;
 
             _deleteLevelOpen = root.Q<Button>("delete-level-open");
             _backupsOpen = root.Q<Button>("backups-open");
@@ -131,17 +113,6 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _metadataFormat = root.Q<DropdownField>("metadata-format");
             _levelFormatSave = root.Q<Button>("level-format-save");
             _metadataFormatSave = root.Q<Button>("metadata-format-save");
-            _afterBeatExport = root.Q<Button>("afterbeat-export");
-            _afterBeatExportStatus = root.Q<Label>("afterbeat-export-status");
-            _afterBeatExportRow = root.Q<VisualElement>("afterbeat-export-row");
-
-            _archiveHeader = root.Q<Label>("archive-export-header");
-            _archiveMode = root.Q<DropdownField>("archive-export-mode");
-            _archiveStatus = root.Q<Label>("archive-export-status");
-            _archiveExport = root.Q<Button>("archive-export");
-            _archivePassphraseRow = root.Q<VisualElement>("archive-export-passphrase-row");
-            _archivePassphrase = root.Q<TextField>("archive-export-passphrase");
-
             _protectPassword = root.Q<TextField>("protect-level-password");
             _protectStatus = root.Q<Label>("protect-level-status");
             _protectApply = root.Q<Button>("protect-level-apply");
@@ -164,16 +135,6 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _levelFormatBusy = new BusyButtonView(busy, _levelFormatSave);
             _metadataFormatBusy = new BusyButtonView(busy, _metadataFormatSave);
 
-            // These two are the only buttons on this panel that can be unusable for a reason of their
-            // own (neither export exists off-platform), so they are the two that hand their
-            // availability to the wrapper instead of writing `SetEnabled` beside it - see
-            // BusyButtonView's own header for what the two writers did to each other.
-            _afterBeatExportBusy = new BusyButtonView(busy, _afterBeatExport,
-                () => _afterBeatFolders.IsSupported);
-
-            _archiveExportRunner = new AsyncRunner<ClickEvent>(ExportArchive);
-            _archiveExportBusy = new BusyButtonView(busy, _archiveExport, () => _archives.IsSupported);
-
             _protectRunner = new AsyncRunner<ClickEvent>(ApplyProtection);
             _protectBusy = new BusyButtonView(busy, _protectApply);
 
@@ -192,9 +153,6 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _backupsOpen.SubscribeCallback<ClickEvent>(BackupsOpen).AddTo(_disposables);
             _levelFormatSave.SubscribeCallback<ClickEvent>(_levelFormatRunner.CallAsync).AddTo(_disposables);
             _metadataFormatSave.SubscribeCallback<ClickEvent>(_metadataFormatRunner.CallAsync).AddTo(_disposables);
-            _afterBeatExport.SubscribeCallback<ClickEvent>(ExportToAfterBeat).AddTo(_disposables);
-            _archiveExport.SubscribeCallback<ClickEvent>(OnArchiveExportClicked).AddTo(_disposables);
-            _archiveMode.SubscribeCallbackValue<string>(_ => RefreshPassphraseRow()).AddTo(_disposables);
             _protectApply.SubscribeCallback<ClickEvent>(_protectRunner.CallAsync).AddTo(_disposables);
             _copyRun.SubscribeCallback<ClickEvent>(_copyRunner.CallAsync).AddTo(_disposables);
             _copyOpen.SubscribeCallback<ClickEvent>(_copyOpenRunner.CallAsync).AddTo(_disposables);
@@ -205,18 +163,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             RefreshCopyCaption();
             _loc.LanguageChanged.Subscribe(_ => RefreshCopyCaption()).AddTo(_disposables);
 
-            // The export row's own caption and its mode list are filled the same way and for the
-            // same reason - UXML binds a `text` but cannot bind a `choices`, so seven localized
-            // entries cannot be declared there at all. They were hard-coded English while there
-            // were four of them and an author could recognise them anyway.
-            RefreshExportModes();
-            _loc.LanguageChanged.Subscribe(_ => RefreshExportModes()).AddTo(_disposables);
-
             _deleteBusy.Register().AddTo(_disposables);
             _levelFormatBusy.Register().AddTo(_disposables);
             _metadataFormatBusy.Register().AddTo(_disposables);
-            _afterBeatExportBusy.Register().AddTo(_disposables);
-            _archiveExportBusy.Register().AddTo(_disposables);
             _protectBusy.Register().AddTo(_disposables);
             _copyBusy.Register().AddTo(_disposables);
             _copyOpenBusy.Register().AddTo(_disposables);
@@ -224,54 +173,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _deleteLevelRunner.AddTo(_disposables);
             _levelFormatRunner.AddTo(_disposables);
             _metadataFormatRunner.AddTo(_disposables);
-            _archiveExportRunner.AddTo(_disposables);
             _protectRunner.AddTo(_disposables);
             _copyRunner.AddTo(_disposables);
             _copyOpenRunner.AddTo(_disposables);
         }
 
         private void RefreshCopyCaption() => _copyLabel.text = _loc.Get(CopyLevelKey);
-
-        // ONE KEY PER LevelExportMode, KEYED BY THE MODE rather than by its position. What an
-        // author sees in which order is LevelExportModeExtensions.DisplayOrder, in the SDK beside
-        // the enum itself - so a row moves there, once, instead of here and there and out of step.
-        private static string ExportModeKey(LevelExportMode mode)
-        {
-            switch (mode)
-            {
-                case LevelExportMode.FolderProtectedLevel:
-                    return "settings_level-settings_export-mode_folder-protected";
-                case LevelExportMode.TarGz:
-                    return "settings_level-settings_export-mode_targz";
-                case LevelExportMode.TarGzProtected:
-                    return "settings_level-settings_export-mode_targz-protected";
-                case LevelExportMode.Zip:
-                    return "settings_level-settings_export-mode_zip";
-                case LevelExportMode.ZipProtected:
-                    return "settings_level-settings_export-mode_zip-protected";
-                case LevelExportMode.ZipEncrypted:
-                    return "settings_level-settings_export-mode_zip-encrypted";
-                default:
-                    return "settings_level-settings_export-mode_folder";
-            }
-        }
-
-        private void RefreshExportModes()
-        {
-            _archiveHeader.text = _loc.Get("settings_level-settings_export-section");
-
-            // Rewriting `choices` RESETS `index`, and that index is the only state this row keeps -
-            // so an author who picked "zip + password" and then changed the language would find
-            // themselves back on "folder" without being told.
-            var selected = _archiveMode.index;
-
-            var order = LevelExportModeExtensions.DisplayOrder;
-            var choices = new List<string>(order.Count);
-            foreach (var mode in order) choices.Add(_loc.Get(ExportModeKey(mode)));
-
-            _archiveMode.choices = choices;
-            _archiveMode.index = selected >= 0 && selected < choices.Count ? selected : 0;
-        }
 
         // Both dropdowns show what the files on disk ACTUALLY are, so they are pushed on every show:
         // creating, loading or converting a level all move MetaInfo behind this screen's back, and a
@@ -287,21 +194,6 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _levelFormat.index = SerializationModeUtils.ToIndex(_gameData.MetaInfo.LevelFormat);
             _metadataFormat.index = SerializationModeUtils.ToIndex(_gameData.MetaInfo.MetaFormat);
 
-            // Only the two STATUS lines are written here; whether either button is usable is its
-            // BusyButtonView's answer now, and asking it to re-apply is how this screen says so.
-            // The Afterbeat row is not here at all where the interop cannot run - see
-            // Utils/ABInteropSurface for why this one is hidden while the archive export below
-            // still says so in words.
-            ABInteropSurface.Gate(_afterBeatFolders.IsSupported, _afterBeatExportRow);
-            _afterBeatExportBusy.Refresh();
-            _afterBeatExportStatus.text = string.Empty;
-
-            _archiveExportBusy.Refresh();
-            _archiveStatus.text = _archives.IsSupported
-                ? string.Empty
-                : _loc.Get("editor_export_unsupported-platform");
-
-            RefreshPassphraseRow();
             RefreshProtection();
 
             // The name of the LAST copy, which belongs to the level that was open when it was made -
@@ -318,93 +210,6 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _protectStatus.text = _gameData.MetaInfo.LevelProtected
                 ? _loc.Get("editor_protection_set")
                 : string.Empty;
-        }
-
-        // The passphrase row exists only for the two modes that have anything to do with one. It is
-        // hidden rather than disabled: a greyed field beside three modes that never use it reads as
-        // something the author has failed to fill in.
-        private void RefreshPassphraseRow()
-        {
-            var needed = SelectedExportMode().IsProtected();
-
-            _archivePassphraseRow.style.display =
-                new StyleEnum<DisplayStyle>(needed ? DisplayStyle.Flex : DisplayStyle.None);
-        }
-
-        private LevelExportMode SelectedExportMode() =>
-            LevelExportModeExtensions.FromIndex(_archiveMode.index);
-
-        private const string ArchiveExportName = "Level export";
-
-        // CHECKED IN FRONT OF THE RUNNER as well as inside it, and the two answer different halves.
-        // `AsyncRunner.CallAsync` cancels the run in flight BEFORE it invokes the body, so a gate
-        // that only sits inside the body would let a second press abandon an export that is already
-        // writing and then refuse to replace it - strictly worse than refusing the press outright.
-        // The button's own BusyButtonView greys it the moment the slot is taken, so this is the
-        // second lock rather than the first; it costs one comparison and does not depend on the
-        // panel being in the state that greys it.
-        private void OnArchiveExportClicked(ClickEvent evt)
-        {
-            if (_busy.IsBusy) return;
-            _archiveExportRunner.CallAsync(evt);
-        }
-
-        // Writes the level out as an archive - a folder or one .tar.gz, either of them optionally
-        // behind a passphrase. It belongs beside the Afterbeat export for the same reason that one
-        // is here: it touches FILES rather than content, and writes them outside the game's folders.
-        //
-        // Everything heavy happens off the main thread inside the service; what is left here is the
-        // three things a view owes the author - which button is busy, where the file went, and what
-        // could not travel with it.
-        private async UniTask ExportArchive(ClickEvent evt, CancellationToken token)
-        {
-            if (!_gameData.ValidLevel) return;
-
-            var mode = SelectedExportMode();
-            var passphrase = mode.IsProtected() ? _archivePassphrase.value : null;
-
-            if (mode.IsProtected() && string.IsNullOrEmpty(passphrase))
-            {
-                _archiveStatus.text = _loc.Get("editor_archive_needs-passphrase");
-                _userLogger.WarnKey("editor_archive_needs-passphrase");
-                return;
-            }
-
-            // TAKEN, NOT ONLY CHECKED, exactly as the Afterbeat export below does. This was the one
-            // write path on the panel that never entered the gate, so its own BusyButtonView never
-            // greyed it and a second press reached `AsyncRunner`, which answers by CANCELLING the
-            // first - mid-WriteArchiveAsync, with the destination already truncated by
-            // FileMode.Create, leaving an archive that looks finished and is not.
-            if (!_busy.TryEnter(out var slot)) return;
-            using var _ = slot;
-
-            var outcome = await _archives.ExportAsync(_gameData.Level, _gameData.MetaInfo, mode,
-                passphrase?.ToCharArray(), token);
-
-            if (outcome.WasCancelled)
-            {
-                _archiveStatus.text = _loc.Get("editor_archive_export-cancelled");
-                return;
-            }
-
-            if (!outcome.Succeeded)
-            {
-                _archiveStatus.text = outcome.Error;
-                _userLogger.Error(outcome.Error);
-                return;
-            }
-
-            _archiveStatus.text = outcome.Destination;
-            _userLogger.InfoKey("editor_archive_exported", outcome.Destination);
-
-            if (outcome.Report == null || outcome.Report.IsClean)
-            {
-                _userLogger.InfoKey("editor_archive_lossless");
-                return;
-            }
-
-            _userLogger.Warn(InteropTextService.Summary(outcome.Report, ArchiveExportName));
-            _interopReport.Open(outcome.Report, ArchiveExportName);
         }
 
         // Adding, changing and removing a password are one press, and which of the three it is is
@@ -488,49 +293,6 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             // Straight back to the editor, which is now showing the copy. Nothing is shown in its
             // place, unlike after a delete: there IS a level open.
             _manager.Hide<LevelSettingsView>();
-        }
-
-        private const string ExportName = "Afterbeat export";
-
-        // Writes the level out as an Afterbeat level folder. It belongs on this tab for the same
-        // reason the format dropdowns do: it touches FILES rather than content, and it writes them
-        // somewhere outside the game's own folders. What it CANNOT carry is not a footnote - the
-        // console gets the one line that says how much, and the report window gets what.
-        // It TAKES the busy slot rather than only checking it, for the reason every other write path
-        // here does: a disabled button is an affordance and nothing more, and this one is reachable
-        // while a save is already running through any path that does not go near it. The whole write
-        // is synchronous, so the slot is held for exactly as long as the native picker and the write
-        // take - what it buys is the other direction, a save that cannot start underneath an export.
-        private async void ExportToAfterBeat(ClickEvent evt)
-        {
-            if (!_gameData.ValidLevel) return;
-            if (!_busy.TryEnter(out var slot)) return;
-            using var _ = slot;
-
-            var outcome = await _afterBeatFolders.PickAndWriteAsync(_gameData.Level, _gameData.MetaInfo.Meta);
-            var report = outcome.Report;
-            if (!outcome.Written)
-            {
-                _afterBeatExportStatus.text = _loc.Get("editor_afterbeat_export-cancelled");
-                return;
-            }
-
-            var folder = outcome.Folder;
-            _afterBeatExportStatus.text = folder;
-            _userLogger.InfoKey("editor_afterbeat_exported", folder);
-
-            if (report == null || report.IsClean)
-            {
-                _userLogger.InfoKey("editor_afterbeat_lossless");
-                return;
-            }
-
-            // The conversion SUMMARY stays English - it is the Afterbeat interop report, which is
-            // read in bug reports (LOCALIZATION_HISTORY §6) - while the sentence this project adds
-            // after it is ours and takes a key.
-            _userLogger.Warn(InteropTextService.Summary(report, ExportName) + " " +
-                             _loc.Get("editor_export_song-not-copied"));
-            _interopReport.Open(report, ExportName);
         }
 
         protected override void DisposeImpl()

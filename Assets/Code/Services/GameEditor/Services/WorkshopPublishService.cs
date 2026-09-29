@@ -66,10 +66,13 @@ namespace BH.Services.GameEditor.Services
             => new PublishReadinessAnalyzer().Analyze(_gameData.MetaInfo.Meta, profile, _gameData.Level, DateTime.UtcNow);
 
         /// <summary> Grades a collection as it sits on disk. </summary>
-        public async UniTask<PublishReadinessReport> AnalyzeCollection(CollectionEntry entry, PublishProfile profile,
+        public UniTask<PublishReadinessReport> AnalyzeCollection(CollectionEntry entry, PublishProfile profile,
+            CancellationToken token = default) => AnalyzeCollection(entry.Content, profile, token);
+
+        /// <summary> Grades a collection held in any store - a folder, or one built in memory for an archive. </summary>
+        public async UniTask<PublishReadinessReport> AnalyzeCollection(CollectionContent content, PublishProfile profile,
             CancellationToken token = default)
         {
-            var content = entry.Content;
             var files = new HashSet<string>(await content.Store.ListAsync(string.Empty, token), StringComparer.Ordinal);
             long bytes = 0;
             foreach (var path in files) bytes += await content.Store.GetLengthAsync(path, token);
@@ -129,6 +132,9 @@ namespace BH.Services.GameEditor.Services
             string changeLog, IProgress<float> progress, CancellationToken token = default)
         {
             var content = entry.Content;
+            if (!CarriesOwnContent(content))
+                return WorkshopPublishResult.Failed("A collection of textures, fonts and audio alone cannot be published to the Workshop.");
+
             var bhid = CollectionsService.FolderName(content.Manifest.CollectionId);
             var staging = PrepareStaging(bhid);
             try
@@ -172,7 +178,8 @@ namespace BH.Services.GameEditor.Services
         /// <summary> Opens a published item's page in the Steam overlay, where the legal agreement is. </summary>
         public void OpenItemPage(ulong fileId) => SteamWorkshopPublisher.OpenItemPage?.Invoke(fileId);
 
-        /// <summary> The tag names of the families a collection carries. </summary>
+        /// <summary> The tag names of the families a collection carries. Media (textures, fonts, audio)
+        /// is not a Workshop family: it goes up only as what these use, never on its own. </summary>
         public static List<string> ContentKindsOf(CollectionContent content)
         {
             var kinds = new List<string>();
@@ -181,11 +188,12 @@ namespace BH.Services.GameEditor.Services
             if (r.Themes.Count > 0) kinds.Add("themes");
             if (r.CompositeShapes.Count > 0) kinds.Add("shapes");
             if (r.Effects.Count > 0) kinds.Add("effects");
-            if (r.Textures.Count > 0) kinds.Add("textures");
-            if (r.Fonts.Count > 0) kinds.Add("fonts");
-            if (r.Audios.Count > 0) kinds.Add("audio");
             return kinds;
         }
+
+        /// <summary> Whether a collection may go to the Workshop: it has to carry a family of its own,
+        /// since a collection of media alone is refused. </summary>
+        public static bool CarriesOwnContent(CollectionContent content) => ContentKindsOf(content).Count > 0;
 
         // A preview Steam refuses fails the whole submit, so one that is missing or too large is left
         // out instead: the item goes up without a picture, and the author can add one later.

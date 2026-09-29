@@ -9,6 +9,7 @@ using BH.SDK.Models;
 using BH.SDK.Models.Enums.Resources;
 using BH.SDK.Models.Meta;
 using BH.SDK.Models.Primitives;
+using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Models.Resources;
 using BH.SDK.Utils;
 using BH.SDK.Serialization;
@@ -228,10 +229,11 @@ namespace BH.Services.Root.Services
         /// An existing collection with that id is replaced only when asked. The caller holds the busy
         /// slot. </summary>
         public async UniTask<(ImportOutcome Outcome, CollectionArchiveResult Result, CollectionEntry Entry)>
-            ImportArchive(Stream archive, bool replaceExisting, CancellationToken token = default)
+            ImportArchive(Stream archive, bool replaceExisting, char[] passphrase = null,
+                CancellationToken token = default)
         {
             var memory = new MemoryContentStore("collection archive", ArchiveLimits.Default.MaxTotalBytes);
-            var (result, content) = await CollectionArchive.UnpackAsync(archive, memory, _serialization,
+            var (result, content) = await CollectionArchive.UnpackAsync(archive, memory, _serialization, passphrase,
                 token: token);
             if (result != CollectionArchiveResult.Ok) return (ImportOutcome.Refused, result, null);
 
@@ -261,11 +263,12 @@ namespace BH.Services.Root.Services
         /// <summary> Packs any readable collection - the player's own or a subscribed one - into an
         /// archive. </summary>
         public UniTask ExportArchive(CollectionEntry entry, Stream destination, ArchiveFormat format,
+            ArchiveProtection protection = ArchiveProtection.None, char[] passphrase = null,
             CancellationToken token = default)
         {
             if (entry == null) throw new ArgumentNullException(nameof(entry));
-            return CollectionArchive.PackAsync(new DirectoryContentStore(entry.Directory), destination, format, token)
-                .AsUniTask();
+            return CollectionArchive.PackAsync(new DirectoryContentStore(entry.Directory), destination, format,
+                protection, passphrase, token).AsUniTask();
         }
 
         // COPYING INTO A COLLECTION, from anywhere that holds resources: the open level, the personal
@@ -287,6 +290,43 @@ namespace BH.Services.Root.Services
             var result = CollectionExportPlanner.Export(source, meta, selection, target.Content);
             await Save(target, MediaSources(result.Files, sourceStore), token);
             return result;
+        }
+
+        // A SINGLE RESOURCE LEAVES THE DEVICE AS A COLLECTION OF ONE, built in memory: the same planner a
+        // copy into a collection runs, so the archive carries the resource's closure and its credits, and
+        // the reader on the other end is the ordinary collection import - no second format for "one theme".
+
+        /// <summary> Builds, in memory only, a collection holding <paramref name="selection"/> and everything
+        /// it needs. Its manifest takes <paramref name="name"/>, and the license and authors of
+        /// <paramref name="owner"/> when the selection came from a collection. </summary>
+        public async UniTask<CollectionContent> BuildSelection(string name, SDK.Models.Collections.ResourceCollection owner,
+            LevelResources source, List<ResourceMeta> sourceCredits, IContentStore sourceStore,
+            IEnumerable<ResourceRef> selection, CancellationToken token = default)
+        {
+            var store = new MemoryContentStore("selection");
+            var content = CollectionContent.CreateEmpty(store, SerializationType.Json);
+            content.Manifest.Name = new SDK.Models.Values.StringValue(name ?? string.Empty);
+            if (owner != null)
+            {
+                content.Manifest.License = owner.License;
+                content.Manifest.Authors = new List<SDK.Models.Meta.Author>(owner.Authors);
+            }
+
+            var meta = new LevelMeta { ResourcesMeta = sourceCredits ?? new List<ResourceMeta>() };
+            var result = CollectionExportPlanner.Export(source, meta, selection, content);
+            await CollectionWriter.WriteAsync(store, content, MediaSources(result.Files, sourceStore), _serialization,
+                content.Format, token);
+            return content;
+        }
+
+        /// <summary> Packs a collection held in any store - a folder, or one <see cref="BuildSelection"/> made. </summary>
+        public UniTask PackArchive(CollectionContent content, Stream destination, ArchiveFormat format,
+            ArchiveProtection protection = ArchiveProtection.None, char[] passphrase = null,
+            CancellationToken token = default)
+        {
+            if (content?.Store == null) throw new ArgumentNullException(nameof(content));
+            return CollectionArchive.PackAsync(content.Store, destination, format, protection, passphrase, token)
+                .AsUniTask();
         }
 
         /// <summary> Where each exported file's bytes are read from. A LevelPath source the store cannot
@@ -312,6 +352,69 @@ namespace BH.Services.Root.Services
             }
 
             return media;
+        }
+
+        // A FILE FROM THIS DEVICE, straight into a collection - the one way a texture, a font or a track
+        // reaches one without passing through a level first. The bytes are handed in rather than a
+        // path, because on Android the picked "path" is a SAF uri only PickedLocationStores can open.
+        // Bytes the collection already holds under the same kind are not added twice: the existing
+        // entry is the answer, which is also what an import into a level does (MediaFingerprints).
+
+        /// <summary> Adds a texture, font or audio file to a collection of the player's own, under a
+        /// fresh id and a free name in media/. Returns that entry, and whether it was new - false
+        /// when the collection already held these very bytes. The caller holds the busy slot. </summary>
+        public async UniTask<(ResourceRef Reference, bool Added)> AddMedia(CollectionEntry target, ResourceType type,
+            string fileName, byte[] bytes, CancellationToken token = default)
+        {
+            RequireWritable(target);
+            if (bytes == null) throw new ArgumentNullException(nameof(bytes));
+
+            var content = target.Content;
+            var resources = content.Resources;
+            var digest = ContentHashUtils.Sha256(bytes);
+            foreach (var pair in await MediaFingerprints.ComputeAsync(resources, content.Store, token))
+                if (pair.Key.Type == type && ContentHashUtils.Matches(pair.Value, digest))
+                    return (pair.Key, false);
+
+            var takenNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var path in await content.Store.ListAsync(string.Empty, token))
+                takenNames.Add(Path.GetFileName(path));
+
+            var name = ResourceNaming.UniqueFileName(Path.GetFileName(fileName), takenNames);
+            var mediaPath = FileNames.MediaDirectory + ContentPath.Separator + name;
+            var sources = new List<ResourceKey> { new(ResourceUriType.LevelPath, mediaPath) };
+
+            ResourceRef reference;
+            switch (type)
+            {
+                case ResourceType.Texture:
+                    var textureId = new TextureResourceId(ResourceNaming.NextUserId(Ids(resources.Textures.Keys, id => id.value)));
+                    resources.Textures[textureId] = new TextureResource(textureId, sources);
+                    reference = ResourceRef.Of(textureId);
+                    break;
+                case ResourceType.Font:
+                    var fontId = new FontResourceId(ResourceNaming.NextUserId(Ids(resources.Fonts.Keys, id => id.value)));
+                    resources.Fonts[fontId] = new FontResource(fontId, sources);
+                    reference = ResourceRef.Of(fontId);
+                    break;
+                case ResourceType.Audio:
+                    var audioId = new AudioResourceId(ResourceNaming.NextUserId(Ids(resources.Audios.Keys, id => id.value)));
+                    resources.Audios[audioId] = new AudioResource(audioId, sources);
+                    reference = ResourceRef.Of(audioId);
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(type), type, "Only file kinds live in media/.");
+            }
+
+            await Save(target, new[] { ArchiveEntrySource.FromBytes(mediaPath, bytes) }, token);
+            return (reference, true);
+        }
+
+        private static HashSet<int> Ids<T>(IEnumerable<T> ids, Func<T, int> value)
+        {
+            var set = new HashSet<int>();
+            foreach (var id in ids) set.Add(value(id));
+            return set;
         }
 
         /// <summary> The collection with this id, from any source, or null. </summary>

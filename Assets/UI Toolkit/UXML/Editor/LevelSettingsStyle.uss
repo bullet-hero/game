@@ -75,6 +75,83 @@
 
 
 /* ============================================================
+   publication tab
+   ============================================================ */
+
+/* The share surface's scroll area fills the tab under its header. */
+.share-scroll {
+    flex-grow: 1;
+}
+
+/* ============================================================
+   resource source row
+   ============================================================ */
+
+/* Where a texture, font or audio is read from. A popup is exactly as wide as its field, so the field
+   is sized for the longest choice in every language ("Файл на устройстве") rather than for the
+   collapsed value. */
+.resources-uri-type {
+    width: 360px;
+    flex-shrink: 0;
+}
+
+/* ============================================================
+   collections tab
+   ============================================================ */
+
+/* THE COLLECTIONS TAB, built in code by LevelCollectionsView: two mode buttons, a toolbar that wraps,
+   one status line and the list. The rows are Style.uss' `.list-row1`, shared with the Library tab. */
+.collections-modes {
+    flex-direction: row;
+    flex-shrink: 0;
+    height: 75px;
+}
+
+.collections-mode {
+    flex-grow: 1;
+    flex-basis: 0;
+}
+
+.collections-toolbar {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    flex-shrink: 0;
+    margin-top: 4px;
+}
+
+.collections-target {
+    flex-grow: 1;
+    min-width: 360px;
+}
+
+.collections-name {
+    flex-grow: 1;
+    min-width: 280px;
+}
+
+.collections-status {
+    flex-shrink: 0;
+    white-space: normal;
+}
+
+.collections-list {
+    flex-grow: 1;
+    position: relative;
+}
+
+.collections-rows {
+    flex-grow: 1;
+}
+
+/* The tick carries no label - the row's own name is the label - so it keeps only its box. */
+.collections-tick {
+    flex-shrink: 0;
+    margin-right: 12px;
+}
+
+/* ============================================================
    a button never flattens
    ============================================================ */
 

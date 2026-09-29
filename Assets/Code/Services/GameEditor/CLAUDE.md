@@ -137,11 +137,12 @@ row-sizing rules to `ViewsUnmanaged/`. What is left here applies everywhere in t
   run in flight BEFORE it invokes the body, so a gate sitting only inside the body lets a second
   press abandon a write already running and then refuse to replace it - strictly worse than refusing
   the press outright, and for the package export it left a `.tar.gz` truncated by the `FileMode
-  .Create` that had already opened it. `LevelDangerousView.OnPackageExportClicked` is the shape.
+  .Create` that had already opened it. `LevelDangerousView.DeleteLevel` is the shape.
 
 - **A write that greys a button gets its availability THROUGH `BusyButtonView`, never beside it.**
   That wrapper takes an optional `available` predicate and exposes `Refresh()` for when the answer
-  changes (`LevelDangerousView`'s two exports, `EditorCreateLevelView`'s Create). A screen calling
+  changes (`ShareView`'s run button, whose predicate is the destination's own check;
+  `EditorCreateLevelView`'s Create). A screen calling
   `SetEnabled` itself alongside one is the bug that shape exists to remove: the two writers overwrote
   each other, so a panel refreshed mid-save re-enabled a greyed button and the release at the end of
   a write enabled one that was never usable on this platform. The level browser has no button at all -
