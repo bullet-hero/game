@@ -100,17 +100,17 @@ Bullet Hero gv 1.0.1
 
 (the same four fields)
 
-### Google Play (en)
+### Google Play
 
-...
-
-### Google Play (ru)
-
-...
-
-### Google Play (zh)
-
-...
+<en-US>
+- ...
+</en-US>
+<ru-RU>
+- ...
+</ru-RU>
+<zh-CN>
+- ...
+</zh-CN>
 
 ### itch.io
 
@@ -129,9 +129,7 @@ Bullet Hero gv 1.0.1
 | Steam (en) | the Steam news post, English | a player | short paragraphs or a list, plain text - no markdown, Steam uses its own BBCode | about a screen |
 | Steam (ru) | the same post, Russian | the same, in Russian | the same | about a screen |
 | Steam (zh) | the same post, Simplified Chinese | the same, in Chinese | the same | about a screen |
-| Google Play (en) | "What's new", en-US | a player on a phone | plain text, lines starting with `- ` | **500 characters**, counted |
-| Google Play (ru) | "Что нового", ru-RU | the same, in Russian | the same | **500 characters**, counted |
-| Google Play (zh) | "新功能", zh-CN | the same, in Chinese | the same | **500 characters**, counted |
+| Google Play | release notes, all languages in one box: `<en-US>`, `<ru-RU>`, `<zh-CN>` | a player on a phone, in each language | plain text, lines starting with `- `, inside the language tags | **500 characters per language**, counted |
 | itch.io | the devlog post | a player who follows the game | markdown | about a screen |
 
 **RuStore takes no text** - it gets the build only, and nothing here is written for it.
@@ -146,12 +144,19 @@ each one pasted into its own box:
 | Summary | Short description, shown in the event list | **180 characters**, counted | one sentence a player decides on |
 | Body | Event description | about a screen | the paragraphs, as the table above says |
 
-**The Google Play limit is hard**: the console refuses 501. Count the characters of each block before
-handing it over and say the count. The Steam Subtitle and Summary limits are hard the same way.
+**The three Google Play texts are ONE block**, in the form the Play Console's release notes box takes
+all languages at once: each language wrapped in its own tag - `<en-US>`, `<ru-RU>`, `<zh-CN>`, in
+that order - each tag on its own line, the text between them, nothing outside them. The whole block
+is pasted into the console as it is. A language added to the game adds its tag here, spelled as the
+Play Console's locale code.
+
+**The Google Play limit is hard**: the console refuses 501. It applies to each language separately,
+the text between one pair of tags, tags not counted. Count each language before handing it over and
+say the counts. The Steam Subtitle and Summary limits are hard the same way.
 
 **Every store block that takes a language exists in EVERY language the game ships** - `en`, `ru`
 and `zh` today, the set `DocsPublic/game/<lang>.yaml` has (`ls` it rather than trusting this line).
-A language added to the game adds a Steam block and a Google Play block to the next release, and
+A language added to the game adds a Steam block and a Google Play tag to the next release, and
 this skill's template with it. Each one is written in its own language, not translated line by line.
 itch.io and the Technical block stay English only.
 
