@@ -1,6 +1,6 @@
 ---
 name: changelog
-description: Write a release's texts - every client block in CHANGELOG.md in the repo root (technical, Steam, Google Play en/ru, itch.io), the SDK's section in Assets/Plugins/BH.SDK/CHANGELOG.md, and the version's page in DocsPublic/<lang>/docs/7_changelog/. Use at stage 2 of a release (after the bump), when asked what changed in a release, or when a release text has to be written for a store. The files are data only, so every rule about blocks, limits, length and voice lives here.
+description: Write a release's texts - every client block in CHANGELOG.md in the repo root (technical, Steam and Google Play in every shipped language, itch.io), the SDK's section in Assets/Plugins/BH.SDK/CHANGELOG.md, and the version's page in DocsPublic/<lang>/docs/7_changelog/. Use at stage 2 of a release (after the bump), when asked what changed in a release, or when a release text has to be written for a store. The files are data only, so every rule about blocks, limits, length and voice lives here.
 ---
 
 # Writing a release's texts
@@ -63,7 +63,7 @@ re-measured, and a break in something that used to work differently.
 The player blocks choose from what the Technical block chose, never the reverse: a player never gets
 a change the technical list left out.
 
-## The root file: one section, five blocks
+## The root file: one section, a block per store and language
 
 ```markdown
 ## gv 1.0.1 - 2026-10-05
@@ -74,15 +74,41 @@ sv 1.0.1 · mg 1
 
 - ...
 
-### Steam
+### Steam (en)
+
+#### Title
+
+Bullet Hero gv 1.0.1
+
+#### Subtitle
 
 ...
+
+#### Summary
+
+...
+
+#### Body
+
+...
+
+### Steam (ru)
+
+(the same four fields)
+
+### Steam (zh)
+
+(the same four fields)
 
 ### Google Play (en)
 
 ...
 
 ### Google Play (ru)
+
+...
+
+### Google Play (zh)
 
 ...
 
@@ -93,22 +119,41 @@ sv 1.0.1 · mg 1
 
 - The heading is a `gv`, with `sv` and `mg` on the line under it. `sv` goes on that line whether it
   moved or not - it is the only thing here that answers which SDK the release shipped against
-- Newest release on top, directly under `# Changelog`
+- The only release in the file, directly under `# Changelog` - see "One version at a time"
 - **Each block is written separately for its own reader**, not trimmed from another one - they are
   pasted as they are into different places
 
 | Block | Pasted into | Reader | Form | Limit |
 |---|---|---|---|---|
 | Technical | GitHub Releases, `bullet-hero/releases` | the author, contributors, curious players | a flat list, current rules below | 10 lines |
-| Steam | the Steam news post | a player | short paragraphs or a list, plain text - no markdown, Steam uses its own BBCode | about a screen |
+| Steam (en) | the Steam news post, English | a player | short paragraphs or a list, plain text - no markdown, Steam uses its own BBCode | about a screen |
+| Steam (ru) | the same post, Russian | the same, in Russian | the same | about a screen |
+| Steam (zh) | the same post, Simplified Chinese | the same, in Chinese | the same | about a screen |
 | Google Play (en) | "What's new", en-US | a player on a phone | plain text, lines starting with `- ` | **500 characters**, counted |
 | Google Play (ru) | "Что нового", ru-RU | the same, in Russian | the same | **500 characters**, counted |
+| Google Play (zh) | "新功能", zh-CN | the same, in Chinese | the same | **500 characters**, counted |
 | itch.io | the devlog post | a player who follows the game | markdown | about a screen |
 
 **RuStore takes no text** - it gets the build only, and nothing here is written for it.
 
+**A Steam block is the four fields of a Steam event**, in the order the event form asks for them,
+each one pasted into its own box:
+
+| Field | Steam's box | Limit | What goes in |
+|---|---|---|---|
+| Title | Event title | 80 characters | `Bullet Hero gv X.Y.Z` - the same string in every language |
+| Subtitle | Subtitle, shown at the top of the event page | **120 characters**, counted | what the release is, in a few nouns |
+| Summary | Short description, shown in the event list | **180 characters**, counted | one sentence a player decides on |
+| Body | Event description | about a screen | the paragraphs, as the table above says |
+
 **The Google Play limit is hard**: the console refuses 501. Count the characters of each block before
-handing it over and say the count. The ru block is written in Russian, not translated line by line.
+handing it over and say the count. The Steam Subtitle and Summary limits are hard the same way.
+
+**Every store block that takes a language exists in EVERY language the game ships** - `en`, `ru`
+and `zh` today, the set `DocsPublic/game/<lang>.yaml` has (`ls` it rather than trusting this line).
+A language added to the game adds a Steam block and a Google Play block to the next release, and
+this skill's template with it. Each one is written in its own language, not translated line by line.
+itch.io and the Technical block stay English only.
 
 ### The Technical block
 
@@ -135,6 +180,10 @@ What it means here:
 - No em dash. A spaced hyphen ` - ` in every position where a dash is required
 - No period ending a bullet
 - First person is allowed and normal. Marketing, praise and summarising flourishes are not
+- A `zh` block follows the Chinese rules of `Assets/Addressables/TEXT-STYLE.md` section 8 instead of
+  the hyphen rule: no dash of any kind and no spaced hyphen - `，`, `：` or a new sentence - full-width
+  punctuation, no space between hanzi and Latin or digits, `你`, and every term from
+  `DocsPublic/game/zh-glossary.md`
 
 **The DocsPublic page is NOT in that voice.** It follows DocsPublic's own
 `bullet-hero-text-style` (`DocsPublic/.claude/skills/bullet-hero-text-style/SKILL.md` - read it
@@ -203,17 +252,19 @@ The body...
   and `gv0.5.1`-`gv0.5.4` had neither a submodule pointer nor an `sv` tag, so those pages carry the
   game hash alone (`Commit: game ...`)
 
-## History
+## One version at a time
 
-- There is nothing before `gv 0.11.2` / `sv 0.11.2` in either file, deliberately. The earlier
-  releases were left out rather than invented - do not backfill them
-- Releases up to `gv 1.0.0` are a single flat list with no blocks, and stay that way. Do not rewrite
-  them into the new shape
-- DocsPublic has a page for every `gv` tag since `gv0.0.0`, backfilled from the diffs between tags.
-  The ones up to `gv0.3.4` are short history pages rather than change lists, and stay that way
+**Each `CHANGELOG.md` holds the CURRENT release and nothing else.** Writing a release's section
+deletes the previous one in the same edit - the root file keeps one `## gv X.Y.Z`, the SDK's one
+`## sv X.Y.Z`. The history is git: every earlier text is in the file at its own tag
+(`git show gv1.0.0:CHANGELOG.md`, `git -C Assets/Plugins/BH.SDK show sv1.0.0:CHANGELOG.md`), and
+the player-facing history is the DocsPublic pages, which are never deleted - one per `gv` since
+`gv0.0.0`, backfilled from the diffs between tags. The ones up to `gv0.3.4` are short history pages
+rather than change lists, and stay that way.
 
-## Size
-
-When the root file passes about a thousand lines, the closed minors move to
-`Docs/Changelog/CHANGELOG-<major>.<minor>.md` and the root keeps the current one. Split by TIME,
-never by version - a file per release is the arrangement this format exists to avoid.
+- The file is a staging area for the texts pasted into the stores, not an archive. A second section
+  in it is only something to scroll past, and the old one is already published everywhere it goes
+- The SDK's `release.yml` cuts the section named by the tag, so the section must still be there on
+  the tagged commit - it is, since the next release is what removes it
+- A version that moved `sv` but not `gv`, or the reverse, still leaves its OWN file with one section:
+  the file whose axis did not move keeps its last section until that axis moves
