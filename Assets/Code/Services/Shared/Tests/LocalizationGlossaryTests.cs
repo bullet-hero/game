@@ -49,6 +49,7 @@ namespace BH.Services.Shared.Tests
             "hint_settings_interface-open-menu-on-lose", // "eases" is slowing down, not a keyframe ease
             "hint_settings_interface-screen-orientation", // "frame" is the picture's outline
             "hint_sandbox_game-free-camera", // "frame" is the camera's viewfinder
+            "hint_settings_graphics-colliders-mode-background", // "frame" is the camera's picture outline
             "hint_editor_prefab-mode_body", // "8 levels" is nesting depth
             "hint_menu_level-bot_body", // "beats a bot" is the verb "defeats"
             "hint_editor_inspector-effect_angle-type", // "sub-object" is a variant's data block

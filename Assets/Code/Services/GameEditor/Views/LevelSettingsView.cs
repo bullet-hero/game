@@ -3,6 +3,7 @@ using System.IO;
 using BH.Core.Services;
 using BH.GameEditor;
 using BH.GameEditor.Services;
+using BH.GamePlayer.Models;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.ViewsUnmanaged;
@@ -232,6 +233,14 @@ namespace BH.Services.GameEditor.Views
         {
             Show();
             if (!string.IsNullOrEmpty(tabName)) _buttonGroupWrapper.Open(Root, tabName);
+        }
+
+        /// <summary> Shows this screen on its Play tab with <paramref name="options"/> in the controls -
+        /// where Back to Options from a run launched from the editor lands. </summary>
+        public void ShowPlayTab(LevelPlayerInfo options)
+        {
+            _levelView.Apply(options);
+            ShowWithTab("play");
         }
 
         protected override void InitializeImpl()

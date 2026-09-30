@@ -19,7 +19,9 @@ using BH.Services.Shared.UI;
 using BH.Services.Shared.Statistics;
 using BH.Services.Shared.ViewsUnmanaged;
 using SimpleUITK;
+using UnityEngine;
 using UnityEngine.UIElements;
+using UnityEngine.UIElements.Experimental;
 using BH.Shared.Localization;
 
 namespace BH.Services.Menu.Views
@@ -75,7 +77,6 @@ namespace BH.Services.Menu.Views
         private readonly Toggle _noCollisionToggle;
         private readonly DropdownField _botField;
         private readonly LocalizedEnumDropdown<BotKind> _bot;
-        private readonly BotWarningLabel _botWarning;
         private readonly IntegerField _seed;
 
         private readonly VisualElement _playerOptions;
@@ -139,7 +140,6 @@ namespace BH.Services.Menu.Views
             _noCollisionToggle = root.Q<Toggle>("no-collision-toggle");
             _botField = root.Q<DropdownField>("bot-kind");
             _bot = new LocalizedEnumDropdown<BotKind>(_botField, text);
-            _botWarning = new BotWarningLabel(root.Q<Label>("bot-warning"), text);
             _seed = root.Q<IntegerField>("seed-value");
 
             _playerOptions = root.Q<VisualElement>("player-options");
@@ -156,10 +156,8 @@ namespace BH.Services.Menu.Views
             base.InitializeImpl();
             _bot.Register();
 
-            // Driven off the FIELD rather than off the localized wrapper, because what the line
-            // answers is "what would pressing Play cost now" - a question about the current
-            // selection, not about the moment it changed.
-            _botField.RegisterValueChangedCallback(OnBotChanged);
+            _authorsLine.RegisterCallback<PointerUpLinkTagEvent>(OpenCreditLink);
+            _musicLine.RegisterCallback<PointerUpLinkTagEvent>(OpenCreditLink);
             _back.RegisterCallback<ClickEvent>(Close);
             _play.RegisterCallback<ClickEvent>(Play);
             _authors.RegisterCallback<ClickEvent>(OpenAuthors);
@@ -186,7 +184,8 @@ namespace BH.Services.Menu.Views
         {
             base.DisposeImpl();
             _bot.Dispose();
-            _botField.UnregisterValueChangedCallback(OnBotChanged);
+            _authorsLine.UnregisterCallback<PointerUpLinkTagEvent>(OpenCreditLink);
+            _musicLine.UnregisterCallback<PointerUpLinkTagEvent>(OpenCreditLink);
             _back.UnregisterCallback<ClickEvent>(Close);
             _play.UnregisterCallback<ClickEvent>(Play);
             _authors.UnregisterCallback<ClickEvent>(OpenAuthors);
@@ -200,14 +199,6 @@ namespace BH.Services.Menu.Views
             _playerOptions?.UnregisterCallback<ChangeEvent<string>>(OnOptionsChanged);
             _playerOptions?.UnregisterCallback<ChangeEvent<ToggleButtonGroupState>>(OnOptionsChanged);
         }
-
-        // Both only touch the field - this screen commits nothing until Play, so there is no
-        // operation and nothing to undo, unlike the identically named pair on the editor's Core tab
-        // which edits the level's own stored seed.
-        // The index IS the enum value - BotKind starts at None = 0 and every member is offered, in
-        // order - which is the same reading back LocalizedEnumDropdown does, and for the same reason:
-        // parsing the visible string stops working the moment the language changes.
-        private void OnBotChanged(ChangeEvent<string> e) => _botWarning.Apply((BotKind)_botField.index);
 
         private void OnOptionsChanged<T>(ChangeEvent<T> e) => RefreshRecord();
 
@@ -232,6 +223,9 @@ namespace BH.Services.Menu.Views
 
             // The record of the profile SELECTED RIGHT NOW, not the best of all of them: the point
             // of the row is telling the player what the settings under their hand are worth.
+            // The bot's index IS the enum value - BotKind starts at None = 0 and every member is
+            // offered, in order - the same reading back LocalizedEnumDropdown does: parsing the
+            // visible string stops working the moment the language changes.
             var profile = RunProfile.FromLaunch(_lifeOptionsView.LifeCount, _speedOptionsView.Speed,
                 _checkpointsToggle.value, (BotKind)_botField.index, _noCollisionToggle.value);
 
@@ -267,6 +261,9 @@ namespace BH.Services.Menu.Views
             _recordClears.text = "0";
         }
 
+        // Both only touch the field - this screen commits nothing until Play, so there is no
+        // operation and nothing to undo, unlike the identically named pair on the editor's Core tab
+        // which edits the level's own stored seed.
         private void RandomizeSeed(ClickEvent e) => _seed.value = SettingsGroup.GenerateSeed();
         private void ClearSeed(ClickEvent e) => _seed.value = LevelRules.NullSeed;
 
@@ -302,7 +299,7 @@ namespace BH.Services.Menu.Views
             // resource records would otherwise hold a blank row open between the authors and the
             // rating. Empty is the answer ResourceCreditUtils gives when there is nothing to say.
             var musicLine = ResourceCreditUtils.TryGetFeaturedMusic(meta, out var musicRecord)
-                ? ResourceCreditUtils.BuildMusicLine(musicRecord, _localization, _text)
+                ? ResourceCreditUtils.BuildMusicLine(musicRecord, _localization, _text, linked: true)
                 : string.Empty;
             _musicLine.text = musicLine;
             _musicContainer.style.display = string.IsNullOrEmpty(musicLine)
@@ -321,7 +318,15 @@ namespace BH.Services.Menu.Views
             // starts is provably the one those controls describe - there is one Play path, not two.
             var autoPlay = _launchArgs.TryTakeAutoPlay();
 
-            _playerInfo = autoPlay ? _launchArgs.PlayerInfo : LevelPlayerInfo.Default;
+            // Back to Options from a run reopens this card with the options that run was launched
+            // with (GameData.TryTakeLaunchOptions); the handoff is consumed here, so PlayerInfo goes too.
+            if (autoPlay) _playerInfo = _launchArgs.PlayerInfo;
+            else if (_gameData.TryTakeLaunchOptions(out var previous))
+            {
+                _playerInfo = previous;
+                _gameData.ClearPlayerInfo();
+            }
+            else _playerInfo = LevelPlayerInfo.Default;
             _lifeOptionsView.Initialize();
             _lifeOptionsView.SetValueWithoutNotify(_playerInfo.LifeCount);
             _speedOptionsView.Initialize();
@@ -329,7 +334,6 @@ namespace BH.Services.Menu.Views
             _checkpointsToggle.value = _playerInfo.UseCheckpoints;
             _noCollisionToggle.value = _playerInfo.NoCollision;
             _bot.SetValueWithoutNotify(_playerInfo.Bot);
-            _botWarning.Apply(_playerInfo.Bot);
             _seed.value = _playerInfo.Seed;
 
             RefreshRecord();
@@ -432,10 +436,18 @@ namespace BH.Services.Menu.Views
                 if (string.IsNullOrWhiteSpace(name)) continue;
 
                 if (builder.Length > 0) builder.Append(", ");
-                builder.Append(name);
+                builder.Append(ResourceCreditUtils.Link(name, author.Url));
             }
 
             return builder.ToString();
+        }
+
+        // A CREDIT WITH AN ADDRESS OPENS IT, straight from the card - the modal still lists every
+        // url, but the name a player reads first is the one they would tap. Only an address reaches
+        // here: ResourceCreditUtils.Link writes a tag around nothing else, so linkID is always one.
+        private static void OpenCreditLink(PointerUpLinkTagEvent e)
+        {
+            if (ResourceCreditUtils.IsLinkable(e.linkID)) Application.OpenURL(e.linkID.Trim());
         }
 
         private void OpenAuthors(ClickEvent e)

@@ -389,9 +389,12 @@ with it, so the button cannot outlive the operation it cancels. Pressing it canc
 the level load around it - the player asked to start playing sooner, not to go back to the menu - and
 the driver then has no route, declines every frame, and they steer.
 
-**The player is also warned before they choose.** `Services.Shared`'s `BotWarningLabel` puts one line
-under the bot dropdown on both launch pickers (`root_bot_warm-warning`), shown for this kind alone. A
-hint window behind a `?` is not enough: the wait lands whether or not anyone opened it.
+**The cost is stated in the bot picker's `?`, not under it.** Both launch pickers carry the
+`hint_menu_level-bot` window, which gives each bot its own paragraph and the warm bot's loading stage
+a Warning line. There used to be an always-visible amber caption under the dropdown
+(`BotWarningLabel`, `root_bot_warm-warning`), on the argument that the wait lands whether or not
+anyone opened the `?`; the author removed it as noise on the launch card. The loading screen's own
+stage name and its Cancel button are what a player who did not read the hint still gets.
 
 ---
 

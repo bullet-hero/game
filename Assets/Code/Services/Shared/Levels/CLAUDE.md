@@ -56,9 +56,11 @@ were near-identical copies before, down to both having a `search` field whose ha
   (List, an author finds a level by name) - applied by `ApplyDefaultLayout` from the host's
   `ShowImpl`, and re-applied only when the SETTING moved, so a session toggle survives reopening.
   The orientation no longer picks it.
-- **A level the host cannot write is TINTED** (`SetReadOnlyPolicy`, `.browser-cell--readonly`,
-  `--color-background-readonly`). Only the editor sets it - opening one there offers a copy - and
-  the class is written on every bind, both ways, because cells are pooled.
+- **A card is TINTED BY ITS SOURCE, in both hosts** (`.browser-cell--source-<id>`,
+  `--color-background-source-*`): the player's own levels keep the plain plate, builtin takes a cool
+  cast, Workshop a slightly bluer one. It replaced a read-only tint only the editor asked for - the
+  source is the fact behind it. A source with no USS rule draws the plain plate. The class is written
+  on every bind, both ways, because cells are pooled.
 - **The layout classes go on the element carrying `.browser`, never on the TemplateContainer.**
   Both hosts reach the browser through `<ui:Instance>`, so what `root.Q(name)` returns is the
   container and the browser proper is its child. Writing `browser--grid` onto the container left

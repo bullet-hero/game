@@ -26,6 +26,7 @@ namespace BH.Services.Game.Views
         private readonly Button _restart;
         private readonly Button _restartCheckpoint;
         private readonly Button _settings;
+        private readonly Button _backToOptions;
         private readonly Button _backToMenu;
         private readonly Button _backToEditor;
         private readonly Button _exitGame;
@@ -61,6 +62,7 @@ namespace BH.Services.Game.Views
             _restart = root.Q<Button>("restart");
             _restartCheckpoint = root.Q<Button>("restart-checkpoint");
             _settings = root.Q<Button>("settings");
+            _backToOptions = root.Q<Button>("back-to-options");
             _backToMenu = root.Q<Button>("back-to-menu");
             _backToEditor = root.Q<Button>("back-to-editor");
             _exitGame = root.Q<Button>("exit-game");
@@ -86,6 +88,7 @@ namespace BH.Services.Game.Views
             _restart.RegisterCallback<ClickEvent>(Restart);
             _restartCheckpoint.RegisterCallback<ClickEvent>(RestartCheckpoint);
             _settings.RegisterCallback<ClickEvent>(Settings);
+            _backToOptions.RegisterCallback<ClickEvent>(BackToOptions);
             _backToMenu.RegisterCallback<ClickEvent>(BackToMenu);
             _backToEditor.RegisterCallback<ClickEvent>(BackToEditor);
             _exitGame.RegisterCallback<ClickEvent>(ExitGame);
@@ -98,6 +101,7 @@ namespace BH.Services.Game.Views
             _restart.UnregisterCallback<ClickEvent>(Restart);
             _restartCheckpoint.UnregisterCallback<ClickEvent>(RestartCheckpoint);
             _settings.UnregisterCallback<ClickEvent>(Settings);
+            _backToOptions.UnregisterCallback<ClickEvent>(BackToOptions);
             _backToMenu.UnregisterCallback<ClickEvent>(BackToMenu);
             _backToEditor.UnregisterCallback<ClickEvent>(BackToEditor);
             _exitGame.UnregisterCallback<ClickEvent>(ExitGame);
@@ -122,6 +126,8 @@ namespace BH.Services.Game.Views
             _backToMenu.style.display = source == LaunchSource.Menu ? DisplayStyle.Flex : DisplayStyle.None;
             _backToEditor.style.display = source == LaunchSource.Editor ? DisplayStyle.Flex : DisplayStyle.None;
             _exitGame.style.display = source == LaunchSource.Unknown ? DisplayStyle.Flex : DisplayStyle.None;
+            _backToOptions.style.display = BackToOptionsNavigation.IsOffered(source)
+                ? DisplayStyle.Flex : DisplayStyle.None;
 
             FillStatistics();
         }
@@ -206,6 +212,8 @@ namespace BH.Services.Game.Views
         {
             Manager.Show<SettingsView>();
         }
+
+        private void BackToOptions(ClickEvent e) => BackToOptionsNavigation.Go(_gameData, _scopeManager);
 
         private void BackToMenu(ClickEvent e)
         {

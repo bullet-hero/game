@@ -83,8 +83,14 @@ namespace BH.Services.Shared.Levels
         // actually being read, and for the one case it can get wrong.
         private const string BotClearedIconClass = "browser-facet--bot";
 
-        /// <summary> The tint of a level the host cannot write, drawn in LevelBrowserStyle.uss. </summary>
-        private const string ReadOnlyCellClass = "browser-cell--readonly";
+        // EVERY SOURCE HAS A GROUND OF ITS OWN, in both hosts. It used to be one read-only tint the
+        // editor alone asked for; the source is the fact behind it (a builtin or a Workshop level is
+        // exactly what opens as a copy there), and on the menu it is still worth reading at a glance
+        // where a card came from. The source id completes the class, so a source with no rule in
+        // LevelBrowserStyle.uss - the player's own - keeps the plain plate.
+
+        /// <summary> Prefix of the per-source tint class; the source id completes it. </summary>
+        private const string SourceCellClassPrefix = "browser-cell--source-";
 
         private const string SortKeyPrefix = "root_level-browser_sort";
 
@@ -205,13 +211,6 @@ namespace BH.Services.Shared.Levels
         /// <summary> Whether a given level offers Delete as an action rather than as a greyed row.
         /// Without one, nothing is deletable. </summary>
         public void SetDeletePolicy(Func<LevelMetaInfo, bool> canDelete) => _canDelete = canDelete;
-
-        // Only the editor asks: there a level it cannot write opens as a copy, and the tint says so
-        // before the press. On the menu every level plays the same, so nothing is marked.
-        private Func<LevelMetaInfo, bool> _isReadOnly;
-
-        /// <summary> Which levels are drawn with the read-only tint. Without one, none are. </summary>
-        public void SetReadOnlyPolicy(Func<LevelMetaInfo, bool> isReadOnly) => _isReadOnly = isReadOnly;
 
         // The menu belongs to the PANEL, not to this view, so it outlives the screen that opened it -
         // which is exactly what makes this necessary: leaving one standing would drop a menu of level
@@ -345,7 +344,7 @@ namespace BH.Services.Shared.Levels
             cell.SetLayout(_layout);
 
             // Set on every bind, both ways: cells are pooled and rebound to other levels.
-            cell.EnableInClassList(ReadOnlyCellClass, _isReadOnly?.Invoke(info) == true);
+            ApplySourceClass(cell, info);
 
             // NOTHING OF A NEWER LEVEL WAS READ, so nothing of it is drawn: its id - the folder's name -
             // and a line saying why. In BOTH layouts, since that line is the whole of what it can say.
@@ -441,6 +440,14 @@ namespace BH.Services.Shared.Levels
         {
             var id = _sourceOf?.Invoke(info);
             return string.IsNullOrEmpty(id) ? null : _text.GetOr(SourceKeyPrefix + id, id);
+        }
+
+        /// <summary> Puts the source's tint class on a pooled cell and takes every other one off. </summary>
+        private void ApplySourceClass(SearchCell cell, in LevelMetaInfo info)
+        {
+            var id = _sourceOf?.Invoke(info);
+            foreach (var pair in _sourceButtons)
+                cell.EnableInClassList(SourceCellClassPrefix + pair.Key, pair.Key == id);
         }
 
         private static string Join(string left, string right)

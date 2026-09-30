@@ -92,6 +92,29 @@ namespace BH.Services.Shared
             PlayerInfo = default;
         }
 
+        // "BACK TO OPTIONS" CROSSES A SCOPE SWAP, so it is state here rather than an argument: the
+        // pause or result window raises it and keeps PlayerInfo as the run was launched with, and the
+        // screen that launched the run - the menu's level screen, the editor's Play tab - reopens
+        // with those same options and consumes both. Session-only, never persisted.
+
+        /// <summary> Whether the next screen should reopen the launch options of the run that just
+        /// ended, seeded from <see cref="PlayerInfo"/>. </summary>
+        public bool ReturnToLaunchOptions { get; private set; }
+
+        /// <summary> Asks the screen that launched the run to reopen its options. PlayerInfo must be
+        /// left as it is until <see cref="TryTakeLaunchOptions"/> reads it. </summary>
+        public void RequestReturnToLaunchOptions() => ReturnToLaunchOptions = true;
+
+        /// <summary> Consumes the request: true, with the options of the run that ended, when one was
+        /// made and PlayerInfo still holds them. The request is cleared either way. </summary>
+        public bool TryTakeLaunchOptions(out LevelPlayerInfo options)
+        {
+            options = PlayerInfo;
+            var taken = ReturnToLaunchOptions && PlayerInfo.Initialized;
+            ReturnToLaunchOptions = false;
+            return taken;
+        }
+
         // THE ROUND TRIP'S OTHER HALF. PlayerInfo carries what the RUN was launched with; this
         // carries what the EDITOR had before it - captured by EditorService on the way out and
         // consumed by EditorEntryPoint on the way back, the two crossings that skip InitLevel.

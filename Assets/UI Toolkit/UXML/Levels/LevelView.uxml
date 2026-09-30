@@ -34,7 +34,7 @@
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_menu_level-rating" class="hint-btn--field"/>
                         </ui:VisualElement>
                         <ui:VisualElement name="ai-container" class="level-hero-row">
-                            <ui:Label text="" name="ai-line" class="text2 runtime-text level-music-line"/>
+                            <ui:Label text="" name="ai-line" class="text2 runtime-text level-ai-line"/>
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_menu_level-ai" class="hint-btn--field"/>
                         </ui:VisualElement>
                         <!-- WHICH LEVEL THIS ACTUALLY IS, on one line: where it came from, the id
@@ -158,16 +158,22 @@
                     <ui:Slider label="1.00" value="1" high-value="2" name="speed-slider" class="slider1 slider-readout1" style="flex-direction: row-reverse;"/>
                     </ui:VisualElement>
                     <ui:VisualElement name="bool-options" style="flex-grow: 0;">
-                    <ui:Toggle text="Checkpoints" name="checkpoints-toggle" class="toggle1">
+                    <ui:VisualElement style="flex-direction: row;">
+                    <ui:Toggle text="Checkpoints" name="checkpoints-toggle" class="toggle1" style="flex-grow: 1;">
                     <Bindings>
                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(5695797194752)"/>
                     </Bindings>
                     </ui:Toggle>
-                    <ui:Toggle text="No Collision" name="no-collision-toggle" class="toggle1">
+                    <BH.Services.Shared.Elements.HintTooltipButton key="hint_menu_level-checkpoints" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement style="flex-direction: row;">
+                    <ui:Toggle text="No Collision" name="no-collision-toggle" class="toggle1" style="flex-grow: 1;">
                     <Bindings>
                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37212486486851585)"/>
                     </Bindings>
                     </ui:Toggle>
+                    <BH.Services.Shared.Elements.HintTooltipButton key="hint_menu_level-no-collision" class="hint-btn--field"/>
+                    </ui:VisualElement>
                     <ui:VisualElement style="flex-direction: row;">
                     <ui:DropdownField style="flex-grow: 1;" label="Bot" name="bot-kind" choices="No Bot,Reflex Bot v1,Warm Bot v1" index="0" class="dropdown2">
                     <Bindings>
@@ -176,7 +182,6 @@
                     </ui:DropdownField>
                     <BH.Services.Shared.Elements.HintWindowButton key="hint_menu_level-bot" class="hint-btn--field"/>
                     </ui:VisualElement>
-                    <ui:Label text="" name="bot-warning" class="text2 runtime-text bot-warning" picking-mode="Ignore" style="display: none;"/>
                     </ui:VisualElement>
                     <ui:VisualElement name="seed-options" style="flex-grow: 0;">
                     <ui:VisualElement class="level-option-row">

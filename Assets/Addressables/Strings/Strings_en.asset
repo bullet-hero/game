@@ -7772,6 +7772,15 @@ MonoBehaviour:
     m_Localized: '<b>A bot plays the level for you, with your own controls.</b> It walks, dashes, takes damage and dies like you would, and it cannot cheat: the same speed, the same dash, the same hitbox
 
 
+      <b>Reflex Bot v1</b> looks 1.5 seconds ahead and dodges what it sees, working it out again every frame. It needs no preparation, so the run starts at once. What breaks it is a pattern that had to be entered a second early
+
+
+      <b>Warm Bot v1</b> works its route out through the whole level before the run starts and aims for zero damage
+
+
+      <color=#E8B04B><b>Warning:</b></color> that route is an extra loading stage, and it can take tens of seconds. You can cancel it and play the level yourself
+
+
       <b>It is not a guarantee that the level gets cleared.</b> A bot never gets tired, but it still loses. It also costs performance on every frame, so expect a lower framerate on a weak device
 
 
@@ -7787,10 +7796,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 25801013851054080
     m_Localized: Cancel
-    m_Metadata:
-      m_Items: []
-  - m_Id: 25801013851054081
-    m_Localized: Warm Bot works its route out before the level starts, so loading takes noticeably longer. You can cancel it and play the level yourself
     m_Metadata:
       m_Items: []
   - m_Id: 25806883146162176
@@ -14488,46 +14493,6 @@ MonoBehaviour:
     m_Localized: Levels View
     m_Metadata:
       m_Items: []
-  - m_Id: 37755075555221504
-    m_Localized: What Colliders Only fills hitboxes with. The editor's collider view takes the same hue at its own opacity, so the two always agree. Reset Interface brings back the red it started with
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37755075588775936
-    m_Localized: On, fills are see-through at the colour's alpha, so two hazards overlapping read as a darker patch. Off, every fill is solid - easier to read on a small screen, but overlaps merge into one shape. The alpha never drops below 0.15 in the game, since anything fainter is invisible on black
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37755075588775937
-    m_Localized: 'A mode for practice. A level you play draws every hitbox as a flat fill on a black background and nothing else: decorations, texts, effects, post-processing and the theme background are gone. Everything that decides the run stays - the music, the collision, the camera and its shake, checkpoints, the HUD and statistics - and a run here counts like any other. Only the game screen: the editor and the sandbox draw as usual'
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37755075601358848
-    m_Localized: The fill colour of Colliders Only. The editor's collider view takes the same hue
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37755075601358849
-    m_Localized: Off, every fill is solid and the colour's alpha is locked at full
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37755075601358850
-    m_Localized: Draws only what can hit you, as flat fills of one colour on black
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37755075601358851
-    m_Localized: Collider Color
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37755075601358852
-    m_Localized: Use Transparency
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37755075601358853
-    m_Localized: Draw Only Colliders
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37755075601358854
-    m_Localized: Colliders Only
-    m_Metadata:
-      m_Items: []
   - m_Id: 37760150981828608
     m_Localized: 'A mode for practice. A level you play draws every hitbox as a flat fill on a plain background and nothing else: decorations, texts, effects, post-processing and the theme background are gone. Everything that decides the run stays - the music, the collision, the camera and its shake, checkpoints, the HUD and statistics - and a run here counts like any other. Only the game screen: the editor and the sandbox draw as usual'
     m_Metadata:
@@ -14578,6 +14543,22 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 37760151023771656
     m_Localized: Use Transparency
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37968732352405504
+    m_Localized: Back to Options
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37968732398542848
+    m_Localized: Back to Options
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37968732406931456
+    m_Localized: Whether the run counts the checkpoints the author placed. On, a death rewinds the level to the last one reached and restores your lives. Off, it goes back to the start. Runs with and without them keep separate records
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37968732406931457
+    m_Localized: The avatar passes through everything, so nothing can hit it. This is separate from Zen, where hits still land and the run just never ends. Runs without collision keep records of their own
     m_Metadata:
       m_Items: []
   references:

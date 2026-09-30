@@ -65,33 +65,68 @@ namespace BH.Core.Utils
         /// <summary>
         /// The credit as one line - "Music: Title - Author, Author". Empty when the record says
         /// nothing worth reading, and empty is the ANSWER rather than a placeholder: this screen
-        /// hides a fact it does not have instead of writing "unknown".
+        /// hides a fact it does not have instead of writing "unknown". With <c>linked</c> the title is
+        /// wrapped in the record's own url and each author in theirs, as rich-text link tags the label
+        /// can open (see <see cref="Link"/>); with no title, an author without a url of their own
+        /// carries the record's.
         /// </summary>
         public static string BuildMusicLine(ResourceMeta record, LocalizationService localization,
-            ILocalizedText text)
+            ILocalizedText text, bool linked = false)
         {
             if (record == null || localization == null || text == null) return string.Empty;
 
             var title = localization.Resolve(record.ResourceTitle);
-            var authors = BuildAuthors(record, localization);
-
             var hasTitle = !string.IsNullOrWhiteSpace(title);
+
+            var resourceUrl = linked ? record.ResourceUrl : null;
+            var authors = BuildAuthors(record, localization, linked, hasTitle ? null : resourceUrl);
             var hasAuthors = authors.Length > 0;
             if (!hasTitle && !hasAuthors) return string.Empty;
 
             var role = text.Get(MusicRoleKey);
             var builder = new StringBuilder(role).Append(": ");
 
-            if (hasTitle) builder.Append(title);
+            if (hasTitle) builder.Append(Link(title, resourceUrl));
             if (hasTitle && hasAuthors) builder.Append(" - ");
             if (hasAuthors) builder.Append(authors);
 
             return builder.ToString();
         }
 
+        // A LINK TAG ONLY AROUND AN ADDRESS A BROWSER CAN OPEN, and never around anything that could
+        // close the tag early: the url is the author's own text, written into rich text. The tag
+        // carries no colour on purpose - the credit keeps the look of the line it sits in, and
+        // whoever draws the label listens for PointerUpLinkTagEvent to open linkID.
+
+        /// <summary> <paramref name="label"/> wrapped in a rich-text link to <paramref name="url"/>, or
+        /// the label as it is when the url is not an http(s) address a tag can safely carry. </summary>
+        public static string Link(string label, string url)
+        {
+            if (!IsLinkable(url)) return label;
+            return "<link=\"" + url.Trim() + "\">" + label + "</link>";
+        }
+
+        /// <summary> Whether <paramref name="url"/> is an http(s) address safe to put inside a link tag. </summary>
+        public static bool IsLinkable(string url)
+        {
+            if (string.IsNullOrWhiteSpace(url)) return false;
+
+            var trimmed = url.Trim();
+            if (!trimmed.StartsWith("https://", System.StringComparison.OrdinalIgnoreCase)
+                && !trimmed.StartsWith("http://", System.StringComparison.OrdinalIgnoreCase)) return false;
+
+            foreach (var c in trimmed)
+            {
+                if (c == '"' || c == '<' || c == '>' || char.IsWhiteSpace(c)) return false;
+            }
+
+            return true;
+        }
+
         // Blank names are skipped rather than written as empty slots, exactly as LevelView's own
         // authors line does - an author with no name is a record somebody started and left.
-        private static string BuildAuthors(ResourceMeta record, LocalizationService localization)
+        private static string BuildAuthors(ResourceMeta record, LocalizationService localization,
+            bool linked, string fallbackUrl)
         {
             if (record.ResourceAuthors == null || record.ResourceAuthors.Count == 0)
                 return string.Empty;
@@ -103,7 +138,14 @@ namespace BH.Core.Utils
                 if (string.IsNullOrWhiteSpace(name)) continue;
 
                 if (builder.Length > 0) builder.Append(", ");
-                builder.Append(name);
+
+                if (!linked)
+                {
+                    builder.Append(name);
+                    continue;
+                }
+
+                builder.Append(Link(name, IsLinkable(author.Url) ? author.Url : fallbackUrl));
             }
 
             return builder.ToString();

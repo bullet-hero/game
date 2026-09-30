@@ -75,6 +75,11 @@ empty keyframe collections are valid data, etc.) - this file only adds folder-lo
   line without the flag, which is what makes every level authored before the flag benefit. The row
   **hides itself when the line is empty**, exactly as the cover does, and `HideImpl` shows it again
   so the next level starts from a known state. The full credits stay in `LevelLicensesView`.
+  **Both credit lines are CLICKABLE and LARGE** (authors 30px, music 24px - the most important facts
+  on the card). Each name carries a bare `<link>` tag when its record holds an http(s) address
+  (`ResourceCreditUtils.Link`; the music title carries `ResourceUrl`), and `OpenCreditLink` opens it
+  on `PointerUpLinkTagEvent`. The tags carry no colour on purpose - the author asked for the lines to
+  keep their look. The AI line has its own `.level-ai-line` at the old 18px.
   **The hero splits in half**: the cover and the two facts beside it (authors, age rating) take the
   top, the description takes the bottom, as two `flex-basis: 0` siblings rather than a percentage
   that stops being true when the window changes shape. The cover is sized by the height of ITS half

@@ -54,6 +54,25 @@ namespace BH.Services.Menu
             var launchedSomewhere = _launchArgs.HasPendingLevel;
             if (_launchArgs.HasPendingLevel) _viewManager.Show<LevelsView>();
 
+            // BACK TO OPTIONS FROM A RUN: the level screen again, over the browser for the same reason
+            // the browser goes over the start menu - Back has to land somewhere. LevelView consumes
+            // the request and seeds its controls from the run's PlayerInfo. A request whose level
+            // is gone is dropped here rather than left to reopen some later visit.
+            if (_gameData.ReturnToLaunchOptions)
+            {
+                if (_gameData.MetaInfo.IsValid() && _gameData.PlayerInfo.Initialized)
+                {
+                    launchedSomewhere = true;
+                    _viewManager.Show<LevelsView>();
+                    _viewManager.Show<LevelView>();
+                }
+                else
+                {
+                    _gameData.TryTakeLaunchOptions(out _);
+                    _gameData.ClearPlayerInfo();
+                }
+            }
+
             // LAST, because settings is an overlay rather than a screen: it goes over whatever the
             // menu has just put up - the start menu, or the browser a `--level` asked for - and
             // closing it lands there instead of on nothing.

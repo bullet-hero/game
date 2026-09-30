@@ -286,3 +286,8 @@ what matters when a change lands in this folder:
   `ExitGame` (`LaunchSource.Unknown` → `ApplicationUtils.QuitAsync()`, a real application quit - this
   is the path used when Game was launched directly, e.g. a build with no menu). Keep any new exit
   path consistent with this three-way branch, not a single hardcoded destination.
+  **`Back to Options` sits above that exit** in both windows, shown for `Menu` and `Editor` only
+  (`Views/BackToOptionsNavigation`). It keeps `PlayerInfo` - those ARE the options - and raises
+  `GameData.RequestReturnToLaunchOptions`; the menu's `MenuEntryPoint` then opens the browser plus
+  `LevelView`, which seeds its controls from `TryTakeLaunchOptions`, and `EditorEntryPoint`'s round
+  trip opens Level Settings on its Play tab (`LevelSettingsView.ShowPlayTab`) with the same values.

@@ -334,7 +334,6 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _browser.Chosen.Subscribe(info => _loadLevelRunner.CallAsync(info)).AddTo(_disposables);
 
             _browser.SetDeletePolicy(CanDelete);
-            _browser.SetReadOnlyPolicy(info => !_levelsExplorer.IsWritable(info));
             _browser.DeleteRequested.Subscribe(info => _deleteLevelRunner.CallAsync(info))
                 .AddTo(_disposables);
 

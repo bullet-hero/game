@@ -4,9 +4,8 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Shared.UI
 {
-    // THE COST OF A CHOICE, SAID WHERE THE CHOICE IS MADE - the same call BotWarningLabel makes and
-    // for the same reason: a hint window behind a `?` is not enough when the consequence lands
-    // whether or not anyone opened it. NotSpecified is not a neutral default, it is an author
+    // THE COST OF A CHOICE, SAID WHERE THE CHOICE IS MADE: a hint window behind a `?` is not enough
+    // when the consequence lands whether or not anyone opened it. NotSpecified is not a neutral default, it is an author
     // asserting that their level reads in both shapes, and an author who picks it without being told
     // that is an author whose content walks off the side of a phone.
     //

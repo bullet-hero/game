@@ -54,7 +54,11 @@ static math/helper classes: `EffectGameStatic`/`AudioGameStatic` (shader-propert
     somebody reopened each level and ticked a box. Two featured records is authored data rather than
     an error: the card has one line, the first in list order wins, and there is deliberately no
     validation rule and no repair. An empty line is the ANSWER, not a placeholder - the card hides a
-    fact it does not have instead of writing "unknown".
+    fact it does not have instead of writing "unknown". **`linked: true` makes the line clickable**:
+    the title carries `ResourceUrl`, each author their own `Url`, as bare `<link>` tags with no
+    colour (the card keeps its look), and `Link`/`IsLinkable` refuse anything that is not an http(s)
+    address or could close the tag early - the url is the author's own text. The level screen's
+    authors line reuses `Link` for `LevelMeta.LevelAuthors`.
   - **`CursorResolver`** turns one frame of device input into a WORLD-space cursor target, as pure
     math with no engine state - which is what lets the whole device x mode matrix be tested with
     nothing attached. Two spaces meet here and mixing them up is the mistake to avoid: a sample is

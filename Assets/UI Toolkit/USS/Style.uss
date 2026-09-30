@@ -43,11 +43,13 @@
     --color-background3: rgb(37, 37, 38);
     --color-background-hovered: rgb(42, 45, 46);
     --color-background-checked: rgb(55, 93, 138);
-    /* A plate that can be opened and not written to - a level the game ships or a Workshop one in
-       the editor's browser. Background2 with a cool cast, so it reads as "different", never as
-       disabled or as an error. */
-    --color-background-readonly: rgb(30, 32, 40);
-    --color-background-readonly-hovered: rgb(40, 44, 54);
+    /* A level card's ground by the source it came from - a level the game ships, or a Workshop one.
+       Background2 with a cool cast, the Workshop one a step bluer, so each reads as "different",
+       never as disabled or as an error. Kept dark enough for --color-foreground1 to stay readable. */
+    --color-background-source-builtin: rgb(30, 32, 40);
+    --color-background-source-builtin-hovered: rgb(40, 44, 54);
+    --color-background-source-workshop: rgb(27, 33, 50);
+    --color-background-source-workshop-hovered: rgb(36, 45, 66);
 
     --color-foreground1: rgb(154, 160, 174);
     --color-foreground2: rgb(188, 195, 200);
@@ -2530,23 +2532,9 @@
     -unity-background-image-tint-color: var(--color-btn-foreground-highlighted);
 }
 
-/* THE COST OF A CHOICE, SAID WHERE THE CHOICE IS MADE. One bot adds a whole stage to the level load,
-   and a hint window behind a `?` is not enough - the wait lands whether or not anyone opened it. It
-   sits in the shared sheet rather than in either screen's own because there are two bot pickers, on
-   two screens, in two assemblies, and both launch the same run. Hidden by default; the view shows
-   it, so a kind that costs nothing shows nothing. */
-.bot-warning {
-    color: var(--color-warning);
-    white-space: normal;
-    margin-top: 0;
-    padding-top: 0;
-}
-
-/* The general form of the rule above, named for its ROLE rather than for the one control that first
-   needed it: a caption under a field saying what choosing that value will cost. `.bot-warning` is
-   the same declaration under a name specific to one use; it stays as it is rather than being folded
-   in here, because renaming it would touch two screens' markup in two assemblies for no behaviour.
-   New captions take this one. */
+/* THE COST OF A CHOICE, SAID WHERE THE CHOICE IS MADE: a caption under a field saying what choosing
+   that value will cost. Named for its ROLE; the bot picker's `.bot-warning`, the one control that
+   first needed it, is gone - that cost moved into the picker's `?`. */
 .warning1 {
     color: var(--color-warning);
     white-space: normal;

@@ -30,6 +30,11 @@
                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(7232837644288)"/>
                 </Bindings>
             </ui:Button>
+            <ui:Button text="Back to Options" name="back-to-options" icon-image="project://database/Assets/Art/Sprites/Vector/Back.svg?fileID=7388822144124034973&amp;guid=4de0993a39ad2e84cbd6616cb0430168&amp;type=3#Back" class="btn1 pause-btn">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(37968732352405504)"/>
+                </Bindings>
+            </ui:Button>
             <ui:Button text="Back to Menu" name="back-to-menu" icon-image="project://database/Assets/Art/Sprites/Vector/Home.svg?fileID=7388822144124034973&amp;guid=2e68573552635d149b4c91c65c59572b&amp;type=3#Home" class="btn1 pause-btn">
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264595619840)"/>

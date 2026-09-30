@@ -24,6 +24,7 @@ namespace BH.Services.GameEditor
         private readonly LoadingScreenService _loading;
         private readonly AudioApplier _audio;
         private readonly PlayerService _playerService;
+        private readonly LevelSettingsView _levelSettings;
 
         private Action<string> _previousClampSink;
         private bool _previousClampEnabled;
@@ -31,8 +32,9 @@ namespace BH.Services.GameEditor
 
         public EditorEntryPoint(ViewManager viewManager, GameData gameData,
             EditorSettings settings, UserLogger userLogger, LoadingScreenService loading,
-            AudioApplier audio, PlayerService playerService)
+            AudioApplier audio, PlayerService playerService, LevelSettingsView levelSettings)
         {
+            _levelSettings = levelSettings;
             _viewManager = viewManager;
             _gameData = gameData;
             _settings = settings;
@@ -58,15 +60,25 @@ namespace BH.Services.GameEditor
                 // registration order inside EditorScope, which nothing else here relies on.
                 _playerService.ResumeEditingExistingLevel(_gameData.EditorPlayback);
 
+                // Read BEFORE the handoff is consumed: PlayerInfo is the options Back to Options restores.
+                var backToOptions = _gameData.TryTakeLaunchOptions(out var options);
+
                 // Both halves of the handoff are consumed together: after these two lines this is an
                 // ordinary editor session with a level open.
                 _gameData.ClearEditorPlayback();
                 _gameData.ClearPlayerInfo();
 
                 _viewManager.Show<EditorView>();
+
+                // Level Settings goes OVER the editor screen, exactly as opening it by hand does, so
+                // closing it lands on the editor.
+                if (backToOptions) _levelSettings.ShowPlayTab(options);
             }
             else
             {
+                // A Back to Options that could not resume the level has nothing to reopen.
+                _gameData.TryTakeLaunchOptions(out _);
+
                 _viewManager.Show<EditorView>();
                 _viewManager.Show<EditorSettingsView>();
             }

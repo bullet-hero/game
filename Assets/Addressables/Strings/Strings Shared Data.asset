@@ -7203,10 +7203,6 @@ MonoBehaviour:
     m_Key: root_loading_cancel
     m_Metadata:
       m_Items: []
-  - m_Id: 25801013851054081
-    m_Key: root_bot_warm-warning
-    m_Metadata:
-      m_Items: []
   - m_Id: 25806883146162176
     m_Key: root_loading_unloading
     m_Metadata:
@@ -13495,46 +13491,6 @@ MonoBehaviour:
     m_Key: settings_interface_levels-layout
     m_Metadata:
       m_Items: []
-  - m_Id: 37755075555221504
-    m_Key: hint_settings_interface-collider-color
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37755075588775936
-    m_Key: hint_settings_interface-collider-use-alpha
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37755075588775937
-    m_Key: hint_settings_interface-colliders-only
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37755075601358848
-    m_Key: settings_interface-collider-color_tooltip
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37755075601358849
-    m_Key: settings_interface-collider-use-alpha_tooltip
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37755075601358850
-    m_Key: settings_interface-colliders-only_tooltip
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37755075601358851
-    m_Key: settings_interface_collider-color
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37755075601358852
-    m_Key: settings_interface_collider-use-alpha
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37755075601358853
-    m_Key: settings_interface_colliders-only
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37755075601358854
-    m_Key: settings_interface_colliders-view
-    m_Metadata:
-      m_Items: []
   - m_Id: 37760150981828608
     m_Key: hint_settings_graphics-colliders-mode-active
     m_Metadata:
@@ -13585,6 +13541,22 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 37760151023771656
     m_Key: settings_graphics-colliders-mode_use-alpha
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37968732352405504
+    m_Key: game_game-pause-view_back-to-options
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37968732398542848
+    m_Key: game_game-result_back-to-options
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37968732406931456
+    m_Key: hint_menu_level-checkpoints
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37968732406931457
+    m_Key: hint_menu_level-no-collision
     m_Metadata:
       m_Items: []
   m_Metadata:

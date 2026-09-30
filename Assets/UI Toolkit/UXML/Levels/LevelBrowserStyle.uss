@@ -212,15 +212,24 @@
     background-color: var(--color-background-hovered);
 }
 
-/* A LEVEL THE HOST CANNOT WRITE, tinted rather than labelled - only the editor asks for it, where
-   opening one offers a copy instead of the level itself. Three classes so it outranks both rules
-   above whatever the sheet order is. */
-.browser .search-cell.browser-cell--readonly {
-    background-color: var(--color-background-readonly);
+/* WHERE A LEVEL CAME FROM, tinted rather than labelled, in both hosts. The player's own levels keep
+   the plain plate; a builtin one takes a cool cast and a Workshop one a slightly bluer one - both are
+   exactly the levels the editor opens as a copy. Three classes so each outranks both rules above
+   whatever the sheet order is. The class is LevelBrowserView's prefix plus the source id. */
+.browser .search-cell.browser-cell--source-builtin {
+    background-color: var(--color-background-source-builtin);
 }
 
-.browser .search-cell.browser-cell--readonly:hover {
-    background-color: var(--color-background-readonly-hovered);
+.browser .search-cell.browser-cell--source-builtin:hover {
+    background-color: var(--color-background-source-builtin-hovered);
+}
+
+.browser .search-cell.browser-cell--source-workshop {
+    background-color: var(--color-background-source-workshop);
+}
+
+.browser .search-cell.browser-cell--source-workshop:hover {
+    background-color: var(--color-background-source-workshop-hovered);
 }
 
 /* --- list: the picture doubles, the type grows by half -------------------------------------- */
