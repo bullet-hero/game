@@ -157,7 +157,7 @@
                         </Bindings>
                     </ui:Button>
                     <ui:VisualElement name="life-options" style="flex-grow: 0;">
-                        <ui:Label text="Lifes" name="life-text" class="text1" style="font-size: 22px;">
+                        <ui:Label text="Lives" name="life-text" class="text1" style="font-size: 22px;">
                             <Bindings>
                                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264331378701)"/>
                             </Bindings>
@@ -174,7 +174,7 @@
                                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264331378703)"/>
                                     </Bindings>
                                 </ui:Button>
-                                <ui:Button name="three-option" text="Three Lifes" style="width: 25%;">
+                                <ui:Button name="three-option" text="Three Lives" style="width: 25%;">
                                     <Bindings>
                                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264331378704)"/>
                                     </Bindings>

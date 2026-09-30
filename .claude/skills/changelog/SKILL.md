@@ -1,6 +1,6 @@
 ---
 name: changelog
-description: Write a release's texts - every client block in CHANGELOG.md in the repo root (technical, Steam, Google Play en/ru, itch.io), the SDK's section in Assets/Plugins/BH.SDK/CHANGELOG.md, and the version's page in DocsPublic/<lang>/changelog/. Use at stage 2 of a release (after the bump), when asked what changed in a release, or when a release text has to be written for a store. The files are data only, so every rule about blocks, limits, length and voice lives here.
+description: Write a release's texts - every client block in CHANGELOG.md in the repo root (technical, Steam, Google Play en/ru, itch.io), the SDK's section in Assets/Plugins/BH.SDK/CHANGELOG.md, and the version's page in DocsPublic/<lang>/docs/7_changelog/. Use at stage 2 of a release (after the bump), when asked what changed in a release, or when a release text has to be written for a store. The files are data only, so every rule about blocks, limits, length and voice lives here.
 ---
 
 # Writing a release's texts
@@ -37,7 +37,7 @@ tree then, not against `HEAD`.
 |---|---|
 | `CHANGELOG.md` (repo root) | the client: the game and its editor - every block below |
 | `Assets/Plugins/BH.SDK/CHANGELOG.md` | `BH.SDK`, the library's public API - modders, tools, the future server |
-| `DocsPublic/<lang>/changelog/gv-X-Y-Z.md` | the client's release for a player, on the site |
+| `DocsPublic/<lang>/docs/7_changelog/gv-X-Y-Z.md` | the client's release for a player, on the site |
 | the server's own, when it exists | the back alone, same rules |
 
 **An SDK change is written in the SDK's file and never repeated in the root one**, even when the same
@@ -164,8 +164,8 @@ there): "you" and "the developers", never "I".
 
 ## The DocsPublic page
 
-`DocsPublic/en/changelog/gv-X-Y-Z.md` and `DocsPublic/ru/changelog/gv-X-Y-Z.md` - the same file name
-in every language, written at once (DocsPublic's Rule 4), then checked with its `compare-translations`
+`DocsPublic/<lang>/docs/7_changelog/gv-X-Y-Z.md` for EVERY language DocsPublic has (`en`, `ru`, `zh`
+today) - the same file name in every language, written at once (DocsPublic's Rule 4), then checked with its `compare-translations`
 skill.
 
 ```markdown
@@ -186,7 +186,8 @@ The body...
 - The content of the player blocks, reshaped for a page: `##` sections are allowed when the release
   is large, a flat list when it is not
 - UI labels are quoted from `DocsPublic/game/<lang>.yaml`, never from memory (DocsPublic's Rule 5)
-- The folder is flat, like `notes/`, with no `N_` prefix; `changelog/index.md` is its landing page
+- The folder's pages carry no `N_` prefix; `docs/7_changelog/index.md` is its landing page, and the
+  sidebar lists the versions by itself - a release is a new file and nothing else
 - **The last line is the two commits the release was built from**, as bare 8-character hashes with
   no link: the game's (`git rev-parse --short=8 gvX.Y.Z^{commit}`) and the SDK pointer at that tag
   (`git ls-tree gvX.Y.Z Assets/Plugins/BH.SDK`). One line per language, after a blank line:

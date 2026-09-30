@@ -41,6 +41,12 @@ Step 0 for the executor: copy this plan to `Docs/Plans/AVATAR_FEEL_PLAN.md` (hou
 
 ## 4. Mouse release stops - remove `CursorReturn`
 
+> **Reversed after execution, inside the same unreleased generation 2.** `CursorReturn` came back PER
+> DEVICE: `KeyboardMouseControlsSettings.CursorReturn` (default on) and
+> `TouchscreenControlsSettings.CursorReturn` (default off), so what releasing a pointer does is a
+> setting, not a rule. `Docs/Issues/CONTROLS_HISTORY.md` has the reason; the steps below are what
+> was executed first.
+
 - `ControlService.RestCursor` (`Assets/Code/Services/Shared/Controls/ControlService.cs` :518-545): always the return branch (target = avatar, `FromDirection(zero, dash)`), delete the chase branch. Touch goes through the same path - intended.
 - Remove the member from `Assets/Plugins/BH.SDK/Models/SettingGroups/Controls/CommonControlsSettings.cs` (:44-47, :61), its key from `Models/Names.cs`, `Tests/MockData.cs`, the toggle from `Assets/Code/Services/Root/Views/Controls/ControlsCommonView.cs` (:55, :65) and its `.uxml`, the UI string keys (en/ru yaml + `localization-sync` skill).
 - **Versioning - fold into the unreleased gen 2 bump** (`Versions/V1/UserSettingsV1.cs`, `UserSettingsV1ToV2.cs`, `Tests/UserSettingsMigrationTests.cs`, all uncommitted now). The V1 snapshot must freeze the old controls shape: follow `Versions/README.md` - a `CommonControlsSettingsV1` (and whatever parent chain up to `UserSettingsV1` the generator needs), migrator drops the field. Update the `Tutorial` summary in `ModelGenerations.cs` to name both changes. Do NOT take generation 3 for this.
@@ -86,7 +92,7 @@ Step 0 for the executor: copy this plan to `Docs/Plans/AVATAR_FEEL_PLAN.md` (hou
   1. Play any level with 3+ lives; take hits → cells go dark, square outline stays whole, count of lit cells readable at a glance; 1 HP obvious.
   2. Dash with cursor right next to the avatar → dash fires; body flashes bluer, fades.
   3. Take a hit → shove ≈ one full dash length.
-  4. Mouse Absolute/Relative with hold: release button → avatar stops dead. Same with touch.
+  4. Mouse Absolute/Relative with hold: release button → avatar stops dead (`Stop On Release`, on by default). Touch walks on by default (`Stop On Lift` off).
   5. Zen: hits knock back, shield ring shows, no death; result screen counts hits. No-collision toggle / `--no-collision`: bullets pass through, stats filed under separate profile.
   6. Old `settings.json` from 1.0.0 with `CursorReturn` loads without errors.
 

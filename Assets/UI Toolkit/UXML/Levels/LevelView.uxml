@@ -93,7 +93,7 @@
                 <ui:ScrollView vertical-scroller-visibility="Auto" name="player-options" horizontal-scroller-visibility="Hidden" class="scrollview1 level-player-scroll">
                     <ui:VisualElement name="life-options" style="flex-grow: 0;">
                     <ui:VisualElement class="level-option-row">
-                    <ui:Label text="Lifes" name="life-text" class="text1" style="flex-grow: 1;">
+                    <ui:Label text="Lives" name="life-text" class="text1" style="flex-grow: 1;">
                     <Bindings>
                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(3461780860928)"/>
                     </Bindings>
@@ -111,7 +111,7 @@
                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(4455948349440)"/>
                     </Bindings>
                     </ui:Button>
-                    <ui:Button name="three-option" text="Three Lifes" style="width: 25%;">
+                    <ui:Button name="three-option" text="Three Lives" style="width: 25%;">
                     <Bindings>
                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(4599473238016)"/>
                     </Bindings>

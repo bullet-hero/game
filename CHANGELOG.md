@@ -1,5 +1,123 @@
 ﻿# Changelog
 
+## gv 1.1.0 - 2026-09-30
+
+sv 1.1.0 · mg 2
+
+### Technical
+
+- Settings, both kinds of statistics and a level's `metadata.json` are written at model generation 2
+  (`V2_SimplifyEntrance`). A 1.0.0 file opens through its migrator, but 1.0.0 refuses anything 1.1.0
+  saved - a whole level folder included, because its meta moved
+- `Share` replaces the scattered export buttons: one searchable modal with Archive (folder, tar.gz,
+  zip, protected or encrypted zip), Afterbeat and Steam Workshop, each running its own readiness
+  check. The export blocks left the Dangerous tab, and a Workshop re-publish updates the same item
+- Resource collections: a Library tab in the editor settings (My library, My collections, Workshop),
+  a Collections tab in Level Settings to import one with its dependencies or build one from the level,
+  and a conflict dialog when the level already holds a different copy
+- A level, each of its resources and now its cover declare AI generation as Not specified / No / Yes,
+  and the menu's level card says when anything inside is AI-generated
+- A Sandbox screen with a six-step tutorial, a hand-driven attack board and a one-time offer on first
+  launch, plus a placeholder built-in `tutorial` level and its own completion statistics
+- Simplified Chinese, all 3386 keys. Noto Sans SC/TC are subset to GB2312 and Big5, so the four UI
+  font files are 14.98 MB, down from 35.5
+- Controls: the device used last leads, dash and pause work from any active device, and the priority
+  list and manual device choice are gone. Tilt is read against gravity with the phone flat as rest and
+  needs no calibration, every gamepad button but Start/Select dashes, and stopping on release is per
+  device (mouse on, touch off)
+- A Quick Setup screen on first launch and from the menu - performance, effects, language and volume
+  presets, with the platform default always one of them. Advanced settings sections start folded
+- Colliders Only mode (Settings, Graphics): a played level draws only its hitboxes as flat fills on a
+  plain background, and the run counts like any other
+- Knockback travels 7.5 units, down from 10 - one full dash - and a dash right next to the cursor
+  always fires. Zen takes hits without spending lives, and bullets passing through is a separate
+  `No Collision` option with its own statistics
+- Android falls back to OpenGL ES 3 when a device has no Vulkan, and the manifest no longer requires
+  Vulkan - the 0.16.0 build had hidden the game from such devices in the store
+
+### Steam
+
+The first update after the release, and a big one
+
+Levels and collections can be published to the Steam Workshop straight from the editor. The Share button now holds every way to send a level: an archive, an Afterbeat level or the Workshop. Publishing the same level again updates the item you already have
+
+Collections are sets of reusable resources - prefabs, themes, shapes, effects and the media they use. The editor has a Library for them, and a level can take a whole collection with everything it depends on. Workshop collections you subscribe to show up there by themselves
+
+There is a Sandbox in the main menu now: a tutorial for moving, dashing and dodging, and a board to throw attacks at yourself by hand. The game offers the tutorial once, on first launch
+
+Quick Setup picks performance, screen effects, language and volume on one screen. It opens by itself on first launch and is always in the menu
+
+Colliders Only mode is in Settings, Graphics. A level draws nothing but what can hit you, which is good for learning a hard section. A run there counts like any other
+
+The game speaks Simplified Chinese
+
+Controls got simpler: the device you touched last leads, and a dash or a pause works from any of them. Every gamepad button but Start and Select dashes. The mouse stops the avatar when you let go, touch does not, and both can be switched
+
+Knockback after a hit is shorter, 7.5 units instead of 10, and a very short dash near the cursor now always fires. Zen mode takes hits again without spending lives. If you want bullets to pass through you, that is the new No Collision option
+
+Files saved by 1.1.0 do not open in 1.0.0. Files from 1.0.0 open as before
+
+### Google Play (en)
+
+- A Sandbox with a tutorial: moving, dashing, dodging
+- Quick Setup: performance, effects, language and volume on one screen
+- Colliders Only mode for practice: a level draws only what can hit you
+- Chinese language
+- Phones without Vulkan can install and play again
+- Tilt needs no calibration: the phone lying flat is rest
+- A second finger always dashes and no longer presses buttons
+- A shorter knockback, and a short dash always fires
+- Editor: collections, a library and one Share button
+
+### Google Play (ru)
+
+- Песочница с обучением: движение, рывок, уклонение
+- Быстрая настройка: графика, эффекты, язык и звук на одном экране
+- Режим "Только коллайдеры" для тренировки: уровень рисует только то, что может задеть
+- Китайский язык
+- Игра снова работает на телефонах без Vulkan
+- Наклон без калибровки: покой - телефон лежит на столе
+- Второй палец всегда делает рывок и больше не нажимает кнопки
+- Отброс короче, короткий рывок срабатывает всегда
+- Редактор: коллекции, библиотека и одна кнопка "Поделиться"
+
+### itch.io
+
+The first update after the release, and a big one
+
+#### Sharing and the Workshop
+
+- The `Share` button holds every way to send a level: an archive (a folder, tar.gz or zip, optionally with a password), an Afterbeat level or the Steam Workshop
+- Levels and collections can be published to the Workshop from the editor, and publishing again updates the same item
+- A level, each resource in it and its cover can say whether they were made with AI. The level card shows it when anything inside was
+
+#### Collections
+
+- A collection is a set of reusable resources: prefabs, themes, shapes, effects, textures, fonts and audio. The editor's Library keeps yours, and the Workshop ones you subscribe to
+- A level can take a whole collection with everything it depends on, or give its own resources away as one
+
+#### Playing
+
+- A Sandbox in the main menu: a six-step tutorial and a board to throw attacks at yourself by hand
+- Quick Setup: performance, screen effects, language and volume on one screen, opened on first launch
+- Colliders Only mode (Settings, Graphics): the level draws only its hitboxes, for learning a hard section
+- Knockback is 7.5 units instead of 10, and a short dash near the cursor always fires
+- Zen takes hits without spending lives, and `No Collision` is its own option for bullets passing through
+- Simplified Chinese
+
+#### Controls
+
+- The device you touched last leads, a dash or a pause works from any of them
+- Tilt reads the phone lying flat as rest, no calibration
+- Every gamepad button but Start and Select dashes
+- The mouse stops the avatar when you let go, touch does not. Both can be switched
+
+#### Android
+
+- Phones without Vulkan can install and play again, the game falls back to OpenGL ES 3
+
+Files saved by 1.1.0 do not open in 1.0.0. Files from 1.0.0 open as before
+
 ## gv 1.0.0 - 2026-09-27
 
 sv 1.0.0 · mg 1

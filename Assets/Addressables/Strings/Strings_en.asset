@@ -76,7 +76,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 3461780860928
-    m_Localized: Lifes
+    m_Localized: Lives
     m_Metadata:
       m_Items: []
   - m_Id: 3526448640000
@@ -88,7 +88,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 4599473238016
-    m_Localized: Three lifes
+    m_Localized: Three lives
     m_Metadata:
       m_Items: []
   - m_Id: 4792373473280
@@ -2984,7 +2984,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24195264331378701
-    m_Localized: Lifes
+    m_Localized: Lives
     m_Metadata:
       m_Items: []
   - m_Id: 24195264331378702
@@ -2996,7 +2996,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24195264331378704
-    m_Localized: Three Lifes
+    m_Localized: Three Lives
     m_Metadata:
       m_Items: []
   - m_Id: 24195264331378705
@@ -4502,23 +4502,23 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24195448188694533
-    m_Localized: Create Effect Object
+    m_Localized: Create Effect
     m_Metadata:
       m_Items: []
   - m_Id: 24195448188694534
-    m_Localized: Create Prefab Object
+    m_Localized: Create Prefab
     m_Metadata:
       m_Items: []
   - m_Id: 24195448188694535
-    m_Localized: Create Rect Object
+    m_Localized: Create Rect
     m_Metadata:
       m_Items: []
   - m_Id: 24195448188694536
-    m_Localized: Create Texture Object
+    m_Localized: Create Shape
     m_Metadata:
       m_Items: []
   - m_Id: 24195448188694537
-    m_Localized: Create Text Object
+    m_Localized: Create Text
     m_Metadata:
       m_Items: []
   - m_Id: 24195448188694538

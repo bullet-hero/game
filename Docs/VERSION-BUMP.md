@@ -27,8 +27,8 @@ commits and pushes (root `CLAUDE.md`, Rule 2):
 
 | # | Who | Stage |
 |---|---|---|
-| 1 | Claude | **Bump** - `gv` and `bundleVersionCode` (below), `sv` if the SDK moved, and the version lines in `DocsPublic` |
-| 2 | Claude | **Texts** - every client block in `CHANGELOG.md`, the SDK's section in its own `CHANGELOG.md`, the version's page in `DocsPublic/<lang>/changelog/`. All written from the diff since the previous `gv` tag - the `changelog` skill |
+| 1 | Claude | **Bump** - `gv` and `bundleVersionCode` (below), `sv` if the SDK moved, and the version lines in `DocsPublic`, every language - the list is the `version-bump` skill |
+| 2 | Claude | **Texts** - every client block in `CHANGELOG.md`, the SDK's section in its own `CHANGELOG.md`, the version's page in `DocsPublic/<lang>/docs/7_changelog/`. All written from the diff since the previous `gv` tag - the `changelog` skill |
 | 3 | author | **Commit** - the SDK first, then `DocsPublic`, then the main repo, so both submodule pointers land on commits that exist |
 | 4 | Claude | **Tags** - `sv<X.Y.Z>` in the SDK's repository, `gv<X.Y.Z>` in the main one, each on the commit where its value first appears |
 | 5 | author | **Push** - the SDK with its tag, then the main repo with its tag, then `DocsPublic` |
@@ -69,7 +69,7 @@ build.
 | `iOS`/`macOS.buildNumber` | when a TestFlight upload is prepared, as always | same |
 | `sv` - all three copies | `X.Y.ZbN` if the SDK moved | `X.Y.Z` |
 | `DocsPublic` version lines | **untouched** - they state the current release | raised |
-| `CHANGELOG.md`, the SDK's `CHANGELOG.md`, `DocsPublic/<lang>/changelog/` | **nothing written** | stage 2 |
+| `CHANGELOG.md`, the SDK's `CHANGELOG.md`, `DocsPublic/<lang>/docs/7_changelog/` | **nothing written** | stage 2 |
 | tags | **none** - no `gv*`, and above all no `sv*`, which would publish the beta to NuGet | stage 4 |
 
 Because no beta carries a tag, the release's texts still come from `git diff gv<previous release>`,
@@ -146,7 +146,7 @@ none of these.
 
 Stage 2. One section in `CHANGELOG.md` in the repo root carries every text the client's release
 needs - the technical list for GitHub Releases, Steam news, Google Play in each language, the itch.io
-devlog - plus the version's own page in `DocsPublic/<lang>/changelog/`. All of them are written from
+devlog - plus the version's own page in `DocsPublic/<lang>/docs/7_changelog/`. All of them are written from
 the diff since the previous `gv` tag, never from commit messages and never ahead of time. The
 `changelog` skill is the format: the blocks, their limits, and which voice each one takes. That file
 covers the CLIENT; the SDK keeps its own and nothing crosses over
