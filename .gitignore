@@ -117,3 +117,6 @@ InitTestScene*.unity*
 # Bot regression corpus: whole levels (song + images) the autoplay bot must clear untouched.
 # The tests are in git, the content is not - see Assets/Code/Services/Game/Tests/README.md.
 /TestLevels/
+
+# Python bytecode from the helper scripts
+__pycache__/
