@@ -139,7 +139,13 @@ namespace BH.GamePlayer.Providers
         // EditorService and BackgroundBotService alike) and takes the rest of that teardown with it.
         // The native collections are guarded separately because they are freed by a different owner.
 
-        public void Apply(ref LevelFrameState state, FrameData data)
+        public void Apply(ref LevelFrameState state, FrameData data) =>
+            Apply(ref state, data, AudioSettings.dspTime);
+
+        /// <summary> Apply against a DSP time the caller already sampled - the one its own clock was
+        /// read at (LevelPlayer's audio clock), so the position predicted and the instant it is
+        /// predicted for cannot fall on two sides of an audio buffer. </summary>
+        public void Apply(ref LevelFrameState state, FrameData data, double dspTime)
         {
             if (!_root) return;
 
@@ -155,7 +161,7 @@ namespace BH.GamePlayer.Providers
             SetSourcesActive(state.FrameIds.AudioTrackCount);
             UpdateContent(ref state);
             UpdateProperties(ref state);
-            UpdateSources(ref state, data);
+            UpdateSources(ref state, data, dspTime);
         }
         public void Clear()
         {
@@ -281,11 +287,10 @@ namespace BH.GamePlayer.Providers
                 _masks[trackIndex] = nextMask;
             }
         }
-        private void UpdateSources(ref LevelFrameState state, FrameData data)
+        // dspTime is sampled once for the whole pass, by Apply's caller, so every track is resolved
+        // against the same instant - and never per track, since dspTime can step between two reads.
+        private void UpdateSources(ref LevelFrameState state, FrameData data, double dspTime)
         {
-            // Sampled once for the whole pass so every track is resolved against the same instant -
-            // and never per track, since dspTime can step between two reads.
-            var dspTime = AudioSettings.dspTime;
 
             for (var trackIndex = 0; trackIndex < _currentCount; trackIndex++)
             {

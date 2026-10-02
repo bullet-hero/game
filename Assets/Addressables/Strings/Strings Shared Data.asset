@@ -14295,6 +14295,22 @@ MonoBehaviour:
     m_Key: editor_video-export_stage_recording-sound
     m_Metadata:
       m_Items: []
+  - m_Id: 38848633745956864
+    m_Key: editor_video-export_sound-after-frames
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38848633783705600
+    m_Key: editor_video-export_track_frames
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38848633783705601
+    m_Key: editor_video-export_track_sound
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38848633792094208
+    m_Key: hint_editor_video-export_sound-after-frames
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

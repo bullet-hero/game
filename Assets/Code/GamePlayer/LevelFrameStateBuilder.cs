@@ -67,7 +67,7 @@ namespace BH.GamePlayer
             {
                 var count = withPlayer ? 3 : 2;
                 var handles = new NativeArray<JobHandle>(count, Allocator.Temp);
-                handles[0] = BuildIds(ref frameState, ref state, data);
+                handles[0] = BuildIds(ref frameState, ref state, data, data);
                 handles[1] = BuildCamera(ref frameState.FrameInstances, ref state.Camera,
                     ref state.Settings, data);
                 if (withPlayer)
@@ -85,13 +85,19 @@ namespace BH.GamePlayer
             BuildInstancesParenting(ref state, ref frameState).Complete();
         }
 
-        public void Build(ref LevelFrameState frameState, ref LevelState state, FrameData data)
+        public void Build(ref LevelFrameState frameState, ref LevelState state, FrameData data) =>
+            Build(ref frameState, ref state, data, data);
+
+        /// <summary> Builds a frame whose audio tracks are resolved at <paramref name="audioData"/>
+        /// instead of <paramref name="data"/> - see LevelPlayer.StartAudioClock. Everything else,
+        /// the visuals included, follows <paramref name="data"/>. </summary>
+        public void Build(ref LevelFrameState frameState, ref LevelState state, FrameData data, FrameData audioData)
         {
             // Step 1
 
             {
                 var handles = new NativeArray<JobHandle>(4, Allocator.Temp);
-                handles[0] = BuildIds(ref frameState, ref state, data);
+                handles[0] = BuildIds(ref frameState, ref state, data, audioData);
                 handles[1] = BuildTheme(ref frameState.FrameTheme, ref state.Themes, data);
                 handles[2] = BuildCamera(ref frameState.FrameInstances, ref state.Camera, ref state.Settings, data);
                 handles[3] = BuildPlayer(ref frameState.FramePlayerData, ref state.Player, ref state.Settings, data);
@@ -109,7 +115,7 @@ namespace BH.GamePlayer
             {
                 {
                     var handles = new NativeArray<JobHandle>(4, Allocator.Temp);
-                    handles[0] = BuildAudio(ref frameState, ref state, data);
+                    handles[0] = BuildAudio(ref frameState, ref state, audioData);
                     handles[1] = BuildInstances(ref frameState, ref state, data);
                     handles[2] = BuildCameraColor(ref frameState, ref state, data);
                     handles[3] = BuildPostProcessing(ref frameState, ref state, data);
@@ -144,7 +150,7 @@ namespace BH.GamePlayer
             {
                 {
                     var handles = new NativeArray<JobHandle>(3, Allocator.Temp);
-                    handles[0] = BuildAudio(ref frameState, ref state, data);
+                    handles[0] = BuildAudio(ref frameState, ref state, audioData);
                     handles[1] = BuildCameraColor(ref frameState, ref state, data);
                     handles[2] = BuildPostProcessing(ref frameState, ref state, data);
 
@@ -157,11 +163,13 @@ namespace BH.GamePlayer
 
         // Step 1
 
-        private JobHandle BuildIds(ref LevelFrameState frameState, ref LevelState state, FrameData data)
+        private JobHandle BuildIds(ref LevelFrameState frameState, ref LevelState state, FrameData data,
+            FrameData audioData)
         {
             var job = new BuildIdsJob
             {
                 Data = data,
+                AudioFrame = audioData.Frame,
 
                 Frame2Id = state.Ids.Frame2Id,
                 Audio2Id = state.Ids.Audio2Id,

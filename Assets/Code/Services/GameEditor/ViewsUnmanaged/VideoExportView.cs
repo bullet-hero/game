@@ -35,9 +35,16 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
     // WHILE AN EXPORT RUNS the parameters are HIDDEN and the preview takes the window, sized to what
     // is left so nothing scrolls. The window cannot be closed: Escape and the backdrop do nothing, Stop
     // is the way out. The preview is the capture's own resolved texture while frames are being drawn;
-    // before and after that (preparing, the warm bot's route, encoding, joining the audio) the
-    // texture does not exist, and the preview says what is happening instead - a released render
-    // texture draws as white.
+    // before that (preparing, the warm bot's route) the preview says what is happening instead.
+    //
+    // TWO TIMELINES UNDER IT, frames and sound, because they advance independently: the sound is
+    // recorded on GamePlayer's real-time audio clock, beside the frames or after them. The sound row
+    // exists only for a run that records one.
+    //
+    // THE LAST FRAME IS FROZEN, not dropped. The moment rendering ends, the capture's texture is
+    // copied into the window's own (_frozen) - the service reports the next stage BEFORE it releases
+    // the capture, and a background pointing at a released render texture draws white. It stays,
+    // shrunk under the parameters, with the result line coloured by outcome, until the next run.
 
     /// <summary> The Export Video window: ffmpeg status, parameters, destination, progress. </summary>
     public sealed class VideoExportView : View
@@ -112,6 +119,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private const string StageDoneKey = "editor_video-export_stage_done";
         private const string StageFailedKey = "editor_video-export_stage_failed";
         private const string StageCancelledKey = "editor_video-export_stage_cancelled";
+        private const string SoundAfterFramesKey = "editor_video-export_sound-after-frames";
+        private const string TrackFramesKey = "editor_video-export_track_frames";
+        private const string TrackSoundKey = "editor_video-export_track_sound";
 
         /// <summary> Where the docs page lives on the site, as the site routes it. </summary>
         public const string DocsPath = "editor/reference/video-export";
@@ -156,6 +166,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private const string CardWarningClass = "video-export-card--warning";
         private const string CardErrorClass = "video-export-card--error";
         private const string CompactClass = "video-export-running--compact";
+        private const string ResultOkClass = "video-export-result--ok";
+        private const string ResultErrorClass = "video-export-result--error";
 
         private static readonly Vector2Int[] Resolutions =
         {
@@ -222,6 +234,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly Toggle _effects;
         private readonly Toggle _audio;
         private readonly Toggle _engineAudio;
+        private readonly Toggle _soundAfterFrames;
         private readonly Label _dspWarning;
         private readonly Label _outputPath;
         private readonly Button _outputChoose;
@@ -230,6 +243,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly VisualElement _preview;
         private readonly Label _previewNote;
         private readonly Slider _progress;
+        private readonly Label _framesTrackLabel;
+        private readonly Label _framesValue;
+        private readonly VisualElement _soundTrack;
+        private readonly Label _soundTrackLabel;
+        private readonly Slider _soundProgress;
+        private readonly Label _soundValue;
         private readonly Label _progressText;
         private readonly Button _run;
         private readonly Button _stop;
@@ -244,6 +263,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private string _pendingPresetId;
         private VideoExportProgress _lastProgress;
         private Texture _shownFrames;
+        private RenderTexture _frozen;
 
         public VideoExportView(VideoExportService service, FfmpegProbe probe, FileSystemService fileSystem,
             GameData gameData, LocalizationService localization, ILocalizedText loc, BusyGateService busy,
@@ -300,6 +320,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _effects = Root.Q<Toggle>("video-export-effects");
             _audio = Root.Q<Toggle>("video-export-audio");
             _engineAudio = Root.Q<Toggle>("video-export-engine-audio");
+            _soundAfterFrames = Root.Q<Toggle>("video-export-sound-after-frames");
             _dspWarning = Root.Q<Label>("video-export-dsp-warning");
             _outputPath = Root.Q<Label>("video-export-output-path");
             _outputChoose = Root.Q<Button>("video-export-output-choose");
@@ -308,6 +329,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _preview = Root.Q<VisualElement>("video-export-preview");
             _previewNote = Root.Q<Label>("video-export-preview-note");
             _progress = Root.Q<Slider>("video-export-progress");
+            _framesTrackLabel = Root.Q<Label>("video-export-frames-track-label");
+            _framesValue = Root.Q<Label>("video-export-frames-track-value");
+            _soundTrack = Root.Q<VisualElement>("video-export-sound-track");
+            _soundTrackLabel = Root.Q<Label>("video-export-sound-track-label");
+            _soundProgress = Root.Q<Slider>("video-export-sound-progress");
+            _soundValue = Root.Q<Label>("video-export-sound-track-value");
             _progressText = Root.Q<Label>("video-export-progress-text");
             _run = Root.Q<Button>("video-export-run");
             _stop = Root.Q<Button>("video-export-stop");
@@ -362,6 +389,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _preroll.SubscribeCallbackValue<float>(_ => _runBusy.Refresh()).AddTo(_disposables);
             _audio.SubscribeCallbackValue<bool>(_ => RefreshEnabled()).AddTo(_disposables);
             _engineAudio.SubscribeCallbackValue<bool>(_ => RefreshEnabled()).AddTo(_disposables);
+            _soundAfterFrames.SubscribeCallbackValue<bool>(_ => RefreshEnabled()).AddTo(_disposables);
 
             _botChoices.Register().AddTo(_disposables);
             _probe.Changed.Subscribe(_ => OnProbeChanged()).AddTo(_disposables);
@@ -378,6 +406,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _cancelDisposable?.Dispose();
             _botChoices.Dispose();
             _disposables.Dispose();
+            ReleaseFrozen();
         }
 
         protected override void ShowImpl()
@@ -439,6 +468,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _effects.SetValueWithoutNotify(settings.Effects);
             _audio.SetValueWithoutNotify(settings.Audio);
             _engineAudio.SetValueWithoutNotify(settings.EngineAudio);
+            _soundAfterFrames.SetValueWithoutNotify(settings.SoundAfterFrames);
 
             _pendingPresetId = settings.PresetId;
         }
@@ -461,6 +491,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             settings.Effects = _effects.value;
             settings.Audio = _audio.value || SelectedPreset.IsAudioOnly;
             settings.EngineAudio = _engineAudio.value;
+            settings.SoundAfterFrames = _soundAfterFrames.value;
             settings.PresetId = SelectedPreset.IsValid ? SelectedPreset.Id : _pendingPresetId;
             return settings;
         }
@@ -653,6 +684,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             // offline - and only an offline mix leaves the effects out.
             var engineMix = pictures && preset.CarriesAudio && _audio.value && _engineAudio.value;
             Display(_engineAudio.parent, pictures && preset.CarriesAudio && _audio.value);
+            Display(_soundAfterFrames.parent, engineMix);
             RefreshFormatInfo(preset);
 
             var sound = preset.IsAudioOnly || (_audio.value && preset.CarriesAudio);
@@ -660,11 +692,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             Display(_outputFolder, _fileSystem.CanRevealFolder);
 
             // Running: the preview takes the window. After a run: the parameters come back, with the
-            // result line under them.
+            // frozen last frame, both timelines and the result line under them.
             Display(_content, !running);
-            // A stopped run leaves nothing behind: the author asked for it to go away.
-            Display(_running, running || (_lastProgress.IsFinal && _lastProgress.Stage != VideoExportStage.Cancelled));
+            Display(_running, running || _lastProgress.IsFinal);
             _running.EnableInClassList(CompactClass, !running);
+            Display(_preview, running || _frozen != null);
 
             Display(_run, !running);
             Display(_stop, running);
@@ -762,16 +794,22 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private async UniTaskVoid RunAsync(VideoExportSettings settings, string output)
         {
             _lastProgress = default;
-            ShowFrames(false);
+            ShowPreview(null);
+            ReleaseFrozen();
             _previewNote.text = Capitalized(_loc.Get(StagePreparingKey));
             _progress.SetValueWithoutNotify(0f);
+            _framesValue.text = string.Empty;
+            Display(_soundTrack, false);
             _progressText.text = string.Empty;
+            _progressText.EnableInClassList(ResultOkClass, false);
+            _progressText.EnableInClassList(ResultErrorClass, false);
 
             var task = _service.RunAsync(settings, output);
             RefreshEnabled();
 
             await task;
-            ShowFrames(false);
+            // The capture is gone by now; only the frozen copy may stay on screen.
+            if (_shownFrames != _frozen) ShowPreview(_frozen);
             _customOutput = null;
             RefreshOutput();
             RefreshEnabled();
@@ -781,20 +819,42 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             _lastProgress = progress;
 
-            // Frames exist only while rendering; everywhere else the note says what is happening.
+            // Frames exist only while rendering. The first report after that freezes the last one,
+            // while the capture still holds it; before any frame the note says what is happening.
             var rendering = progress.Stage == VideoExportStage.Rendering && _service.Preview is RenderTexture;
-            ShowFrames(rendering);
-            if (!rendering) _previewNote.text = Capitalized(_loc.Get(StageKey(progress.Stage)));
+            if (rendering)
+            {
+                ShowPreview(_service.Preview);
+            }
+            else
+            {
+                if (_shownFrames is RenderTexture live && live != _frozen) Freeze(live);
+                ShowPreview(_frozen);
+                _previewNote.text = Capitalized(_loc.Get(StageKey(progress.Stage)));
+            }
 
             _progress.highValue = Mathf.Max(1, progress.FrameCount);
             _progress.SetValueWithoutNotify(progress.Frame);
+            _framesValue.text = progress.FrameCount > 0 ? progress.Frame + " / " + progress.FrameCount : string.Empty;
+
+            Display(_soundTrack, progress.HasSound);
+            if (progress.HasSound)
+            {
+                _soundProgress.highValue = 1f;
+                _soundProgress.SetValueWithoutNotify(progress.Sound);
+                _soundValue.text = Mathf.FloorToInt(progress.Sound * 100f) + "%";
+            }
 
             string text;
-            if (progress.Stage is VideoExportStage.Baking or VideoExportStage.RecordingSound)
+            if (progress.Stage == VideoExportStage.Baking)
             {
                 var percent = progress.FrameCount > 0 ? 100 * progress.Frame / progress.FrameCount : 0;
-                text = _loc.Get(progress.Stage == VideoExportStage.Baking ? BakingProgressKey : SoundProgressKey,
-                    percent, FormatSeconds(progress.ElapsedSeconds));
+                text = _loc.Get(BakingProgressKey, percent, FormatSeconds(progress.ElapsedSeconds));
+            }
+            else if (progress.Stage == VideoExportStage.RecordingSound)
+            {
+                text = _loc.Get(SoundProgressKey, Mathf.FloorToInt(Mathf.Max(0f, progress.Sound) * 100f),
+                    FormatSeconds(progress.ElapsedSeconds));
             }
             else
             {
@@ -804,22 +864,47 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             if (!string.IsNullOrEmpty(progress.ErrorText)) text += "\n" + progress.ErrorText;
             _progressText.text = text;
+            _progressText.EnableInClassList(ResultOkClass, progress.Stage == VideoExportStage.Done);
+            _progressText.EnableInClassList(ResultErrorClass,
+                progress.Stage is VideoExportStage.Failed or VideoExportStage.Cancelled);
 
             if (progress.IsFinal || progress.Stage == VideoExportStage.Preparing) RefreshEnabled();
         }
 
-        // Dropped BEFORE the capture releases its texture (the service reports the next stage first):
-        // a background pointing at a released render texture draws white.
-        private void ShowFrames(bool show)
+        // Null shows the note instead of a frame.
+        private void ShowPreview(Texture frames)
         {
-            var frames = show ? _service.Preview as RenderTexture : null;
             if (frames == _shownFrames) return;
             _shownFrames = frames;
 
-            _preview.style.backgroundImage = frames != null
-                ? new StyleBackground(Background.FromRenderTexture(frames))
+            _preview.style.backgroundImage = frames is RenderTexture texture
+                ? new StyleBackground(Background.FromRenderTexture(texture))
                 : new StyleBackground(StyleKeyword.None);
             Display(_previewNote, frames == null);
+        }
+
+        // The capture's last frame, copied into a texture the window owns - see the header.
+        private void Freeze(RenderTexture live)
+        {
+            if (_frozen == null || _frozen.width != live.width || _frozen.height != live.height ||
+                _frozen.graphicsFormat != live.graphicsFormat)
+            {
+                ReleaseFrozen();
+                _frozen = new RenderTexture(live.width, live.height, 0, live.graphicsFormat)
+                    { name = "BH Video Export Frozen Frame" };
+                _frozen.Create();
+            }
+
+            Graphics.Blit(live, _frozen);
+        }
+
+        private void ReleaseFrozen()
+        {
+            if (_frozen == null) return;
+            if (_shownFrames == _frozen) ShowPreview(null);
+            _frozen.Release();
+            UnityEngine.Object.Destroy(_frozen);
+            _frozen = null;
         }
 
         private static string Capitalized(string text) =>
@@ -889,6 +974,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             Caption(_effects, EffectsKey);
             Caption(_audio, AudioKey);
             Caption(_engineAudio, EngineAudioKey);
+            Caption(_soundAfterFrames, SoundAfterFramesKey);
+            _framesTrackLabel.text = _loc.Get(TrackFramesKey);
+            _soundTrackLabel.text = _loc.Get(TrackSoundKey);
             _dspWarning.text = _loc.Get(DspWarningKey);
             _outputChoose.text = _loc.Get(OutputChooseKey);
             _outputReset.text = _loc.Get(OutputResetKey);

@@ -1042,8 +1042,8 @@
 }
 
 /* While an export runs the parameters are hidden and this takes the whole window: the preview
-   grows into every pixel the progress line leaves, so nothing scrolls. After a run it shrinks to the
-   result line, under the parameters again. */
+   grows into every pixel the two timelines and the progress line leave, so nothing scrolls. After a
+   run it shrinks under the parameters again, its last frame frozen above the result line. */
 .video-export-running {
     flex-grow: 1;
     flex-shrink: 1;
@@ -1053,16 +1053,17 @@
     display: none;
 }
 
+/* After a run the block keeps its own height and the parameters' scroll view gives way instead -
+   shrinking here squashed the frozen frame into a line. */
 .video-export-running--compact {
     flex-grow: 0;
+    flex-shrink: 0;
 }
 
 .video-export-running--compact .video-export-preview {
-    display: none;
-}
-
-.video-export-running--compact #video-export-progress {
-    display: none;
+    flex-grow: 0;
+    flex-shrink: 0;
+    height: 320px;
 }
 
 .video-export-running--compact .video-export-running-warning {
@@ -1077,6 +1078,43 @@
     font-size: 30px;
     white-space: normal;
     -unity-text-align: middle-center;
+}
+
+/* The two timelines of a run, one row each: what they are, the bar, how far. Frames and sound
+   advance independently - the sound on its own real-time clock. */
+.video-export-track {
+    flex-shrink: 0;
+    flex-direction: row;
+    align-items: center;
+    margin-top: 8px;
+}
+
+.video-export-track-label {
+    width: 160px;
+    flex-shrink: 0;
+}
+
+.video-export-track-bar {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin: 0;
+}
+
+.video-export-track-value {
+    width: 240px;
+    flex-shrink: 0;
+    -unity-text-align: middle-right;
+}
+
+/* The result line once a run has ended: green when the file is there, red when it is not. */
+.video-export-result--ok {
+    color: var(--color-success);
+    opacity: 1;
+}
+
+.video-export-result--error {
+    color: var(--color-error);
+    opacity: 1;
 }
 
 /* What the chosen container and codec produce, under them, read-only. */

@@ -1,37 +1,42 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
 namespace BH.Services.GameEditor.VideoExport.Audio
 {
-    // THE SOUND WITH EFFECTS, RECORDED IN REAL TIME. A track's effects run in Unity's AudioMixer
-    // (FMOD DSP), which pure C# cannot reproduce, and AudioRenderer - the offline capture Unity
-    // Recorder uses - gave no samples at all in an IL2CPP player (2026-10-03: GetSampleCountForCaptureFrame
-    // was 0 on 11237 of 11237 frames). So after the frames, the level plays once more at real speed
-    // and ListenerTap copies the listener's final mix, keeping the speakers silent.
+    // THE SOUND WITH EFFECTS, RECORDED IN REAL TIME, WHILE THE FRAMES RENDER. A track's effects run in
+    // Unity's AudioMixer (FMOD DSP), which pure C# cannot reproduce, and AudioRenderer - the offline
+    // capture Unity Recorder uses - gave no samples at all in an IL2CPP player (2026-10-03:
+    // GetSampleCountForCaptureFrame was 0 on 11237 of 11237 frames). So the level's sound plays at
+    // real speed on GamePlayer's audio clock (LevelPlayer.StartAudioClock) - a second timeline that
+    // only the sound follows - while the frames step at the speed of the GPU, and ListenerTap copies
+    // the listener's final mix, keeping the speakers silent.
     //
-    // ALIGNMENT IS BY THE AUDIO CLOCK. Each main-thread frame pairs the level time with
-    // AudioSettings.dspTime; both advance in real time, so their difference is one constant (its
-    // median is taken against frame jitter), and level time t is DSP time t - offset. The tap knows the
-    // DSP time of its first sample, which turns that into a sample index. The output latency of a
-    // source starting is not corrected - measured at under one 60 fps frame is the expectation, and
-    // the author's build is the measurement (the log line carries the offset).
+    // ALIGNMENT IS BY CONSTRUCTION. The clock pins a level time to a DSP time when it starts, and the
+    // sound follows dspTime from there, so level time t is DSP time t - offset with one exact offset.
+    // The tap knows the DSP time of its first sample, which turns that into a sample index. The output
+    // latency of a source starting is not corrected - the log line carries the start, and the
+    // sequential pass this replaced measured it at 17 ms (2026-10-03).
     //
-    // NOT PARALLEL WITH THE FRAMES, on purpose: the mixer runs at the speed of the audio device, the
-    // frames at the speed of the GPU, and any frame slower than real time would have the audio run
-    // ahead of the level - AudioProvider would reseek the sources and the hitch would be in the video.
+    // A sequential pass (the level played again after the frames) was the first version: it worked,
+    // and cost the range's whole length on top of the render. It is gone because the clock needs no
+    // second playthrough, not because it was wrong.
 
     /// <summary> One real-time recording of the engine's output, cut to a level-time range. </summary>
     public sealed class EngineAudioPass : IDisposable
     {
+        /// <summary> Frames the tap stays on after the pass is disposed, so the mute that precedes it
+        /// reaches the sources before the speakers are handed back. </summary>
+        private const int TapReleaseFrames = 3;
+
         private readonly string _rawPath;
-        private readonly List<double> _offsets = new();
         private ListenerTap _tap;
         private FileStream _raw;
         private BinaryWriter _rawWriter;
         private long _rawSamples;
+        private double _offset = double.NaN;
 
         public EngineAudioPass(string rawPath) => _rawPath = rawPath;
 
@@ -55,13 +60,23 @@ namespace BH.Services.GameEditor.VideoExport.Audio
             return true;
         }
 
-        public void Arm() => _tap.Arm();
-
-        /// <summary> Records this frame's (level time, DSP time) pair and drains the tap. Main thread. </summary>
-        public void Tick(double levelTime)
+        /// <summary> Starts recording; <paramref name="levelTime"/> plays at <paramref name="dspTime"/>
+        /// (what LevelPlayer.StartAudioClock pinned). Main thread. </summary>
+        public void Arm(double levelTime, double dspTime)
         {
-            _offsets.Add(levelTime - AudioSettings.dspTime);
-            Drain();
+            _offset = levelTime - dspTime;
+            _tap.Arm();
+        }
+
+        /// <summary> Moves what the tap holds to disk. Main thread, as often as convenient. </summary>
+        public void Drain()
+        {
+            if (_tap == null || _rawWriter == null) return;
+            while (_tap.TryDequeue(out var chunk))
+            {
+                for (var i = 0; i < chunk.Length; i++) _rawWriter.Write(chunk[i]);
+                _rawSamples += chunk.Length;
+            }
         }
 
         /// <summary> Stops recording and drains what is left. Main thread. </summary>
@@ -78,17 +93,14 @@ namespace BH.Services.GameEditor.VideoExport.Audio
         public bool WriteRange(string wavPath, double t0, double t1)
         {
             var firstDsp = _tap != null ? _tap.FirstDspTime : -1d;
-            if (Channels <= 0 || _rawSamples == 0 || firstDsp < 0d || _offsets.Count == 0)
+            if (Channels <= 0 || _rawSamples == 0 || firstDsp < 0d || double.IsNaN(_offset))
             {
                 Report = $"nothing recorded (samples {_rawSamples}, channels {Channels})";
                 return false;
             }
 
-            _offsets.Sort();
-            var offset = _offsets[_offsets.Count / 2];
-
             // Level time t is DSP time t - offset; the first recorded frame is at firstDsp.
-            var startFrame = (long)Math.Round((t0 - offset - firstDsp) * SampleRate);
+            var startFrame = (long)Math.Round((t0 - _offset - firstDsp) * SampleRate);
             var frames = (long)Math.Round((t1 - t0) * SampleRate);
             var recordedFrames = _rawSamples / Channels;
 
@@ -127,26 +139,27 @@ namespace BH.Services.GameEditor.VideoExport.Audio
             }
 
             Report = $"rate {SampleRate} Hz x{Channels}, recorded {recordedFrames / (double)SampleRate:0.00} s, " +
-                     $"offset {offset:0.0000} s over {_offsets.Count} frames, start {startFrame} frames, peak {peak:0.0000}";
+                     $"offset {_offset:0.0000} s, start {startFrame} frames, peak {peak:0.0000}";
             return peak > 0f;
         }
 
+        /// <summary> Closes the files now; the tap goes a few frames later, see
+        /// <see cref="TapReleaseFrames"/>. Main thread. </summary>
         public void Dispose()
         {
-            if (_tap != null) Object.Destroy(_tap);
             _rawWriter?.Dispose();
             _raw?.Dispose();
             _rawWriter = null;
             _raw = null;
-        }
 
-        private void Drain()
-        {
-            while (_tap.TryDequeue(out var chunk))
+            var tap = _tap;
+            _tap = null;
+            if (tap == null) return;
+            tap.Disarm();
+            UniTask.DelayFrame(TapReleaseFrames).ContinueWith(() =>
             {
-                for (var i = 0; i < chunk.Length; i++) _rawWriter.Write(chunk[i]);
-                _rawSamples += chunk.Length;
-            }
+                if (tap != null) Object.Destroy(tap);
+            }).Forget();
         }
     }
 }

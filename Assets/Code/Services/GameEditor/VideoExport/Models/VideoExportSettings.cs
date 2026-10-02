@@ -48,10 +48,14 @@ namespace BH.Services.GameEditor.VideoExport.Models
         public bool Effects;
         public bool Audio;
 
-        /// <summary> When the level has active track effects, record the engine's own mix in a
-        /// real-time pass after the frames (EngineAudioPass), effects included, rather than re-mixing
-        /// the tracks offline without them. </summary>
+        /// <summary> When the level has active track effects, record the engine's own mix in real
+        /// time (EngineAudioPass), effects included, rather than re-mixing the tracks offline without
+        /// them. </summary>
         public bool EngineAudio;
+
+        /// <summary> Record that sound after the last frame instead of while the frames render. Slower
+        /// by the range's length; for a level heavy enough that the parallel recording stutters. </summary>
+        public bool SoundAfterFrames;
         public float PrerollSeconds;
         public string PresetId;
         public VideoQuality Quality;
@@ -72,6 +76,7 @@ namespace BH.Services.GameEditor.VideoExport.Models
             Effects = true,
             Audio = true,
             EngineAudio = true,
+            SoundAfterFrames = false,
             PrerollSeconds = 2f,
             PresetId = "h264_mp4",
             Quality = VideoQuality.High,

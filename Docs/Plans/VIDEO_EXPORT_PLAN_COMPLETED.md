@@ -404,6 +404,17 @@ Read first: root `CLAUDE.md`, `Assets/Code/Services/GameEditor/CLAUDE.md` and it
 > lacked the TYPE's default instead of the fallback's - so the BotKind default could not have applied
 > to a local.json from the first build, as Revision 1 claimed it would.
 
+> **Revision 4 (2026-10-03), final**: AudioRenderer delivered no samples at all in an IL2CPP player
+> (`empty 11237` of `pumped 11237`) and is gone. The sound with effects is recorded in REAL TIME
+> instead, by tapping the AudioListener (`EngineAudioPass` + `ListenerTap`), on a second timeline in
+> `GamePlayer`: `LevelPlayer.StartAudioClock` makes the audio half of every frame follow real time off
+> `dspTime` while the visuals follow the stepped time, so sound records in parallel with the frames
+> and a run lasts max(render, range). `SoundAfterFrames` (off by default) records it after the last
+> frame instead, for a level heavy enough to make the parallel sound stutter. The window shows frames
+> and sound as two timelines, freezes the last frame after a run, and colours the result line. The
+> running warning says only "do not close" - a phone has no minimize. Verified by the author in a
+> Windows IL2CPP build: effects audible, sound in sync, `start 0 frames`.
+
 ### Phase 6 - audio (spike, then one branch)
 
 > **Progress (2026-10-02)**: **branch 6B**, without the 6A spike - the author asked for every phase

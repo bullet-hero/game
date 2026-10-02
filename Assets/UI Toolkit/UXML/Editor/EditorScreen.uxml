@@ -2263,6 +2263,11 @@
                         <ui:Toggle name="video-export-engine-audio" class="toggle1 video-export-control"/>
                         <BH.Services.Shared.Elements.HintTooltipButton key="hint_editor_video-export_engine-audio" class="hint-btn--field"/>
                     </ui:VisualElement>
+                    <ui:VisualElement class="video-export-row">
+                        <ui:Label text="" name="video-export-sound-after-frames-label" class="text1 runtime-text video-export-label"/>
+                        <ui:Toggle name="video-export-sound-after-frames" class="toggle1 video-export-control"/>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_editor_video-export_sound-after-frames" class="hint-btn--field"/>
+                    </ui:VisualElement>
                     <ui:Label text="" name="video-export-dsp-warning" class="text1 runtime-text video-export-note"/>
                 </ui:VisualElement>
                 <ui:VisualElement name="video-export-output" class="video-export-section">
@@ -2282,7 +2287,16 @@
                 <ui:VisualElement name="video-export-preview" class="video-export-preview">
                     <ui:Label text="" name="video-export-preview-note" class="text1 runtime-text video-export-preview-note"/>
                 </ui:VisualElement>
-                <ui:Slider value="0" high-value="1" name="video-export-progress" fill="true" class="slider-progressbar1"/>
+                <ui:VisualElement name="video-export-frames-track" class="video-export-track">
+                    <ui:Label text="" name="video-export-frames-track-label" class="text1 runtime-text video-export-track-label"/>
+                    <ui:Slider value="0" high-value="1" name="video-export-progress" fill="true" class="slider-progressbar1 video-export-track-bar"/>
+                    <ui:Label text="" name="video-export-frames-track-value" class="text1 video-export-track-value"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="video-export-sound-track" class="video-export-track">
+                    <ui:Label text="" name="video-export-sound-track-label" class="text1 runtime-text video-export-track-label"/>
+                    <ui:Slider value="0" high-value="1" name="video-export-sound-progress" fill="true" class="slider-progressbar1 video-export-track-bar"/>
+                    <ui:Label text="" name="video-export-sound-track-value" class="text1 video-export-track-value"/>
+                </ui:VisualElement>
                 <ui:Label text="" name="video-export-progress-text" class="text1 runtime-text video-export-note"/>
             </ui:VisualElement>
             <ui:VisualElement name="buttons" style="height: 90px; flex-shrink: 0; flex-direction: row; justify-content: center; align-items: center;">

@@ -200,7 +200,7 @@ Predicted by the dry run (the real run may add lines for files written since):
 - `.claude/skills/changelog/SKILL.md:250-252` - `70bc3b29`, `dfc8d5dc` (the `gv1.0.0` example)
 - `Docs/Plans/FIXES_4_PLAN_COMPLETED.md:117` - `44963b48`
 - `Docs/Plans/VERSIONS_PLAN_COMPLETED.md:369-373,380` - six game hashes
-- `Docs/Plans/VIDEO_EXPORT_PLAN.md:412` - SDK `9311b96`, `48cedbf`
+- `Docs/Plans/VIDEO_EXPORT_PLAN_COMPLETED.md:439` - SDK `9311b96`, `48cedbf`
 - `Docs/Plans/ZIP_ARCHIVE_PLAN_COMPLETED.md:323-324` - `b4d91b8a`, `030b96d6`
 
 Unchanged, must not be touched: `bd95692c` (`PrefabMaterializer.cs:382`, two `Docs/Issues/` files),

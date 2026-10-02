@@ -24,6 +24,10 @@ namespace BH.GamePlayer.Jobs
     {
         [ReadOnly] public FrameData Data;
 
+        /// <summary> The frame the audio tracks are queried at; <c>FrameRules.NoFrame</c> (the
+        /// default) means <c>Data.Frame</c>. Differs only while LevelPlayer's audio clock runs. </summary>
+        [ReadOnly] public int AudioFrame;
+
         public NativeIntervalIndex<ObjectId> Frame2Id;
         public NativeIntervalIndex<AudioId> Audio2Id;
         [ReadOnly] public NativeHashSet<ObjectId> InframeIds;
@@ -55,7 +59,7 @@ namespace BH.GamePlayer.Jobs
             // index replaced wrote out of bounds when queried straight into a NativeArray. The scratch list also reports the exact demand for free -
             // that's what drives capacity growth in LevelPlayer.
             Frame2Id.Query(Data.Frame, ref FrameIds.QueryScratch);
-            Audio2Id.Query(Data.Frame, ref FrameIds.AudioQueryScratch);
+            Audio2Id.Query(AudioFrame != FrameRules.NoFrame ? AudioFrame : Data.Frame, ref FrameIds.AudioQueryScratch);
             FrameIds.ShapeOpaqueOrder.Clear();
 
             var instancesCapacity = FrameIds.InstancesCapacity;

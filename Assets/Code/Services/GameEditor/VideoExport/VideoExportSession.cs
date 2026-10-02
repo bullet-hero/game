@@ -130,9 +130,6 @@ namespace BH.Services.GameEditor.VideoExport
         /// <summary> The seed the export renders with. </summary>
         public uint Seed { get; private set; }
 
-        /// <summary> Whether the level is playing in real time for the sound pass. </summary>
-        public bool Realtime { get; private set; }
-
         /// <summary> Takes the editor over and seeks to the pre-roll start. Main thread. </summary>
         public void Begin()
         {
@@ -161,9 +158,8 @@ namespace BH.Services.GameEditor.VideoExport
             Seed = _settings.Seed != BH.SDK.Rules.LevelRules.NullSeed ? _player.ApplySeed(_settings.Seed) : _seed;
             UnityEngine.Random.InitState(unchecked((int)Seed));
 
-            // Muted for the whole frame pass: the engine plays the level at render speed rather than
-            // real time. The sound is either mixed offline or recorded in a pass of its own
-            // (BeginRealtimeAudio, EngineAudioPass).
+            // Muted until StartAudio: the frames play the level at render speed, which is never
+            // what it sounds like. The sound is either mixed offline or played on the audio clock.
             _levelPlayer.AudioMuted = true;
             _levelPlayer.PostProcessingActive = _settings.PostProcessing;
             _levelPlayer.EffectsActive = _settings.Effects;
@@ -177,43 +173,31 @@ namespace BH.Services.GameEditor.VideoExport
             Seek();
         }
 
-        // THE SOUND PASS PLAYS THE LEVEL AGAIN, IN REAL TIME, after the last frame: the engine's own
-        // mixer only runs at the speed of the audio device, and AudioRenderer - the offline way round
-        // that - delivered no samples at all in an IL2CPP player (2026-10-03). Nothing visual matters
-        // here, so the export camera, effects, post-processing and the avatar are all switched off;
-        // the level plays at full volume into EngineAudioPass's tap, which keeps the speakers silent.
+        // THE SOUND RUNS ON ITS OWN CLOCK, BESIDE THE FRAMES (LevelPlayer.StartAudioClock): real
+        // time from fromTime, at full volume, into EngineAudioPass's tap, which keeps the speakers
+        // silent. The player's volume settings are a property of their room, not of the video.
 
-        /// <summary> Switches the session to the real-time sound pass, playing from
-        /// <paramref name="fromTime"/>. Main thread, after the frame pass is done. </summary>
-        public void BeginRealtimeAudio(double fromTime)
+        /// <summary> Starts the level's sound playing from <paramref name="fromTime"/> in real time,
+        /// independently of the frames. Returns the DSP time it is pinned to. Main thread. </summary>
+        public double StartAudio(double fromTime)
         {
-            if (!_begun) return;
-            Realtime = true;
-
-            Time.captureDeltaTime = 0f;
-            _capture.SetRendering(false);
-            _avatar.ExportOverride = BotKind.None;
-            _levelPlayer.EffectsActive = false;
-            _levelPlayer.PostProcessingActive = false;
-
+            if (!_begun) return AudioSettings.dspTime;
             _levelPlayer.GameVolume = 1f;
             AudioListener.volume = 1f;
             _levelPlayer.AudioMuted = false;
-
-            _player.SeekFrame(FrameUtils.ToFrame((float)fromTime, _levelFps));
-            Assert();
-            _playData.timeLevel = (float)fromTime;
+            return _levelPlayer.StartAudioClock(fromTime);
         }
 
-        /// <summary> Re-asserts playback during the sound pass: the editor's own panels write loop,
-        /// play and speed on selection changes. </summary>
-        public void KeepPlaying() => Assert();
+        /// <summary> The level time the sound is at, while it runs. </summary>
+        public double AudioTime => _levelPlayer.AudioClockTime;
 
-        /// <summary> Mutes the level before the sound pass lets go of the output, so the frames
-        /// between the last one recorded and the hand-back are never heard. </summary>
-        public void SilenceLevel()
+        /// <summary> Mutes the level and hands its sound back to the frames - before the tap lets go
+        /// of the output, so nothing after the recorded range is ever heard. </summary>
+        public void StopAudio()
         {
-            if (_begun) _levelPlayer.AudioMuted = true;
+            if (!_begun) return;
+            _levelPlayer.AudioMuted = true;
+            _levelPlayer.StopAudioClock();
         }
 
         /// <summary> Ends a hold: the avatar appears now, and the run seeks back to its first step,
@@ -284,6 +268,7 @@ namespace BH.Services.GameEditor.VideoExport
             if (!_begun) return;
 
             _preview.SetExporting(false);
+            _levelPlayer.StopAudioClock();
             _avatar.ExportOverride = _avatarOverride;
             _levelPlayer.EffectsActive = _effectsActive;
             _levelPlayer.PostProcessingActive = _postProcessingActive;

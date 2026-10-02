@@ -20,7 +20,7 @@ degrading it.
 | `Ffmpeg/FfmpegEncoder` | pass 1 (frames -> temp video) and pass 2 (mux with the WAV) |
 | `VideoFrameCapture` | the export camera, its render target, ordered `AsyncGPUReadback` |
 | `VideoExportSession` | taking the editor over and stepping it, everything restored on `Dispose` |
-| `Audio/EngineAudioPass` + `ListenerTap` | the soundtrack with effects: a real-time pass after the frames, tapping the AudioListener's final mix |
+| `Audio/EngineAudioPass` + `ListenerTap` | the soundtrack with effects: played in real time on GamePlayer's audio clock while the frames render, tapping the AudioListener's final mix |
 | `Audio/AudioCapture` + `OfflineAudioMixer` | the fallback: the soundtrack re-mixed offline, without effects; always for sound-only formats |
 | `VideoExportService` | one run, start to cleanup; the busy slot; `IPostLateTickable` |
 | `RecordingPaths` | `recordings/<level id>/`, the job's `.tmp/<job>/`, default names |
@@ -60,13 +60,22 @@ degrading it.
   without a route declines and hands the avatar to the author's controls. `Release` creates the
   avatar and seeks back. A bake that ends without a route fails the export rather than recording the
   author steering.
-- **Sound with effects is a second, REAL-TIME pass** (`EngineAudioPass`), run only when the level
-  has active track effects and `EngineAudio` is on: effects live in Unity's AudioMixer, which pure C#
-  cannot reproduce. AudioRenderer was tried first and delivered zero samples on every frame in an
-  IL2CPP player (2026-10-03, `empty 11237` of `pumped 11237`) - do not go back to it without a new
-  measurement. The pass taps the listener with `OnAudioFilterRead` (copy, then clear: the speakers
-  stay silent), aligns by `AudioSettings.dspTime` against level time, and logs `engine sound pass: ...`.
-  It is not parallel with the frames on purpose - see its header.
+- **Sound with effects is recorded in REAL TIME, in parallel with the frames** (`EngineAudioPass`),
+  only when the level has active track effects and `EngineAudio` is on: effects live in Unity's
+  AudioMixer, which pure C# cannot reproduce. AudioRenderer was tried first and delivered zero samples
+  on every frame in an IL2CPP player (2026-10-03, `empty 11237` of `pumped 11237`) - do not go back to
+  it without a new measurement. The sound follows `GamePlayer`'s **audio clock**
+  (`LevelPlayer.StartAudioClock`): the audio half of every built frame - which tracks are alive, their
+  keys, effects and sources - is resolved at real time read off `dspTime`, while the visuals follow the
+  stepped time. Sound depends on no simulated state, which is what makes the split sound. The pass
+  taps the listener with `OnAudioFilterRead` (copy, then clear: the speakers stay silent), is aligned
+  exactly by the clock's pinned (level time, DSP time) pair, and logs `engine sound pass: ...`. A run
+  lasts max(render, range), not their sum. Costs: keyframed volume/pan/effect parameters move at the
+  engine's frame rate, a track entering its span starts up to one engine frame late, and interface
+  sounds made during the export land in the recording. `SoundAfterFrames` (off by default) starts
+  the same clock after the last frame instead, the level frozen - for a level heavy enough that the
+  parallel sound stutters; it costs the range's length on top. The window draws the two as separate
+  timelines (`VideoExportProgress.Sound`), and keeps the last frame frozen after the run.
 - **The fallback is branch 6B of the plan: re-mixed offline**, not recorded. `AudioCapture` reads clips and
   evaluates the volume/pan keyframes with the game's own `FrameMath` on the main thread;
   `OfflineAudioMixer` mixes on the encoder thread. DSP effects are not reproduced, and the window

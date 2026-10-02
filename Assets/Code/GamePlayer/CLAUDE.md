@@ -288,6 +288,11 @@ returning):
 `_effectsProvider.Apply` → `_textsProvider.Apply` → `_postProcessingProvider.Apply` →
 `_audioProvider.Apply` (only when time/speed/play actually changed) →
 `OverlapDetectionProvider.ForceUpdateData` (only when `FramePlayerData.Collision` is set).
+**The audio half can follow a second clock**: while `LevelPlayer.StartAudioClock` runs, the audio id
+query (`BuildIdsJob.AudioFrame`), `BuildAudioJob` and `AudioProvider` see a `FrameData` at real time
+read off `dspTime` (one sample shared with `AudioProvider.Apply`), speed 1, playing - whatever the
+caller simulates. Only the editor's video export uses it; the note above `StartAudioClock` says what
+it costs.
 **Shapes have no apply call here** - shape rendering is driven separately every
 `PresentationSystemGroup` tick by the DOTS `RenderInstancesSystem`, which reads
 `LevelFrameState.FrameShapeInstances`/`FrameIds` directly via a reference stashed by

@@ -43,10 +43,13 @@ namespace BH.Services.GameEditor.VideoExport
     //
     // THE SOUND COMES FROM ONE OF TWO PLACES. The tracks are re-mixed offline (OfflineAudioMixer) -
     // fast, exact in time, without their effects. When the level HAS active track effects and
-    // EngineAudio is on (the default), the level is played once more in real time after the frames and
-    // the engine's own output is recorded instead (EngineAudioPass) - every effect exactly as the game
-    // plays it, at the cost of the range's length in extra time. A pass that records nothing falls
-    // back to the offline mix with a warning.
+    // EngineAudio is on (the default), the level's sound plays in real time on GamePlayer's audio
+    // clock WHILE the frames render, and the engine's own output is recorded (EngineAudioPass) -
+    // every effect exactly as the game plays it. The run then takes the longer of the render and the
+    // range's length, never their sum. SoundAfterFrames moves the recording after the last frame
+    // instead (the level frozen, the sound alone on the clock), for a level whose render is heavy
+    // enough to make the parallel sound stutter. A pass that records nothing falls back to the
+    // offline mix with a warning.
     //
     // A SOUND-ONLY FORMAT SKIPS 3 AND 4 ENTIRELY: no camera, no session, nothing stepped - the mix
     // is computed from the level's data alone, which is the whole reason it can be.
@@ -74,8 +77,8 @@ namespace BH.Services.GameEditor.VideoExport
         /// <summary> Resolution of the Baking progress, which reports a fraction. </summary>
         private const int BakeSteps = 1000;
 
-        /// <summary> How long the sound pass plays past the range's end, so the last frames of the
-        /// mix are on the tap before it stops. </summary>
+        /// <summary> How long the sound plays past the range's end, so the last frames of the mix
+        /// are on the tap before it stops. </summary>
         private const double SoundPassTail = 0.3d;
 
         private readonly GameData _gameData;
@@ -101,6 +104,9 @@ namespace BH.Services.GameEditor.VideoExport
         private CancellationTokenSource _cancel;
         private Stopwatch _clock;
         private int _frameCount;
+        private float _sound = VideoExportProgress.NoSound;
+        private double _soundFrom;
+        private double _soundEnd;
 
         public VideoExportService(GameData gameData, PlayData playData, PlayerService player, LevelPlayer levelPlayer,
             RegistryManager registry, LocalizationService localization, EditorAvatarService avatar,
@@ -170,9 +176,11 @@ namespace BH.Services.GameEditor.VideoExport
             IsRunning = true;
             _cancel = new CancellationTokenSource();
             _clock = Stopwatch.StartNew();
+            _sound = VideoExportProgress.NoSound;
             var token = _cancel.Token;
 
             FfmpegEncoder encoder = null;
+            EngineAudioPass sound = null;
             Thread encoderThread = null;
             string encoderFailure = null;
             string tempFolder = null;
@@ -262,6 +270,12 @@ namespace BH.Services.GameEditor.VideoExport
                     LastHadDspEffects = hasDsp;
                 }
 
+                // In parallel it starts before the first counted frame, so the frames never wait for
+                // the sound; after the frames it shows as a timeline at 0 until then.
+                var engineSound = tracks != null && tracks.Count > 0 && settings.EngineAudio && LastHadDspEffects;
+                if (engineSound && !settings.SoundAfterFrames) sound = StartEngineSound(timeline, tempFolder);
+                else if (engineSound) _sound = 0f;
+
                 var capture = _capture;
                 var activeEncoder = encoder;
                 encoderThread = new Thread(() =>
@@ -298,6 +312,7 @@ namespace BH.Services.GameEditor.VideoExport
                     if (token.IsCancellationRequested) return Cancelled();
                     var failure = _capture.Failure ?? Volatile.Read(ref encoderFailure);
                     if (failure != null) return Fail(failure);
+                    TickSound(sound);
                 }
 
                 // Every armed frame must reach the encoder before the camera goes away.
@@ -309,18 +324,32 @@ namespace BH.Services.GameEditor.VideoExport
                     if (token.IsCancellationRequested) return Cancelled();
                     var failure = _capture.Failure ?? Volatile.Read(ref encoderFailure);
                     if (failure != null) return Fail(failure);
+                    TickSound(sound);
                 }
 
                 _capture.CompleteAdding();
+                _capture.SetRendering(false);
                 await UniTask.WaitUntil(() => !encoderThread.IsAlive, cancellationToken: token);
                 var encoded = Volatile.Read(ref encoderFailure);
                 if (encoded != null) return Fail(encoded);
 
+                // After the frames: the level stays frozen on its last one, and only the sound plays.
+                if (engineSound && settings.SoundAfterFrames) sound = StartEngineSound(timeline, tempFolder);
+
+                // A render faster than real time - or a recording after the frames - waits here for
+                // the sound to reach the range's end.
                 string engineWav = null;
-                if (tracks != null && tracks.Count > 0 && settings.EngineAudio && LastHadDspEffects)
+                if (sound != null)
                 {
-                    engineWav = await RecordEngineSoundAsync(timeline, tempFolder, token);
-                    if (token.IsCancellationRequested) return Cancelled();
+                    while (_levelPlayer.AudioClockRunning)
+                    {
+                        Report(VideoExportStage.RecordingSound, _frameCount, _frameCount);
+                        await UniTask.Yield(PlayerLoopTiming.Update);
+                        if (token.IsCancellationRequested) return Cancelled();
+                        TickSound(sound);
+                    }
+
+                    engineWav = await WriteEngineSoundAsync(sound, timeline, tempFolder, token);
 
                     // SILENCE IS NOT A RECORDING: a pass with nothing on the tap is the pass having
                     // failed, never the level's sound - the offline mix replaces it, and the author is
@@ -331,6 +360,7 @@ namespace BH.Services.GameEditor.VideoExport
                     }
                     else
                     {
+                        _sound = VideoExportProgress.NoSound;
                         BHLogger.LogWarning<VideoExportService>("engine sound pass recorded nothing; mixing offline.");
                         _userLogger.WarnKey(EngineAudioFallbackKey);
                     }
@@ -373,7 +403,9 @@ namespace BH.Services.GameEditor.VideoExport
             finally
             {
                 await UniTask.SwitchToMainThread();
+                // The session mutes the level before the pass lets go of the tap - see StopAudio.
                 ReleaseEditor();
+                sound?.Dispose();
                 if (!finished) encoder?.Abort();
                 encoder?.Dispose();
                 TryDeleteTemp(tempFolder);
@@ -501,46 +533,55 @@ namespace BH.Services.GameEditor.VideoExport
         private void Report(VideoExportStage stage, int frame, int count, string error = null)
         {
             var elapsed = _clock?.Elapsed.TotalSeconds ?? 0d;
-            _progress.OnNext(new VideoExportProgress(stage, frame, count, elapsed, error));
+            _progress.OnNext(new VideoExportProgress(stage, frame, count, elapsed, error, _sound));
         }
 
-        // The real-time sound pass; see EngineAudioPass. Null when it recorded nothing or was cancelled.
-        private async UniTask<string> RecordEngineSoundAsync(VideoExportTimeline timeline, string tempFolder,
-            CancellationToken token)
+        // The sound on the audio clock, from the pre-roll's start; see EngineAudioPass. Null when the
+        // scene has no listener to tap - the offline mix takes over, and the author is told.
+        private EngineAudioPass StartEngineSound(VideoExportTimeline timeline, string tempFolder)
         {
-            using var pass = new EngineAudioPass(Path.Combine(tempFolder, "engine-sound.raw"));
+            var pass = new EngineAudioPass(Path.Combine(tempFolder, "engine-sound.raw"));
             if (!pass.Begin())
             {
-                BHLogger.LogWarning<VideoExportService>("No AudioListener for the sound pass.");
+                pass.Dispose();
+                _sound = VideoExportProgress.NoSound;
+                BHLogger.LogWarning<VideoExportService>("No AudioListener for the sound pass; mixing offline.");
+                _userLogger.WarnKey(EngineAudioFallbackKey);
                 return null;
             }
 
-            var from = timeline.StartTime - timeline.PrerollTime;
-            var to = timeline.EndTime + SoundPassTail;
-            Report(VideoExportStage.RecordingSound, 0, BakeSteps);
-            _session.BeginRealtimeAudio(from);
-            await UniTask.Yield(PlayerLoopTiming.Update);
-            pass.Arm();
+            _soundFrom = timeline.StartTime - timeline.PrerollTime;
+            _soundEnd = timeline.EndTime + SoundPassTail;
+            _sound = 0f;
+            var dsp = _session.StartAudio(_soundFrom);
+            pass.Arm(_soundFrom, dsp);
+            return pass;
+        }
 
-            while (_playData.timeLevel < to)
-            {
-                await UniTask.Yield(PlayerLoopTiming.Update);
-                if (token.IsCancellationRequested) return null;
+        // Once per engine frame: the tap drained, the second timeline moved, and the sound stopped
+        // once it is past the range.
+        private void TickSound(EngineAudioPass sound)
+        {
+            if (sound == null || !_levelPlayer.AudioClockRunning) return;
+            sound.Drain();
+            var time = _session.AudioTime;
+            _sound = Mathf.Clamp01((float)((time - _soundFrom) / (_soundEnd - _soundFrom)));
+            if (time < _soundEnd) return;
 
-                _session.KeepPlaying();
-                pass.Tick(_playData.timeLevel);
-                var progress = Mathf.Clamp01((float)((_playData.timeLevel - from) / (to - from)));
-                Report(VideoExportStage.RecordingSound, (int)(progress * BakeSteps), BakeSteps);
-            }
+            _sound = 1f;
+            _session.StopAudio();
+            sound.Stop();
+        }
 
-            _session.SilenceLevel();
-            pass.Stop();
-
+        // The recorded range written out as a WAV. Null when it holds nothing.
+        private static async UniTask<string> WriteEngineSoundAsync(EngineAudioPass sound, VideoExportTimeline timeline,
+            string tempFolder, CancellationToken token)
+        {
             var wav = Path.Combine(tempFolder, "audio.wav");
-            var recorded = await UniTask.RunOnThreadPool(() => pass.WriteRange(wav, timeline.StartTime, timeline.EndTime),
+            var recorded = await UniTask.RunOnThreadPool(() => sound.WriteRange(wav, timeline.StartTime, timeline.EndTime),
                 cancellationToken: token);
             await UniTask.SwitchToMainThread();
-            BHLogger.Log<VideoExportService>("engine sound pass: " + pass.Report);
+            BHLogger.Log<VideoExportService>("engine sound pass: " + sound.Report);
             return recorded ? wav : null;
         }
 

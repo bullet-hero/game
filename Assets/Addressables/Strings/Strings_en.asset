@@ -15320,7 +15320,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 38831479805960192
-    m_Localized: 'On: when the tracks have effects, the level plays once more in real time after the frames and the game''s own sound is recorded, every effect included, while the speakers stay silent. The export takes longer by the length of the range. Off: the tracks are mixed separately, without their effects. Sound only always mixes separately'
+    m_Localized: 'On: when the tracks have effects, the level''s sound plays in real time while the frames render and the game''s own sound is recorded, every effect included, while the speakers stay silent. The export lasts at least the length of the range. Off: the tracks are mixed separately, without their effects. Sound only always mixes separately'
     m_Metadata:
       m_Items: []
   - m_Id: 38839723622391808
@@ -15330,6 +15330,22 @@ MonoBehaviour:
       - rid: 8394835541296415184
   - m_Id: 38839723672723456
     m_Localized: recording the sound with effects
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38848633745956864
+    m_Localized: Record the sound after the frames
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38848633783705600
+    m_Localized: Frames
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38848633783705601
+    m_Localized: Sound
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38848633792094208
+    m_Localized: 'Off (the default): the sound with effects is recorded while the frames render, and the export takes as long as the longer of the two. On: the sound is recorded in real time after the last frame, so the export takes longer by the length of the range. Turn it on when the level is heavy and the recorded sound stutters'
     m_Metadata:
       m_Items: []
   references:

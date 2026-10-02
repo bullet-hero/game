@@ -34,8 +34,13 @@ namespace BH.GamePlayer
         private readonly LevelPlayerSettings _playerSettings;
         private readonly RegistryManager _registryManager;
 
-        private FrameData _current = new(0f, -1, false, 1f, TimeData.Default);
+        private FrameData _currentAudio = new(0f, -1, false, 1f, TimeData.Default);
         private bool _limitReported;
+
+        private bool _audioClock;
+        private bool _audioForceApply;
+        private double _audioClockLevelTime;
+        private double _audioClockDspTime;
 
         private readonly Subject<FrameCapacities> _capacityChanged = new();
         private readonly Subject<FrameCapacities> _capacityLimitReached = new();
@@ -313,6 +318,52 @@ namespace BH.GamePlayer
             set => _postProcessingProvider.RequireCameraPass = value;
         }
 
+        // THE AUDIO CLOCK: A SECOND TIMELINE, FOR THE SOUND ALONE. Normally a track plays at the time
+        // of the frame being simulated. While this clock runs, the audio half of the frame - which
+        // tracks are alive (BuildIdsJob's audio query), their volume, pan, effects and position
+        // (BuildAudioJob), and the sources themselves (AudioProvider) - follows real time from the
+        // moment it started instead, read off AudioSettings.dspTime, playing at speed 1, while the
+        // visuals keep following whatever time the caller simulates. It exists for an offline video
+        // export: the frames step at the speed of the GPU, the mixer only runs at the speed of the
+        // audio device, and this is what lets both run at once and still be recorded with every
+        // effect. Sound never depends on the simulation (no job above reads an object, the avatar or
+        // a collision), which is the whole reason the split is sound.
+        //
+        // What it costs, both measured in frames of the CALLER: the clock is sampled once per
+        // Simulate, so keyframed volume, pan and effect parameters move at the simulation's own
+        // frame rate, and a track entering its span starts up to one simulated frame late (its
+        // position is right, its first moments are missing). The sources play on regardless - the
+        // audio thread never waits for this one.
+
+        /// <summary> Whether the sound follows <see cref="StartAudioClock"/> rather than the
+        /// simulated frame. </summary>
+        public bool AudioClockRunning => _audioClock;
+
+        /// <summary> The level time the sound is at while the audio clock runs. </summary>
+        public double AudioClockTime => AudioClockTimeAt(AudioSettings.dspTime);
+
+        private double AudioClockTimeAt(double dspTime) => _audioClockLevelTime + (dspTime - _audioClockDspTime);
+
+        /// <summary> Starts the sound playing from <paramref name="levelTime"/> in real time,
+        /// independently of the simulated frame - see the note above. Returns the DSP time that level
+        /// time is pinned to. </summary>
+        public double StartAudioClock(double levelTime)
+        {
+            _audioClockLevelTime = levelTime;
+            _audioClockDspTime = AudioSettings.dspTime;
+            _audioClock = true;
+            _audioForceApply = true;
+            return _audioClockDspTime;
+        }
+
+        /// <summary> Hands the sound back to the simulated frame. </summary>
+        public void StopAudioClock()
+        {
+            if (!_audioClock) return;
+            _audioClock = false;
+            _audioForceApply = true;
+        }
+
         // PROFILED STAGE BY STAGE, and the stages are the ones the comments below already name. The
         // scope form rather than Begin/End pairs because this method is full of conditional work: a
         // pair would have to be balanced along every path, and one missed End leaves the profiler's
@@ -322,9 +373,15 @@ namespace BH.GamePlayer
         {
             using var _ = Profile.Simulate();
 
+            // One DSP sample for the clock and for the sources it drives - see AudioProvider.Apply.
+            var dspTime = AudioSettings.dspTime;
+            var audio = _audioClock
+                ? new FrameData((float)AudioClockTimeAt(dspTime), true, 1f, data.TimeData, ref state.Settings)
+                : data;
+
             // Step 1 - build frame
             using (Profile.BuildFrame())
-                _frameStateBuilder.Build(ref LevelFrameState, ref state, data);
+                _frameStateBuilder.Build(ref LevelFrameState, ref state, data, audio);
 
             // Step 1.5 - the frame didn't fit into the current buffers: grow them and build it once
             // more, so the frame still renders in full. Costs one reallocation plus one extra Build,
@@ -335,7 +392,7 @@ namespace BH.GamePlayer
             // double, and it should read as a named event rather than as an unexplained spike.
             if (LevelFrameState.FrameIds.HasOverflow && TryGrowForFrame())
                 using (Profile.Regrow())
-                    _frameStateBuilder.Build(ref LevelFrameState, ref state, data);
+                    _frameStateBuilder.Build(ref LevelFrameState, ref state, data, audio);
 
             // Step 2 - apply frame
             // no apply for textures, system do it by itself
@@ -346,19 +403,20 @@ namespace BH.GamePlayer
             using (Profile.ApplyPostProcessing())
                 _postProcessingProvider.Apply(ref LevelFrameState, state.ColorCurves);
 
-            if (!BHMath.Approximately(data.Time, _current.Time)
-                || !BHMath.Approximately(data.Speed, _current.Speed) || data.Play != _current.Play)
+            if (_audioForceApply || !BHMath.Approximately(audio.Time, _currentAudio.Time)
+                || !BHMath.Approximately(audio.Speed, _currentAudio.Speed) || audio.Play != _currentAudio.Play)
             {
                 // special case only for audio because "time", "play" and "speed" is important for sources, especially in pause
+                _audioForceApply = false;
                 using (Profile.ApplyAudio())
-                    _audioProvider.Apply(ref LevelFrameState, data);
+                    _audioProvider.Apply(ref LevelFrameState, audio, _audioClock ? dspTime : AudioSettings.dspTime);
             }
 
             if (LevelFrameState.FramePlayerData.Value.Collision)
                 using (Profile.Collision())
                     OverlapDetectionProvider.ForceUpdateData(ref state, ref LevelFrameState);
 
-            _current = data;
+            _currentAudio = audio;
         }
 
         public void ClearLevel()
