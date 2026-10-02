@@ -87,7 +87,7 @@ namespace BH.Services.GameEditor.Services
         // thing to this service (tear the lines down, put them back when it goes away), and a mode
         // changed while the preview key is held has to come back to the right answer either way.
         protected override bool Hidden
-            => _preview.IsActive || !_gizmosMode.ActiveMode.HasSelectionBorder();
+            => _preview.OverlaysHidden || !_gizmosMode.ActiveMode.HasSelectionBorder();
 
         protected override void Create(ref LevelState levelState)
         {

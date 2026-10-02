@@ -951,7 +951,10 @@ namespace BH.Services.Root.Services.ProfileTransfer
                 if (!Directory.Exists(live)) continue;
 
                 foreach (var file in new DirectoryInfo(live).GetFiles("*", SearchOption.AllDirectories))
-                    total += file.Length;
+                {
+                    var relative = Path.GetRelativePath(live, file.FullName).Replace(Path.DirectorySeparatorChar, '/');
+                    if (!ProfileLayout.IsTransient(category, relative)) total += file.Length;
+                }
             }
 
             return total;

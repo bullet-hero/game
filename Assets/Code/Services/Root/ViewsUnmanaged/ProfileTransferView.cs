@@ -50,6 +50,7 @@ namespace BH.Services.Root.ViewsUnmanaged
         private const string CategoryLibraryKey = "settings_profile-transfer_category-library";
         private const string CategoryBackupsKey = "settings_profile-transfer_category-backups";
         private const string CategoryReportsKey = "settings_profile-transfer_category-reports";
+        private const string CategoryRecordingsKey = "settings_profile-transfer_category-recordings";
         private const string ClearCacheKey = "settings_profile-transfer_clear-cache";
         private const string ConfirmClearCacheKey = "settings_profile-transfer_confirm-clear-cache";
         private const string CacheClearedKey = "settings_profile-transfer_result-cache-cleared";
@@ -312,6 +313,7 @@ namespace BH.Services.Root.ViewsUnmanaged
             (ProfileCategory.Library, CategoryLibraryKey),
             (ProfileCategory.Backups, CategoryBackupsKey),
             (ProfileCategory.Reports, CategoryReportsKey),
+            (ProfileCategory.Recordings, CategoryRecordingsKey),
         };
 
         private async UniTask Restore(CancellationToken token) => Show(await _transfer.RestoreBackupAsync(token));

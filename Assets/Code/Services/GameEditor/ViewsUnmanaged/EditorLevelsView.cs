@@ -79,7 +79,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             CopyLevelView copyLevel, LevelCopyService levelCopy, ContextMenuView contextMenu,
             LevelDeleteView levelDelete, LevelDeleteService levelDeleteService,
             IFieldInputOpener fieldInput, LaunchArgsService launchArgs,
-            UpdateRequiredView updateRequired, KeybindingsService keybindings, VisualElement root)
+            UpdateRequiredView updateRequired, KeybindingsService keybindings,
+            LevelBrowserStates browserStates, LevelFiltersView filters, VisualElement root)
             : base(root)
         {
             _updateRequired = updateRequired;
@@ -112,7 +113,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             // where the author can already find them - one gesture, one tuning.
             var selection = gameData.Settings.GameEditor.Selection;
             _browser = new LevelBrowserView(root.Q("level-browser"), text, localization,
-                contextMenu, selection.LongPressDelay, selection.LongPressMoveThreshold);
+                contextMenu, browserStates.Get(LevelBrowserHost.Editor), filters,
+                selection.LongPressDelay, selection.LongPressMoveThreshold);
 
             _disposables = new CompositeDisposable(6);
         }

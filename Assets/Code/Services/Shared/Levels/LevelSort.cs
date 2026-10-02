@@ -5,9 +5,10 @@ namespace BH.Services.Shared.Levels
     // something is typed and says nothing at all when the field is empty - which is how the screen
     // opens. A folder of two hundred levels then reads as one alphabetical wall.
     //
-    // FIVE ORDERS, AND NO DIRECTION FLAG. Each member already names the direction that is useful:
-    // nobody asks for the levels they are worst at, or for the longest level first. A reversed
-    // order would double the menu to serve a case that has not come up.
+    // FIVE ORDERS, EACH NAMING ITS USEFUL DIRECTION, and a session flag beside them that turns it
+    // round (LevelFilter.Reversed). The enum still carries no direction: doubling the menu would
+    // serve the reversed case with five more items, where one button beside it serves it for all of
+    // them. Relevance has none to turn.
     //
     // RECENT IS THE DEFAULT NOW, not Relevance, and the reason is which question the screen opens
     // on: nothing is typed yet, so there is no relevance to rank by, and the level somebody wants is

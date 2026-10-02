@@ -78,7 +78,50 @@
     margin: 0;
 }
 
-/* THE ONE CONTROL ROW: the layout toggle, then the source chips, then the tag chips. It wraps
+/* THE DIRECTION OF THE ORDER, a glyph sized like the rescan button beside it. Up is the order's own
+   direction and Down its reverse; greyed while Best match is live, which has no direction. */
+.browser-reverse {
+    flex-shrink: 0;
+    min-width: 0;
+    min-height: 60px;
+    padding-left: 16px;
+    padding-right: 16px;
+    margin: 0 12px 0 0;
+    background-image: url("project://database/Assets/Art/Sprites/Vector/Up.svg?fileID=7388822144124034973&guid=f131d9c2180300f4f9d9935916d72385&type=3#Up");
+}
+
+.browser-reverse--on {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/Down.svg?fileID=7388822144124034973&guid=6092803b2fa94a34cbbd03beb3167cdf&type=3#Down");
+}
+
+/* Filters and Reset are words, sized like the layout toggle, and never give way to the chips. */
+.browser-filters-open,
+.browser-reset {
+    flex-shrink: 0;
+    min-height: 60px;
+    margin: 0 12px 0 0;
+    font-size: 22px;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit 16px 22px;
+}
+
+/* "Shown of total", after the sources: a readout, so it takes the dim text and no chrome. */
+.browser-count {
+    flex-shrink: 0;
+    margin-left: 12px;
+    margin-right: 12px;
+    font-size: 22px;
+    opacity: 0.7;
+}
+
+.browser-empty-reset {
+    flex-shrink: 0;
+    align-self: center;
+    min-height: 60px;
+    font-size: 22px;
+}
+
+/* THE ONE CONTROL ROW: rescan, layout, sort and its direction, Filters, then the source chips. It wraps
    rather than scrolling, since on a desktop it is one line and on a phone it is two.
    
    It carries its whole layout here rather than inheriting the editor's `.search-filters-row`: that
@@ -97,8 +140,7 @@
 /* A GROUP IS A ROW OF ITS OWN, and it needs a height: it is an empty element until its chips are
    built, and a zero-height box next to a 60px button is what "the filters did not appear" looks
    like even when they did. */
-.browser-sources,
-.browser-tags {
+.browser-sources {
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
@@ -114,8 +156,7 @@
     margin-right: 12px;
 }
 
-.browser-source,
-.browser-tag {
+.browser-source {
     min-height: 60px;
     font-size: 22px;
     -unity-text-generator: advanced;
@@ -135,15 +176,10 @@
    Every state is listed rather than relying on the base rule alone, because the theme's own
    :focus and :hover rules would otherwise put the border width back. */
 .browser-source,
-.browser-tag,
 .browser-source:hover,
-.browser-tag:hover,
 .browser-source:focus,
-.browser-tag:focus,
 .browser-source:active,
-.browser-tag:active,
-.browser-source:focus:hover,
-.browser-tag:focus:hover {
+.browser-source:focus:hover {
     border-width: 0;
     border-color: rgba(0, 0, 0, 0);
 }
@@ -151,9 +187,7 @@
 /* The one ring on this row, and it names both the class and the state so it outranks the blanket
    rule above (which is (0,1,0) per selector, this is (0,2,0)). */
 .nav-visible .browser-source:focus,
-.nav-visible .browser-tag:focus,
-.nav-visible .browser-source:focus:hover,
-.nav-visible .browser-tag:focus:hover {
+.nav-visible .browser-source:focus:hover {
     border-width: 2px;
     border-color: var(--color-btn-background-focused);
     opacity: 1;
@@ -372,21 +406,6 @@
     margin-bottom: 16px;
 }
 
-/* One more chip row, rebuilt from what the folder currently holds and hiding itself when nothing is
-   tagged. The duration row that used to sit beside it is gone: "short" and "long" are relative to a
-   library no two players have the same copy of, and the length now reads as a clock on the row
-   itself. */
-.browser-tags {
-    flex-shrink: 0;
-    margin-bottom: 8px;
-}
-
-.browser-tag {
-    font-size: 22px;
-    -unity-text-generator: advanced;
-    -unity-text-auto-size: best-fit 16px 22px;
-}
-
 /* Unknown is a readout, not a control: it says the level's length was never recorded and refuses to
    be muted, since every level written before metadata carried one reads back that way. */
 .browser-duration:disabled {
@@ -417,7 +436,10 @@
 
 /* No min-width beside it: the toggle carries a WORD in portrait and this carries a glyph, so it
    takes the height and lets `.btn-icon1` keep deciding the rest. */
-.portrait .browser-refresh {
+.portrait .browser-refresh,
+.portrait .browser-reverse,
+.portrait .browser-filters-open,
+.portrait .browser-reset {
     min-height: 84px;
 }
 
@@ -434,10 +456,9 @@
     height: 200px;
 }
 
-/* Two chip rows plus the bar is a good part of a phone's height before a single level appears, so in
-   portrait they scroll sideways instead of wrapping down. */
-.portrait .browser-sources,
-.portrait .browser-tags {
+/* The chip row plus the bar is a good part of a phone's height before a single level appears, so in
+   portrait it scrolls sideways instead of wrapping down. */
+.portrait .browser-sources {
     flex-wrap: nowrap;
     overflow: hidden;
     margin-bottom: 4px;

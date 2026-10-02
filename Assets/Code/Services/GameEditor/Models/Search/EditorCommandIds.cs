@@ -41,6 +41,7 @@ namespace BH.Services.GameEditor.Models.Search
         public const string AddAudio = "cmd_editor_add-audio";
 
         public const string OpenGenerators = "cmd_editor_open-generators";
+        public const string ExportVideo = "cmd_editor_export-video";
         public const string OpenBeatWindow = "cmd_editor_open-beat";
         public const string OpenLevelSettings = "cmd_editor_open-level-settings";
         public const string OpenEditorSettings = "cmd_editor_open-editor-settings";

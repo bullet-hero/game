@@ -14,6 +14,7 @@ namespace BH.Services.GameEditor.Services
     {
         private readonly EditorSettings _editorSettings;
         private readonly MarchingLinesPool _pool;
+        private readonly EditorPreviewModeService _preview;
 
         private MarchingLineChildrenHandle _bottom;
         private MarchingLineChildrenHandle _right;
@@ -21,11 +22,16 @@ namespace BH.Services.GameEditor.Services
         private MarchingLineChildrenHandle _left;
 
         public InframeCameraRectService(EditorSettings editorSettings, MarchingLinesPool pool,
-            GameData gameData, LevelPlayer player) : base(gameData, player)
+            GameData gameData, LevelPlayer player, EditorPreviewModeService preview) : base(gameData, player)
         {
             _editorSettings = editorSettings;
             _pool = pool;
+            _preview = preview;
         }
+
+        // Kept through the preview key on purpose (see EditorPreviewModeService), but never through a
+        // video export: the bounds are an authoring aid, and the export's camera IS those bounds.
+        protected override bool Hidden => _preview.IsExporting;
 
 
         protected override void Create(ref LevelState levelState)

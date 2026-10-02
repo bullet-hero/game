@@ -1,0 +1,75 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <!-- Style.uss is imported HERE and not in Root.uxml - see ContextMenu.uxml for why. SearchStyle.uss
+         brings the three-state chip classes the editor's own filter bars use. -->
+    <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
+    <Style src="project://database/Assets/UI%20Toolkit/UXML/Editor/SearchStyle.uss?fileID=7433441132597879392&amp;guid=add5840e3d0a6344c879d7daba2fb709&amp;type=3#SearchStyle"/>
+    <Style src="project://database/Assets/UI%20Toolkit/UXML/Root/LevelFiltersStyle.uss"/>
+
+    <!-- Every text here is written by LevelFiltersView from the table, so every element carrying one
+         is runtime-text and none has a binding. See Assets/Addressables/CLAUDE.md, section 11. -->
+    <ui:VisualElement name="level-filters-view" class="safe-area-bleed nav-layer" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.4); display: none;">
+        <ui:VisualElement name="window" class="background bg1 level-filters-window">
+            <ui:Label text="Filters" name="level-filters-title" class="text1 runtime-text level-filters-title"/>
+            <ui:ScrollView name="level-filters-groups" vertical-scroller-visibility="Auto" horizontal-scroller-visibility="Hidden" class="scrollview1 level-filters-groups">
+                <ui:VisualElement name="level-filters-ai" class="level-filters-group">
+                    <ui:Label text="AI content" name="level-filters-ai-header" class="text1 runtime-text level-filters-header"/>
+                    <ui:VisualElement class="level-filters-chips">
+                        <ui:Button text="With AI" name="level-filters-ai-yes" class="search-filter level-filters-chip runtime-text"/>
+                        <ui:Button text="Without AI" name="level-filters-ai-no" class="search-filter level-filters-chip runtime-text"/>
+                        <ui:Button text="Not specified" name="level-filters-ai-unspecified" class="search-filter level-filters-chip runtime-text"/>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement name="level-filters-length" class="level-filters-group">
+                    <ui:VisualElement class="level-filters-header-row">
+                        <ui:Label text="Length" name="level-filters-length-header" class="text1 runtime-text level-filters-header"/>
+                        <ui:Label text="Any length" name="level-filters-length-value" class="text2 runtime-text level-filters-value"/>
+                    </ui:VisualElement>
+                    <ui:MinMaxSlider name="level-filters-length-slider" low-limit="0" high-limit="60" min-value="0" max-value="60" class="level-filters-slider"/>
+                    <ui:Toggle label="Include levels of unknown length" name="level-filters-length-unknown" value="true" class="toggle1 runtime-text"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="level-filters-progress" class="level-filters-group">
+                    <ui:Label text="Progress" name="level-filters-progress-header" class="text1 runtime-text level-filters-header"/>
+                    <ui:VisualElement class="level-filters-chips">
+                        <ui:Button text="Not played" name="level-filters-progress-unplayed" class="search-filter level-filters-chip runtime-text"/>
+                        <ui:Button text="Started" name="level-filters-progress-started" class="search-filter level-filters-chip runtime-text"/>
+                        <ui:Button text="Cleared" name="level-filters-progress-cleared" class="search-filter level-filters-chip runtime-text"/>
+                        <ui:Button text="Cleared by a bot" name="level-filters-progress-bot" class="search-filter level-filters-chip runtime-text"/>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement name="level-filters-recent" class="level-filters-group">
+                    <ui:Label text="Played recently" name="level-filters-recent-header" class="text1 runtime-text level-filters-header"/>
+                    <ui:VisualElement class="level-filters-chips">
+                        <ui:Button text="Any time" name="level-filters-recent-any" class="search-filter level-filters-chip runtime-text"/>
+                        <ui:Button text="Last 24 hours" name="level-filters-recent-day" class="search-filter level-filters-chip runtime-text"/>
+                        <ui:Button text="Last 7 days" name="level-filters-recent-week" class="search-filter level-filters-chip runtime-text"/>
+                        <ui:Button text="Last 30 days" name="level-filters-recent-month" class="search-filter level-filters-chip runtime-text"/>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement name="level-filters-age" class="level-filters-group">
+                    <ui:Label text="Age rating" name="level-filters-age-header" class="text1 runtime-text level-filters-header"/>
+                    <ui:VisualElement name="level-filters-age-chips" class="level-filters-chips"/>
+                    <ui:Toggle label="Include unrated levels" name="level-filters-age-unrated" value="true" class="toggle1 runtime-text"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="level-filters-other" class="level-filters-group">
+                    <ui:Label text="Other" name="level-filters-other-header" class="text1 runtime-text level-filters-header"/>
+                    <ui:Toggle label="Hide password-protected levels" name="level-filters-hide-protected" class="toggle1 runtime-text"/>
+                    <ui:Toggle label="Hide levels from a newer version" name="level-filters-hide-newer" class="toggle1 runtime-text"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="level-filters-tags" class="level-filters-group">
+                    <ui:Label text="Tags" name="level-filters-tags-header" class="text1 runtime-text level-filters-header"/>
+                    <ui:VisualElement class="level-filters-chips">
+                        <ui:Button text="Has all selected" name="level-filters-tags-all" class="search-filter level-filters-chip runtime-text"/>
+                        <ui:Button text="Has any selected" name="level-filters-tags-any" class="search-filter level-filters-chip runtime-text"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="level-filters-tags-chips" class="level-filters-chips"/>
+                </ui:VisualElement>
+            </ui:ScrollView>
+            <ui:VisualElement name="level-filters-footer" class="level-filters-footer">
+                <ui:Button text="Reset" name="level-filters-reset" class="btn1 runtime-text level-filters-footer-btn"/>
+                <ui:Button text="Show" name="level-filters-done" class="btn1 runtime-text nav-first level-filters-footer-btn"/>
+            </ui:VisualElement>
+            <!-- The shared close cross, exactly as the delete window carries it. -->
+            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;);"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

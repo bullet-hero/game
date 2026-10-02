@@ -14625,6 +14625,713 @@ MonoBehaviour:
     m_Metadata:
       m_Items:
       - rid: 8394835541296415184
+  - m_Id: 38806000000557056
+    m_Localized: '{0} of {1}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 38806000042500096
+    m_Localized: Nothing matches these filters
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38806000042500097
+    m_Localized: Filters
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38806000042500098
+    m_Localized: Filters ({0})
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 38806000042500099
+    m_Localized: Reset filters
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38806000042500100
+    m_Localized: Reverse order
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38806000042500101
+    m_Localized: Age rating
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38806000042500102
+    m_Localized: Any
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38806000042500103
+    m_Localized: Include unrated levels
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38806000042500104
+    m_Localized: AI content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38806000042500105
+    m_Localized: Without AI
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38806000042500106
+    m_Localized: Not specified
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38806000042500107
+    m_Localized: With AI
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38806000042500108
+    m_Localized: Show ({0})
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 38806000042500109
+    m_Localized: Hide levels from a newer version
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38806000042500110
+    m_Localized: Hide password-protected levels
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38806000042500111
+    m_Localized: Length
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38806000042500112
+    m_Localized: Any length
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38806000042500113
+    m_Localized: From {0}
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 38806000042500114
+    m_Localized: '{0} to {1}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 38806000042500115
+    m_Localized: Up to {0}
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 38806000042500116
+    m_Localized: Include levels of unknown length
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38806000042500117
+    m_Localized: Other
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38806000042500118
+    m_Localized: Progress
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38806000042500119
+    m_Localized: Cleared by a bot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38806000042500120
+    m_Localized: Cleared
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38806000042500121
+    m_Localized: Started
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38806000042500122
+    m_Localized: Not played
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38806000042500123
+    m_Localized: Played recently
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38806000042500124
+    m_Localized: Any time
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38806000042500125
+    m_Localized: Last 24 hours
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38806000042500126
+    m_Localized: Last 30 days
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38806000042500127
+    m_Localized: Last 7 days
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38806000042500128
+    m_Localized: Reset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38806000042500129
+    m_Localized: Tags
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38806000042500130
+    m_Localized: Has all selected
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38806000042500131
+    m_Localized: Has any selected
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38806000042500132
+    m_Localized: Filters
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179292479488
+    m_Localized: Export Video
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179338616832
+    m_Localized: Audio
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179338616833
+    m_Localized: Who plays
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179338616834
+    m_Localized: Close
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179338616835
+    m_Localized: Custom
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179338616836
+    m_Localized: 'Video saved: {0}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 38812179351199744
+    m_Localized: Audio effects on this level's tracks are not in this mix - turn on sound through the engine to keep them
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179351199745
+    m_Localized: Effects
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179351199746
+    m_Localized: End frame
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179351199747
+    m_Localized: Frame rate must be from 1 to 240
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179351199748
+    m_Localized: Pre-roll must be from 0 to 10 seconds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179351199749
+    m_Localized: This ffmpeg cannot make the chosen format
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179351199750
+    m_Localized: The end frame must come after the start frame
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179351199751
+    m_Localized: Width and height must be even, from 16 to 7680
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179351199752
+    m_Localized: 'Video export failed: {0}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 38812179351199753
+    m_Localized: ffmpeg is not ready - see the top of the window
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179351199754
+    m_Localized: Search automatically
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179351199755
+    m_Localized: Check again
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179351199756
+    m_Localized: Checking ffmpeg...
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179351199757
+    m_Localized: Choose ffmpeg...
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179351199758
+    m_Localized: ffmpeg {0} (dev build) - ready
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 38812179351199759
+    m_Localized: 'ffmpeg cannot be used: {0}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 38812179351199760
+    m_Localized: How to install
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179351199761
+    m_Localized: 'The chosen ffmpeg does not exist: {0}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 38812179351199762
+    m_Localized: ffmpeg was not found on this computer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179351199763
+    m_Localized: ffmpeg {0} - ready
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 38812179351199764
+    m_Localized: 'Path: {0}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 38812179351199765
+    m_Localized: 'Searched: {0}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 38812179351199766
+    m_Localized: ffmpeg {0} is too old - {1} or newer is needed
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 38812179351199767
+    m_Localized: Video export works on desktop only
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179351199768
+    m_Localized: Frame rate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179351199769
+    m_Localized: Full colour (4:4:4)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179351199770
+    m_Localized: Height
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179351199771
+    m_Localized: Export Video
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179351199772
+    m_Localized: 'Save to: {0}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 38812179351199773
+    m_Localized: Choose...
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179351199774
+    m_Localized: Open recordings folder
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179351199775
+    m_Localized: Default location
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179351199776
+    m_Localized: Post-processing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179351199777
+    m_Localized: Pre-roll, seconds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179351199778
+    m_Localized: Format
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179351199786
+    m_Localized: '{0} / {1} frames - {2} - {3}, about {4} left'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 38812179351199787
+    m_Localized: Quality
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179351199788
+    m_Localized: Draft
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179351199789
+    m_Localized: High
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179351199790
+    m_Localized: Lossless
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179351199791
+    m_Localized: Standard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179351199792
+    m_Localized: Range
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179351199793
+    m_Localized: Custom
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179351199794
+    m_Localized: Loop range
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179351199795
+    m_Localized: Whole level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179351199796
+    m_Localized: Resolution
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179351199797
+    m_Localized: Export
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179351199798
+    m_Localized: Seed (0 = as in the editor)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179351199799
+    m_Localized: stopped
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179351199800
+    m_Localized: done
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179351199801
+    m_Localized: encoding
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179351199802
+    m_Localized: failed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179351199803
+    m_Localized: joining audio
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179351199804
+    m_Localized: preparing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179351199805
+    m_Localized: pre-roll
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179351199806
+    m_Localized: rendering
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179351199807
+    m_Localized: Start frame
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179351199808
+    m_Localized: Stop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179351199809
+    m_Localized: Export Video
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179351199810
+    m_Localized: Width
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179355394048
+    m_Localized: 'Renders the open level into a video through ffmpeg installed on this computer
+
+
+      <color=#B48CE0><b>Worth knowing:</b></color> rendering is offline, one frame at a time, so the video is exact however slow the machine is. ffmpeg is not part of the game - install it once and this window finds it. It can also be pointed at one by hand
+
+      More: <link="https://bullethero.space/en/docs/editor/reference/video-export"><color=#59A6FF>Video export</color></link>'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179355394049
+    m_Localized: Export Video
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38812179367976960
+    m_Localized: Video recordings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38823596947136512
+    m_Localized: The warm bot found no route through this level - pick the reflex bot or nobody
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38823596980690944
+    m_Localized: 'Working out the bot''s route: {0}% - {1}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 38823596993273856
+    m_Localized: working out the bot's route
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38823597001662464
+    m_Localized: The level's tracks in the video, with their volume and pan keyframes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38823597001662465
+    m_Localized: Who plays the level in the video. Reflex reads a moment ahead and needs no preparation. Warm works the whole route out before the first frame. Hits do nothing during an export
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38823597001662466
+    m_Localized: The level's particle effects in the video. Same switch as in the editor, for the video only
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38823597001662467
+    m_Localized: ffmpeg encodes the video and is not part of the game. Green - found and ready, amber - too old, red - not found or would not run. Choose ffmpeg points at a file by hand, Check again repeats the search
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38823597001662468
+    m_Localized: Frames per second of the video, up to 240, independent of the level's own frame rate. Below 60 every frame is simulated in several steps, so the bot plays as it does in the game
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38823597001662469
+    m_Localized: Colour for every pixel instead of every second one. Thin coloured lines stay sharp, the file gets bigger, and some players refuse it
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38823597001662470
+    m_Localized: Where the video is saved. By default it is recordings/[level id] in the game's data folder, which survives deleting the level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38823597001662471
+    m_Localized: The level's post-processing - bloom, colour grading, the rest - in the video. Same switch as in the editor, for the video only
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38823597001662472
+    m_Localized: Seconds played before the start but not recorded, so effects and particles already have their history on the first frame
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38823597001662473
+    m_Localized: The kind of file. MP4 opens everywhere, MKV and MOV are for editing, WebM is for the web, GIF, WebP and APNG are short clips without sound, an image sequence is a folder of frames, Sound only renders no picture at all
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38823597001662474
+    m_Localized: How much space the video takes. Draft is small and soft, Lossless keeps every pixel and is large
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38823597001662475
+    m_Localized: 'Which part of the level is recorded: all of it, the timeline''s loop range, or your own start and end frame'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38823597001662476
+    m_Localized: Size of the video in pixels. Custom takes any even width and height. The level's camera is fitted inside, and black bars fill the rest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38823597001662477
+    m_Localized: Seed of the level's randomness. 0 keeps the one the editor is using now, any other number gives the same video every time
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38826726795501568
+    m_Localized: Custom frame rate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38829441621680128
+    m_Localized: AAC, 320 kbit/s
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38829441663623168
+    m_Localized: FLAC, lossless
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38829441663623169
+    m_Localized: MP3, 320 kbit/s
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38829441663623170
+    m_Localized: none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38829441663623171
+    m_Localized: Opus, 256 kbit/s
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38829441663623172
+    m_Localized: PCM 16-bit, uncompressed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38829441663623173
+    m_Localized: audio.wav beside the frames
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38829441663623174
+    m_Localized: Codec
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38829441663623175
+    m_Localized: APNG
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38829441663623176
+    m_Localized: AV1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38829441663623177
+    m_Localized: FFV1 (lossless)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38829441663623178
+    m_Localized: FLAC
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38829441663623179
+    m_Localized: GIF
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38829441663623180
+    m_Localized: H.264
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38829441663623181
+    m_Localized: HEVC (H.265)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38829441663623182
+    m_Localized: JPEG
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38829441663623183
+    m_Localized: MP3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38829441663623184
+    m_Localized: Opus
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38829441663623185
+    m_Localized: PNG
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38829441663623186
+    m_Localized: ProRes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38829441663623187
+    m_Localized: TIFF
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38829441663623188
+    m_Localized: VP9
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38829441663623189
+    m_Localized: WAV
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38829441663623190
+    m_Localized: WebP
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38829441663623191
+    m_Localized: Container
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38829441663623192
+    m_Localized: APNG
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38829441663623193
+    m_Localized: Sound only
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38829441663623194
+    m_Localized: GIF
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38829441663623195
+    m_Localized: MKV (Matroska)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38829441663623196
+    m_Localized: MOV (QuickTime)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38829441663623197
+    m_Localized: MP4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38829441663623198
+    m_Localized: Image sequence
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38829441663623199
+    m_Localized: WebM
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38829441663623200
+    m_Localized: WebP (animated)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38829441663623201
+    m_Localized: The level has no sound in this range
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38829441663623202
+    m_Localized: 'Sound: {0}. Saved as {1}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 38829441680400384
+    m_Localized: a .{0} file
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 38829441680400385
+    m_Localized: a folder of .{0} frames
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 38829441680400386
+    m_Localized: Do not close the game until the export finishes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38829441688788992
+    m_Localized: How the picture or sound is compressed inside the container. Only what your ffmpeg can make is listed. The line below says which sound codec goes with it and what file you get
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38831479755628544
+    m_Localized: Sound through the engine (with effects)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38831479797571584
+    m_Localized: The sound with effects could not be recorded - this video's sound is mixed without track effects
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38831479805960192
+    m_Localized: 'On: when the tracks have effects, the level plays once more in real time after the frames and the game''s own sound is recorded, every effect included, while the speakers stay silent. The export takes longer by the length of the range. Off: the tracks are mixed separately, without their effects. Sound only always mixes separately'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38839723622391808
+    m_Localized: 'Recording the sound with effects in real time: {0}% - {1}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 38839723672723456
+    m_Localized: recording the sound with effects
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
@@ -14830,3 +15537,25 @@ MonoBehaviour:
         - id: 38764666954965023
         - id: 38764666954965025
         - id: 38776581160689664
+        - id: 38806000000557056
+        - id: 38806000042500098
+        - id: 38806000042500108
+        - id: 38806000042500113
+        - id: 38806000042500114
+        - id: 38806000042500115
+        - id: 38812179338616836
+        - id: 38812179351199752
+        - id: 38812179351199758
+        - id: 38812179351199759
+        - id: 38812179351199761
+        - id: 38812179351199763
+        - id: 38812179351199764
+        - id: 38812179351199765
+        - id: 38812179351199766
+        - id: 38812179351199772
+        - id: 38812179351199786
+        - id: 38823596980690944
+        - id: 38829441663623202
+        - id: 38829441680400384
+        - id: 38829441680400385
+        - id: 38839723622391808

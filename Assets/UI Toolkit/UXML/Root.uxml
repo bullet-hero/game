@@ -10,6 +10,7 @@
     <ui:Template name="DangerousAction" src="project://database/Assets/UI%20Toolkit/UXML/Root/DangerousAction.uxml"/>
     <ui:Template name="ContextMenu" src="project://database/Assets/UI%20Toolkit/UXML/Root/ContextMenu.uxml"/>
     <ui:Template name="LevelDeleteWindow" src="project://database/Assets/UI%20Toolkit/UXML/Root/LevelDeleteWindow.uxml"/>
+    <ui:Template name="LevelFiltersWindow" src="project://database/Assets/UI%20Toolkit/UXML/Root/LevelFiltersWindow.uxml"/>
     <ui:Template name="ProfileTransferWindow" src="project://database/Assets/UI%20Toolkit/UXML/Root/ProfileTransferWindow.uxml"/>
     <ui:Template name="SaveIndicator" src="project://database/Assets/UI%20Toolkit/UXML/Root/SaveIndicator.uxml"/>
     <ui:Template name="StorageConsent" src="project://database/Assets/UI%20Toolkit/UXML/Root/StorageConsent.uxml"/>
@@ -30,6 +31,9 @@
         <!-- Beside it and for the same reason: one delete window for the whole game, reachable from
              both level browsers and from the editor's Dangerous Zone. -->
         <ui:Instance template="LevelDeleteWindow" name="level-delete-container" picking-mode="Ignore" class="safe-area-bleed" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
+        <!-- The level browsers' Filters window, for the same reason: both browsers open it, and the
+             editor's sits inside a panel a window of its own would draw underneath. -->
+        <ui:Instance template="LevelFiltersWindow" name="level-filters-container" picking-mode="Ignore" class="safe-area-bleed" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
         <!-- Opened from Settings, so above it; a merge's risk question is the dangerous-action
              window, which this one hides itself before asking. -->
         <ui:Instance template="ProfileTransferWindow" name="profile-transfer-container" picking-mode="Ignore" class="safe-area-bleed" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>

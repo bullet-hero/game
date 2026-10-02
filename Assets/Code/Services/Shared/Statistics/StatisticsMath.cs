@@ -185,7 +185,7 @@ namespace BH.Services.Shared.Statistics
             => stats == null || !stats.HasValue
                 ? default
                 : new LevelProgressBadge(stats.BestProgress, stats.Attempts, stats.Clears,
-                    ClearedUnassisted(stats));
+                    ClearedUnassisted(stats), stats.LastPlayedUtc);
 
         // A RECORD IS THE ONLY THING THAT KNOWS THE CONDITIONS, which is why this walks them rather
         // than reading a counter: `Clears` is profile-blind, and `FirstClearUtc` is a timestamp. A

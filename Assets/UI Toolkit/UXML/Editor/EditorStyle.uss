@@ -924,3 +924,183 @@
     bottom: 8%;
     left: 4%;
 }
+
+/* The video export window: a column of sections, each a stack of rows - one field and its `?` per
+   row, every toggle on its own. The window's own card and buttons are the generators window's,
+   unchanged; only the inside is laid out here. */
+.video-export-section {
+    flex-shrink: 0;
+    margin-bottom: 12px;
+    padding-bottom: 12px;
+    border-bottom-width: var(--size-border-thickness);
+    border-bottom-color: var(--color-field-border);
+}
+
+.video-export-row {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    min-height: var(--size-field-min-height);
+}
+
+.video-export-row--wrap {
+    flex-wrap: wrap;
+}
+
+.video-export-grow {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+/* THREE COLUMNS, AND THE TEXT GETS WHAT IS LEFT: the label is its own element that grows and wraps,
+   the control has one fixed width for the whole window, the `?` closes the row. A field's built-in
+   label was tried first and sized itself (BaseField's own label width), eliding "Post-processing"
+   while half the row stood empty. */
+.video-export-label {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    white-space: normal;
+    padding-right: 12px;
+    -unity-text-align: middle-left;
+}
+
+.video-export-control {
+    width: 45%;
+    flex-grow: 0;
+    flex-shrink: 0;
+    min-width: 0;
+    margin-left: 0;
+    margin-right: 0;
+}
+
+.video-export-control .unity-base-field__input {
+    flex-grow: 1;
+    min-width: 0;
+}
+
+/* Keeps a row with no `?` in the same columns as the rows that have one. */
+.video-export-hint-space {
+    width: var(--size-field-min-height);
+    flex-shrink: 0;
+    margin: 0 4px;
+}
+
+.video-export-button {
+    flex-shrink: 0;
+}
+
+/* The ffmpeg card says in one colour whether an export can run: the left bar and the status line
+   both take it. Six pixels is off the border scale on purpose - it is a signal, not a frame. */
+.video-export-card {
+    padding: 12px;
+    margin-top: 8px;
+    border-radius: var(--radius-panel);
+    border-width: var(--size-border-thickness);
+    border-left-width: 6px;
+    border-color: var(--color-field-border);
+    background-color: var(--color-field-background);
+}
+
+.video-export-card--ok {
+    border-left-color: var(--color-success);
+}
+
+.video-export-card--ok .video-export-status {
+    color: var(--color-success);
+}
+
+.video-export-card--warning {
+    border-left-color: var(--color-warning);
+}
+
+.video-export-card--warning .video-export-status {
+    color: var(--color-warning);
+}
+
+.video-export-card--error {
+    border-left-color: var(--color-error);
+}
+
+.video-export-card--error .video-export-status {
+    color: var(--color-error);
+}
+
+.video-export-status {
+    font-size: 30px;
+    white-space: normal;
+    -unity-font-style: bold;
+}
+
+.video-export-note {
+    white-space: normal;
+    opacity: 0.8;
+}
+
+.video-export-warning {
+    color: var(--color-warning);
+}
+
+/* While an export runs the parameters are hidden and this takes the whole window: the preview
+   grows into every pixel the progress line leaves, so nothing scrolls. After a run it shrinks to the
+   result line, under the parameters again. */
+.video-export-running {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+    padding-right: 12px;
+    padding-left: 12px;
+    display: none;
+}
+
+.video-export-running--compact {
+    flex-grow: 0;
+}
+
+.video-export-running--compact .video-export-preview {
+    display: none;
+}
+
+.video-export-running--compact #video-export-progress {
+    display: none;
+}
+
+.video-export-running--compact .video-export-running-warning {
+    display: none;
+}
+
+/* Said while a run is going, above the preview: closing the game ends the export. Minimizing is not
+   mentioned - the export runs in the background (runInBackground), and a phone has no such thing. */
+.video-export-running-warning {
+    flex-shrink: 0;
+    margin-bottom: 8px;
+    font-size: 30px;
+    white-space: normal;
+    -unity-text-align: middle-center;
+}
+
+/* What the chosen container and codec produce, under them, read-only. */
+.video-export-format-info {
+    flex-shrink: 0;
+    margin-bottom: 8px;
+}
+
+.video-export-preview {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+    justify-content: center;
+    align-items: center;
+    border-radius: var(--radius-control);
+    -unity-background-scale-mode: scale-to-fit;
+    background-color: rgb(0, 0, 0);
+}
+
+/* What the preview says when there is no frame to show: preparing, the bot's route, encoding,
+   joining the audio. */
+.video-export-preview-note {
+    font-size: 40px;
+    -unity-text-align: middle-center;
+    white-space: normal;
+    color: var(--color-foreground2);
+}

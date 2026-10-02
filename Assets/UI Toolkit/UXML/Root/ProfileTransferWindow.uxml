@@ -19,6 +19,7 @@
                 <ui:Toggle label="Library" name="profile-transfer-library" class="toggle1 runtime-text"/>
                 <ui:Toggle label="Editor autosaves" name="profile-transfer-backups" class="toggle1 runtime-text"/>
                 <ui:Toggle label="Error reports" name="profile-transfer-reports" class="toggle1 runtime-text"/>
+                <ui:Toggle label="Recordings" name="profile-transfer-recordings" class="toggle1 runtime-text"/>
                 <!-- Import only: hidden for an export. -->
                 <ui:VisualElement name="profile-transfer-import-options" style="margin-top: 8px;">
                     <ui:DropdownField name="profile-transfer-mode" class="dropdown1 runtime-text" style="align-self: stretch; margin-left: 0; margin-right: 0;"/>

@@ -96,6 +96,14 @@ namespace BH.Shared.Rendering
         // asset and takes part in no container.
         public static RenderTexture LevelFrame { get; set; }
 
+        // A CAMERA THAT MUST STAY CLEAN: Services.GameEditor's video export renders the level into a
+        // texture of its own, and a camera with a target texture still passes `resolveFinalTarget`,
+        // so without this the UI and the bars would be composited into every exported frame. Set and
+        // cleared by that export's capture alone (VideoFrameCapture), which owns the camera.
+
+        /// <summary> A camera this feature never draws onto - neither bars nor UI. </summary>
+        public static Camera ExcludedCamera { get; set; }
+
         public enum FlipMode
         {
             /// <summary> Follow <c>SystemInfo.graphicsUVStartsAtTop</c>: flip on D3D, not on GLES/Metal. </summary>
@@ -129,6 +137,7 @@ namespace BH.Shared.Rendering
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
         {
             if (_material == null) return;
+            if (ExcludedCamera != null && renderingData.cameraData.camera == ExcludedCamera) return;
 
             _pass.Setup(_material, Suppressed ? null : Current, _premultipliedAlpha ? 0 : 1, ResolveFlip(),
                 LevelFrame);

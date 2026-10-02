@@ -14,6 +14,8 @@ using BH.Services.GameEditor.Services.Share;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Timelines;
 using BH.Services.GameEditor.Utils;
+using BH.Services.GameEditor.VideoExport;
+using BH.Services.GameEditor.VideoExport.Ffmpeg;
 using BH.Services.GameEditor.Views;
 using BH.Services.GameEditor.ViewsUnmanaged;
 using BH.Services.GameEditor.ViewsUnmanaged.Raw;
@@ -231,6 +233,11 @@ namespace BH.Services.GameEditor
             builder.Register<RawEditService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<GeneratorExternalInputsService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
 
+            // Video export: the ffmpeg probe (its result is cached per app session, see FfmpegProbe) and
+            // the export itself, which steps the level from PostLateTick.
+            builder.Register<FfmpegProbe>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<VideoExportService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+
             builder.Register<EditorEntryPoint>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
         }
 
@@ -283,6 +290,7 @@ namespace BH.Services.GameEditor
             builder.RegisterViewUnmanaged<GradientEditorView>(root, "gradient-editor-view");
             builder.RegisterViewUnmanaged<StringLocalizedEditorView>(root, "string-localized-editor-container");
             builder.RegisterViewUnmanaged<GeneratorsView>(root, "generators-view");
+            builder.RegisterViewUnmanaged<VideoExportView>(root, "video-export-view");
             builder.RegisterViewUnmanaged<BeatWindowView>(root, "beat-view");
             builder.RegisterViewUnmanaged<ClipboardView>(root, "clipboard-view");
             builder.RegisterViewUnmanaged<ExpansionMaskView>(root, "expansion-mask-view");

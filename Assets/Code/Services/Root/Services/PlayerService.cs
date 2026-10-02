@@ -440,6 +440,28 @@ namespace BH.Services.Root.Services
         /// <summary> Seed playback is currently running on - never zero once a level is loaded. </summary>
         public uint CurrentSeed => _gameData.LevelState.Initialized ? _gameData.LevelState.Settings.Seed : 0u;
 
+        /// <summary> Re-resolves the seed with <paramref name="seed"/> as the highest-priority override,
+        /// exactly as <see cref="ResumeExistingLevel"/> does for a launch - the level's own seed when
+        /// this is <see cref="LevelRules.NullSeed"/>, a fresh one when neither is set. </summary>
+        public uint ApplySeed(int seed)
+        {
+            if (!_gameData.LevelState.Initialized || _gameData.Level == null) return 0u;
+
+            _gameData.LevelState.Settings.Seed = SettingsGroup.ResolveSeed(seed, _gameData.Level.Settings.Seed);
+            ForceUpdate();
+            return _gameData.LevelState.Settings.Seed;
+        }
+
+        /// <summary> Puts back a seed read earlier from <see cref="CurrentSeed"/>, untouched by any
+        /// resolution - what the video export restores when it ends. </summary>
+        public void RestoreSeed(uint seed)
+        {
+            if (!_gameData.LevelState.Initialized || seed == 0u) return;
+
+            _gameData.LevelState.Settings.Seed = seed;
+            ForceUpdate();
+        }
+
         // See LevelPlayer.ClearFrame - forwarded here so callers only need PlayerService.
         public void ClearFrame() => _player.ClearFrame();
 

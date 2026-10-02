@@ -33,14 +33,21 @@
                 </Bindings>
             </ui:Button>
             <ui:Button name="browser-sort" icon-image="project://database/Assets/Art/Sprites/Vector/Sort.svg?fileID=7388822144124034973&amp;guid=0992b37cb6547c74a95fafce243b10a1&amp;type=3#Sort" class="btn1 browser-sort"/>
+            <!-- The direction of the order, beside the order. Its glyph is a background-image for the
+                 reason the refresh button above gives, and LevelBrowserStyle.uss swaps it while
+                 reversed. Greyed for Best match, which has no direction. -->
+            <ui:Button name="browser-reverse" class="btn-icon1 browser-reverse"/>
+            <!-- Everything else a list narrows by lives in the Filters window (LevelFiltersView);
+                 the button counts how many of its groups are on. -->
+            <ui:Button text="Filters" name="browser-filters-open" class="btn1 runtime-text browser-filters-open"/>
             <ui:VisualElement name="browser-sources" class="browser-sources" style="flex-grow: 1;"/>
-            <ui:VisualElement name="browser-tags" class="browser-tags"/>
+            <ui:Label text="0 of 0" name="browser-count" class="text2 runtime-text browser-count"/>
+            <ui:Button text="Reset filters" name="browser-reset" class="btn1 runtime-text browser-reset" style="display: none;"/>
         </ui:VisualElement>
         <ui:ScrollView name="browser-results" vertical-scroller-visibility="Auto" horizontal-scroller-visibility="Hidden" class="scrollview1 browser-results"/>
-        <ui:Label text="Nothing matches" name="browser-empty" class="text2 browser-empty">
-            <Bindings>
-                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26098363198857216)"/>
-            </Bindings>
-        </ui:Label>
+        <!-- Written from C#: it says which kind of empty this is, nothing on disk or nothing the
+             filters let through, and the reset under it appears only for the second. -->
+        <ui:Label text="Nothing matches" name="browser-empty" class="text2 runtime-text browser-empty"/>
+        <ui:Button text="Reset filters" name="browser-empty-reset" class="btn1 runtime-text browser-empty-reset" style="display: none;"/>
     </ui:VisualElement>
 </ui:UXML>

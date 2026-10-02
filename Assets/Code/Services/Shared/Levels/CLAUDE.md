@@ -29,8 +29,45 @@ were near-identical copies before, down to both having a `search` field whose ha
   and not listed reads as a level that is GONE, and the chip explaining why is the one thing
   somebody hunting a missing level does not think to press. Narrowing is the press now - the
   direction that fails safely.
-- **Ordering is FIVE orders and no direction flag** (`LevelSort`, one comparator in `Compare`), and
-  the default is **Recent** - newest first, by when `level.json` itself was last written. Which
+- **Everything else a list narrows by is in the Filters window** (`ViewsUnmanaged/LevelFiltersView`,
+  root-registered beside `LevelDeleteView` so both hosts reach it): AI declaration, length bounds,
+  progress, played recently, age cap, protected, newer, and tags. **The whole state is a
+  `LevelFilter`** - query, sort, direction and muted sources included - held per host by the Root
+  singleton `LevelBrowserStates`, so it survives a trip to the game and back.
+  - **Session-only, never persisted.** A filter forgotten across launches hides levels from somebody
+    who no longer remembers asking, and keeping it out of `UserSettings` keeps the settings model and
+    its generation untouched.
+  - **The predicate is `LevelFilterMath.Matches`, pure** (`Tests/LevelFilterMathTests`), over
+    `LevelFacts` read once per level per rebuild. A level whose metadata was NOT read (`NewerFile`)
+    skips every metadata group - its placeholder carries no tags, rating or length, and dropping it
+    would hide a folder the player can see on disk.
+  - **Length compares the FLOORED seconds**, the number the card prints, and the two bounds are
+    absolute, never buckets (the comment above `FormatDuration` says why buckets went).
+    `LevelFilterMath.MaxDurationSeconds` is the one bound the card and the filter share.
+  - **AI is three states, never two**: `AiGeneration.NotSpecified` is its own chip, and a level counts
+    as AI when `ContainsAiContent()` says so, resources included.
+  - **The last AI or progress chip still on refuses to switch off**, like the last source chip: every
+    level is in exactly one of each, so an empty set shows nothing and reads as broken.
+  - **Tags cycle off, require, exclude** (`SearchFilterBar`'s order), compared case-insensitively. An
+    untagged level is never excluded and never satisfies a requirement. A tag gone from the list
+    keeps its chip while it has a state, since that chip is the only way to clear it.
+  - **Progress and Played recently need a progress source**, so the editor's window hides them and
+    the predicate ignores them there.
+  - **Live apply**: the window edits the filter in place and the list behind the backdrop is the
+    preview; Done carries the count. The bar shows the active count on the Filters button, "shown of
+    total", and Reset while anything is on.
+- **ONE REBUILD PER FRAME.** `Refresh` only records the list and schedules; the scheduler item is the
+  dirty flag. Three streams raise one event per level - the scan (`EntriesUpdated`), the cover pass
+  (`LoadLogos`) and the statistics prefetch (`BadgeUpdated`) - and each used to re-filter, re-sort
+  and rebind every cell, which is O(n^2) while a folder loads. The query is debounced
+  (`SearchDebounceMs`), and emptying the field is not. Titles and progress are resolved once per
+  rebuild into the row, never inside the comparator.
+- **The search ranks by TIER, then score**: a title hit, then an author hit, then a tag hit, each
+  matched with the same `SearchMatcher`. Only a title hit draws a highlight.
+- **Ordering is FIVE orders plus a session `Reversed` flag** (`LevelSort`, one comparator in
+  `Compare`). Reversed turns the order's own key round and nothing else: Best match has no direction
+  (the button greys), a level of unknown length stays LAST either way, and the title tie-break keeps
+  reading A to Z. The default is **Recent** - newest first, by when `level.json` itself was last written. Which
   question a screen opens on is what decides that: nothing is typed yet, so there is no relevance to
   rank by, and the level somebody wants is overwhelmingly the one they were last working on.
   - **The date is CARRIED, not computed** - `LevelMetaInfo.ModifiedUtc`, one file probe during the

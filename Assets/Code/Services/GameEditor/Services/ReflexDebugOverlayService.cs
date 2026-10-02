@@ -81,7 +81,7 @@ namespace BH.Services.GameEditor.Services
 
         // Every editor overlay answers the preview key the same way - see
         // EditorPreviewModeService for why it is a teardown rather than a draw flag.
-        protected override bool Hidden => _preview.IsActive;
+        protected override bool Hidden => _preview.OverlaysHidden;
 
         // Nothing is created up front: with the master off (the default) this owns no objects at all.
         protected override void Create(ref LevelState levelState) { }

@@ -56,6 +56,20 @@ namespace BH.Services.GameEditor.Services
         /// <summary> Fires whenever <see cref="IsActive"/> changes. </summary>
         public IObservable<bool> Changed => _changed;
 
+        // THE EXPORT'S HOLD IS A SECOND REASON, NOT THE SAME ONE. A video export needs every overlay
+        // gone too, but not the UI (its own window is on screen and drawing progress), and it needs
+        // the camera bounds gone as well, which the preview deliberately keeps. So it is its own flag,
+        // and an overlay answers OverlaysHidden; InframeCameraRectService answers IsExporting alone.
+
+        /// <summary> Whether a video export holds the overlays down right now. </summary>
+        public bool IsExporting { get; private set; }
+
+        /// <summary> What an editor overlay's <c>Hidden</c> answers: the preview key or an export. </summary>
+        public bool OverlaysHidden => IsActive || IsExporting;
+
+        /// <summary> Raised or lowered by the video export session only. </summary>
+        public void SetExporting(bool exporting) => IsExporting = exporting;
+
         public EditorPreviewModeService(KeybindingsService keybindings, ScreenPanel panel)
         {
             _keybindings = keybindings;
@@ -72,6 +86,7 @@ namespace BH.Services.GameEditor.Services
         // menu's UI down with it, on a screen that has no key to press to get it back.
         public void Dispose()
         {
+            IsExporting = false;
             Set(false);
             _changed.Dispose();
         }

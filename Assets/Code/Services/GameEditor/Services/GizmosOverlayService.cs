@@ -133,7 +133,7 @@ namespace BH.Services.GameEditor.Services
 
         // Every editor overlay answers the preview key the same way - see
         // EditorPreviewModeService for why it is a teardown rather than a draw flag.
-        protected override bool Hidden => _preview.IsActive;
+        protected override bool Hidden => _preview.OverlaysHidden;
 
         protected override void Create(ref LevelState levelState)
         {

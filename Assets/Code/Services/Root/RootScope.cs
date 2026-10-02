@@ -31,6 +31,7 @@ using BH.Services.Shared.Avatars;
 using BH.Services.Shared.Build;
 using BH.Services.Shared.Controls;
 using BH.Services.Shared.Elements;
+using BH.Services.Shared.Levels;
 using BH.Services.Shared.Progress;
 using BH.Services.Shared.Steam;
 using BH.Services.Shared.Storage;
@@ -280,6 +281,8 @@ namespace BH.Services.Root
 
             builder.Register<LevelsCache>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelProtectionService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            // The level browsers' filters for the session - see LevelBrowserStates.
+            builder.Register<LevelBrowserStates>(Lifetime.Singleton);
             // WHERE LEVELS ARE READ FROM, as a list rather than as a hard-coded folder. Every
             // build has the player's own directory; a store build adds its subscribed-content
             // folder through its BuildSpec, and this is the only place that composition happens.
@@ -307,6 +310,7 @@ namespace BH.Services.Root
             // The pickers live here rather than in the editor's scope since Settings exports and
             // imports a whole profile; EditorScope resolves this same instance from its parent.
             builder.Register<FileSystemService>(Lifetime.Singleton).AsSelf();
+            builder.Register<LocalSettingsService>(Lifetime.Singleton).AsSelf();
             builder.Register<ProfileTransferService>(Lifetime.Singleton).AsSelf();
 
             builder.Register<ThemeLibraryService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
@@ -605,6 +609,11 @@ namespace BH.Services.Root
             // LevelSettingsScreen.uxml, which meant the level currently open was deleted by a
             // different question - and a different set of consequences - than every other level.
             builder.RegisterViewUnmanaged<LevelDeleteView>(root, "level-delete-view");
+
+            // The level browsers' Filters window, one for both of them, beside the delete window and
+            // for the same reason: the menu cannot see Services.GameEditor, and the editor's browser is
+            // drawn inside a panel a screen-local window would sit underneath.
+            builder.RegisterViewUnmanaged<LevelFiltersView>(root, "level-filters-view");
             builder.RegisterViewUnmanaged<ProfileTransferWindowView>(root, "profile-transfer-view");
             builder.RegisterViewUnmanaged<StorageConsentView>(root, "storage-consent-view");
             builder.RegisterViewUnmanaged<TutorialOfferView>(root, "tutorial-offer-view");

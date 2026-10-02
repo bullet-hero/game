@@ -227,6 +227,12 @@ namespace BH.Core.Services
         private static void WriteAtomic(string uri, string text, WriteDurability durability)
             => WriteAtomic(uri, Utf8NoBom.GetBytes(text), durability);
 
+        /// <summary> The same atomic write, for a small document that does not go through
+        /// <see cref="SerializationService"/> (<c>local.json</c>). Throws when the write did not land. </summary>
+        public static void WriteTextAtomic(string path, string text,
+            WriteDurability durability = WriteDurability.Buffered)
+            => WriteAtomic(path, text, durability);
+
         private static void WriteAtomic(string uri, byte[] bytes, WriteDurability durability)
         {
             var directory = Path.GetDirectoryName(uri);

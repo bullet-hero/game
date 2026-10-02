@@ -2145,6 +2145,154 @@
             <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
+    <ui:VisualElement name="video-export-view" class="safe-area-bleed covers-world" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
+        <ui:VisualElement name="window" class="background bg1 bg1--screen" style="position: absolute; top: 0; right: 0; bottom: 0; left: 0;">
+            <ui:VisualElement name="top" style="height: 70px; flex-shrink: 0; flex-direction: row;">
+                <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_video-export" class="hint-btn--field"/>
+                <ui:Label text="" name="video-export-title" class="text1 runtime-text" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
+            </ui:VisualElement>
+            <ui:ScrollView horizontal-scroller-visibility="Hidden" name="video-export-content" class="scrollview1" style="flex-grow: 1; flex-shrink: 1; min-height: 0; padding-right: 12px; padding-left: 12px;">
+                <ui:VisualElement name="video-export-ffmpeg" class="video-export-section video-export-card">
+                    <ui:VisualElement class="video-export-row">
+                        <ui:Label text="" name="video-export-ffmpeg-status" class="text1 runtime-text video-export-status video-export-grow"/>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_editor_video-export_ffmpeg" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:Label text="" name="video-export-ffmpeg-path" class="text1 runtime-text video-export-note"/>
+                    <ui:Label text="" name="video-export-ffmpeg-searched" class="text1 runtime-text video-export-note"/>
+                    <ui:VisualElement class="video-export-row video-export-row--wrap">
+                        <ui:Button text="" name="video-export-ffmpeg-choose" class="btn1 runtime-text video-export-button"/>
+                        <ui:Button text="" name="video-export-ffmpeg-auto" class="btn1 runtime-text video-export-button"/>
+                        <ui:Button text="" name="video-export-ffmpeg-check" class="btn1 runtime-text video-export-button"/>
+                        <ui:Button text="" name="video-export-ffmpeg-help" class="btn1 runtime-text video-export-button"/>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement name="video-export-parameters" class="video-export-section">
+                    <ui:VisualElement class="video-export-row">
+                        <ui:Label text="" name="video-export-container-label" class="text1 runtime-text video-export-label"/>
+                        <ui:DropdownField name="video-export-container" class="dropdown1 video-export-control"/>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_editor_video-export_preset" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="video-export-codec-row" class="video-export-row">
+                        <ui:Label text="" name="video-export-codec-label" class="text1 runtime-text video-export-label"/>
+                        <ui:DropdownField name="video-export-codec" class="dropdown1 video-export-control"/>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_editor_video-export_codec" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:Label text="" name="video-export-format-info" class="text1 runtime-text video-export-note video-export-format-info"/>
+                    <ui:VisualElement class="video-export-row">
+                        <ui:Label text="" name="video-export-resolution-label" class="text1 runtime-text video-export-label"/>
+                        <ui:DropdownField name="video-export-resolution" class="dropdown1 video-export-control"/>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_editor_video-export_resolution" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="video-export-width-row" class="video-export-row">
+                        <ui:Label text="" name="video-export-width-label" class="text1 runtime-text video-export-label"/>
+                        <ui:IntegerField name="video-export-width" class="field1 video-export-control"/>
+                        <ui:VisualElement class="video-export-hint-space"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="video-export-height-row" class="video-export-row">
+                        <ui:Label text="" name="video-export-height-label" class="text1 runtime-text video-export-label"/>
+                        <ui:IntegerField name="video-export-height" class="field1 video-export-control"/>
+                        <ui:VisualElement class="video-export-hint-space"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="video-export-row">
+                        <ui:Label text="" name="video-export-fps-preset-label" class="text1 runtime-text video-export-label"/>
+                        <ui:DropdownField name="video-export-fps-preset" class="dropdown1 video-export-control"/>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_editor_video-export_fps" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="video-export-fps-row" class="video-export-row">
+                        <ui:Label text="" name="video-export-fps-label" class="text1 runtime-text video-export-label"/>
+                        <ui:IntegerField name="video-export-fps" class="field1 video-export-control"/>
+                        <ui:VisualElement class="video-export-hint-space"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="video-export-row">
+                        <ui:Label text="" name="video-export-range-label" class="text1 runtime-text video-export-label"/>
+                        <ui:DropdownField name="video-export-range" class="dropdown1 video-export-control"/>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_editor_video-export_range" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="video-export-start-row" class="video-export-row">
+                        <ui:Label text="" name="video-export-start-label" class="text1 runtime-text video-export-label"/>
+                        <ui:IntegerField name="video-export-start" class="field1 video-export-control"/>
+                        <ui:VisualElement class="video-export-hint-space"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="video-export-end-row" class="video-export-row">
+                        <ui:Label text="" name="video-export-end-label" class="text1 runtime-text video-export-label"/>
+                        <ui:IntegerField name="video-export-end" class="field1 video-export-control"/>
+                        <ui:VisualElement class="video-export-hint-space"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="video-export-quality-row" class="video-export-row">
+                        <ui:Label text="" name="video-export-quality-label" class="text1 runtime-text video-export-label"/>
+                        <ui:DropdownField name="video-export-quality" class="dropdown1 video-export-control"/>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_editor_video-export_quality" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="video-export-full-chroma-row" class="video-export-row">
+                        <ui:Label text="" name="video-export-full-chroma-label" class="text1 runtime-text video-export-label"/>
+                        <ui:Toggle name="video-export-full-chroma" class="toggle1 video-export-control"/>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_editor_video-export_full-chroma" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="video-export-row">
+                        <ui:Label text="" name="video-export-seed-label" class="text1 runtime-text video-export-label"/>
+                        <ui:IntegerField name="video-export-seed" class="field1 video-export-control"/>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_editor_video-export_seed" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="video-export-row">
+                        <ui:Label text="" name="video-export-preroll-label" class="text1 runtime-text video-export-label"/>
+                        <ui:FloatField name="video-export-preroll" class="field1 video-export-control"/>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_editor_video-export_preroll" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="video-export-row">
+                        <ui:Label text="" name="video-export-bot-label" class="text1 runtime-text video-export-label"/>
+                        <ui:DropdownField name="video-export-bot" class="dropdown1 video-export-control"/>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_editor_video-export_bot" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="video-export-row">
+                        <ui:Label text="" name="video-export-post-processing-label" class="text1 runtime-text video-export-label"/>
+                        <ui:Toggle name="video-export-post-processing" class="toggle1 video-export-control"/>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_editor_video-export_post-processing" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="video-export-row">
+                        <ui:Label text="" name="video-export-effects-label" class="text1 runtime-text video-export-label"/>
+                        <ui:Toggle name="video-export-effects" class="toggle1 video-export-control"/>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_editor_video-export_effects" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="video-export-row">
+                        <ui:Label text="" name="video-export-audio-label" class="text1 runtime-text video-export-label"/>
+                        <ui:Toggle name="video-export-audio" class="toggle1 video-export-control"/>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_editor_video-export_audio" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="video-export-row">
+                        <ui:Label text="" name="video-export-engine-audio-label" class="text1 runtime-text video-export-label"/>
+                        <ui:Toggle name="video-export-engine-audio" class="toggle1 video-export-control"/>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_editor_video-export_engine-audio" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:Label text="" name="video-export-dsp-warning" class="text1 runtime-text video-export-note"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="video-export-output" class="video-export-section">
+                    <ui:VisualElement class="video-export-row">
+                        <ui:Label text="" name="video-export-output-path" class="text1 runtime-text video-export-note video-export-grow"/>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_editor_video-export_output" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="video-export-row video-export-row--wrap">
+                        <ui:Button text="" name="video-export-output-choose" class="btn1 runtime-text video-export-button"/>
+                        <ui:Button text="" name="video-export-output-reset" class="btn1 runtime-text video-export-button"/>
+                        <ui:Button text="" name="video-export-output-folder" class="btn1 runtime-text video-export-button"/>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:ScrollView>
+            <ui:VisualElement name="video-export-running" class="video-export-running">
+                <ui:Label text="" name="video-export-running-warning" class="text1 runtime-text video-export-warning video-export-running-warning"/>
+                <ui:VisualElement name="video-export-preview" class="video-export-preview">
+                    <ui:Label text="" name="video-export-preview-note" class="text1 runtime-text video-export-preview-note"/>
+                </ui:VisualElement>
+                <ui:Slider value="0" high-value="1" name="video-export-progress" fill="true" class="slider-progressbar1"/>
+                <ui:Label text="" name="video-export-progress-text" class="text1 runtime-text video-export-note"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="buttons" style="height: 90px; flex-shrink: 0; flex-direction: row; justify-content: center; align-items: center;">
+                <ui:Button text="" name="video-export-run" class="btn1 runtime-text" style="flex-shrink: 0; font-size: 30px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 18px 30px;"/>
+                <ui:Button text="" name="video-export-stop" class="btn1 runtime-text" style="flex-shrink: 0; font-size: 30px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 18px 30px;"/>
+                <ui:Button text="" name="cancel" class="btn1 runtime-text" style="flex-shrink: 0; font-size: 30px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 18px 30px;"/>
+            </ui:VisualElement>
+            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;);"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
     <ui:VisualElement name="beat-view" class="safe-area-bleed covers-world" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
         <ui:VisualElement name="window" class="background bg1 bg1--screen" style="position: absolute; top: 0; right: 0; bottom: 0; left: 0;">
             <ui:VisualElement name="top" style="height: 70px; flex-shrink: 0; flex-direction: row;">

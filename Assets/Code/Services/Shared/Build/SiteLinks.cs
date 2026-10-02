@@ -32,6 +32,10 @@ namespace BH.Services.Shared.Build
         /// <summary> A page under the site's notes for a language code, normalised to one the site has. </summary>
         public static string Note(string language, string name) => Base + SiteLanguage(language) + "/notes/" + name;
 
+        /// <summary> A docs page for a language code - <paramref name="path"/> as the site routes it,
+        /// e.g. <c>editor/reference/video-export</c>. </summary>
+        public static string Docs(string language, string path) => Base + SiteLanguage(language) + "/docs/" + path;
+
         /// <summary> A language code reduced to one the site has a page for; English otherwise. </summary>
         public static string SiteLanguage(string language)
         {

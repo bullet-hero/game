@@ -156,8 +156,9 @@ namespace BH.Services.GameEditor.Services.Share
                 into[i].AddToClassList(i == 0 ? "share-report__summary" : "share-finding");
         }
 
-        /// <summary> A name a save dialog can offer: the subject's own, minus what no file system accepts. </summary>
-        protected static string FileNameOf(string name, string fallback)
+        /// <summary> A name a save dialog can offer: the subject's own, minus what no file system accepts.
+        /// Also what a recording is named after (<c>RecordingPaths</c>). </summary>
+        protected internal static string FileNameOf(string name, string fallback)
         {
             var invalid = Path.GetInvalidFileNameChars();
             var clean = new string((name ?? string.Empty).Select(c => invalid.Contains(c) ? '_' : c).ToArray()).Trim();

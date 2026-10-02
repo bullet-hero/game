@@ -1,0 +1,220 @@
+/* The level browsers' Filters window.
+
+   CENTRED AND CAPPED, the shape ExitGameStyle.uss explains: the same physical size on every screen
+   until the screen is too small for it, and then a share of the screen. In portrait it takes almost
+   all of it, since the groups scroll inside and a phone held upright has height to spare and no
+   width. The `.portrait` class is written onto the panel root by OrientationService. */
+
+.level-filters-window {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+
+    width: 960px;
+    max-width: 92%;
+    height: 88%;
+
+    padding: 16px;
+    border-radius: var(--radius-window);
+}
+
+.portrait .level-filters-window {
+    max-width: 96%;
+    height: 94%;
+}
+
+.level-filters-title {
+    flex-shrink: 0;
+    height: 56px;
+    font-size: 36px;
+    -unity-text-align: middle-center;
+}
+
+.level-filters-groups {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+}
+
+.level-filters-group {
+    flex-shrink: 0;
+    margin-bottom: 18px;
+}
+
+.level-filters-header-row {
+    flex-direction: row;
+    align-items: center;
+}
+
+.level-filters-header {
+    font-size: 26px;
+    margin-bottom: 6px;
+}
+
+.level-filters-value {
+    flex-grow: 1;
+    font-size: 22px;
+    -unity-text-align: middle-right;
+    margin-bottom: 6px;
+}
+
+/* Wraps, unlike the editor's filter bars: a phone in portrait is three chips wide. */
+.level-filters-chips {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+/* THE BROWSER'S OWN CHIP, so a chip pressed in the window looks like one pressed in the bar behind
+   it: the same height, ON is the checked blue (`.browser-filter--on` in LevelBrowserStyle.uss), OFF
+   is the same plate dimmed, and no border in any state - the fill carries the whole meaning. The
+   editor's `search-filter--require` green is overridden here on purpose; that colour belongs to the
+   editor's pickers, and this window answers to the level list. Exclude is the dangerous tint, the
+   one state the bar has no chip for.
+
+   Every state is listed with the class pair, so the theme's own :hover and :focus rules cannot put
+   a border or a different fill back. */
+.level-filters-chip,
+.level-filters-chip:hover,
+.level-filters-chip:focus,
+.level-filters-chip:active {
+    min-height: 60px;
+    font-size: 22px;
+    color: var(--color-white);
+    background-color: var(--color-btn-background);
+    border-width: 0;
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: var(--radius-small);
+    opacity: 0.4;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit 16px 22px;
+}
+
+.level-filters-chip:hover {
+    opacity: 0.7;
+}
+
+.level-filters-chip.search-filter--require,
+.level-filters-chip.search-filter--require:hover,
+.level-filters-chip.search-filter--require:focus,
+.level-filters-chip.search-filter--require:active {
+    opacity: 1;
+    background-color: var(--color-background-checked);
+}
+
+.level-filters-chip.search-filter--exclude,
+.level-filters-chip.search-filter--exclude:hover,
+.level-filters-chip.search-filter--exclude:focus,
+.level-filters-chip.search-filter--exclude:active {
+    opacity: 1;
+    background-color: var(--color-btn-background-dangerous);
+}
+
+/* The one ring, under `.nav-visible` like every focus rule in the project, so a pad player sees
+   which chip they are standing on and a mouse click leaves nothing behind. */
+.nav-visible .level-filters-chip:focus {
+    border-width: 2px;
+    border-color: var(--color-btn-background-focused);
+    opacity: 1;
+}
+
+/* THE LENGTH RANGE, drawn as the project's `.slider1` is: a field-coloured track, round knobs from
+   the slider tokens, and the span between them in the checked blue the chips use for ON - so the
+   part of the range that is let through reads exactly like a chip that is on.
+
+   MinMaxSlider's knobs are CHILDREN of the range bar (`__dragger`), which the control positions and
+   sizes itself; the knobs sit on its two ends. Everything vertical is centred the way `.slider1`
+   centres its dragger - `top: 50%` plus a negative margin of half the element's own height - since
+   the theme's own offsets assume a 15px editor control. The side margins are half a knob, so a knob
+   at either limit stays inside the window. */
+.level-filters-slider {
+    min-height: var(--size-slider-min-height);
+    margin-left: 18px;
+    margin-right: 18px;
+}
+
+.level-filters-slider .unity-min-max-slider__input {
+    flex-grow: 1;
+    min-height: var(--size-slider-min-height);
+}
+
+.level-filters-slider .unity-min-max-slider__tracker {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 8px;
+    margin-top: -4px;
+    background-color: var(--color-field-background);
+    border-width: 1px;
+    border-color: var(--color-field-border);
+    border-radius: var(--radius-small);
+}
+
+.level-filters-slider .unity-min-max-slider__dragger {
+    top: 50%;
+    height: 8px;
+    margin-top: -4px;
+    background-color: var(--color-background-checked);
+    border-width: 0;
+    border-radius: var(--radius-small);
+}
+
+.level-filters-slider .unity-min-max-slider__min-thumb,
+.level-filters-slider .unity-min-max-slider__max-thumb {
+    position: absolute;
+    top: 50%;
+    width: var(--size-slider-dragger);
+    height: var(--size-slider-dragger);
+    margin-top: var(--size-slider-dragger-offset);
+    background-color: var(--color-foreground3);
+    border-width: 2px;
+    border-color: var(--color-field-border);
+    border-radius: var(--size-slider-dragger-radius);
+}
+
+.level-filters-slider .unity-min-max-slider__min-thumb {
+    left: var(--size-slider-dragger-offset);
+}
+
+.level-filters-slider .unity-min-max-slider__max-thumb {
+    right: var(--size-slider-dragger-offset);
+}
+
+.level-filters-slider:enabled:hover .unity-min-max-slider__min-thumb,
+.level-filters-slider:enabled:hover .unity-min-max-slider__max-thumb {
+    background-color: var(--color-white);
+}
+
+.level-filters-slider:enabled:focus .unity-min-max-slider__min-thumb,
+.level-filters-slider:enabled:focus .unity-min-max-slider__max-thumb {
+    background-color: var(--color-white);
+    border-color: var(--color-field-foreground);
+}
+
+/* Disabled when no level in the list has a known length: the track stays, the range goes grey. */
+.level-filters-slider:disabled .unity-min-max-slider__dragger {
+    background-color: var(--color-field-border);
+}
+
+/* The readout beside the header: the slider's own value, so it takes the field's bright text. */
+.level-filters-value {
+    color: var(--color-foreground2);
+}
+
+.level-filters-footer {
+    flex-shrink: 0;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    padding-top: 12px;
+}
+
+.level-filters-footer-btn {
+    flex-shrink: 0;
+    min-width: 200px;
+    font-size: 28px;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit 18px 28px;
+}

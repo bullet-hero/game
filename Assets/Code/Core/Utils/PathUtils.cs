@@ -55,6 +55,23 @@ namespace BH.Core.Utils
             return new DirectoryInfo(directoryPath);
         }
 
+        // Sibling of levels/ and backups/, named by level id for the same reasons - see
+        // FileNames.RecordingsDirectory. The layout INSIDE a level's folder is Services.GameEditor's
+        // RecordingPaths.
+
+        public static DirectoryInfo GetRecordingsDirectoryInfo()
+        {
+            var path = GetPath(BasePathType.PersistentData, FileNames.RecordingsDirectory);
+            return new DirectoryInfo(path);
+        }
+
+        public static DirectoryInfo GetRecordingsDirectoryInfo(LevelId levelId)
+        {
+            var directoryPath = GetPath(BasePathType.PersistentData, FileNames.RecordingsDirectory);
+            directoryPath = Path.Combine(directoryPath, levelId.value.ToString());
+            return new DirectoryInfo(directoryPath);
+        }
+
         // A SIBLING OF levels/ AND backups/, never a child of a level folder, and for the reason
         // backups already are: what is in here describes the PLAYER, and a level folder is a
         // portable document that gets zipped, shared and deleted. Progress that travelled with a

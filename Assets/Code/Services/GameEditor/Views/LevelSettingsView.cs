@@ -17,6 +17,7 @@ using BH.Services.Shared.UI;
 using BH.Shared.Async;
 using BH.Shared.Collections;
 using BH.Shared.Extensions;
+using BH.Shared.Localization;
 using BH.Shared.Logging;
 using BH.Shared.Primitives;
 using SimpleUITK;
@@ -42,6 +43,9 @@ namespace BH.Services.GameEditor.Views
         private readonly Button _quit;
         private readonly Button _save;
         private readonly Button _openLevelFolder;
+        private readonly Button _exportVideo;
+        private readonly VideoExportView _videoExportView;
+        private readonly ILocalizedText _loc;
         private readonly ButtonMaskGroupWrapper _buttonGroupWrapper;
         private readonly BusyButtonView _saveBusy;
         private readonly BusyButtonView _quitBusy;
@@ -117,7 +121,7 @@ namespace BH.Services.GameEditor.Views
             RawView rawView, RawAddView rawAddView, LevelDangerousView dangerousView,
             LevelBackupsView backupsView, ResourceDeleteConfirmView resourceDeleteView,
             LevelResourceConflictView resourceConflictView,
-            GeneratorsView generatorsView,
+            GeneratorsView generatorsView, VideoExportView videoExportView, ILocalizedText loc,
             EditorService editor, UnsavedChangesGuard unsavedChanges,
             KeybindingsService keybindings, FileSystemService fileSystem,
             ScopeManager scopeManager, GameData gameData, BusyGateService busy,
@@ -137,6 +141,9 @@ namespace BH.Services.GameEditor.Views
             _quit = Root.Q<Button>("quit");
             _save = Root.Q<Button>("save");
             _openLevelFolder = Root.Q<Button>("open-level-folder");
+            _exportVideo = Root.Q<Button>("export-video");
+            _videoExportView = videoExportView;
+            _loc = loc;
 
             _generatorsView = generatorsView;
             _levelView = levelView;
@@ -254,6 +261,9 @@ namespace BH.Services.GameEditor.Views
             _saveBusy.Register().AddTo(_disposables);
             _quitBusy.Register().AddTo(_disposables);
             _openLevelFolder.SubscribeCallback<ClickEvent>(OnOpenLevelFolderClicked).AddTo(_disposables);
+            _exportVideo.SubscribeCallback<ClickEvent>(_ => OnExportVideoClicked()).AddTo(_disposables);
+            _exportVideo.text = _loc.Get(ExportVideoKey);
+            _loc.LanguageChanged.Subscribe(_ => _exportVideo.text = _loc.Get(ExportVideoKey)).AddTo(_disposables);
 
             // There is no Storage Access Framework equivalent of "show me this folder", so on
             // Android this one is off - the same answer `EditorSettingsView` already gives its own
@@ -427,7 +437,24 @@ namespace BH.Services.GameEditor.Views
             _gameData.MetaInfo.IsValid() ? _gameData.MetaInfo.LevelDirectory : null;
 
         private void PushOpenLevelFolderEnabled()
-            => _openLevelFolder.SetEnabled(_fileSystem.CanRevealFolder && LevelFolder is { Exists: true });
+        {
+            _openLevelFolder.SetEnabled(_fileSystem.CanRevealFolder && LevelFolder is { Exists: true });
+
+            // Desktop only, like the folder button above: the export writes through raw file paths.
+            _exportVideo.style.display = _fileSystem.CanUseRawPaths ? DisplayStyle.Flex : DisplayStyle.None;
+            _exportVideo.SetEnabled(_videoExportView.CanOpen);
+        }
+
+        private const string ExportVideoKey = "editor_video-export_open";
+
+        // Same reason as the generators modal below: the export window lives inside EditorView, which
+        // this screen covers completely, so this screen closes first.
+        private void OnExportVideoClicked()
+        {
+            if (!_videoExportView.CanOpen) return;
+            Hide();
+            _videoExportView.Open();
+        }
 
         // The level's OWN folder, not the save root: this screen is scoped to one level, and its
         // resources (images, audio) sit next to level.json rather than anywhere above it - the save

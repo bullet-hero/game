@@ -92,7 +92,7 @@ namespace BH.Services.GameEditor.Services
 
         // Every editor overlay answers the preview key the same way - see
         // EditorPreviewModeService for why it is a teardown rather than a draw flag.
-        protected override bool Hidden => _preview.IsActive;
+        protected override bool Hidden => _preview.OverlaysHidden;
 
         // Deselection is handled immediately while creation waits for the next Update, for the reason
         // InframeSelectionService documents at length: Delete deselects and destroys the object

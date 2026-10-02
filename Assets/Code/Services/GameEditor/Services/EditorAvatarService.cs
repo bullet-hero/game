@@ -64,9 +64,58 @@ namespace BH.Services.GameEditor.Services
 
         /// <summary> Which bot drives the preview player, if any. </summary>
         protected override BotKind ActiveBot
-            => Active && GameData.Settings.GameEditor.Player.BotControl
+            => _exportOverride ?? (Active && GameData.Settings.GameEditor.Player.BotControl
                 ? BotKind.Reflex
-                : BotKind.None;
+                : BotKind.None);
+
+        // A VIDEO EXPORT DECIDES THE AVATAR FOR ITS DURATION, over the author's own toggle: none at
+        // all, the reflex bot (the default) or the warm bot playing it. The author's toggle
+        // is remembered and put back when the override is cleared. Both directions are IMMEDIATE -
+        // no arrival or departure animation is waited for, since the export's pre-roll starts the
+        // moment this is set, and a departing avatar would be in the first frames.
+        private BotKind? _exportOverride;
+        private bool _activeBeforeExport;
+
+        /// <summary> Set by the video export session: the bot that plays during the export, or
+        /// <see cref="BotKind.None"/> for no avatar. Null hands the preview back to the author. </summary>
+        public BotKind? ExportOverride
+        {
+            get => _exportOverride;
+            set
+            {
+                if (_exportOverride == value) return;
+
+                if (value.HasValue)
+                {
+                    if (!_exportOverride.HasValue) _activeBeforeExport = Active;
+                    _exportOverride = value;
+                    ApplyPresence(value.Value != BotKind.None);
+                }
+                else
+                {
+                    _exportOverride = null;
+                    ApplyPresence(_activeBeforeExport);
+                }
+
+                RefreshTouchOwnership();
+            }
+        }
+
+        private void ApplyPresence(bool present)
+        {
+            Active = present;
+            if (!IsLevelStarted || !GameData.LevelState.Initialized) return;
+
+            if (present && !HasAvatar)
+            {
+                Controller.Spawn(true);
+                CreateAvatar();
+            }
+            else if (!present && HasAvatar)
+            {
+                DestroyAvatar();
+            }
+        }
 
         /// <summary> Whether the viewport's touches currently belong to the avatar, and when that
         /// changes. Consumed by EditorView, which says so on screen. </summary>
@@ -186,9 +235,14 @@ namespace BH.Services.GameEditor.Services
         // GameDamage (which synchronously reaches this subscriber), and only then checks
         // LifeCount <= 0 to trigger death - refilling LifeCount here keeps it above 0 before that
         // check ever runs, so ProcessDeath never fires.
+        //
+        // DURING A VIDEO EXPORT A HIT DOES NOTHING VISIBLE: no blink, no knockback. A video shows the
+        // level being played through, and a bot knocked off its line by a hit it was never going to
+        // die from would only show the bot losing ground it then has to make up. The life count is
+        // still refilled, for the same reason as above.
         private void OnDamage(CollisionResult collisionResult)
         {
-            Controller.Damage(collisionResult);
+            if (_exportOverride == null) Controller.Damage(collisionResult);
             _gameCycleService.Start();
         }
 
@@ -363,7 +417,7 @@ namespace BH.Services.GameEditor.Services
         /// <summary> Re-derives who owns the viewport's touches and announces it when that changed. </summary>
         private void RefreshTouchOwnership()
         {
-            var owns = HasAvatar && !GameData.Settings.GameEditor.Player.BotControl;
+            var owns = HasAvatar && !GameData.Settings.GameEditor.Player.BotControl && _exportOverride == null;
             if (owns == OwnsTouch) return;
 
             OwnsTouch = owns;

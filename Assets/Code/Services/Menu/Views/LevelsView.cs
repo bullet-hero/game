@@ -71,7 +71,8 @@ namespace BH.Services.Menu.Views
             LocalizationService localization, ILocalizedText text,
             StatisticsService statistics, ContextMenuView contextMenu, LevelDeleteView levelDelete,
             LevelDeleteService levelDeleteService, IFieldInputOpener fieldInput,
-            LaunchArgsService launchArgs, UpdateRequiredView updateRequired, VisualElement root)
+            LaunchArgsService launchArgs, UpdateRequiredView updateRequired,
+            LevelBrowserStates browserStates, LevelFiltersView filters, VisualElement root)
             : base(root)
         {
             _updateRequired = updateRequired;
@@ -98,7 +99,8 @@ namespace BH.Services.Menu.Views
             // than a second pair that has to be kept in step with it.
             var selection = gameData.Settings.GameEditor.Selection;
             _browser = new LevelBrowserView(root.Q("level-browser"), text, localization,
-                contextMenu, selection.LongPressDelay, selection.LongPressMoveThreshold);
+                contextMenu, browserStates.Get(LevelBrowserHost.Menu), filters,
+                selection.LongPressDelay, selection.LongPressMoveThreshold);
 
             // THE MENU HANDS THE BROWSER ITS PROGRESS AND THE EDITOR DOES NOT. Same view, same
             // markup; the editor lists levels to open them for editing, where a percentage is noise
@@ -138,8 +140,8 @@ namespace BH.Services.Menu.Views
 
             _levelsCache.EntriesUpdated.Subscribe(_ => OnEntriesUpdated()).AddTo(_disposables);
 
-            // One row rather than the whole list: a run that just ended changes exactly one level,
-            // and rebuilding hundreds of cells for it would be visible on a phone.
+            // The whole list, but once per frame: the prefetch announces every level it read, and the
+            // browser folds a burst of these into one rebuild (LevelBrowserView.Refresh).
             _statistics.BadgeUpdated.Subscribe(_ => RefreshBrowser()).AddTo(_disposables);
 
             _levelsExplorerFetchRunner.AddTo(_disposables);

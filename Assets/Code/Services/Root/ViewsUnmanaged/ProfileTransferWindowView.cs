@@ -46,13 +46,15 @@ namespace BH.Services.Root.ViewsUnmanaged
         private const string LibraryKey = "settings_profile-transfer_category-library";
         private const string BackupsKey = "settings_profile-transfer_category-backups";
         private const string ReportsKey = "settings_profile-transfer_category-reports";
+        private const string RecordingsKey = "settings_profile-transfer_category-recordings";
 
-        private const ProfileCategory OffByDefault = ProfileCategory.Backups | ProfileCategory.Reports;
+        private const ProfileCategory OffByDefault =
+            ProfileCategory.Backups | ProfileCategory.Reports | ProfileCategory.Recordings;
 
         private static readonly ProfileCategory[] Categories =
         {
             ProfileCategory.Levels, ProfileCategory.Statistics, ProfileCategory.Settings,
-            ProfileCategory.Library, ProfileCategory.Backups, ProfileCategory.Reports,
+            ProfileCategory.Library, ProfileCategory.Backups, ProfileCategory.Reports, ProfileCategory.Recordings,
         };
 
         private readonly ILocalizedText _text;
@@ -236,7 +238,8 @@ namespace BH.Services.Root.ViewsUnmanaged
             ProfileCategory.Settings => SettingsKey,
             ProfileCategory.Library => LibraryKey,
             ProfileCategory.Backups => BackupsKey,
-            _ => ReportsKey,
+            ProfileCategory.Reports => ReportsKey,
+            _ => RecordingsKey,
         };
 
         /// <summary> A size in the units a player reads. </summary>

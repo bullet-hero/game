@@ -73,6 +73,11 @@
        RuleGroup - so the eye has to separate them at a glance without either shouting. Muted
        coral rather than a pure red for the same reason the amber is muted. */
     --color-error: rgb(226, 106, 100);
+
+    /* The third of the set: "this works, go on". Muted the same way as the amber and the coral, so
+       the three read as one family and a green status never outshouts the text around it. Used
+       where a check reports its answer - today the video export window's ffmpeg card. */
+    --color-success: rgb(120, 190, 120);
     
     --color-btn-background: rgb(37, 37, 38);
     --color-btn-background-hovered: rgb(58, 58, 58);

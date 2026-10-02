@@ -1,3 +1,5 @@
+using System;
+
 namespace BH.Services.Shared.Statistics
 {
     // THE THREE NUMBERS AND THE ONE FLAG A LEVEL CARD SHOWS, and nothing else. A card is drawn for every level in a
@@ -34,9 +36,14 @@ namespace BH.Services.Shared.Statistics
         /// <summary> Whether any surviving record finished the level with no bot driving. </summary>
         public readonly bool ClearedUnassisted;
 
+        /// <summary> When a run of this level last started; default when never. Carried for the level
+        /// browser's Played recently filter, which has to answer from memory like the rest of this. </summary>
+        public readonly DateTime LastPlayedUtc;
+
         public LevelProgressBadge(float bestProgress, int attempts, int clears,
-            bool clearedUnassisted = false)
+            bool clearedUnassisted = false, DateTime lastPlayedUtc = default)
         {
+            LastPlayedUtc = lastPlayedUtc;
             BestProgress = bestProgress;
             Attempts = attempts;
             Clears = clears;

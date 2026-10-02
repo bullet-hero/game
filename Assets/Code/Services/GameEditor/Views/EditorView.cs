@@ -178,6 +178,7 @@ namespace BH.Services.GameEditor.Views
         private readonly GridModeService _gridMode;
         private readonly ColliderViewModeService _colliderViewMode;
         private readonly GeneratorsView _generatorsView;
+        private readonly VideoExportView _videoExportView;
         private readonly BeatWindowView _beatWindowView;
         private readonly LogView _logView;
 
@@ -203,7 +204,7 @@ namespace BH.Services.GameEditor.Views
             SearchPickerView searchPickerView, ThemeRefSelectorView themeRefSelectorView,
             StringLocalizedEditorView stringLocalizedEditorView,
             CurveEditorView curveEditorView, GradientEditorView gradientEditorView,
-            GeneratorsView generatorsView,
+            GeneratorsView generatorsView, VideoExportView videoExportView,
             SelectionService selection, KeySelectionService keySelection, KeybindingsService keybindings,
             GizmosModeService gizmosMode, GridModeService gridMode, ColliderViewModeService colliderViewMode,
             GameData gameData, PlayerService playerService, PlayData playData,
@@ -270,6 +271,7 @@ namespace BH.Services.GameEditor.Views
             _gridMode = gridMode;
             _colliderViewMode = colliderViewMode;
             _generatorsView = generatorsView;
+            _videoExportView = videoExportView;
             _beatWindowView = beatWindowView;
             _logView = logView;
 
@@ -378,6 +380,7 @@ namespace BH.Services.GameEditor.Views
             AddChild(gradientEditorView);
             AddChild(stringLocalizedEditorView);
             AddChild(generatorsView);
+            AddChild(videoExportView);
             AddChild(clipboardView);
             AddChild(_searchPaletteView);
 
@@ -956,6 +959,9 @@ namespace BH.Services.GameEditor.Views
 
             _commands.Register(EditorCommandIds.OpenGenerators, "Open Generators",
                 () => _generatorsView.Open(), EditorCommandIds.Category.Level);
+            _commands.Register(EditorCommandIds.ExportVideo, "Export Video",
+                () => _videoExportView.Open(), EditorCommandIds.Category.Level,
+                canExecute: () => _videoExportView.CanOpen);
             _commands.Register(EditorCommandIds.OpenBeatWindow, "Open Beat Grid",
                 () => _beatWindowView.Open(), EditorCommandIds.Category.Level,
                 ShortcutId.EditorBeatWindow, () => _gameData.ValidLevel);

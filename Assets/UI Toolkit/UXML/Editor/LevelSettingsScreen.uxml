@@ -113,6 +113,7 @@
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264331378694)"/>
                     </Bindings>
                 </ui:Button>
+                <ui:Button text="" name="export-video" icon-image="project://database/Assets/Art/Sprites/Vector/Export%20Video.svg?fileID=7388822144124034973&amp;guid=18510387668043043994859786624689&amp;type=3#Export%20Video" class="btn1 runtime-text"/>
                 <ui:Button text="Raw" name="raw" icon-image="project://database/Assets/Art/Sprites/Vector/TabRaw.svg?fileID=7388822144124034973&amp;guid=5d7900a85a9cd5d4b808f10b23e96d22&amp;type=3#TabRaw" class="btn-check-dangerous1">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264331378695)"/>
