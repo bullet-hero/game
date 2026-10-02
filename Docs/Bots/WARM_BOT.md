@@ -165,10 +165,9 @@ very first target by up to half a cell - on a wide camera most of a world unit -
 first act was a sprint sideways onto a point nothing had asked it to stand on.
 
 **The forward walk spends the dash on the hard places**, and a dash is two things of which the plan
-only ever modelled one. Reach is the obvious half - on the shipped avatar a dash covers 6.65 world
-units against 2.0 for a slot of walking, and the shortest dash the game grants is **one avatar
-body** (0.5 u) of it (`AvatarRules.MinDashFraction`). The half that matters is the **i-frames**: for
-`dashInvulnerabilityTime` (0.3 s) the avatar cannot be hit at all, so a stretch the plan calls lethal
+only ever modelled one. Reach is the obvious half - on the shipped avatar a dash covers several slots' worth
+of walking, and the shortest dash the game grants is `AvatarRules.MinDashFraction` of it. The half
+that matters is the **i-frames**: for `AvatarRules.DashInvulnerabilityTime` the avatar cannot be hit at all, so a stretch the plan calls lethal
 costs the route *nothing* to cross. The verifier has honoured that since the first version; the
 planner never asked for it. So the rule is now: **if the walk is about to be hit and the dash is up,
 dash** - and while the window is open, every candidate is judged by where it *leaves* the route rather
@@ -214,7 +213,7 @@ waypoint per pass, answering different halves of the same defect.
 - **The clearance push takes the route off the obstacle, at SUB-CELL resolution**, and it is what
   makes a coarse grid survivable at all. The plan inflates the avatar by half a cell diagonal so a
   cell centre may stand for its whole cell; on volcano that was an effective radius of **2.17 against
-  the 0.2 hitbox measured beside it** (the hitbox is **0.15** now and `SamplingMarginRadii` is down to
+  the 0.2 hitbox measured beside it** (the hitbox is smaller now - `AvatarRules.CollisionScale` - and `SamplingMarginRadii` is down to
   where the half-cell cap no longer binds - read the pair as the measurement that produced this pass),
   so the grid sees a wall wherever a player sees a corridor. But the grid is a
   *distance field*: interpolating between its samples recovers the ridge down the middle of that
@@ -244,8 +243,8 @@ pair is the diagnostic: **plan 0 with verified 3** means the grid is too coarse 
 **plan 3 with verified 3** means the level has no clean line through it. Only the pair separates them.
 
 **The replay sits through the opening arrival, because the avatar does.** `AvatarController` refuses
-both the steering and the dash while its presence ramp runs (`AvatarRules.SpawnTime`, 0.3 s from the
-level starting), and a replay that walked those frames left the real avatar behind by everything the
+both the steering and the dash while its presence ramp runs (`AvatarRules.SpawnTime` from the level
+starting), and a replay that walked those frames left the real avatar behind by everything the
 route covers in them - then certified the rest of the level against a position the game reaches late
 or not at all, since a route running at walking speed is never caught up with. Only the START is
 modelled: a route has no respawns in it, for the same reason it has no life count. The hit counting
@@ -410,7 +409,7 @@ stage name and its Cancel button are what a player who did not read the hint sti
 | `InfluenceRadius` | 4 | past this a collider is not a consideration, and the field's saturation point |
 | `UseTriangleDistance` | off | the OBB distance is a proven lower bound, so it errs towards caution |
 | `EdgeWeight` | 0.6 | how much the camera border counts. Not 1: the edge costs mobility, a bullet costs a life |
-| `SamplingMarginRadii` | 1 | inflates the avatar when a cell centre is read. **Was 12**, where the cap always bound at half a cell diagonal - 2.17 against the 0.2 radius that shipped when it was measured (0.15 today, and the cap no longer binds), which alone accounted for 7 of the plan's 12 predicted hits on volcano. 2 → 1 took the corpus 16 → 14 and the plan's own prediction down on three levels of four |
+| `SamplingMarginRadii` | 1 | inflates the avatar when a cell centre is read. **Was 12**, where the cap always bound at half a cell diagonal - 2.17 against the 0.2 radius that shipped when it was measured (smaller today - `AvatarRules.CollisionScale` - and the cap no longer binds), which alone accounted for 7 of the plan's 12 predicted hits on volcano. 2 → 1 took the corpus 16 → 14 and the plan's own prediction down on three levels of four |
 | `ComfortRadii` | **11.33** | clearance that counts as enough, in avatar radii - the field's saturation point. **THE VALUE IS DERIVED, AND IT HAS TO BE RE-DERIVED WHENEVER THE AVATAR'S RADIUS MOVES**, because saturation is `InfluenceRadius - PlanRadius` and `PlanRadius` is `2r` while comfort is `C x r` - so `C = InfluenceRadius / r - 2`, which is NOT constant in `r`. `AvatarRules.CollisionScale` 0.4 → 0.3 on 2026-09-17 took the corpus radius (Player Size 2) from 0.4 to 0.3, saturation from 3.2 to 3.4, and left comfort at `8 x 0.3 = 2.4` - a whole world unit below the point the field stops distinguishing, i.e. a ceiling binding early rather than at the saturation. 11.33 is `4 / 0.3 - 2`. **MEASURED AT SEED 1234, AND THE OUTCOME IS MILDLY NEGATIVE**: the corpus went 8 → 10 (maze 3 → 4, quaternions 1 → 2, party and volcano unmoved, weathergirl held its PASS), which is inside the floor, and the pair says where it landed - **the plan did not move on any level** (0 / 2 / 5 / 4 before and after), while VERIFIED rose (maze 1 → 2, quaternions 1 → 3). A ceiling that binds later changes which cell the trace prefers without changing what the plan believes, so the route it produces is a different one and the verifier likes it slightly less. Kept as a correctness fix with a confirmed mechanism and a non-positive outcome - the same disposition 9 → 8 got - because the alternative is a ceiling knowingly parked a world unit below the saturation. Re-open it with seeds, not with this one number. **Was 9 before 8, which put comfort ABOVE the saturation and broke the ceiling entirely**: with an avatar radius of 0.4 (every corpus level authors Player Size 2) the sampling margin's cap binds at `1 x 0.4`, so `PlanRadius` is 0.8 and the obstacle term saturates at `InfluenceRadius(4) - 0.8 = 3.2` - while comfort was `9 x 0.4 = 3.6`. `CellCost` returns `max(comfort - clearance, 0)`, so no cell could ever reach zero and the plan was permanently in the state its own header warns about: "without the ceiling the plan spends the level migrating towards whatever the roomiest corner happens to be, and oscillates on the boundary wherever the migration is blocked". At 8 the ceiling lands exactly on the saturation, and on a level authoring Size 1 it lands below it, which is the safe direction. **Measured: the mechanism responded exactly as predicted and the hit count did not** - the plan's own prediction fell by one on every level that had one (maze 2 to 1, party 1 to 0, quaternions 6 to 5, volcano 5 to 4), which is the signature of a ceiling that binds where it used to bind nowhere, while the corpus went 14 to 15 and weathergirl held its PASS. Kept as a correctness fix with a confirmed mechanism and a neutral outcome, not as a win |
 | `HitPenalty` | 100000 | what one hit costs. Must dominate a whole level of discomfort - see below |
 | `OpennessWeight` | 0.02 | per world unit of clearance beyond comfort |
@@ -615,7 +614,7 @@ by asking what the verifier's ten hits have in common rather than by charging th
   `GameAvatarService` calls `ClampToCameraView` on every simulated frame and `AvatarMovement`
   deliberately does not contain the clamp, so a replay built on it has to add the clamp back or it
   is simulating an avatar the game cannot produce. The scale is not cosmetic - a knockback runs at
-  `KnockoutSpeed` (50) for `DamageTime` (0.2 s), ten world units, which the game spends against the
+  `KnockoutSpeed` for `DamageTime`, several world units, which the game spends against the
   frame border and the replay used to fly whole. It moved nothing on the corpus, for the same
   reason the frame-order fix moved nothing: the damage timeout debounces a whole second, and the
   window in which the two disagree lies almost entirely inside it.
@@ -633,8 +632,8 @@ by asking what the verifier's ten hits have in common rather than by charging th
   N-1 - and only then driving the avatar to its frame-N position. So the game always tests a
   position against geometry ONE FRAME NEWER. The verifier built frame N, stepped to position N and
   collided the two together: in sync, which reads like the more correct thing and is not the thing
-  being verified. At 60 fps that is 0.167 world units of walking and 0.833 of dashing or knockback -
-  `DashSpeed` and `KnockoutSpeed` are both 50 - against an avatar radius of 0.15.
+  being verified. At 60 fps that is one frame of `MoveSpeed` walking, or of `DashSpeed` / `KnockoutSpeed` dashing or
+  knockback - each more than the avatar's collision radius.
   It moved NOTHING: every `plan / verified / actual` triple came back identical to the digit
   (maze 2/10/7, party 1/3/2, quaternions 6/2/3, volcano 5/2/2). The reason is the damage timeout -
   hits are debounced over a whole second and most verified hits are frames of sitting inside a

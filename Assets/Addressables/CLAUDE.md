@@ -40,7 +40,7 @@ level folder and never appears in the table.
 ```
 Assets/Addressables/Strings/
     Strings.asset                 StringTableCollection
-    Strings Shared Data.asset     the KEY LIST (3386 keys) - key <-> numeric id
+    Strings Shared Data.asset     the KEY LIST - key <-> numeric id
     Strings_en.asset              English values, by id
     Strings_ru.asset              Russian values, by id
     Strings_zh.asset              Chinese (Simplified) values, by id
@@ -237,7 +237,7 @@ The table must exist BEFORE its YAML file: Import refuses every file whose code 
 
 ## 8. The hint system's slice of the table
 
-487 of the 3386 entries are hints, all under the `hint_` scope. A `?` button in UXML carries
+Hints are the entries under the `hint_` scope. A `?` button in UXML carries
 the **full** key:
 
 ```xml
@@ -413,7 +413,7 @@ left unused for exactly that reason.
 
 ## 9b. Chinese (`zh`)
 
-`zh.yaml` is fully translated (3386 of 3386 keys, machine-drafted by batch, independently reviewed
+`zh.yaml` is fully translated (every key, machine-drafted by batch, independently reviewed
 and back-translated; a native review is still owed - `Docs/Plans/CHINESE_TRANSLATION_PLAN_COMPLETED.md`,
 step G). Four things are specific to it:
 

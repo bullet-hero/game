@@ -51,9 +51,13 @@ here. What matters inside *this* assembly:
   somewhere - and K is not. That is why `ReflexLookahead` takes `EnsureCapacity(FrameCapacities)`
   like everything else here: its scratch is sized off the same six numbers.
 - **Two `LevelFrameStateBuilder`s run over one `LevelState`** (the live one and the lookahead's),
-  which is sound only because `NativeQuickIntervalTree.Query` does not mutate the tree. Nothing has
-  misbehaved, but this was reasoned about rather than read - if bot playback ever produces frames the
-  live simulation disagrees with, that is the first place to look.
+  which is sound because the two never overlap: each `Build` schedules and `Complete()`s its jobs on
+  the main thread before returning. It is NOT because the index is read-only - `NativeIntervalIndex.Query`
+  calls `Build()` (sorts in place) on the first query after an `Add`, and `BuildIdsJob` holds
+  `Frame2Id`/`Audio2Id` with write access for exactly that reason, so a future change that lets the
+  two builders' jobs run concurrently trips the job safety system rather than racing silently. If bot
+  playback ever produces frames the live simulation disagrees with, that is still the first place to
+  look.
 - **The jobs are gated on `BH_USE_BURST` like every other job here.** Exempting them was tried and
   rejected: the define is a debugging switch, and a job that ignores it cannot be stepped into. The
   gap is why it keeps coming up - `RasterizeClearanceGridJob` costs **22 ms managed against 0.6 ms

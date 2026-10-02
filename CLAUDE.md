@@ -397,6 +397,14 @@ on top of level content.
   `Assets/Code/Architecture/`, not by hand-editing GUID lists.
 - Prefer generic/data-driven implementations over per-level or per-pattern special cases, in line
   with the "engine, not just a game" goal.
+- **One number, one owner - docs name it, they do not copy it.** In `Docs/`, every `CLAUDE.md`,
+  rules and skills, a value that a code constant owns is written as the constant's NAME
+  (`AvatarRules.DashDistance`), not its value; keep a value only where the argument needs it, and
+  name the constant beside it. Counts that move with ordinary work (tests, fixtures, files, keys,
+  call sites, token sizes) are not written at all - the command that answers them is. A version is
+  written as an event ("since gv 1.0.0"), never as the current state. Dated measurements in
+  `Docs/Issues/` and closed plans are records and keep their numbers. The public side of the same
+  rule is `DocsPublic/CLAUDE.md` and `Docs/Plans/DOCS_VALUES_PLAN.md`.
 - **Anything that WRITES takes the single busy slot** (`Services.Shared`'s
   `BusyGateService.TryEnter`, `using` the handle), whether it goes through `EditorService` or does its
   own file IO in a view - a second press is then dropped silently instead of starting a concurrent

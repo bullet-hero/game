@@ -69,7 +69,10 @@ namespace BH.Services.GameEditor.Services.Search.Sources
         /// <summary> The origin's own word, or null where every row of this domain would say it. </summary>
         protected string OriginBadge(SearchOrigin origin)
         {
-            if (OfferedOrigins != SearchOriginMask.All || origin == SearchOrigin.None) return null;
+            // MORE THAN ONE tier, the same test SearchFilterBar applies to its chips - not `== All`,
+            // which silently blanked every two-tier domain the moment Library joined the mask.
+            var offered = (int)OfferedOrigins;
+            if ((offered & (offered - 1)) == 0 || origin == SearchOrigin.None) return null;
             return Text.Get(EnumKeys.Key(origin));
         }
 

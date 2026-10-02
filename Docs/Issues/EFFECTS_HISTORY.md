@@ -714,4 +714,9 @@ promise sections 4 and 5 are about. A device that cannot afford it lowers `Frame
 a setting; this is not. **Only the LOCAL graph changed** - `UniversalVFX_World.vfx` keeps
 `CullDefault`, since nothing replays it and it is the game's own.
 
-`EffectGraphSpaceTests.LocalGraph_NeverCullsItsSimulation` pins the flag.
+`EffectGraphSpaceTests.Graph_NeverCullsItsSimulation` pins the flag.
+
+**Later (2026-10-02) `UniversalVFX_World.vfx` went to `CullNone` too**, by the author's decision: the
+game already decides visibility itself (`SetEffectsActive`), so VFX Graph's own camera cull on the
+World graph was a second, uncoordinated cull with nothing to add. The same test now covers both
+graphs.

@@ -353,6 +353,14 @@ namespace BH.Services.Root.Services
                 BHLogger.Log<SettingsApplier>($"Set effects render: {graphicsSettings.Effects.Render}");
             }
 
+            // Same story, same shape: SettingsValues greyed every audio row out under it while
+            // nothing read the flag itself.
+            if (_player.AudioActive != graphicsSettings.Audio.Render)
+            {
+                _player.AudioActive = graphicsSettings.Audio.Render;
+                BHLogger.Log<SettingsApplier>($"Set audio render: {graphicsSettings.Audio.Render}");
+            }
+
             // Cheap when nothing moved - the applier compares each of its three writes before
             // making it, which matters because a sample count or HDR change rebuilds URP's targets.
             _antiAliasing.Apply(graphicsSettings.AntiAliasing);

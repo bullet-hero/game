@@ -1053,7 +1053,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23638127288508426
-    m_Localized: Draw the audio waveform in the editor's timeline. Turning it off saves work on long tracks
+    m_Localized: Play the level's audio at all. Off, every level runs silent and the audio settings below stop mattering - for a device where the sound itself is too heavy
     m_Metadata:
       m_Items: []
   - m_Id: 23638127288508427
@@ -10216,7 +10216,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 31143072392798208
-    m_Localized: 'The avatar''s body is a grid of 64 squares, and losing health takes them away from the rim inwards along a few tears - so a run going badly is something you see on the player rather than on a bar. The hitbox ring underneath is what shows through the holes. Off, the grid becomes one square and health fades it instead: same reading, one object rather than 64, for a device that would rather not draw them'
+    m_Localized: 'The avatar''s body is a grid of 25 squares, and losing health dims them from the rim inwards along a few tears - so a run going badly is something you see on the player rather than on a bar. A lost square stays as a pale ghost, and the hitbox ring underneath shows through it. Off, the grid becomes one square and health fades it instead: same reading, one object rather than 25, for a device that would rather not draw them'
     m_Metadata:
       m_Items: []
   - m_Id: 31144323088113664
@@ -12929,7 +12929,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 37211706837041181
-    m_Localized: Press the bottom face button or the right shoulder - three times
+    m_Localized: Press any button except Start and Select - three times
     m_Metadata:
       m_Items: []
   - m_Id: 37211706837041182

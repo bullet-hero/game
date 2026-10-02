@@ -65,7 +65,7 @@ walks the level to that node. Four decisions carry it:
   unreachable and CS0162 breaks the build in whichever position it is not currently in). Every step fires `AnyApplied` (beside `UndoApplied`/`RedoApplied`), which reaches
   `PlayerService.ForceUpdate` through `EditorService`, so the level visibly re-simulates between
   steps and a jump reads as the level rewinding rather than as a freeze. It is also honest about
-  the cost: `AnyApplied` has ~28 subscribers, several of which rebuild wholesale.
+  the cost: `AnyApplied` has a long list of subscribers, several of which rebuild wholesale.
 - **The loop lives here and not in `LevelEditor` for a mechanical reason**: applying takes
   `ref LevelState`, and a `ref` parameter cannot cross an `await`. So the driver sits where
   `GameData` does and calls `EditorExtensions.TryStepJump(target, gameData)` once per frame -

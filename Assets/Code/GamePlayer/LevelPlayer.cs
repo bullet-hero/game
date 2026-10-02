@@ -235,6 +235,14 @@ namespace BH.GamePlayer
             set => _audioProvider.GameVolume = value;
         }
 
+        /// <summary> Whether the level's audio plays at all - see AudioProvider.Render. Driven by the
+        /// user's own GraphicsSettings.Audio.Render through SettingsApplier. </summary>
+        public bool AudioActive
+        {
+            get => _audioProvider.Render;
+            set => _audioProvider.Render = value;
+        }
+
         /// <summary> Whether VFX effects render at all - see EffectsProvider.Render. False disables
         /// every live instance and skips the effect pipeline entirely; driven by the user's own
         /// GraphicsSettings.Effects.Render through SettingsApplier. </summary>

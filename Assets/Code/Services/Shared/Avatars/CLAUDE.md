@@ -36,7 +36,7 @@ square is always drawn and health reads as "lit out of 25". Vanishing cells left
 off an irregular outline with nothing to compare it to, and playtesting said it read poorly. The ghost
 is half transparent rather than opaque so the hitbox ring under it still shows through. The SHADOW
 still tears (no ghosts - a ghost of a shadow is a dark square under a dark square). The weights were
-trimmed in the same pass to 0.8 / 0.12 / 0.08: the lit/ghost front IS the reading now, so the rim
+trimmed in the same pass toward distance (`ShatterGridMath`'s `*Weight` constants): the lit/ghost front IS the reading now, so the rim
 decides and the tears only roughen it. `CellAlpha` is the lit amount either way; `GhostedCellColor`
 turns it into a colour for the body.
 
@@ -55,7 +55,8 @@ shape is what this wanted to be and is not drawable, so the shell is built out o
   spreads them by construction: rank 0 goes first, rank 24 last. `AvatarData` caches the ranks beside
   the skin colours and rebuilds them when the seed changes.
 - **Rim first, along a few short tears.** Three weights that sum to one - distance from the centre
-  (0.8), a wound (0.12) and noise. The first balance was 0.45/0.3/0.25 and read wrong: the tears cut
+  (`DistanceWeight`, by far the largest), a wound (`WoundWeight`) and noise. The first balance was
+  0.45/0.3/0.25 and read wrong: the tears cut
   so far in that the body lost its middle while the rim was still there, which is a hole rather than
   erosion. The tears are short now (`WoundDepthMin`/`Max`, 0.18-0.38 of the body) and break the
   outline up instead of reaching for the centre.
@@ -91,8 +92,8 @@ Four pure types carry everything the avatar says about itself, all of them testa
 - **`HitboxRingMath`** - the dashed ring of `Circle.Fill` dots drawn at exactly
   `AvatarRules.CollisionScale`, **under the body**: it is the skeleton the shell hides, and a body
   coming apart is what lets it through. So at full health the hitbox is not visible at all, which is
-  the intended trade. It is the HITBOX first and the health second: the body is drawn 1
-  wide against a collision radius of 0.3 (a hitbox radius of 0.15 u at the default scale), so the silhouette overstates the hitbox by more than half
+  the intended trade. It is the HITBOX first and the health second: the body is drawn
+  far wider than its collision circle (`AvatarRules.CollisionScale` of the body), so the silhouette overstates the hitbox by more than half
   its area and nothing on screen used to say so. **The segment count is fixed for a run and health is
   which segments are LIT** - `k = ceil(20 / lifeCount)`, `N = lifeCount * k`, always in [20, 40] and
   always divisible by the life count, so one life is a whole number of dots. Spending a life darkens

@@ -70,7 +70,7 @@ the design record; the shape in short:
   silently" was right about not starting a second write and wrong about saying nothing, since no
   save and no answer is indistinguishable from a button that does not work.
 - **Two faders, and they differ in what they SOUND rather than in how loud they are** -
-  `UserSettings.Audio.UI` and `Audio.EditorUI`, both default **0.5**. An editor preview of a level's
+  `UserSettings.Audio.UI` and `Audio.EditorUI`. An editor preview of a level's
   audio resource plays under `Audio.Game` instead: it is the level's content, not the interface.
   Master stays `AudioListener.volume`, so a source's own volume is the CATEGORY alone.
 - **Volume is PULLED at the moment of playing, never pushed** - unlike everything `AudioApplier`

@@ -53,9 +53,9 @@ playback is paused (`BaseInframeService`).
   lines are on screen right now is the current VIEW (`Services/GridModeService`, session state,
   toggled by `viewport-grid` in the input panel and by the `Toggle Viewport Grid` command). How the
   grid LOOKS when it is up, and where a session STARTS, describe how the author works, so those are
-  remembered: `GameEditorSettings.Grid.ActiveDefault` (default **false**),
-  `GameEditorSettings.Grid.Size` (default `1`, floored at `ValueRules.MinGridSize`) and
-  `GameEditorSettings.Grid.Opacity` (default `0.25`, `[0,1]`) - all per-device `settings.json`, all
+  remembered: `GameEditorSettings.Grid.ActiveDefault`,
+  `GameEditorSettings.Grid.Size` (floored at `ValueRules.MinGridSize`) and
+  `GameEditorSettings.Grid.Opacity` (`[0,1]`) - all per-device `settings.json`, all
   edited in Settings > Game Editor.
 - **`ActiveDefault` is read ONCE, in `GridModeService`'s constructor, and never polled** - which is
   what makes it a starting state rather than a second switch: pushed live, changing it in Settings

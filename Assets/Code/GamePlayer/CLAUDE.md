@@ -23,7 +23,7 @@ describes it; each loads only when you touch a file in that folder.
 | `Providers/` | main-thread-owned pools/bridges that turn `LevelFrameState` into actual Unity objects… | `Providers/CLAUDE.md` |
 | `Utils/` | static math/helpers consumed by the Jobs (`FrameMath`, `LevelPlayerMath`, `AudioMath`,… | `Utils/CLAUDE.md` |
 | `Bots/` | `Reflex/` (the lookahead, its five jobs, its tunables and the pure math they share) and… | `Bots/CLAUDE.md` |
-| `Tests/` | `GamePlayer.Tests.asmdef`, EditMode/NUnit, ~55 fixtures. The core four:… | `Tests/CLAUDE.md` |
+| `Tests/` | `GamePlayer.Tests.asmdef`, EditMode/NUnit. The core four:… | `Tests/CLAUDE.md` |
 | `PostProcessing/` | (top-level folder) - just the original `README.md` design spec (PA→URP volume parameter… | - |
 
 ## Composition root
@@ -67,10 +67,10 @@ Capacity changes at three points, all of them going through `LevelPlayer`:
    through `UserLogger`) and keeps playing with the excess objects dropped - it must never crash.
 3. **Reset** - `PlayerService.DisposeLevel` calls `ResetCapacity()`, the only path that shrinks.
 
-**Overflow is always handled, never assumed away.** `BuildIdsJob` queries the interval trees into
-self-growing scratch `NativeList`s (`IdsFrameGroup.QueryScratch`/`AudioQueryScratch`) instead of
-straight into `Ids` - the `NativeArray` overload of `NativeTreeExtensions.Query` has no bounds check
-at all - then copies only what fits and records the exact demand into `Counts`' `Required*` slots.
+**Overflow is always handled, never assumed away.** `BuildIdsJob` queries the interval indices
+(`NativeIntervalIndex.Query`, which only writes into a `NativeList`) into self-growing scratch lists
+(`IdsFrameGroup.QueryScratch`/`AudioQueryScratch`) instead of straight into `Ids` - the vendored
+tree it replaced had a `NativeArray` overload with no bounds check at all - then copies only what fits and records the exact demand into `Counts`' `Required*` slots.
 Each dense per-type index space is clamped separately; an object that doesn't fit gets
 `FrameIndex.Invalid` written into its `Index2XIndex` slot, and `BuildInstancesJob`/
 `BuildInstancesParentingJob` skip those. Any new consumer of `Index2ShapeIndex`/`Index2EffectIndex`/

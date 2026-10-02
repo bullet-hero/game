@@ -110,10 +110,10 @@ Submodule plugins ship their own: `vertoker.UnityIntervalTree.Tests`,
 `vertoker.CollisionDetection2D.Tests`. `Assets/Code/Test/` is ad-hoc manual/PlayMode scripts with no
 asmdef, compiled into the default assembly - not an automated suite.
 
-**Four assemblies have no test project and three need none**: `Core.Editor` is already referenced by
+**Some assemblies have no test project, and all but one need none**: `Core.Editor` is already referenced by
 `Core.Tests` and `Services.Editor` by `Services.Shared.Tests`, so their tests go there;
 `Specifics.Android` / `Specifics.Steam` cannot be tested at all (live client and JNI - their pure
-halves are in `Specifics.Shared.Tests`). Only `Shared.Editor` (three `PropertyDrawer`s) is reachable
+halves are in `Specifics.Shared.Tests`). Only `Shared.Editor` (its `PropertyDrawer`s) is reachable
 from nothing.
 
 If the directory does not exist yet, create it and the test file anyway - but **only the author

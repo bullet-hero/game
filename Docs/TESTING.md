@@ -73,8 +73,8 @@ dotnet test Assets/Plugins/BH.SDK/Tests/BH.SDK.Tests.csproj
 
 **The TEST project, not the library one.** `dotnet test BH.SDK.csproj` restores, prints nothing else
 and **exits 0** - that project is a library and carries no test SDK, so "no tests ran" is
-indistinguishable from "everything passed" at the shell. Measured on 2026-09-17: the real command is
-2150 tests in 12 s, the wrong one is two lines of restore output.
+indistinguishable from "everything passed" at the shell. Measured on 2026-09-17: the real command runs
+the whole SDK suite in seconds, the wrong one is two lines of restore output.
 
 That covers the format, serialization, validation and the AfterBeat interop - everything whose
 correctness is pure C#. Nothing that touches Unity types, assets, the panel or PlayMode can be

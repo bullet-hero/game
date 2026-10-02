@@ -39,6 +39,7 @@ namespace BH.GamePlayer.Tests
     public class EffectGraphSpaceTests
     {
         private const string LocalGraph = "Assets/Art/VisualEffects/UniversalVFX_Local.vfx";
+        private const string WorldGraph = "Assets/Art/VisualEffects/UniversalVFX_World.vfx";
 
         /// <summary> Serialized VFXSpace.World on a slot - the value this graph may not contain. </summary>
         private const string WorldSpaceLine = "m_Space: 1";
@@ -95,34 +96,40 @@ namespace BH.GamePlayer.Tests
         // (particles authored to fly into view exist before they get there) against GPU work for
         // effects that are alive on the timeline and off screen. A device that cannot afford it
         // lowers FrameStepBudget, which is a setting; this is not.
+        //
+        // THE WORLD GRAPH HOLDS THE SAME VALUE, for a different reason: visibility is already decided
+        // upstream (the frame's own culling and SetEffectsActive hide every slot that should not
+        // draw), so VFX Graph's camera cull on top of it is a second, uncoordinated cull that can only
+        // drop simulation the pool asked for.
 
-        [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Normal)]
-        public void LocalGraph_NeverCullsItsSimulation()
+        [TestCase(LocalGraph)]
+        [TestCase(WorldGraph)]
+        public void Graph_NeverCullsItsSimulation(string graph)
         {
-            Assert.That(File.Exists(LocalGraph), Is.True, $"No effect graph at {LocalGraph}");
+            Assert.That(File.Exists(graph), Is.True, $"No effect graph at {graph}");
 
             var found = -1;
             var matches = 0;
 
-            foreach (var line in File.ReadLines(LocalGraph))
+            foreach (var line in File.ReadLines(graph))
             {
                 var trimmed = line.TrimStart();
                 if (!trimmed.StartsWith(CullingKey, StringComparison.Ordinal)) continue;
 
                 matches++;
                 Assert.That(int.TryParse(trimmed[CullingKey.Length..], out found), Is.True,
-                    $"'{LocalGraph}' has a culling line that is not a number: '{line}'");
+                    $"'{graph}' has a culling line that is not a number: '{line}'");
             }
 
             Assert.That(matches, Is.EqualTo(1),
-                $"'{LocalGraph}' carries {matches} culling lines, expected exactly one - the asset's " +
+                $"'{graph}' carries {matches} culling lines, expected exactly one - the asset's " +
                 "shape changed and this test no longer reads what it thinks it does.");
 
             Assert.That(found, Is.EqualTo(CullNone),
-                $"'{LocalGraph}' has m_CullingFlags {found}, expected {CullNone} (CullNone). Anything " +
+                $"'{graph}' has m_CullingFlags {found}, expected {CullNone} (CullNone). Anything " +
                 "else lets Unity skip the simulation of an effect no camera sees, so a level effect " +
                 "off screen emits nothing and plays differently from how it plays in the editor.");
         }

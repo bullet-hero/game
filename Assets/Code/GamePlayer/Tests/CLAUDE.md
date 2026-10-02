@@ -6,7 +6,7 @@ layer-wide conventions. This file is folder-local.
 
 ## Tests/
 
-`GamePlayer.Tests.asmdef`, EditMode/NUnit, ~55 fixtures. The core four:
+`GamePlayer.Tests.asmdef`, EditMode/NUnit. The core four:
   `TrackTimeControlTests` (the audio sync decision struct - see `AudioProvider` below),
   `LevelPlayerMathTests` (`LevelPlayerMath.FindBoundIndexes`/`FindBoundIndexesSorted`, including
   the regression case below),

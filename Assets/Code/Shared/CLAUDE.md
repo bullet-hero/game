@@ -15,24 +15,24 @@ that folder.
 
 ## Folder index
 
-| Folder | File | Size |
-|---|---|---|
-| `AsmRefs/` | `AsmRefs/CLAUDE.md` | 216 tok |
-| `Async/` | `Async/CLAUDE.md` | 177 tok |
-| `Collections/` | `Collections/CLAUDE.md` | 1829 tok |
-| `Editor/` | `Editor/CLAUDE.md` | 244 tok |
-| `Extensions/` | `Extensions/CLAUDE.md` | 512 tok |
-| `Localization/` | `Localization/CLAUDE.md` | 369 tok |
-| `Logging/` | `Logging/CLAUDE.md` | 372 tok |
-| `Primitives/` | `Primitives/CLAUDE.md` | 460 tok |
-| `Profiling/` | none - `Profile`/`ProfileScope`, the one catalog of the project's own profiler markers, compiled in under `UNITY_EDITOR` or `BH_PROFILING` | - |
-| `Progress/` | `Progress/CLAUDE.md` | 348 tok |
-| `Rendering/` | `Rendering/CLAUDE.md` | 933 tok |
-| `Spatial/` | `Spatial/CLAUDE.md` | 318 tok |
-| `States/` | `States/CLAUDE.md` | 383 tok |
-| `Tests/` | `Tests/CLAUDE.md` | 215 tok |
-| `UI/` | none - the colour wheel (`ColorWheelView`), shared by the editor's value views and the settings screen | - |
-| `Utils/` | `Utils/CLAUDE.md` | 1381 tok |
+| Folder | File |
+|---|---|
+| `AsmRefs/` | `AsmRefs/CLAUDE.md` |
+| `Async/` | `Async/CLAUDE.md` |
+| `Collections/` | `Collections/CLAUDE.md` |
+| `Editor/` | `Editor/CLAUDE.md` |
+| `Extensions/` | `Extensions/CLAUDE.md` |
+| `Localization/` | `Localization/CLAUDE.md` |
+| `Logging/` | `Logging/CLAUDE.md` |
+| `Primitives/` | `Primitives/CLAUDE.md` |
+| `Profiling/` | none - `Profile`/`ProfileScope`, the one catalog of the project's own profiler markers, compiled in under `UNITY_EDITOR` or `BH_PROFILING` |
+| `Progress/` | `Progress/CLAUDE.md` |
+| `Rendering/` | `Rendering/CLAUDE.md` |
+| `Spatial/` | `Spatial/CLAUDE.md` |
+| `States/` | `States/CLAUDE.md` |
+| `Tests/` | `Tests/CLAUDE.md` |
+| `UI/` | none - the colour wheel (`ColorWheelView`), shared by the editor's value views and the settings screen |
+| `Utils/` | `Utils/CLAUDE.md` |
 
 ## What lives at the namespace root (no subfolder)
 

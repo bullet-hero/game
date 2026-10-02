@@ -71,7 +71,7 @@ JSON `WriteJson`/`ReadJson` are all written by `BH.SDK.Roslyn`'s `ModelGenerator
 carrying `[GenerateModel]`.
 
 Adding a model means writing `[GenerateModel] public sealed partial class`; adding a member means
-adding the property. Three types opt out on purpose and say why in their own headers (`FrameSpan`,
+adding the property. A few types opt out on purpose and say why in their own headers (`FrameSpan`,
 `ModificationKey`, `Modification`).
 
 **A frozen snapshot under `Versions/V<n>/` is a generated model too** - it has to be, because a

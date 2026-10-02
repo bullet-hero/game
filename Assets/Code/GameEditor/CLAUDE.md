@@ -15,14 +15,14 @@ that folder.
 
 ## Folder index
 
-| Folder | File | Size |
-|---|---|---|
-| `Base/` | `Base/CLAUDE.md` | 6862 tok |
-| `Composites/` | `Composites/CLAUDE.md` | 1903 tok |
-| `Operations/` | `Operations/CLAUDE.md` | 573 tok |
-| `Raw/` | `Raw/CLAUDE.md` | 1232 tok |
-| `Services/` | `Services/CLAUDE.md` | 1306 tok |
-| `Tests/` | `Tests/CLAUDE.md` | 1357 tok |
+| Folder | File |
+|---|---|
+| `Base/` | `Base/CLAUDE.md` |
+| `Composites/` | `Composites/CLAUDE.md` |
+| `Operations/` | `Operations/CLAUDE.md` |
+| `Raw/` | `Raw/CLAUDE.md` |
+| `Services/` | `Services/CLAUDE.md` |
+| `Tests/` | `Tests/CLAUDE.md` |
 
 ## Mental model
 

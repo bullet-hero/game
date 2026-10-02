@@ -23,9 +23,9 @@ namespace BH.Services.GameEditor.Models
     // ADDING A MODE CHANGES WHAT `All` MEANS, and every timeline answering `All` takes the new tool
     // the moment the flag is added - silently, since nothing has to be edited for that to happen. A
     // timeline that must NOT have one therefore spells its three (or four) flags out instead of
-    // taking `All`, and so does TimelineToolShortcuts.SupportedBy's own fallback. Marquee is the
-    // first mode this was true for: Prefab highlights ONE object, so a box over ten of them has no
-    // answer to give.
+    // taking `All`, and so does TimelineToolShortcuts.SupportedBy's own fallback. Marquee was the
+    // first mode this was true for, while Prefab Mode could select only ONE object; Prefab Mode
+    // multiselect removed that, and the Prefab timeline takes `All` like the level one.
 
     /// <summary> Which of the four modes a given timeline can actually honour. </summary>
     [Flags]

@@ -21,23 +21,23 @@ that folder.
 
 ## Folder index
 
-| Folder | File | Size |
-|---|---|---|
-| `Arena/` | `Arena/CLAUDE.md` | 900 tok |
-| `Audio/` | `Audio/CLAUDE.md` | 334 tok |
-| `Avatars/` | `Avatars/CLAUDE.md` | 566 tok |
-| `Build/` | `Build/CLAUDE.md` | 350 tok |
-| `Controls/` | `Controls/CLAUDE.md` | 1544 tok |
-| `Elements/` | `Elements/CLAUDE.md` | 477 tok |
-| `Levels/` | `Levels/CLAUDE.md` | 1394 tok |
-| `Progress/` | `Progress/CLAUDE.md` | 991 tok |
-| `Search/` | `Search/CLAUDE.md` | 404 tok |
-| `Statistics/` | `Statistics/CLAUDE.md` | 756 tok |
-| `Steam/` | `Steam/CLAUDE.md` | 325 tok |
-| `Storage/` | `Storage/CLAUDE.md` | 234 tok |
-| `UI/` | `UI/CLAUDE.md` | 1068 tok |
-| `Utils/` | `Utils/CLAUDE.md` | 894 tok |
-| `ViewsUnmanaged/` | `ViewsUnmanaged/CLAUDE.md` | 631 tok |
+| Folder | File |
+|---|---|
+| `Arena/` | `Arena/CLAUDE.md` |
+| `Audio/` | `Audio/CLAUDE.md` |
+| `Avatars/` | `Avatars/CLAUDE.md` |
+| `Build/` | `Build/CLAUDE.md` |
+| `Controls/` | `Controls/CLAUDE.md` |
+| `Elements/` | `Elements/CLAUDE.md` |
+| `Levels/` | `Levels/CLAUDE.md` |
+| `Progress/` | `Progress/CLAUDE.md` |
+| `Search/` | `Search/CLAUDE.md` |
+| `Statistics/` | `Statistics/CLAUDE.md` |
+| `Steam/` | `Steam/CLAUDE.md` |
+| `Storage/` | `Storage/CLAUDE.md` |
+| `UI/` | `UI/CLAUDE.md` |
+| `Utils/` | `Utils/CLAUDE.md` |
+| `ViewsUnmanaged/` | `ViewsUnmanaged/CLAUDE.md` |
 
 ## Registration pattern - most types here are per-scope, not root singletons
 

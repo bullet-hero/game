@@ -7,7 +7,7 @@ Read `Assets/Code/Services/GameEditor/CLAUDE.md` first - it carries the composit
 
 same shape as `InspectorEffect/`, for `AudioEffects` on a `LevelTrack`:
   `InspectorAudioView` (tab root, `inspector-audio-tab`) + `InspectorAudioEffectGroupView` (generic
-  per-effect-type row) + `InspectorAudio/Groups/*` (11 files: Chorus/Compressor/Distortion/Echo/
+  per-effect-type row) + `InspectorAudio/Groups/*` (one per effect: Chorus/Compressor/Distortion/Echo/
   Flange/Highpass/Lowpass/Normalize/ParamEQ/PitchShifter/Reverb). Its own core fields are the usual
   five-touch-point pattern (`inspector-audio-speed` and `inspector-audio-volume` are `Slider`s bounded
   by `AudioRules.Min/MaxSpeed` and `Min/MaxVolume` rather than bare `FloatField`s, so the range is

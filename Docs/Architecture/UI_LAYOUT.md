@@ -99,7 +99,7 @@ element is genuinely off the scale.
 
 `.bg1` is always a screen panel or a modal window, never a decoration laid over something; `.bg2` /
 `.bg3` are the plates inside one. So a new panel is rounded by taking the ground it already needed.
-`.background` - the class all 22 modals already carried and nothing styled - is what lifts a window
+`.background` - the class every modal already carried and nothing styled - is what lifts a window
 from the panel rung to the window rung.
 
 ### UI Toolkit does not clip a child to its parent's radius

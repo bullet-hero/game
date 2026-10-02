@@ -51,9 +51,8 @@ namespace BH.GamePlayer.Jobs
         public void Execute()
         {
             // core block (2) - queried into a self-growing scratch list, never straight into Ids:
-            // the NativeArray overload of Query has no bounds check of its own (see
-            // NativeTreeExtensions), so a frame holding more objects than the current capacity used
-            // to write out of bounds. The scratch list also reports the exact demand for free -
+            // a frame can hold more objects than the current capacity, and the interval tree this
+            // index replaced wrote out of bounds when queried straight into a NativeArray. The scratch list also reports the exact demand for free -
             // that's what drives capacity growth in LevelPlayer.
             Frame2Id.Query(Data.Frame, ref FrameIds.QueryScratch);
             Audio2Id.Query(Data.Frame, ref FrameIds.AudioQueryScratch);

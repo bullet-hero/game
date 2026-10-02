@@ -1,4 +1,6 @@
-    Three numbers in this project are versions someone deliberately raises: the client (`gv`), the SDK as
+# Raising a version
+
+Three numbers in this project are versions someone deliberately raises: the client (`gv`), the SDK as
 a library (`sv`) and the model format's generation (`mg`). This file is the procedure for each - every
 file to touch, in order, and how to know it worked.
 
@@ -161,13 +163,14 @@ Stage 4. The tag goes on the commit where the new value **first appears**, and i
 git tag gv1.0.0 <sha>
 ```
 
-Many historical tags already exist, `gv0.0.0` through `gv1.1.0` (there was never a `gv0.11.0` - the
-value went from 0.10.1 straight to 0.11.1). Claude sets the tag; pushing it is the author's, and
+Many historical tags already exist, from `gv0.0.0` on - `git tag -l "gv*"` lists them (there was never
+a `gv0.11.0` - the value went from 0.10.1 straight to 0.11.1). Claude sets the tag; pushing it is the author's, and
 nothing automated pushes tags.
 
 ### 6. Verify
 
-- The Settings screen's top-right line reads `gv 1.0.0, sv …, mg …` (clicking it copies the line).
+- The Settings screen's top-right line reads `gv <X.Y.Z>, sv …, mg …` with the new value (clicking it
+  copies the line).
 - `Services.Shared.Tests`' `SdkVersionAgreementTests` compares `Application.version` against
   `bundleVersion` and fails when the asset was edited behind the Editor.
 - `PlayerSettings.Android.bundleVersionCode` went up. Nothing checks this for you.
@@ -230,8 +233,8 @@ and move the tag onto the new commit (`git tag -f`, `git push -f origin sv<X.Y.Z
 because nothing was released from the old one.
 
 **`sv` starts at 0.5.5 and there is no history before it** - `SdkVersion.cs` did not exist until the
-commit that introduced it, so the library genuinely had no version to tag. `sv0.5.5` through
-`sv1.1.0` exist.
+commit that introduced it, so the library genuinely had no version to tag. Every `sv` from `sv0.5.5`
+on is tagged - `git -C Assets/Plugins/BH.SDK tag -l "sv*"` lists them.
 
 **Correlating the two axes is a different mechanism entirely**, and it is worth stating so it is not
 confused with tagging: what records which `sv` a given `gv` shipped against is the SUBMODULE POINTER,
@@ -355,7 +358,7 @@ Raising them by analogy is the mistake this section exists to prevent.
   `LevelStatistics` carry the same field under the same key. Today nothing writes it either - no
   editor field exposes it and it stays at the constructor's `1.0` - so a level author has no way to
   raise it yet. That is a gap in the editor, not a version to bump here.
-- **`BlobFormat.Generation`** - the `.blob` CODEC's byte layout, currently 1. Raise it when the
+- **`BlobFormat.Generation`** - the `.blob` CODEC's byte layout. Raise it when the
   encoding itself changes shape, never because a domain moved. It seeds the payload hash, so raising
   it invalidates every `.blob` immediately, which is the intent.
 - **`ReflexRingKey.LevelVersion`** - an `int` the HOST raises whenever a level's content changed

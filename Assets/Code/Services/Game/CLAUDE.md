@@ -205,7 +205,7 @@ alongside `UserSettings.Interface.HitboxRingOpacity`. Two counts rather than one
 for both would shrink the ring as it drained instead of dimming it.
 
 **Why it moved.** The rail said nothing about the hitbox, and the hitbox is what a player is actually
-reasoning about - `AvatarRules.CollisionScale` is 0.3, a radius of 0.15 against a body drawn 0.5 wide, so the silhouette
+reasoning about - the collision circle is `AvatarRules.CollisionScale` of the drawn body, so the silhouette
 overstates it by more than half its area and the old HUD had no way to say so. The ring answers both
 questions with one element, in the one place the eye already is.
 

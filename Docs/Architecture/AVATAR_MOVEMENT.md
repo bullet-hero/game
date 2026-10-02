@@ -2,7 +2,7 @@
 
 Split out of the project's root `CLAUDE.md`, which keeps the summary and links here.
 
-One value, one place, and eleven constants nobody may retune. `Docs/Issues/MOVEMENT_HISTORY.md` is
+One value, one place, and constants nobody may retune. `Docs/Issues/MOVEMENT_HISTORY.md` is
 the design record.
 
 - **`BH.SDK.Rules.AvatarRules` is the balance, frozen as `public const`** - walk and dash speed, the
@@ -14,8 +14,8 @@ the design record.
   code default of 0.2, `dashCooldown` 0.25 against 0.5, `damageTime` 0.2 against 0.3, `collisionScale`
   0.4 against 0.5, and `knockoutSpeed` **50 against 2**. The shipped values won. `AvatarRulesTests`
   names every one of them a second time, so moving one fails there rather than in a level.
-- **Why frozen rather than tuned**: levels are authored against `DashSpeed * DashTime` = 7.5 world
-  units, the bot corpus compares runs across sessions, and `Docs/Bots/README.md` promises a bot and a
+- **Why frozen rather than tuned**: levels are authored against the dash reach `DashSpeed * DashTime`,
+  the bot corpus compares runs across sessions, and `Docs/Bots/README.md` promises a bot and a
   player share these. None of that survives a number anyone can drag in an inspector. What stays on
   the asset is exactly the cosmetics - squish, eyes, eyelids, hands, shadows, effects, emotes.
   **The player-facing statement of all of it is `DocsPublic/en/docs/1_game/6_avatar.md`**, which carries every
@@ -25,8 +25,8 @@ the design record.
   and shorter in all three respects at once: travel, i-frames and cooldown. `ResolveDashFraction`
   (SDK, so the game and the warm bot's verifier ask it identically) turns a distance into that
   number: beyond the reach it saturates at 1, inside it it is `distance / reach`, and below
-  `AvatarRules.MinDashFraction` - now `AvatarRules.ArrivedDistance` (0.01 u of the 7.5 u reach,
-  moved down from one avatar body, 0.5 u, 2026-09-28) - it is **zero, meaning no dash at all**. The
+  `AvatarRules.MinDashFraction` - now `AvatarRules.ArrivedDistance` (a sliver of the reach, moved
+  down from one avatar body on 2026-09-28) - it is **zero, meaning no dash at all**. The
   floor is effectively gone: a cursor target nearer than `ArrivedDistance` is not dashed to because
   the avatar already stands on it, anything farther gets a dash that ends on the cursor, and at the
   bottom of the range the dash's own windows run far shorter than a frame - the only rate limiter
@@ -47,8 +47,7 @@ the design record.
   the travel to the distance remaining, which is the guarantee that survives a level moving its Speed
   track mid-dash.
 - **Dash spam is never immunity, and the window that says so is now ONE SAMPLED FRAME.**
-  `DashCooldown` (0.30) is measured from the dash's LAUNCH and **equals** `DashInvulnerabilityTime`
-  (0.30), so there is no gap in seconds at all - the exposure is the single frame between one dash's
+  `DashCooldown` is measured from the dash's LAUNCH and **equals** `DashInvulnerabilityTime`, so there is no gap in seconds at all - the exposure is the single frame between one dash's
   i-frames lapsing and the next dash launching, and it is produced by the ORDER three types run in
   rather than by the clock: `BaseAvatarService.DriveAvatar` launches the dash, `AvatarController
   .UpdateAvatar` steps and then calls `Observe`, and `GameAvatarService` sizes the collider
@@ -87,14 +86,14 @@ the design record.
   geometry is centred; the residual is an avatar sitting exactly on that centre, and it stays
   unshoved rather than being given a drawn direction. See `Docs/Issues/MOVEMENT_HISTORY.md` §11.
 - **THE AVATAR ARRIVES AND LEAVES, and that is a second value beside the movement.** `Core`'s
-  `AvatarPresenceRamp` is a pure state machine over REAL seconds (`AvatarRules.SpawnTime`, 0.3 s for
-  both directions) producing a `presence` that `AvatarController` MULTIPLIES into `avatarScale` - so
+  `AvatarPresenceRamp` is a pure state machine over REAL seconds (`AvatarRules.SpawnTime`, one duration
+  for both directions) producing a `presence` that `AvatarController` MULTIPLIES into `avatarScale` - so
   a level's own Player Size track still has its say, and `CollisionRadius`, being that scale times
   `CollisionScale`, reaches zero with it: a departed avatar skips the narrowphase outright rather
   than being ignored by it. **The two eases are not symmetric and say different things**: a spawn is
   `OutBack`, overshooting its size by a tenth and settling, which reads as being PUT there; a
   despawn is `OutQuad` decaying, so the body compresses to a point and the point holds a beat. The
-  overshoot reaches the hitbox and is safe by a MARGIN rather than a clamp - `0.3 x 1.1 = 0.33` is
+  overshoot reaches the hitbox and is safe by a MARGIN rather than a clamp - `CollisionScale` `0.3 x 1.1 = 0.33` is
   still inside the `0.5` the silhouette occupies, pinned by `AvatarPresenceRampTests`. **The spawn
   lives on `Reset()`**, which every route back into a run already goes through (a level starting,
   the pause menu's Restart, a checkpoint respawn) and which the editor preview and the menu arena

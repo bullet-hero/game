@@ -44,7 +44,7 @@ pointers.
 | `InspectorEffect/` | a third right-panel tab-root, alongside `Inspector/`/`InspectorKey/`, not mentioned by the | `InspectorEffect/CLAUDE.md` |
 | `InspectorAudio/` | same shape as `InspectorEffect/`, for `AudioEffects` on a `LevelTrack`: `InspectorAudioView` | `InspectorAudio/CLAUDE.md` |
 | `Inspector/` | right-panel "Object" tab: `InspectorView` routes to one/more `BaseInspectorObjectView<TObject>` | `Inspector/CLAUDE.md` |
-| `Inspector/Contextual/` | modal pickers, 5 files total: `SearchPickerView` (every resource pick), `ThemeRefSelectorView`, | `Inspector/CLAUDE.md` |
+| `Inspector/Contextual/` | modal pickers: `SearchPickerView` (every resource pick), `ThemeRefSelectorView`, | `Inspector/CLAUDE.md` |
 | `InspectorKey/` | right-panel "Keyframe" tab: `InspectorKeyView` routes through **three** dictionaries by three | `InspectorKey/CLAUDE.md` |
 | `Timelines/` | `BaseTimelineView` (pan/zoom/scroll/click/pinch framework + a `TimelineSegmentTree` spatial | `Timelines/CLAUDE.md` |
 | `Timelines/Drawers/` | `ITimelineDrawer` implementations (grid lines, frame labels, lane labels, clip/point items, the | `Timelines/Drawers/CLAUDE.md` |

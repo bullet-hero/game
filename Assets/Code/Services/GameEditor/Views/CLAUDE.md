@@ -18,7 +18,7 @@ on `BriefInfoFormatter` itself.
   identifier the author reads as a token is not. The object TYPE is a literal for a specific reason:
   the same five words the type dropdown two rows below lists as its `choices`, which are authored in
   markup and bound to nothing - translating one half of that pair would be worse than translating
-  neither. `KeyTrack` is a literal for the cheaper reason that it has 41 members.
+  neither. `KeyTrack` is a literal for the cheaper reason that it has dozens of members.
 - **An id slot first, wherever an id is worth reading at a glance.** It is the one thing the fields
   below never show and what a bug report is written in. The `pid=` that used to sit beside it is
   gone - the Parent button one row down is that answer. A beat segment's slot is `start=`, because a

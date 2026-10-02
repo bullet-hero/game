@@ -143,6 +143,15 @@ namespace BH.GamePlayer.Providers
         {
             if (!_root) return;
 
+            // OFF RELEASES EVERY SLOT through the same path a level unload takes, so turning it back
+            // on needs nothing of its own: the next Apply re-enables the slots, UpdateContent hands
+            // them their clips again and every one of them seeks to where the level clock is.
+            if (!Render)
+            {
+                SetSourcesActive(0);
+                return;
+            }
+
             SetSourcesActive(state.FrameIds.AudioTrackCount);
             UpdateContent(ref state);
             UpdateProperties(ref state);
@@ -234,6 +243,10 @@ namespace BH.GamePlayer.Providers
         // Services.GameEditor's EditorAudioMuteService, which also resets this to false on its own
         // Dispose so the mute can never leak past the level editor's own lifetime.
         public bool Muted { get; set; }
+
+        /// <summary> Mirrors GraphicsSettings.Audio.Render - false releases every source and skips the
+        /// whole per-frame audio pass, so every level plays silent. </summary>
+        public bool Render { get; set; } = true;
 
         // A MULTIPLIER, never a write. What a track plays at is the level's own keyframed
         // Volume, computed by BuildAudioJob every frame, so the player's setting can only scale

@@ -30,9 +30,10 @@ what fires - stays in each screen.
 - **Speed is per preset and ABSOLUTE (world units a second), never a shared "seconds to cross".**
   That was tried and is wrong: it makes a crossing take the same TIME whatever the distance, so an
   aimed shot travelled as fast as a volley crossing the whole arena. What bounds a speed is the
-  DIRECTION of the escape - a volley and rain are left sideways and may outpace the avatar's 10 a
-  second, while an aimed shot and both rings are races against the hazard itself and stay well under
-  it.
+  DIRECTION of the escape - a volley and rain are left sideways and MAY outpace the avatar's walk
+  (`AvatarRules.MoveSpeed`), while an aimed shot and both rings are races against the hazard itself
+  and stay well under it. The speeds were tuned while the walk was slower, so a faster walk only made
+  them fairer (`ArenaAttackTuning`'s header).
 - **A hazard fades in and out over 0.1 s; its hitbox does not.** Only the alpha moves - a collider
   that appeared a tenth of a second before it could be seen is the unfair moment the arena is tuned
   against. The fade is what `Core`'s `ShapeInstancesGroup.SetInframeColor` exists for: an inframe

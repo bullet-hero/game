@@ -45,7 +45,7 @@ moved because someone dragged a slider is indistinguishable from one that moved 
 worse. Changing any of them re-baselines the corpus.
 
 "Same dash" includes the DASH GATE, which is three questions rather than one: `AvatarMovement.CanDash`
-asks the cooldown (0.30 s from the launch) and it asks whether a frame has been sampled while
+asks the cooldown (`AvatarRules.DashCooldown`, from the launch) and it asks whether a frame has been sampled while
 touchable since the last dash, and `AvatarController` adds the arrival ramp on top
 (`AvatarRules.SpawnTime`, which every run and every respawn opens inside). The second exists because
 the collision pass is a per-frame point sample, so a window that is open in seconds is worth nothing

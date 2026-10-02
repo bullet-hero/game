@@ -148,7 +148,7 @@ author-configured `ScriptableObject` presets consumed by `GameResources`:
   unrepresentable rather than merely documented. Generated output, never authored - see
   `Editor/Shapes/ShapePresetGenerator`. The contiguous `Triangles` soup collision wants is expanded
   on read, so the collision layout stays byte-for-byte what `vertoker.CollisionDetection2D` always
-  got, and `TryGet` answers by dictionary rather than by scanning 497 entries),
+  got, and `TryGet` answers by dictionary rather than by scanning every entry),
   `EasePresetScriptable` (one baked preview curve per `EaseType`, regenerated via its
   `[Button("Regenerate")]` whenever `Utils/Easings.Get` changes - see its own doc comment),
   `EffectDataPresetScriptable`, `ThemeMatrixPresetScriptable` (game-defined `ThemeId → ThemeMatrix`

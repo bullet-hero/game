@@ -15,13 +15,13 @@ that folder.
 
 ## Folder index
 
-| Folder | File | Size |
-|---|---|---|
-| `Models/` | `Models/CLAUDE.md` | 546 tok |
-| `Services/` | `Services/CLAUDE.md` | 7519 tok |
-| `Utils/` | `Utils/CLAUDE.md` | 967 tok |
-| `Views/` | `Views/CLAUDE.md` | 837 tok |
-| `ViewsUnmanaged/` | `ViewsUnmanaged/CLAUDE.md` | 1936 tok |
+| Folder | File |
+|---|---|
+| `Models/` | `Models/CLAUDE.md` |
+| `Services/` | `Services/CLAUDE.md` |
+| `Utils/` | `Utils/CLAUDE.md` |
+| `Views/` | `Views/CLAUDE.md` |
+| `ViewsUnmanaged/` | `ViewsUnmanaged/CLAUDE.md` |
 
 ## Composition root
 

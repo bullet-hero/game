@@ -469,7 +469,7 @@ still a `JArray` rather than a `float[]` for the same reason it always was, and 
 now carries both arrays; `GetString` reads `evs` first and falls back to `ev`.
 
 **Every numeric value on tracks 5-12 crosses on its own scale** (`ABPostProcessingMap`, and
-`AB-POST-PROCESSING-SPECIFICATION.md` beside the converter). The source ranges are Project
+the superseded `Docs/Plans/AFTERBEAT_POST_PROCESSING_SPEC_COMPLETED.md`). The source ranges are Project
 Arrhythmia's inspector ranges and this format's are the URP volume's own; passing them through
 untouched clamps at the far end, which is a level that renders wrong while every value in it is
 legal. A real level's lens intensity of −30 arrived as a permanent maximum fisheye, and its bloom

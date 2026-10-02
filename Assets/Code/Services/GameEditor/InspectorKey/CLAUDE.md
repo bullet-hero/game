@@ -8,16 +8,15 @@ Read `Assets/Code/Services/GameEditor/CLAUDE.md` first - it carries the composit
 right-panel "Keyframe" tab: `InspectorKeyView` routes through **three**
   dictionaries by three interfaces, not "one of 10 leaves" - see the InspectorKey/ note below.
 
-- **`InspectorKeyView` routes through three dictionaries, not "one of 12 leaves"**: it holds
-  `Dictionary<KeyTrack, IInspectorKeyTrackView>` (12 entries - Position/Rotation/Scale/Size/
+- **`InspectorKeyView` routes through three dictionaries, not one**: it holds
+  `Dictionary<KeyTrack, IInspectorKeyTrackView>` (Position/Rotation/Scale/Size/
   AnchorMin/AnchorMax/Pivot/Color/UV/FontSize plus TextObject's own Fillment/Appearing, the
-  per-object value tracks; the "10" is correct only
-  for this one dictionary), `Dictionary<KeyTrack, IInspectorAudioKeyTrackView>` (2 entries - Volume,
-  StereoPan), and `Dictionary<KeyTrack, IInspectorEventKeyTrackView>` (27 entries - CameraPosition/
-  Rotation/Zoom/Pivot/Shake, Marker, Checkpoint, ScreenLimit, Background, Theme, the 12
+  per-object value tracks), `Dictionary<KeyTrack, IInspectorAudioKeyTrackView>` (Volume,
+  StereoPan), and `Dictionary<KeyTrack, IInspectorEventKeyTrackView>` (CameraPosition/
+  Rotation/Zoom/Pivot/Shake, Marker, Checkpoint, ScreenLimit, Background, Theme, the
   `InspectorKey/Tracks/PostProcessing/*` tracks, PlayerVisible/Control/Collision via the generic
   `InspectorEventKeyBoolTrackView`, and PlayerSize/PlayerSpeed via the generic
-  `InspectorEventKeyPlayerFloatTrackView`) - 39 leaves total. `Utils/KeySelectionGrouping.Split` is what
+  `InspectorEventKeyPlayerFloatTrackView`). `Utils/KeySelectionGrouping.Split` is what
   branches three ways on `key.IsEventKey`/`key.IsAudioKey`/else, once per rebind, into one bucket
   per (domain, `KeyTrack`) - extracted so it is testable at all (`Tests/KeySelectionGroupingTests`).
 
@@ -82,8 +81,9 @@ right-panel "Keyframe" tab: `InspectorKeyView` routes through **three**
   polymorphic value.
 
 - **A numeric field whose SDK rule has real bounds is a `BoundedFieldRow`, not a bare `FloatField`.**
-  The 12 `InspectorKey/Tracks/PostProcessing/*` leaves are the worked example: each builds its rows
-  from `PostProcessingRules` (`new BoundedFieldRow("Intensity", ValueRange.Of(Bloom.IntensityMin,
+  The `InspectorKey/Tracks/PostProcessing/*` leaves are the worked example: each one with a number
+  to edit builds its rows (ColorCurves, LiftGammaGain and ShadowsMidtonesHighlights edit curves and
+  colours and have none) from `PostProcessingRules` (`new BoundedFieldRow("Intensity", ValueRange.Of(Bloom.IntensityMin,
   Bloom.IntensityMax), settings.MaxSliderSpan, settings.DirtyFieldDelay, "Bloom.Intensity")`),
   subscribes to `ValueChanged` and reads `.Value` - the row owns the debounce, so these views no
   longer carry an `AsyncRunner` of their own. `InspectorAudioEffectGroupView`'s `FieldSpec` is the

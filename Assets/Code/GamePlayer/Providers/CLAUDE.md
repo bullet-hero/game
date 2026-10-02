@@ -37,7 +37,13 @@ main-thread-owned pools/bridges that turn `LevelFrameState` into actual
     authored values), volcano's is **130** (median 13), and `ParticleCount_Default` is **10**. At 32
     768 the mobile pool's 32 recommended slots processed a million particle slots every frame to
     carry a few hundred.
-  - **`m_CullingFlags` is 3 (`CullDefault`).** It was **0** (`CullNone`) - "always recompute bounds
+  - **`m_CullingFlags` is 0 (`CullNone`) on both graphs**, pinned by
+    `EffectGraphSpaceTests.Graph_NeverCullsItsSimulation`. VFX Graph's camera cull dropped the
+    hand-driven `Simulate` of an off-screen emitter for good, so a level's effect never spawned unless
+    the camera already saw it (`Docs/Issues/EFFECTS_HISTORY.md` §6), and visibility is already decided
+    upstream (`SetEffectsActive`), so a second cull only drops work the pool asked for. The rest of
+    this bullet is the earlier round that set both to 3 and what it measured - read it as the cost of
+    `CullNone`, not as the current value. It was **0** (`CullNone`) - "always recompute bounds
     and simulate", regardless of visibility, which is why effects cost the same **while the game was
     paused**: `Construct` sets `effect.pause = true` so the level's own clock is the only thing that
     advances a graph, but pause stops only the update pass. The automatic bounds pass

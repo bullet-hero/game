@@ -48,7 +48,7 @@ right-panel "Object" tab: `InspectorView` routes to one/more
 
 ## Inspector/Contextual/
 
-modal pickers, 5 files total. The per-resource selectors (`ParentSelectorView`,
+modal pickers. The per-resource selectors (`ParentSelectorView`,
   `TextureSelectorView`, `ShapeSelectorView`, `AudioSelectorView`, `PrefabSelectorView`,
   `ThemeSelectorView` and the rest) are gone - `SearchPickerView` replaced them all.
   `ThemeRefSelectorView` is the one left that follows the `Open(...)` / grid-of-cells / `Pick()`
