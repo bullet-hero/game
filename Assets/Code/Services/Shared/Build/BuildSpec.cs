@@ -33,6 +33,10 @@ namespace BH.Services.Shared.Build
         /// doubles as the unset marker everywhere this number is carried. </summary>
         public const uint NoSteamAppId = 0;
 
+        /// <summary> Discord application id meaning "nobody authored one" - Discord never issues zero.
+        /// </summary>
+        public const ulong NoDiscordAppId = 0;
+
         [SerializeField] private GamePlatform _platform;
         [SerializeField] private GameDistributionChannel _channel;
 
@@ -42,6 +46,7 @@ namespace BH.Services.Shared.Build
         [SerializeField] private LevelSourceAsset[] _levelSources = Array.Empty<LevelSourceAsset>();
 
         [Space] [SerializeField] private uint _steamAppId = NoSteamAppId;
+        [SerializeField] private ulong _discordAppId = NoDiscordAppId;
 
         /// <summary> The platform half of the pair this spec describes. </summary>
         public GamePlatform Platform => _platform;
@@ -84,6 +89,10 @@ namespace BH.Services.Shared.Build
         /// <summary> Steam application id, or <see cref="NoSteamAppId"/> when this build is
         /// not a Steam build - which is every build but three. </summary>
         public uint SteamAppId => _steamAppId;
+
+        /// <summary> Discord application id Rich Presence is shown under, or <see cref="NoDiscordAppId"/>.
+        /// Read only by the Steam builds, the one place Discord ships (`DiscordPresence`). </summary>
+        public ulong DiscordAppId => _discordAppId;
 
         /// <summary> True when this spec is the one a build with these specifications must use. </summary>
         public bool Matches(GamePlatform platform, GameDistributionChannel channel)

@@ -14311,6 +14311,38 @@ MonoBehaviour:
     m_Key: hint_editor_video-export_sound-after-frames
     m_Metadata:
       m_Items: []
+  - m_Id: 38865729942970368
+    m_Key: root_discord_button-discord
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38865729976524800
+    m_Key: root_discord_button-workshop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38865729976524801
+    m_Key: root_discord_custom-level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38865729976524802
+    m_Key: root_discord_editor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38865729976524803
+    m_Key: root_discord_menu
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38865729976524804
+    m_Key: root_discord_sandbox
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38870579195928576
+    m_Key: root_discord_button-steam
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38870579229483008
+    m_Key: root_discord_playing
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

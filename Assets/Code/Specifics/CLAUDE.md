@@ -29,8 +29,8 @@ here, and `Services` goes back to being about the game.
 
 | asmdef | Gate | Holds |
 |---|---|---|
-| `Specifics.Shared` | none | `Steam/` (workshop path math, install locations, library folders, the disk/query merge, `WorkshopItemClassifier`, `WorkshopTags`, `WorkshopRequestValidator`) and `Storage/` (`ISafNative`, `SafContentStore`, `SafMimeTypes`) |
-| `Specifics.Steam` | `defineConstraints: ["BH_BUILD_STEAM"]`, `overrideReferences` on the three `Facepunch.Steamworks.*.dll` | `SteamRuntime`, `SteamWorkshopItems` (the query + disk scan both sources share), `SteamWorkshopLevelSource`, `SteamWorkshopCollectionSource`, `SteamWorkshopPublisherImpl`, `SteamContentDescriptors`, `SteamWorkshopInstaller` |
+| `Specifics.Shared` | none | `Steam/` (workshop path math, install locations, library folders, the disk/query merge, `WorkshopItemClassifier`, `WorkshopTags`, `WorkshopRequestValidator`, and `Steam/Discord/DiscordUpdateThrottle`) and `Storage/` (`ISafNative`, `SafContentStore`, `SafMimeTypes`) |
+| `Specifics.Steam` | `defineConstraints: ["BH_BUILD_STEAM"]`, `overrideReferences` on the three `Facepunch.Steamworks.*.dll` | `SteamRuntime`, `SteamWorkshopItems` (the query + disk scan both sources share), `SteamWorkshopLevelSource`, `SteamWorkshopCollectionSource`, `SteamWorkshopPublisherImpl`, `SteamContentDescriptors`, `SteamWorkshopInstaller`; `Discord/` (`DiscordRuntime`, `DiscordPresenceInstaller`), referencing the vendored `Discord.Sdk` |
 | `Specifics.Android` | `defineConstraints: ["UNITY_ANDROID"]` | `SafNative` (JNI), `SafPickCallback`, `SafCallbackHelper`, `AndroidNativeStorage`, `AndroidStorageInstaller`, `AndroidLaunchArgsInstaller` |
 | `Specifics.Shared.Tests` | `UNITY_INCLUDE_TESTS`, EditMode | everything above that is testable, which is all of `Specifics.Shared` |
 
@@ -49,6 +49,7 @@ therefore installs itself into a static field the lower layer owns, on
 
 - `Services.Shared/Steam/SteamWorkshopSourceProvider` (`Provider`, `CollectionProvider`, `Initializer`) and
   `SteamWorkshopPublisher` (`Publisher`, `OpenItemPage`) ← `Specifics.Steam/SteamWorkshopInstaller`
+- `Services.Shared/Steam/Discord/DiscordPresence` (`Initializer`, `Sink`) ← `Specifics.Steam/Discord/DiscordPresenceInstaller`
 - `Services.Shared/Storage/NativeStorageProvider` ← `Specifics.Android/AndroidStorageInstaller`
 - `Services.Shared/Launch/LaunchArgsResolver.PlatformArgs` ← `Specifics.Android/AndroidLaunchArgsInstaller`
   (the intent's `bh` extra - a phone has no command line; `Docs/LAUNCH-ARGUMENTS.md`)
@@ -109,6 +110,30 @@ a throwaway `netstandard2.1` csproj with `DefineConstants=BH_BUILD_STEAM`, `Comp
 tests and editor assemblies), `Editor/Data/Managed/UnityEngine/*.dll`, the Win64 Facepunch dll and the
 SDK's NuGet dlls - but NOT the SDK's own `bin~` output, which is a second copy of every SDK type.
 Built with the Editor's bundled `dotnet`, it reports real `CS` errors in about a second.
+
+## `Steam/Discord/` - Rich Presence
+
+Discord is **Steam specifics, not a channel**: unauthenticated Rich Presence talks over RPC to a
+Discord client on the same PC, and on the desktop channels only the Steam builds carry store
+integrations. So it lives inside `Specifics.Steam` and needs no asmdef of its own. The plan that
+built it is `Docs/Plans/DISCORD_PRESENCE_PLAN_COMPLETED.md`.
+
+- **The split.** `Services.Shared/Steam/Discord/` owns the seam (`DiscordPresence`) and decides
+  everything a friend may see (`DiscordPresenceComposer`, tested); `Services.Root`'s
+  `DiscordPresenceService` gathers the inputs on every screen change and language change;
+  `Specifics.Shared`'s `DiscordUpdateThrottle` keeps updates inside Discord's 5-per-20-seconds limit;
+  `DiscordRuntime` owns the `Discord.Sdk.Client` and copies finished text into an `Activity`.
+- **Only the unauthenticated half of the Social SDK is used**: `SetApplicationId` +
+  `UpdateRichPresence`, never `Connect`. No OAuth, no account linking. The SDK pumps its own
+  callbacks (it inserts `Discord_RunCallbacks` into the player loop).
+- **There is no in-game toggle, deliberately.** User settings are an SDK model, so a bool is a
+  generation bump; Discord's own `Activity Privacy` is the off switch. Privacy is in WHAT is shown
+  instead: a level is named only when it is a Workshop or built-in level, the editor never names
+  its level, an editor play test reads as editing.
+- **The application id is `BuildSpec.DiscordAppId`**, authored on the three `*_STEAM` specs and
+  zero everywhere else, beside `SteamAppId` and for the same reasons.
+- **The vendored SDK is trimmed and gated** - see `.claude/rules/dependencies.md`. A version drop
+  re-applies both patches, or every non-Steam build ships a Discord binary.
 
 ## `Storage/` - the Android folder picker
 

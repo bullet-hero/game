@@ -9,6 +9,7 @@ using BH.Services.Root.Services;
 using BH.Services.Root.Services.ProfileTransfer;
 using BH.Services.Shared;
 using BH.Services.Shared.Steam;
+using BH.Services.Shared.Steam.Discord;
 using BH.Services.Shared.Build;
 using BH.Services.Shared.Controls;
 using BH.Shared.Logging;
@@ -178,6 +179,7 @@ namespace BH.Services.Root
             await UniTask.Yield(PlayerLoopTiming.Initialization);
 
             SteamWorkshopSourceProvider.EnsureInitialized(_buildSpec.Spec.SteamAppId);
+            DiscordPresence.EnsureInitialized(_buildSpec.Spec.DiscordAppId);
         }
 
         private void OnControlFallback(ControlFallbackReport report)

@@ -280,6 +280,8 @@ namespace BH.Services.Root
             builder.Register<GameSavesFlow>(Lifetime.Singleton).AsSelf();
 
             builder.Register<LevelsCache>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            // Rich Presence; subscribes to nothing in a build without Discord (DiscordPresence).
+            builder.Register<DiscordPresenceService>(Lifetime.Singleton).AsImplementedInterfaces();
             builder.Register<LevelProtectionService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             // The level browsers' filters for the session - see LevelBrowserStates.
             builder.Register<LevelBrowserStates>(Lifetime.Singleton);

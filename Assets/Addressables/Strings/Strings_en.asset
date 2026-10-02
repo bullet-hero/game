@@ -15348,6 +15348,39 @@ MonoBehaviour:
     m_Localized: 'Off (the default): the sound with effects is recorded while the frames render, and the export takes as long as the longer of the two. On: the sound is recorded in real time after the last frame, so the export takes longer by the length of the range. Turn it on when the level is heavy and the recorded sound stutters'
     m_Metadata:
       m_Items: []
+  - m_Id: 38865729942970368
+    m_Localized: Join our Discord
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38865729976524800
+    m_Localized: Workshop page
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38865729976524801
+    m_Localized: Playing a custom level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38865729976524802
+    m_Localized: In the editor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38865729976524803
+    m_Localized: In the menu
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38865729976524804
+    m_Localized: In the sandbox
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38870579195928576
+    m_Localized: Get on Steam
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38870579229483008
+    m_Localized: 'Playing: {0}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
   references:
     version: 2
     RefIds:
@@ -15575,3 +15608,4 @@ MonoBehaviour:
         - id: 38829441680400384
         - id: 38829441680400385
         - id: 38839723622391808
+        - id: 38870579229483008

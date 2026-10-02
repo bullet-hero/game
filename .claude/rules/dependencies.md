@@ -39,6 +39,23 @@ See `.gitmodules`. All separate repos, all owned by the same author:
   object's own vtable so no COM support is asked of IL2CPP. `SHBrowseForFolder` - the small 90s tree -
   survives only as the fallback for a machine where that dialog cannot be created.
 
+- `Assets/Plugins/com.discord.partnersdk` - the **Discord Social SDK** (`Discord.Sdk`), proprietary,
+  downloaded from the Discord Developer Portal; used by `Specifics.Steam/Discord/` for Rich Presence
+  only. It is a UPM package dropped into `Assets/`, NOT into `Packages/`, and it carries **three local
+  patches that a version drop must re-apply**, or every non-Steam build ships a Discord binary:
+  1. **Trimmed to three native libraries** - `x86_64/Release/discord_partner_sdk.dll`,
+     `x86_64/Release/libdiscord_partner_sdk.so`, `Release/libdiscord_partner_sdk.dylib`. Gone: the
+     Debug builds (half a gigabyte), iOS, Android, every Krisp voice model and library (voice only,
+     loaded dynamically, never linked), the `.dbg` symbols. The download was ~1.1 GB, the vendored
+     copy ~50 MB.
+  2. **`Editor/` deleted** - its `DiscordPluginSelector` toggles Debug/Release plugins under a
+     hard-coded `Packages/com.discord.partnersdk/` path, so here it silently did nothing, and with
+     the Debug libraries gone there is nothing to toggle.
+  3. **Gated on `BH_BUILD_STEAM` twice**: `defineConstraints` in `Runtime/Discord.Sdk.asmdef`, AND
+     `Define Constraints` + Standalone-only platforms on each of the three plugin importers. The
+     asmdef gate keeps the managed code out; only the importer gate keeps the native file out.
+  Referenced through `Assets/Code/Architecture/External/Discord.Sdk.asset` (read-only builder).
+
 ## Package Manager (`Packages/manifest.json`)
 
 VContainer (DI), UniTask, UniRx, NaughtyAttributes, UniText (`media.lightside.unitext`, via a custom

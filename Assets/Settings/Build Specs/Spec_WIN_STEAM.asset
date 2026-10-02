@@ -26,3 +26,4 @@ MonoBehaviour:
   _levelSources:
   - {fileID: 11400000, guid: 8108641f31330154486f1fcf857c7b85, type: 2}
   _steamAppId: 4546060
+  _discordAppId: 1555633202054570024

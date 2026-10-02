@@ -1,0 +1,16 @@
+{
+    "name": "Discord.Sdk",
+    "rootNamespace": "Discord.Sdk",
+    "references": [],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": true,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "BH_BUILD_STEAM"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

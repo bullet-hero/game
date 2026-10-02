@@ -321,3 +321,31 @@ beside `SteamAppId`.
 - Pause, death count, progress percent in the presence.
 - Anything on the Discord server side: bots, a Workshop feed, release webhooks, Linked Roles.
 - Discord Activities (the game embedded in Discord) - see `Docs/Issues/WEBGL_ANALYSIS.md`.
+
+## Execution notes (2026-10-03)
+
+Executed in full. What differed from the text above, and why:
+
+- **The SDK sits in `Assets/Plugins/com.discord.partnersdk`, not `Packages/`** - the author dropped it
+  there (Social SDK 1.10.19337). Its `Editor/DiscordPluginSelector` hard-codes the `Packages/` path,
+  so in `Assets/` it did nothing and left every native plugin disabled; it was deleted, and the
+  plugin importers were set by hand. The download (~1.1 GB: Debug builds, iOS, Android, Krisp voice
+  models, `.dbg` symbols) was trimmed to the three Release desktop libraries (~50 MB). Krisp is loaded
+  dynamically by the SDK, not linked, so removing it costs nothing outside voice. The three patches are
+  recorded in `.claude/rules/dependencies.md`.
+- **Prerequisites 4-6 were done by the executor**, with the author's permission: `BH_BUILD_STEAM` on
+  `Discord.Sdk.asmdef` and on the three plugin importers (Standalone only, Editor on), the
+  `External/Discord.Sdk` AssemblyBuilder asset as a private parent of `Specifics.Steam`, and
+  `_discordAppId: 1555633202054570024` on the three `*_STEAM` specs. Rebuilding `Specifics.Steam` from
+  its builder also added `Unity.Profiling.Core`, which the builder already inherits and the
+  hand-maintained asmdef had lagged behind on.
+- **Step 3.3's throwaway csproj was not needed**: the author switched the Editor to the Steam
+  profile, so `Specifics.Steam` and `Discord.Sdk` compiled in the Editor itself, with an empty console.
+- **Step 4.2 found the Discord section already written** (policy 1.2, author's commit), saying
+  "desktop builds". Corrected to the Steam builds and extended with the naming rules; policy 1.3.
+- **Discord shows a button only to OTHER users** - your own profile never shows your buttons, so
+  manual step 2 needs a second account.
+
+Tests: the two new fixtures 18/18; `Services.Root.Tests`, `Services.Shared.Tests`,
+`Specifics.Shared.Tests`, `Shared.Tests` without `5_extreme` 2207/2207. Localization import:
+3 files, 18 entries added (6 keys x 3 locales), 0 changed. The manual checks above are the author's.

@@ -26,7 +26,9 @@ the binary. There is no all-in-one build, so nothing here may assume one.
   (named objects - a store badge, a rating mark) and `LevelSources` (extra, READ-ONLY places this
   build reads levels from - the player's own folder is never in here, every build has it and
   `LevelsExplorer` builds it directly). Generic collections rather than a field per store, which is
-  the shape this refuses. The one scalar beside them is `SteamAppId`, below.
+  the shape this refuses. The two scalars beside them are `SteamAppId`, below, and `DiscordAppId` -
+  the Discord application Rich Presence shows under, authored on the three `*_STEAM` specs only,
+  since Discord ships in the Steam builds alone (`Assets/Code/Specifics/CLAUDE.md`, "`Steam/Discord/`").
 - **A Steam build reads the workshop TWO WAYS, and what the player sees is a setting.**
   `Specifics.Steam`'s `SteamWorkshopLevelSource` is a real `ILevelSource`. It QUERIES the player's
   subscribed items (`Ugc.Query.WhereUserSubscribed`) and appends one entry per installed item's own

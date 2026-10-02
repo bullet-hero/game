@@ -356,6 +356,12 @@ rule costs nothing here.
   across the swap and reloaded inside it. Import and restore are main-menu only; export is not. A merge
   asks a second, risk-naming question between two loading sessions, since the loading screen draws
   above every modal. The plan is `Docs/Plans/PROFILE_TRANSFER_PLAN*.md`.
+- `Services/DiscordPresenceService.cs` - the game half of Discord Rich Presence: on every
+  `ScopeManager.OnLoad` and `ILocalizedText.LanguageChanged` it reads `GameData`, `LevelsCache.SourceOf`
+  and the spec's `discord` community link, and publishes `DiscordPresenceComposer`'s text into the
+  `DiscordPresence` seam. Subscribes to nothing when the seam is empty, i.e. in every non-Steam build.
+  Screen changes only, never restarts, since Discord rate-limits updates; the timer is the SESSION's,
+  taken once in `Initialize`, so no screen change moves it. The rest is `Assets/Code/Specifics/CLAUDE.md`, "`Steam/Discord/`".
 - `Services/LevelsCache.cs` / `Services/LevelsExplorer.cs` - level browser data source pair.
   `LevelsExplorer.IsWritable(info)` is the one answer to "may this level be written to" - edited in
   place, or deleted - and it lives here because this is the type holding both halves of it: the
