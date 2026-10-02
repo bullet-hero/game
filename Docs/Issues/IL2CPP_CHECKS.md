@@ -71,8 +71,7 @@ rule and the one that decides the exclusions below.
 ## What is deliberately not marked
 
 - **Anything that parses a file a player supplied**: `Core/Utils/ImageHeaderReader`, `TextureDecoder`,
-  the SDK's `LevelPackageReader`, the blob reader, `PgpSymmetricService`, all of
-  `Interop/AfterBeat/Import`. A bounds check there is the only thing that turns a corrupt level into
+  the SDK's `LevelPackageReader`, the blob reader, `PgpSymmetricService`. A bounds check there is the only thing that turns a corrupt level into
   an exception rather than into a wild write. Tests do not license removing it - the input is not
   ours.
 - **Every `[BurstCompile]` job.** In a release build Burst compiles them natively and the il2cpp

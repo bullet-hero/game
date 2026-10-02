@@ -28,7 +28,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
     // file the old one left behind (FileLoaderService.SaveEnvelope) - it touches the files, not the
     // content. Nothing is reloaded by it: see EditorService.SaveLevelAs.
     //
-    // Exporting the level, as an archive or as an Afterbeat folder, is NOT here any more: it moved to the
+    // Exporting the level as an archive is NOT here any more: it moved to the
     // Publication tab (ShareView), which is where every way of sending the level lives now.
     public class LevelDangerousView : View
     {
@@ -249,7 +249,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             if (!_gameData.ValidLevel) return;
 
-            // Held across the whole write, exactly as the Afterbeat export holds it: this path writes
+            // Held across the whole write, exactly as the archive export holds it: this path writes
             // the two documents itself, so a save starting underneath it would race the folder it is
             // still filling.
             if (!_busy.TryEnter(out var slot)) return;

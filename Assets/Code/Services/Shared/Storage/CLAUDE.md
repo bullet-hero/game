@@ -20,7 +20,8 @@ layer-wide conventions. This file is folder-local.
   platform** (SAF answers through an Activity result), and **what they return is not always a
   path**: on Android it is a `content://` uri, and the only thing allowed to open one is
   `PickedLocationStores`. Ask `CanUseRawPaths` before handing a picked location to anything that
-  takes a path - the editor's `ABFolderService` is exactly that and is desktop-only because of it.
+  takes a path - the Create Level screen's song picker stages a copy where the answer is no, and a
+  resource row refuses an `AbsolutePath` there.
   **Registered in `RootScope`**, not in the editor's scope where it started: Settings' profile
   transfer needs a picker on every screen. That is why this assembly references
   `StandaloneFileBrowser` (privately, through `Architecture/Services/Services.Shared.asset`).

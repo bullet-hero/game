@@ -91,7 +91,6 @@ What exists today:
 | guide_craft_color-themes | docs/editor/craft/color-and-postprocessing |
 | guide_performance_budget | docs/editor/performance/level-budget |
 | guide_performance_mobile | docs/editor/performance/mobile-devices |
-| guide_performance_afterbeat-import | docs/editor/performance/afterbeat-import |
 | guide_workflow_pipeline | docs/editor/workflow/order-of-work |
 | guide_workflow_reuse | docs/editor/workflow/reuse |
 | guide_workflow_speed | docs/editor/workflow/speed-and-shortcuts |

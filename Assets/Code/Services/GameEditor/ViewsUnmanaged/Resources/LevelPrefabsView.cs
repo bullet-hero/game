@@ -1,7 +1,5 @@
 using System;
 using System.Collections.Generic;
-using BH.SDK.Interop;
-using BH.SDK.Interop.AfterBeat;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Utils;
@@ -40,16 +38,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private readonly UserLogger _logger;
         private readonly BusyGateService _busy;
 
-        private readonly ABFolderService _afterBeatFolders;
-        private readonly InteropReportView _interopReport;
-
         private readonly ListView _list;
         private readonly TextField _newName;
         private readonly Button _add;
         private readonly Button _pack;
         private readonly Button _import;
-        private readonly Button _importAfterBeat;
-        private readonly Button _exportAfterBeat;
 
         // Level.Resources.Prefabs is a Dictionary<PrefabId,Prefab> (unordered, not IList) - ListView
         // needs an IList itemsSource, same rebuilt-on-Refresh snapshot as LevelThemesView._themes.
@@ -79,14 +72,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         public LevelPrefabsView(GameData gameData, LevelPrefabsService prefabsService,
             IObjectResolver resolver,
             PrefabLibraryBrowserView libraryBrowser, EditorSettings editorSettings,
-            UserLogger logger, ABFolderService afterBeatFolders, PrefabPackService prefabPack,
-            InteropReportView interopReport, BusyGateService busy,
+            UserLogger logger, PrefabPackService prefabPack, BusyGateService busy,
             ResourceDeleteConfirmView deleteConfirm, ILocalizedText text,
             VisualElement root) : base(root)
         {
+            _deleteConfirm = deleteConfirm;
             _busy = busy;
-            _afterBeatFolders = afterBeatFolders;
-            _interopReport = interopReport;
             _gameData = gameData;
             _prefabsService = prefabsService;
             _resolver = resolver;
@@ -101,8 +92,6 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _add = Root.Q<Button>("resources-prefabs-add");
             _pack = Root.Q<Button>("resources-prefabs-pack");
             _import = Root.Q<Button>("resources-prefabs-import");
-            _importAfterBeat = Root.Q<Button>("resources-prefabs-import-afterbeat");
-            _exportAfterBeat = Root.Q<Button>("resources-prefabs-export-afterbeat");
 
             _list.itemsSource = _prefabs;
             _list.makeItem = MakeItem;
@@ -116,11 +105,6 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _add.SubscribeCallback<ClickEvent>(OnAddClicked).AddTo(_disposables);
             _pack.SubscribeCallback<ClickEvent>(OnPackClicked).AddTo(_disposables);
             _import.SubscribeCallback<ClickEvent>(OnImportClicked).AddTo(_disposables);
-            _importAfterBeat.SubscribeCallback<ClickEvent>(OnImportABClicked).AddTo(_disposables);
-            _exportAfterBeat.SubscribeCallback<ClickEvent>(OnExportABClicked).AddTo(_disposables);
-
-            // Neither button exists where the interop cannot run - see Utils/ABInteropSurface.
-            ABInteropSurface.Gate(_afterBeatFolders.IsSupported, _importAfterBeat, _exportAfterBeat);
         }
 
         protected override void DisposeImpl()
@@ -251,97 +235,6 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         }
 
         private void OnImportClicked(ClickEvent evt) => _libraryBrowser.Open(Refresh);
-
-        // A .vgp is one prefab shared outside a level. Shapes it needs that this game has no preset
-        // for are synthesized into the LEVEL's own shape resources, which is what keeps the prefab
-        // working once it is placed.
-        private const string PrefabImportName = "Afterbeat prefab import";
-        private const string PrefabExportName = "Afterbeat prefab export";
-
-        private async void OnImportABClicked(ClickEvent evt)
-        {
-            if (!_gameData.ValidLevel) return;
-
-            var json = await _afterBeatFolders.PickAndReadDocumentAsync(_text.Get("editor_interop_pick-prefab"), "vgp");
-            if (string.IsNullOrEmpty(json)) return;
-
-            var report = new InteropReport();
-            var options = new ABOptions(_gameData.Level.Settings.Fps);
-            var referenceTheme = FirstTheme();
-
-            var prefab = ABInterop.ImportPrefab(json, options, report,
-                _gameData.Level.Resources.CompositeShapes, referenceTheme);
-
-            if (prefab == null)
-            {
-                _logger.ErrorKey("editor_prefabs_vgp-unreadable", report);
-                return;
-            }
-
-            try
-            {
-                _prefabsService.AddPrefab(prefab);
-            }
-            catch (InvalidOperationException exception)
-            {
-                _logger.Error(exception.Message);
-                return;
-            }
-
-            _logger.InfoKey("editor_prefabs_imported", prefab.Root.Name, prefab.Objects.Count);
-            foreach (var issue in report.Issues) _logger.Warn(issue.ToString());
-            Refresh();
-        }
-
-        // Every prefab of the level at once, into a folder the author picks - Afterbeat keeps
-        // prefabs in a library of its own, one file each.
-        private async void OnExportABClicked(ClickEvent evt)
-        {
-            if (!_gameData.ValidLevel) return;
-            if (_gameData.Level.Resources.Prefabs.Count == 0)
-            {
-                _logger.WarnKey("editor_prefabs_none-to-export");
-                return;
-            }
-
-            var folder = await _afterBeatFolders.PickFolderAsync(_text.Get("editor_interop_write-prefabs"));
-            if (string.IsNullOrEmpty(folder)) return;
-
-            var report = new InteropReport();
-            var options = new ABOptions(_gameData.Level.Settings.Fps);
-            var referenceTheme = FirstTheme();
-            var written = 0;
-
-            foreach (var pair in _gameData.Level.Resources.Prefabs)
-            {
-                var json = ABInterop.ExportPrefab(pair.Value, options, report, referenceTheme);
-                var name = SafeFileName(pair.Value.Root.Name, pair.Key.value.ToString("N"));
-                if (_afterBeatFolders.WriteDocument(folder, name + ".vgp", json)) written++;
-            }
-
-            _logger.Info(
-                $"{InteropTextService.Summary(report, PrefabExportName)} Wrote {written} file(s) to '{folder}'.");
-            _interopReport.Open(report, PrefabExportName);
-        }
-
-        // Literal colours are matched against a theme, and a level's first one is the only answer
-        // an author can predict - the active theme changes over time and a file does not.
-        private BH.SDK.Models.Data.ThemeData FirstTheme()
-        {
-            foreach (var pair in _gameData.Level.Resources.Themes) return pair.Value;
-            return null;
-        }
-
-        private static string SafeFileName(string name, string fallback)
-        {
-            if (string.IsNullOrWhiteSpace(name)) return fallback;
-
-            var invalid = System.IO.Path.GetInvalidFileNameChars();
-            var builder = new System.Text.StringBuilder(name.Length);
-            foreach (var character in name)
-                builder.Append(Array.IndexOf(invalid, character) >= 0 ? '_' : character);
-            return builder.ToString();
-        }
 
         // ONE EXPORT AT A TIME. The library service refuses to overwrite by testing for the
         // file BEFORE writing it, so two presses both pass that test while the first write is

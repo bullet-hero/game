@@ -22,17 +22,6 @@ own parent travels with it and is dropped from the payload rather than moved twi
 The gesture itself - threshold, pointer capture, the highlight classes - is
 `ViewsUnmanaged/FrameHierarchyView`'s own drag region.
 
-## `ABInteropSurface` - the Afterbeat interop's UI entry points
-
-One helper, three callers: the theme and prefab import/export pairs (`LevelThemesView`/
-`LevelPrefabsView`) and the Create Level preset (`EditorCreateLevelView`); the level export is a
-share destination now (`Services/Share/AfterbeatShareDestination`). It HIDES rather than greys,
-which reversed what those surfaces used to do - a disabled button beside "Not available on this
-platform" is a promise the build cannot keep, and the whole interop reads and writes real
-`System.IO` paths, so it does not exist on Android or iOS until it is rewritten against
-`IContentStore`. The answer is always `ABFolderService.IsSupported` (i.e.
-`FileSystemService.CanUseRawPaths`), never a platform test.
-
 ## Input ownership and the context menu (`EditorInputRoles` + `ContextMenuView`)
 
 **One table answers "who owns this press", and one view draws every context menu.** Both replaced

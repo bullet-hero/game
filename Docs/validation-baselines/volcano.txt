@@ -1,7 +1,7 @@
 # validation baseline: volcano
 # delete this file and re-run BH.Core.Tests.ValidationParityTests to regenerate
-count 93243
-digest 431c96cdc03fdb66
+count 93277
+digest bb6a2fc6de567181
 --- first 200 lines ---
 rule_string_max	Warning	Game.Objects[ObjectId=1].Name
 rule_in_range	Error	Game.Objects[ObjectId=1].Layer

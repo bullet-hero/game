@@ -131,7 +131,7 @@ namespace BH.Shared.Collections
         // ONE SORTED INSERT PER ITEM IS QUADRATIC, and a rebuild is the one place that shows it:
         // inserting into a lane's sorted sublist shifts its tail, and outgrowing that sublist's
         // capacity shifts every lane after it as well. A level whose objects share a handful of
-        // layers - an AfterBeat import's own shape - puts the whole level into a few lanes, so the
+        // layers - an imported level's usual shape - puts the whole level into a few lanes, so the
         // shifts are over the whole level, once per object. Sorting the input instead is one
         // List.Sort, after which each lane is filled in order into a sublist allocated at exactly
         // its final size: no shift, no growth.

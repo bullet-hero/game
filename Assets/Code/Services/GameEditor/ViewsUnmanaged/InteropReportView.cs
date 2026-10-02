@@ -34,8 +34,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
     // the row, exactly as .rule-row--* is, and every class comes off before the new one goes on
     // because the ListView REUSES the element.
     //
-    // Generic on purpose: it holds no reference to Afterbeat or to whatever format comes next. A
-    // caller hands it a report and a name for what produced it.
+    // Generic on purpose: it holds no reference to any one format, archive or otherwise. A caller
+    // hands it a report and a name for what produced it.
 
     /// <summary> Everything a conversion had to give up, in one window. </summary>
     public class InteropReportView : View

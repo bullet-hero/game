@@ -1,7 +1,7 @@
 # validation baseline: weathergirl
 # delete this file and re-run BH.Core.Tests.ValidationParityTests to regenerate
-count 30500
-digest a9ddc0e61f240aeb
+count 31461
+digest a9ef9ccc6ac1d431
 --- first 200 lines ---
 rule_string_max	Warning	Game.Objects[ObjectId=1].Name
 rule_in_range	Error	Game.Objects[ObjectId=1].Layer

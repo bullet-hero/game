@@ -9,7 +9,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
     // THE LEVEL EDITOR'S PUBLICATION TAB: every way the open level leaves the device, through the one
     // share surface (ShareView). What used to live here - a profile dropdown, a Check button and a
     // Workshop form that was dead in every non-Steam build - is now the Steam destination's own controls,
-    // and the archive and Afterbeat exports that sat on the Dangerous tab are destinations beside it.
+    // and the archive export that sat on the Dangerous tab is a destination beside it.
     //
     // THE SUBJECT IS REOPENED ON EVERY SHOW, so each destination re-grades the level as it is now: the
     // level moves under this tab, and a run gated on a stale check is the one mistake the check exists

@@ -127,8 +127,8 @@ off the profiler.
 
 1. Unity Editor, Play mode, editor screen. Turn on `UserSettings.Interface.StatsProfiling` - the
    census walk is gated on it (`Docs/PROFILING.md`, "The flag gates the walk, not the label").
-2. Load a level with roughly a thousand objects. An AfterBeat import is the shape this is about;
-   `Docs/Issues/AFTERBEAT_ISSUE.md` and the bot corpus name real candidates.
+2. Load a level with roughly a thousand objects. The bot corpus (`TestLevels/BotCorpus`) holds real
+   candidates.
 3. Read `BH.UI.Elements`, `BH.UI.HiddenElements`, `BH.UI.DetachedViews` through
    `manage_profiler` / `get_counters`, plus the `BH.TimelineRedraw` marker and
    `CPU Main Thread Frame Time`, in **four** states, medians over ~180 frames each:

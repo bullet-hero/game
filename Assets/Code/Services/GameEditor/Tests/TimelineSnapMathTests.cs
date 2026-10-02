@@ -55,7 +55,7 @@ namespace BH.Services.GameEditor.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void Seal_EveryFrameEqual_CollapsesToOne()
         {
-            // The AfterBeat import's own shape: hundreds of objects sharing one start frame. The
+            // An imported level's usual shape: hundreds of objects sharing one start frame. The
             // compaction has to survive a run that reaches the end of the list.
             var list = Candidates(5, 5, 5, 5, 5);
 

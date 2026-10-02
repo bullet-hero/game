@@ -16,9 +16,8 @@ namespace BH.Services.Game.Tests
     // OUTSIDE `Assets/`, AND OUT OF GIT. A case is a whole level - a song, images, a level document -
     // and a regression suite that grows by one every time the bot loses would put tens of megabytes
     // of binary content into the history of a repository that holds none. So the folder is the
-    // author's, sitting beside the project rather than inside it, exactly like the Afterbeat corpus
-    // (`ABCorpusTests.CorpusVariable`) and for the same reason. The TESTS are in git; the levels are
-    // not, and an absent corpus is a pass that says what it did not find.
+    // author's, sitting beside the project rather than inside it. The TESTS are in git; the levels
+    // are not, and an absent corpus is a pass that says what it did not find.
     //
     // STAGED BEFORE IT CAN PLAY. A level's own files are addressed by the NAME of the folder it sits
     // in, never by the path it was loaded from: ResourceUtils.CreateContext keeps
@@ -38,7 +37,7 @@ namespace BH.Services.Game.Tests
         public const string StagePrefix = "__bot_";
 
         /// <summary> Points the corpus somewhere else entirely - a shared drive, a folder beside the
-        /// game's own saves. Same mechanism the Afterbeat corpus uses. </summary>
+        /// game's own saves. </summary>
         public const string CorpusVariable = "BH_BOT_CORPUS";
 
         /// <summary> Default location, beside the project rather than inside it: git-ignored, and
@@ -60,8 +59,8 @@ namespace BH.Services.Game.Tests
         }
 
         // A source that yields nothing is reported by NUnit as a NON-RUNNABLE test, i.e. a red suite
-        // for a corpus that is legitimately still empty. ABCorpusTests answered that by dropping the
-        // source entirely and looping inside one test; here the per-level granularity is the whole
+        // for a corpus that is legitimately still empty. Dropping the source entirely and looping
+        // inside one test would answer that; here the per-level granularity is the whole
         // point - a level that failed in the wild should become a NAMED case - so the empty corpus
         // gets a sentinel case instead, which passes and says what it did not find.
 

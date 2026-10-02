@@ -28,7 +28,7 @@ review at the end.
 | Address form | `你`, not `您` - standard for games and tools |
 | Punctuation | Full-width `，。：？！（）`; quotes `“”`; the house rules map as: no line closes with `。`, no `；`, no `——`/`—` (use `，` or a new sentence), `...` → `……` allowed at a line end |
 | The five labels | `建议：` `提示：` `须知：` `警告：` `注意：` - same colours, same bold, colon full-width inside `<b>` |
-| Latin inside Chinese | No spaces added between hanzi and Latin/digits (UI Toolkit draws them as is); product and format names stay Latin: `Bullet Hero`, `JSON`, `BPM`, `Afterbeat`, `Project Arrhythmia`, file extensions, keyboard keys |
+| Latin inside Chinese | No spaces added between hanzi and Latin/digits (UI Toolkit draws them as is); product and format names stay Latin: `Bullet Hero`, `JSON`, `BPM`, file extensions, keyboard keys |
 | Technical names (`#D4B483`) | A UI label quoted in a hint is quoted from `zh.yaml`'s own value for that label; a field/file/format name that is not a UI label stays as in `en` |
 | Links | `More:` → `更多：`, URL keeps `/en/` (see Context) |
 

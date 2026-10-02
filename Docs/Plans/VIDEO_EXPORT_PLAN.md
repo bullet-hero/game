@@ -17,7 +17,7 @@ ffmpeg or any other encoder shipped inside the build.
   which one v1 takes, are the "Variants" section below. The chosen v1 is **Variant B**: an image
   sequence that works everywhere, plus an ffmpeg the author already has on their machine.
 - **Desktop first.** v1 is offered where `FileSystemService.CanUseRawPaths` is true (Windows, macOS,
-  Linux, the Unity Editor) - the same gate `ABFolderService` uses. Mobile becomes cheap only with the
+  Linux, the Unity Editor). Mobile becomes cheap only with the
   native backends (Variants C/D), which are later plans.
 
 ### Facts from the code that shape the design

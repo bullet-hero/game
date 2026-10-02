@@ -315,20 +315,18 @@ predefined parameters, and backward simulation.
 
 # CIRCLE_EMITTER_FIXES
 
-Record of the 2026-08-19 pass over the circle emitter, found while comparing an imported Afterbeat
-level (`weathergirl`, workshop `3781241588`, 71 emitters) against a screen capture of the source
-game. The clouds in it are built out of wide flat half-discs of large particles; ours drew thin
-round arcs turned roughly ninety degrees. Three independent defects, only one of them in the
-converter.
+Record of the 2026-08-19 pass over the circle emitter, found while comparing the bot-corpus level
+`weathergirl` (71 emitters) against a reference capture of how it is meant to look. The clouds in it
+are built out of wide flat half-discs of large particles; ours drew thin round arcs turned roughly
+ninety degrees. Two independent defects in the graphs, plus an ellipse the circle could not express.
 
 ## 1. The graph's arc started at +Y and swept clockwise
 
 `PositionCircle.GetSource` (VFX Graph package) is
 `float3 finalPos = float3(sinTheta, cosTheta, 0.0f) * rNorm;` - θ = 0 is **+Y** and rising θ moves
 toward +X, i.e. clockwise. Every other convention in reach, this project's own included, measures an
-angle counter-clockwise from **+X**; Afterbeat's editor draws its emitter arc that way too
-(`EditorEmptyRendering.cs:444-449`, `cos/sin` from zero). So an authored 180° arc came out as the
-right half-disc instead of the upper one.
+angle counter-clockwise from **+X**. So an authored 180° arc came out as the right half-disc instead
+of the upper one.
 
 The fix is a reflection, not a rotation - the sweep direction is mirrored, and no rotation alone
 produces a mirror. Both graphs now hold `angles.z = -90` with a negated X scale on the circle's own
@@ -369,23 +367,10 @@ effect fields in every level authored before the change. The one thing the share
 that both SDK defaults agree, since the override mask compares one float against one default -
 pinned by `Core`'s `EffectShapeStateSlotTests` and `GamePlayer`'s `EffectShapeHeightSlotTests`.
 
-## 4. The Afterbeat side
-
-`shape.radius` is never assigned over there, so it keeps the particle prefab's own value (Unity's
-default of one) and `shape.scale` multiplies it per axis - their gizmo restates it verbatim
-(`EditorEmptyRendering.cs:423-425`). The authored scale IS the pair of semi-axes; the importer used
-to write `max(x, y) / 2`, which was both round and half the size. It now writes `Radius = x`,
-`Aspect = y / x`.
-
-Found alongside: the effect signature that keys `ABIdMap.ToEffectId` named every emitter parameter
-except **the spawn volume**, so two emitters differing only in the size particles spawn inside
-collapsed onto one shared `EffectData`. The signature is now `"v2"` and describes the whole
-`IEffectShape`.
-
-## 5. The other emitter shapes, checked for the same phase
+## 4. The other emitter shapes, checked for the same phase
 
 `ShapeArc` is shared by Circle, Cone and Torus (all three blocks link it), so the convention had to
-hold for all three, not just the one the Afterbeat clouds used.
+hold for all three, not just the one the `weathergirl` clouds used.
 
 - **Torus - already right, nothing changed.** `PositionTorus` builds
   `finalDir = (cosφ·t.x, sinφ·t.x, t.z)`, and the graph's own transform flattens Z with
@@ -449,10 +434,7 @@ that is 30 particles becoming 10, which is most of the effect.
 **The fix taken is (b): the burst was made to match the loop**, not the other way round. `Rate` stays
 `ParticleCount`; `Count` became `ParticleCount × (LifetimeBounds.x + LifetimeBounds.y) × 0.5`. Both
 modes now put the same number of particles on screen, no authored content moved, and the field's
-documentation was corrected instead - **`EffectObjectCore.ParticleCount` is a spawn RATE**, which is
-what the Afterbeat converter had already been assuming in both directions
-(`ABObjectExporter` writes it into `ev[4] spawnRatePerSecond`, `ABObjectImporter.ToParticleCount`
-reads it back).
+documentation was corrected instead - **`EffectObjectCore.ParticleCount` is a spawn RATE**.
 
 The honest alternative (a) - make the loop obey the old wording, `Rate = ParticleCount / lifetime` -
 was rejected because it gives every looping effect in every existing level `1/lifetime` as many

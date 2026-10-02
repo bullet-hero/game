@@ -26,7 +26,7 @@ moves into a window past **300 characters**.
 
 - [x] **New levels are already horizontal.** `LevelSettings` assigns
       `Orientation = LevelOrientation.Horizontal` in both constructors, `LevelOrientation.Horizontal`
-      documents itself as the default, and no generator under `Generators/` or `Interop/` assigns
+      documents itself as the default, and no generator under `Generators/` assigns
       `Orientation` at all - a new level inherits it. Pinned by
       `OrientationMathTests.ResolveLock_WithTheShippedDefaults_FreesEverythingButTheLevelAndTheEditor`;
       the design record is `Docs/Issues/ORIENTATION_HISTORY.md`.

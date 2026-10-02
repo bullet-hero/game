@@ -48,7 +48,7 @@ to ask for. **That assembly is on no other mode's list on purpose**: it is PlayM
 `Assets/Code/Services/Game/Tests/README.md` read first.
 
 **`5_extreme` on its own is Claude's to run without asking** - by necessity, never by routine. A
-change to SDK serialization, crypto, packaging or AfterBeat interop, or to `Core`'s
+change to SDK serialization, crypto or packaging, or to `Core`'s
 file/envelope/backup services, is a change to exactly what those fixtures cover.
 
 The two filter kinds **AND** across each other and **OR** within one, and both are needed:
@@ -76,7 +76,7 @@ and **exits 0** - that project is a library and carries no test SDK, so "no test
 indistinguishable from "everything passed" at the shell. Measured on 2026-09-17: the real command runs
 the whole SDK suite in seconds, the wrong one is two lines of restore output.
 
-That covers the format, serialization, validation and the AfterBeat interop - everything whose
+That covers the format, serialization and validation - everything whose
 correctness is pure C#. Nothing that touches Unity types, assets, the panel or PlayMode can be
 answered this way, and no headless run substitutes for the modes above when an Editor is available.
 

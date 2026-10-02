@@ -23,8 +23,8 @@ can carry the new tags, and an unknown tag is the only thing the blob reader cou
 ### Four decisions the author took, and what they cost
 
 **Theme slot names are AUTHOR-EDITABLE, stored on the model** - not a fixed built-in table. The
-deciding evidence was a conflict already in the repo: `ThemeData.cs`'s band comment describes Project
-Arrhythmia's layout (fallback / GUI / background / players / objects / parallax / effects), while the
+deciding evidence was a conflict already in the repo: `ThemeData.cs`'s band comment describes a layout by
+role (fallback / GUI / background / players / objects / parallax / effects), while the
 shipped `Assets/Settings/PresetsThemes/Colors.md` names the same 64 slots by HUE and ignores the
 bands entirely. A static table would have been wrong for the one preset that ships.
 
@@ -190,9 +190,7 @@ that a random value is addressed rather than drawn.
   frame, and a name is managed data no job reads.
 - Game-defined theme presets carry no slot names: `ThemeMatrixPresetScriptable` holds a
   `SerializableGuid` and a `float4[]` and no `ThemeData`, so there is nowhere for one to live.
-- The Afterbeat importer seeds no names. `Colors.md`, `ABThemeMap.cs` and the band comment are
-  unchanged. The EXPORTER did gain the uniform variants, so a uniform range exports to its midpoint
-  like its per-component sibling instead of falling to the default arm and losing the value.
+- `Colors.md` and the band comment are unchanged.
 - No per-entry string-length rule on `ColorNames` - no such rule attribute exists and `RuleStringMax`
   on a collection throws rather than reporting. The bound lives on the `TextField`.
 - No segment sibling for `RandomCircle`, `FloatType` or `IntType`.

@@ -244,7 +244,6 @@ Public docs (en, ru, zh each): `DocsPublic/<lang>/docs/2_editor/7_reference/2_me
 - A publish rule requiring the declaration.
 - Uniqueness of the `LevelLogo` record as a validation rule: the editor never writes two, and
   `TryFind` reads the first.
-- Afterbeat interop: `.vgm` has no such field; import leaves every declaration `NotSpecified`.
 
 ## Execution notes
 

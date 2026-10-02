@@ -80,7 +80,7 @@ the second item here; the author verified it on a device, 2026-09-23.)
   resources in this level" checkbox, a formal ToS/EULA carrying `DocsPublic/en/notes/ugc-licensing-policy.md`, and a
   decision on iOS. See `Docs/LICENSING-STRATEGY.md`'s Status section.
 - Difficulty metadata (osu!-style).
-- A trigger/event system - the big one, modelled on GD more than PA.
+- A trigger/event system - the big one, modelled on GD more than on modifier lists.
 - Timed custom sounds (the JSaB tutorial-level effect).
 - JPG/PNG/SVG import wherever textures are used.
 - Per-object tags as editor-only metadata.

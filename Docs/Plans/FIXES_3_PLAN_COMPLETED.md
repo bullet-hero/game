@@ -115,9 +115,8 @@ model, which cannot be migrated after release (rule 11 buys the freedom to break
 
 - [x] **Where the player lives**: settled on `0 … 1` (2026-09-19). The default layer an object is
       created on is now BEHIND the avatar, which is the side the one thing that must stay readable
-      belongs on, and it matches Afterbeat, whose whole Default band is behind its own player.
-      `ValueRules.LastLayerBehindPlayer`/`FirstLayerAbovePlayer` are the two edges and the Afterbeat
-      crossing reads them too. The timeline's default visible range **stays** `0 … 10`: that widening
+      belongs on.
+      `ValueRules.LastLayerBehindPlayer`/`FirstLayerAbovePlayer` are the two edges. The timeline's default visible range **stays** `0 … 10`: that widening
       was a consequence of the other answer, and under this one the player line is already inside the
       default window while real content still expands the lanes downwards on its own.
 - [x] **A prefab inside a prefab** can be edited (2026-09-20). The reason WAS remembered, in
@@ -185,7 +184,7 @@ model, which cannot be migrated after release (rule 11 buys the freedom to break
       so naming costs nothing until it is used. A fixed built-in table was considered and refused -
       `ThemeData.cs`'s band comment says what a slot is FOR, while the shipped `Balanced` preset
       names its 64 slots by HUE and ignores the bands entirely, so two naming schemes would have
-      written into one field. The Afterbeat importer seeds nothing for the same reason. Shown in the
+      written into one field. Shown in the
       theme editor (a name field beside the selected swatch), in the ThemeRef picker (beside the
       index) and on the ThemeRef button in the colour inspector, which now reads `12 - background`.
       It also found the first member of the format that is both a COLLECTION and legally null, which
@@ -244,7 +243,7 @@ model, which cannot be migrated after release (rule 11 buys the freedom to break
       bounded like `UVKey`. And the curve editor edits tangents and weights: handles at the Bezier
       control points, `CurveMath` honouring `WeightedMode` so the preview draws what Unity will play,
       and one additive field - `CurveKeyframeValue.BrokenTangents` - without which a drag would
-      silently straighten a corner imported from a Unity preset or from Afterbeat.
+      silently straighten a corner imported from a Unity preset.
 
 - [x] **Level `3a3c260c-5d3f-41ff-a660-80c54cf9feda`** (2026-09-20) - **nothing had to be fixed by
       hand, and the reason is the useful half.** Every change above is additive (a nullable member, two

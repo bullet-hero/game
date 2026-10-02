@@ -201,8 +201,7 @@ exists. What follows is the question as it was asked.
 Three separate mechanisms, all of which fail closed, and all of which stop being changeable the
 moment a client is in a player's hands:
 
-- **Unknown members are dropped.** No `[JsonExtensionData]` anywhere in the model tree (the only one
-  in the repo is `Interop/AfterBeat/Models/ABNode.cs`). This is currently *relied on* - the post-
+- **Unknown members are dropped.** No `[JsonExtensionData]` anywhere in the model tree. This is currently *relied on* - the post-
   processing colour change deliberately used it to shed a fourth channel with no migration. The other
   side of it is data loss: an older client, or a third-party tool built on the open SDK, that opens a
   newer level and saves it **silently destroys everything it did not understand**.
@@ -300,7 +299,7 @@ Adjacent, already decided and consistent with either answer: HDR off everywhere,
 **SETTLED - `TRIGGER_SYSTEM_ANALYSIS.md`.** The second of the two answers below was taken: the shape
 is reserved rather than the door closed. Purity holds for the released format, and a reactive layer
 is post-release work on a generation bump, designed closer to *Geometry Dash*'s visual nodes than to
-PA's modifier lists. That file carries what such a session needs - what the four dependent systems
+per-object modifier lists. That file carries what such a session needs - what the four dependent systems
 (both bots, scrubbing, checkpoints) cost in numbers, the observation that most GD-style triggers are
 not reactive at all once a timeline exists, five design options with their price per system, and the
 four questions to settle before any of it. What follows is the question as it was asked.
@@ -315,8 +314,8 @@ simulates *future frames* of level content, which is only defined if content doe
 the player did.
 
 **Why it is a decision rather than a fact.** The project's stated goal is more functionality than
-*Project Arrhythmia* and *Just Shapes & Beats* combined, and PA's modifiers/triggers are exactly the
-reactive layer this excludes. `MODDING_ANALYSIS.md` settles *executable* mods (tier 3 "ruinous"), but
+the established games of the genre combined, and their modifiers/triggers are exactly the reactive
+layer this excludes. `MODDING_ANALYSIS.md` settles *executable* mods (tier 3 "ruinous"), but
 data-driven reactivity is a different question and is not answered anywhere.
 
 **Two ways to close it, and the point is to close it:**

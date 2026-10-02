@@ -9,8 +9,8 @@ needed - see the map at the bottom.
 ## Project overview
 
 Bullet Hero is a rhythm / bullet-hell hybrid, built less as "just a game" than as a **universal
-engine for the genre** - more functionality than *Project Arrhythmia* and *Just Shapes & Beats* put
-together, though still short of *Geometry Dash 2.2*. Keep that framing: prefer generic, data-driven
+engine for the genre** - more functionality than the established games of the genre put together,
+though still short of *Geometry Dash 2.2*. Keep that framing: prefer generic, data-driven
 solutions over hardcoded one-level tricks.
 
 - **Status**: **released** - `gv 1.0.0` / `sv 1.0.0` on 2026-09-27. Players have the game and their
@@ -32,13 +32,8 @@ solutions over hardcoded one-level tricks.
   internals, procedures) and link out instead of restating it. A change to anything user-visible -
   a number, a field, a shortcut, a policy - is not finished until the matching DocsPublic page says
   it, in every language.
-- **Competitor interop**: *Afterbeat* (formerly *Project Arrhythmia*) is implemented **both
-  directions** - `.vgd`/`.vgm`/`.vgt`/`.vgp` in and out, covering levels, metadata, themes and
-  prefabs. It lives in `Assets/Plugins/BH.SDK/Interop/AfterBeat`; import is the
-  `gen_level_afterbeat` generator, export is a folder write from the editor. *Just Shapes & Beats* is
-  a goal, not code. *Geometry Dash* import needs a more flexible engine first.
 - **In-game level editor**: built on UI Toolkit like a flexible web page, purpose-built to fix what
-  the author considers *Project Arrhythmia*'s editor's biggest weakness - functional but rigid.
+  the author considers the biggest weakness of the genre's existing editors - functional but rigid.
 - **Level portability**: a level is just a folder of files the game interprets. Zip it, send it,
   unzip, play.
 - **Future**: a companion website in the style of *osu!* / *Geometry Dash*, and a community - the
@@ -241,7 +236,7 @@ back both rendered on the frame they shared.
   one. A **COUNT** is how many frames something lasts. A **DELTA** is a difference between two
   frames. Confusing the first two is the failure mode of this whole area, which is why
   `FrameUtils` carries `ToFrame`/`ToTime` for a position and `ToFrameCount`/`ToSecondsCount` for a
-  length rather than one pair for both - and `ABTimeMap` mirrors the split for the interop crossing.
+  length rather than one pair for both.
 - **`FrameRules.NoFrame` is zero and is never a frame.** It is the answer when there is no frame at
   all: a lookup that found nothing, a field not yet set, a level holding no content. It is NOT an
   index sentinel - `List.IndexOf`, enumerator cursors and the blob's null-length prefix keep their
@@ -362,7 +357,7 @@ of assuming at least one keyframe exists, skipping the object, or throwing on an
 An object with no size keyframes has no extent of its own - that is what a `RectObject`, an
 `EffectObject` and a `PrefabObject` placement ARE, group nodes with nothing drawn. A type that wants
 the size it draws at is given an explicit keyframe at CREATION instead (`GameEditor`'s `SizeSeed` over
-`UserSettings.GameEditor.Creation`, and the Afterbeat importer's own `SeedSize`), because a seed can be
+`UserSettings.GameEditor.Creation`), because a seed can be
 deleted by the author and a fallback never can. `BH.SDK.TransformDefaults.Size` stays `(1, 1)` and is a different question - the zero state of a
 TRANSFORM, which is what the gizmo handles, the collider overlays and `RectTransform2D.Default` ask
 for; reading the two as one question is the defect class that split them.
@@ -507,10 +502,10 @@ Read the row that matches the question you arrived with.
 
 ### Design records and everything else
 
-`Docs/Issues/` is the record of what was **tried**, in three shapes: **`*_HISTORY.md`** (tried,
+`Docs/Issues/` is the record of what was **tried**, in two shapes: **`*_HISTORY.md`** (tried,
 measured and mostly refuted for one subsystem - read the relevant one before diagnosing a problem in
-that area; a "ruled out" line is scoped to the failure it was tested on), **`*_ANALYSIS.md`**
-(feasibility, no code written) and **`AFTERBEAT_ISSUE.md`**, the Afterbeat interop reference. Its own
+that area; a "ruled out" line is scoped to the failure it was tested on) and **`*_ANALYSIS.md`**
+(feasibility, no code written), plus a few one-off references. Its own
 conventions - the status line every file opens with, and the scope line every refutation carries -
 are `Docs/Issues/README.md`.
 

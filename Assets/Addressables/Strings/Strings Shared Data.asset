@@ -995,14 +995,6 @@ MonoBehaviour:
     m_Key: hint_gen_geometry_grid_body
     m_Metadata:
       m_Items: []
-  - m_Id: 23639983490326549
-    m_Key: hint_gen_level_afterbeat_header
-    m_Metadata:
-      m_Items: []
-  - m_Id: 23639983490326550
-    m_Key: hint_gen_level_afterbeat_body
-    m_Metadata:
-      m_Items: []
   - m_Id: 23639983490326551
     m_Key: hint_gen_level_audio_file_header
     m_Metadata:
@@ -2819,14 +2811,6 @@ MonoBehaviour:
     m_Key: settings_level-settings_resources-themes-import
     m_Metadata:
       m_Items: []
-  - m_Id: 24195264373321733
-    m_Key: settings_level-settings_resources-themes-import-afterbeat
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264377516032
-    m_Key: settings_level-settings_resources-themes-export-afterbeat
-    m_Metadata:
-      m_Items: []
   - m_Id: 24195264377516033
     m_Key: settings_level-settings_effects-2
     m_Metadata:
@@ -2853,14 +2837,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 24195264381710337
     m_Key: settings_level-settings_resources-prefabs-import
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264381710338
-    m_Key: settings_level-settings_resources-prefabs-import-afterbeat
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264381710339
-    m_Key: settings_level-settings_resources-prefabs-export-afterbeat
     m_Metadata:
       m_Items: []
   - m_Id: 24195264381710340
@@ -2937,14 +2913,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 24195264406876160
     m_Key: settings_level-settings_metadata-format-save
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264406876161
-    m_Key: settings_level-settings_export-to-afterbeat
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264411070464
-    m_Key: settings_level-settings_afterbeat-export
     m_Metadata:
       m_Items: []
   - m_Id: 24195264415264768
@@ -4899,18 +4867,6 @@ MonoBehaviour:
     m_Key: mod_framerate_remap
     m_Metadata:
       m_Items: []
-  - m_Id: 24195448239026203
-    m_Key: editor_afterbeat_export-cancelled
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195448239026204
-    m_Key: editor_afterbeat_exported
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195448239026205
-    m_Key: editor_afterbeat_lossless
-    m_Metadata:
-      m_Items: []
   - m_Id: 24195448239026206
     m_Key: editor_font-cache_no-level
     m_Metadata:
@@ -5179,40 +5135,12 @@ MonoBehaviour:
     m_Key: editor_effects_exported-library
     m_Metadata:
       m_Items: []
-  - m_Id: 24195448239026272
-    m_Key: editor_prefabs_vgp-unreadable
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195448239026273
-    m_Key: editor_prefabs_imported
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195448239026274
-    m_Key: editor_prefabs_none-to-export
-    m_Metadata:
-      m_Items: []
   - m_Id: 24195448239026275
     m_Key: editor_prefabs_exported-library
     m_Metadata:
       m_Items: []
   - m_Id: 24195448239026276
     m_Key: editor_shapes_exported-library
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195448239026277
-    m_Key: editor_themes_vgt-unreadable
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195448239026278
-    m_Key: editor_themes_imported
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195448243220480
-    m_Key: editor_themes_none-to-export
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195448243220481
-    m_Key: editor_themes_exported-folder
     m_Metadata:
       m_Items: []
   - m_Id: 24195448243220482
@@ -6785,10 +6713,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 24597904776749057
     m_Key: hint_gen_level_archive_body
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24599829047926784
-    m_Key: gen_level_afterbeat
     m_Metadata:
       m_Items: []
   - m_Id: 24605247308554240
@@ -9299,18 +9223,6 @@ MonoBehaviour:
     m_Key: editor_create-level_audio-dialog
     m_Metadata:
       m_Items: []
-  - m_Id: 30840922396160002
-    m_Key: editor_create-level_afterbeat-choose
-    m_Metadata:
-      m_Items: []
-  - m_Id: 30840922396160003
-    m_Key: editor_create-level_afterbeat-none
-    m_Metadata:
-      m_Items: []
-  - m_Id: 30840922396160004
-    m_Key: editor_create-level_afterbeat-no-song
-    m_Metadata:
-      m_Items: []
   - m_Id: 30840922396160005
     m_Key: editor_create-level_archive-choose
     m_Metadata:
@@ -10595,30 +10507,6 @@ MonoBehaviour:
     m_Key: editor_archive_import-title
     m_Metadata:
       m_Items: []
-  - m_Id: 33241225568968751
-    m_Key: editor_interop_pick-level-folder
-    m_Metadata:
-      m_Items: []
-  - m_Id: 33241225568968752
-    m_Key: editor_interop_write-level-folder
-    m_Metadata:
-      m_Items: []
-  - m_Id: 33241225568968753
-    m_Key: editor_interop_pick-prefab
-    m_Metadata:
-      m_Items: []
-  - m_Id: 33241225568968754
-    m_Key: editor_interop_write-prefabs
-    m_Metadata:
-      m_Items: []
-  - m_Id: 33241225568968755
-    m_Key: editor_interop_pick-theme
-    m_Metadata:
-      m_Items: []
-  - m_Id: 33241225568968756
-    m_Key: editor_interop_write-themes
-    m_Metadata:
-      m_Items: []
   - m_Id: 33241225568968757
     m_Key: editor_events-timeline_group_game
     m_Metadata:
@@ -11021,10 +10909,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 33241328572686376
     m_Key: editor_export_unsupported-platform
-    m_Metadata:
-      m_Items: []
-  - m_Id: 33241328572686377
-    m_Key: editor_export_song-not-copied
     m_Metadata:
       m_Items: []
   - m_Id: 33241328572686378
@@ -13057,30 +12941,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 37574697877110797
     m_Key: editor_library_save-failed
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37584532312031232
-    m_Key: editor_share_afterbeat
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37584532366557184
-    m_Key: editor_share_afterbeat-clean
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37584532366557185
-    m_Key: editor_share_afterbeat-description
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37584532366557186
-    m_Key: editor_share_afterbeat-details
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37584532366557187
-    m_Key: editor_share_afterbeat-failed
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37584532366557188
-    m_Key: editor_share_afterbeat-note
     m_Metadata:
       m_Items: []
   - m_Id: 37584532366557189

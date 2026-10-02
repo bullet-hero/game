@@ -5,7 +5,7 @@ Levels the autoplay bot is expected to clear **without being touched once**, dri
 
 The tests are in git. **The levels are not** - a case is a whole level (a song, images, a document),
 and a suite that grows by one every time the bot loses would put tens of megabytes of binary content
-into a repository that holds none. Same call the Afterbeat corpus makes.
+into a repository that holds none.
 
 ## Where the levels go
 

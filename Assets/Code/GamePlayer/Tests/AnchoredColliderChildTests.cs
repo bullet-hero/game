@@ -13,8 +13,8 @@ using UnityEditor;
 
 namespace BH.GamePlayer.Tests
 {
-    // The shape an Afterbeat import produces for a shockwave, and the one shape in this project
-    // whose hitbox is authored by a SECOND object: a parent that draws a ring and carries no
+    // The usual way to author a shockwave, and the one shape in this project whose hitbox is
+    // authored by a SECOND object: a parent that draws a ring and carries no
     // collider, plus a child that carries the collider, draws nothing (ShapeId Null) and owns no
     // size of its own - it takes the parent's through anchors (0,0)-(1,1) over a zero size. Every
     // step of that is legal authored data, and every step is a place the hitbox can quietly end up

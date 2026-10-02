@@ -21,8 +21,7 @@ is the measurement it produced.
 Names are `UPPER_SNAKE_CASE`, matching the rest of `Docs/`. **`_PLAN` and `_SPEC` are not suffixes
 here any more** - those face forwards and belong in `Docs/Plans/`.
 
-The one-offs are `AFTERBEAT_ISSUE.md` (the Afterbeat interop reference, cited from the
-SDK's interop code), `IL2CPP_CHECKS.md` and `LOADING_VOLCANO_HANDOFF.md`. They are not a fourth
+The one-offs are `IL2CPP_CHECKS.md` and `LOADING_VOLCANO_HANDOFF.md`. They are not a fourth
 category to grow - a new document is a history or an analysis unless there is a reason it is neither.
 
 ## Every file opens with a status line

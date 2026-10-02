@@ -335,12 +335,12 @@ DI singletons with editor-domain logic (selection, camera input, resource
 - `Share/` - **every way something leaves the device**, one class per destination behind
   `IShareDestination`: `ArchiveShareDestination` (every subject; the level's seven export modes, a
   collection or a single resource as .zip/.tar.gz, each optionally behind a password - encryption is
-  a property of the archive, not of its content), `AfterbeatShareDestination` (level, desktop only)
-  and `SteamWorkshopShareDestination` (level and own collections, Steam build only). Availability is a
+  a property of the archive, not of its content) and `SteamWorkshopShareDestination` (level and own
+  collections, Steam build only). Availability is a
   capability, never a platform name, and a destination the game does not offer yet has no class at
   all. Each `Open` returns an `IShareSession` that draws its own controls, runs its OWN check by
-  itself (Archive: `PublishProfile.CreateOpen`; Steam: `CreateStandard`, fixed; Afterbeat: the
-  conversion itself, in memory, before a folder is picked) and exposes `CanRun`. There is no Check
+  itself (Archive: `PublishProfile.CreateOpen`; Steam: `CreateStandard`, fixed) and exposes
+  `CanRun`. There is no Check
   button and no profile dropdown - a grade against a profile the destination does not use answered
   nothing. A SINGLE RESOURCE is shared as a collection of one built in memory
   (`CollectionsService.BuildSelection`, the same planner as `CopyInto`, so it carries its closure and
@@ -389,11 +389,9 @@ DI singletons with editor-domain logic (selection, camera input, resource
   which thread the compression runs on; the format itself is the SDK's (`Services/LevelArchive`,
   `Services/Archive`, `Services/Crypto`), and `Docs/Issues/ARCHIVE_HISTORY.md` is the record.
   Import is the other direction and is **not** a
-  service here: it is a level generator (`gen_level_archive`), for the same reason the Afterbeat
-  import is one.
-- `ABFolderService` - reading and writing Afterbeat level folders on disk, i.e. the half of that
-  interop the SDK deliberately cannot do (`Interop/AfterBeat` reads no files). The mapping itself
-  lives in the SDK; this is the file IO around it.
+  service here: it is a level generator (`gen_level_archive`), so it is offered on the Create Level
+  screen beside every other way a level starts, and its conversion report goes through the same
+  `InteropReportView` any importer's would.
 - `LevelLogoService` - setting, clearing and reloading the open level's cover image.
 - `FrameSpanContextService` - resolves the PARENT span an object's or audio track's own span is
   displayed and fitted against. One service rather than each view walking the scope itself, because

@@ -38,9 +38,10 @@ a bare `string`: the string can lie about being a path, and one funnel is the gu
 the pickers and neither of the other two, and a button greyed on the wrong one either hides a feature
 that works or offers one that silently fails.
 
-**`CanUseRawPaths` is what gates a FEATURE rather than a button**: Afterbeat folder interop is
-`Directory.EnumerateFiles` / `File.ReadAllText` throughout and is honestly unavailable there until it
-is rewritten against `IContentStore`.
+**`CanUseRawPaths` is what gates a FEATURE rather than a button**: anything that keeps a picked
+location as an `AbsolutePath` resource needs a real `System.IO` path, which a `content://` document is
+not. A picked song is staged into the level's own folder instead (`EditorCreateLevelView`), and
+browsing for an absolute-path resource is honestly unavailable there.
 
 ## The pickers are `UniTask` now, on every platform
 

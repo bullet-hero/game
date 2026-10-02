@@ -65,9 +65,7 @@ the live instances (`IMoveable`), so the pointer survives a settings change and 
 reads the new number.
 
 **A text is not a square.** Its `Size` is the BLOCK its glyphs lay out in rather than the glyphs
-themselves, and a 1×1 block holds a single character - the same shape the Afterbeat import had to
-grow its own estimate out of (`ApplyTextSize` measures one cell per character and per line). `4×2` is
-what a new text starts at.
+themselves, and a 1×1 block holds a single character. `4×2` is what a new text starts at.
 
 **And the block is only half of a text's answer**, which is why `OpLevelCreateTextObject` seeds a
 second track nothing else seeds: an empty `FontSizes` track falls back to `TextRules.FontSize_Fallback`
@@ -95,36 +93,6 @@ comment says so.
 
 Consequence accepted: a new Shape or Text carries one keyframe it did not before - one point on the
 Size track in the Local timeline, one entry in the file.
-
-## The Afterbeat converter lived on the fallback
-
-Not a gap, a load-bearing dependency, and the plan had it wrong: it said generators and the import
-"build objects themselves and set their own fields". Generators do (`BaseSpawnGenerator` writes its
-own `(1, 1)`). **The import did not.** `ABObjectImporter.ImportScales` left `Sizes` empty on purpose
-in two ordinary cases and said so in a comment - *"which is empty here and would otherwise fall back
-to one"*:
-
-- an object whose children inherit its scale puts that scale in `Scales` (`ResolveScaleTargets`), and
-  has nothing left for its own extent. **39% of parents in the measured corpus**
-  (`AFTERBEAT_ISSUE.md` §10.10: 348 of 888);
-- an object whose scale track carries no keyframe at all - the track itself is always present, empty
-  or not, so this is not the null branch it looks like.
-
-Both are ordinary drawn shapes over there and would have arrived invisible. Worse, silently: a child
-anchor-stretched across such a parent (`ABOpacityHitGate`'s collider child, sized `Zero` with anchors
-0→1) takes its rect from `parent.size * (anchorMax - anchorMin)` and would have come out with no rect
-either - and **no interop test would have caught any of it**, since every one of them asserts which
-TRACK a value landed in, never what size the object ends up with.
-
-`ABObjectImporter.SeedSize` now writes the square out, carrying the custom-polygon shrink where there
-is one. It names `ValueRules.DefaultScaX/Y` rather than `TransformDefaults.Size`: `BH.SDK` has no
-references and no engine ones either, so it can see neither `GameEditor` nor `float2`. Two names, one
-number, each layer keeping the one it can read.
-
-The export direction needed the opposite: an empty `Sizes` track wrote an empty scale track, which
-over there reads as the far side's own unit square. `ABObjectExporter.ExportSizes` now writes an
-explicit `(0, 0)` keyframe, so a group node stays a group node across the crossing. Text and prefab
-placements export from `Scales`, whose empty-track value is still one, and are left alone.
 
 ## Effects: the rect was never what they were
 
@@ -210,8 +178,7 @@ templates under `resources.prefabs[].objs`:
 Read it as: **977 shapes go invisible until their levels are re-made**, and nothing else is a
 surprise - Text never relies on the fallback, and the three group-ish types are exactly the ones
 meant to go to zero. There is no migrator and no `[ModelGeneration]` bump (rule 11). The levels are
-git-ignored local data and are being regenerated; re-importing them from their `.vgd` sources after
-this change produces the sizes directly, since the importer now writes them.
+git-ignored local data and were regenerated after this change.
 
 Two further measurements, so the shape of the fallout is on record rather than guessed at:
 
@@ -232,7 +199,7 @@ same object with one keyframe. `PickObjectsTests` covers the three bounds cases 
 to the rect, an entry replaces it, and an entry beats a silhouette. `GameEditor.Tests`'
 `CreationSeedTests` covers which of the five creations seeds and which does not, the text's own auto
 font size, that an undo/redo does not seed either of them twice, and that `OpKeySize` reads the seed
-rather than the fallback. `BH.SDK.Tests`' `ABSizeSeedTests` covers both interop directions.
+rather than the fallback.
 `BH.SDK.UnityExtensions.Tests` covers `ApplyToNoSize` against `ApplyTo`.
 `Services.GameEditor.Tests`' `SelectionBorderMathTests` covers the border's offset, its one-strip-per-
 corner rule and the direction every edge runs in.

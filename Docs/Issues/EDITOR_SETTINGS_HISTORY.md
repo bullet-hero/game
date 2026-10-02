@@ -113,8 +113,8 @@ Two things about that round trip are worth knowing before the next one:
   nothing anywhere said why. Append in plain `utf-8`, or rewrite the whole file.
 - **`level_serialize_mode` is not a localization key**, but it is shaped exactly like one and starts
   with a real scope word, so `LocalizationKeyAudit` reported the historical snapshot that quotes it.
-  The `Versions/` tree is skipped now, for the reason the Afterbeat `Interop/` tree already was:
-  those are wire names, ours or somebody else's, and neither is text to translate.
+  The `Versions/` tree is skipped now: those are wire names, and a wire name is not text to
+  translate.
 
 ## 5. The rotation unit is the tab's only translated dropdown
 

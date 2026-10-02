@@ -1,7 +1,7 @@
 # validation baseline: party
 # delete this file and re-run BH.Core.Tests.ValidationParityTests to regenerate
-count 29881
-digest 0694f1ccfa6f99cf
+count 30325
+digest fd75bd974f6137e5
 --- first 200 lines ---
 rule_string_max	Warning	Game.Objects[ObjectId=1].Name
 rule_in_range	Error	Game.Objects[ObjectId=1].Layer
@@ -132,7 +132,6 @@ rule_string_max	Warning	Game.Objects[ObjectId=24].Name
 rule_in_range	Error	Game.Objects[ObjectId=24].Layer
 rule_level_frame	Warning	Game.Objects[ObjectId=24].Positions[0].Frame
 rule_level_frame	Warning	Game.Objects[ObjectId=24].Rotations[0].Frame
-rule_level_frame	Warning	Game.Objects[ObjectId=24].Scales[0].Frame
 rule_level_frame	Warning	Game.Objects[ObjectId=24].Sizes[0].Frame
 rule_string_max	Warning	Game.Objects[ObjectId=25].Name
 rule_in_range	Error	Game.Objects[ObjectId=25].Layer
@@ -143,17 +142,18 @@ rule_string_max	Warning	Game.Objects[ObjectId=26].Name
 rule_in_range	Error	Game.Objects[ObjectId=26].Layer
 rule_level_frame	Warning	Game.Objects[ObjectId=26].Positions[0].Frame
 rule_level_frame	Warning	Game.Objects[ObjectId=26].Rotations[0].Frame
+rule_level_frame	Warning	Game.Objects[ObjectId=26].Scales[0].Frame
 rule_level_frame	Warning	Game.Objects[ObjectId=26].Sizes[0].Frame
 rule_string_max	Warning	Game.Objects[ObjectId=27].Name
 rule_in_range	Error	Game.Objects[ObjectId=27].Layer
 rule_level_frame	Warning	Game.Objects[ObjectId=27].Positions[0].Frame
 rule_level_frame	Warning	Game.Objects[ObjectId=27].Rotations[0].Frame
+rule_level_frame	Warning	Game.Objects[ObjectId=27].Scales[0].Frame
 rule_level_frame	Warning	Game.Objects[ObjectId=27].Sizes[0].Frame
 rule_string_max	Warning	Game.Objects[ObjectId=28].Name
 rule_in_range	Error	Game.Objects[ObjectId=28].Layer
 rule_level_frame	Warning	Game.Objects[ObjectId=28].Positions[0].Frame
 rule_level_frame	Warning	Game.Objects[ObjectId=28].Rotations[0].Frame
-rule_level_frame	Warning	Game.Objects[ObjectId=28].Scales[0].Frame
 rule_level_frame	Warning	Game.Objects[ObjectId=28].Sizes[0].Frame
 rule_string_max	Warning	Game.Objects[ObjectId=29].Name
 rule_in_range	Error	Game.Objects[ObjectId=29].Layer

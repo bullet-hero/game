@@ -12,7 +12,7 @@
 
 | Ассембли | Тестовых методов | `[TestCase]` | Непокрытых файлов |
 |---|---:|---:|---|
-| BH.SDK | 1498 | 379 | Interop/AfterBeat (9), Roslyn-эмиттеры (8) |
+| BH.SDK | 1498 | 379 | Roslyn-эмиттеры (8) |
 | Shared | 796 | 22 | Async-арности, Collections, Rendering |
 | Services.GameEditor | 629 | 40 | **58 из 70 сервисов** |
 | GamePlayer | 573 | 41 | WarmBake, Providers, 5 джобов |
@@ -137,7 +137,7 @@ enum'ов; реально тестопригодных из них ~250).
 - `Search/Sources/*` - 11 провайдеров без единого теста, при том что `SearchMatcher`/
   `SearchQueryParser` покрыты. Общий контракт: не превышают `ISearchLimits`, инвалидируются на
   правку, `SearchOrigin` расставлен верно.
-- `LevelPackageService` (332), `ABFolderService` (326) - оркестрация экспорта/импорта: BusyGate,
+- `LevelPackageService` (332) - оркестрация экспорта/импорта: BusyGate,
   отмена, `CanUseRawPaths`.
 - `AutosaveService` (187), `LevelDirtyService` (74), `UnsavedChangesGuard` (75) - `IsDirty`
   точный (сравнение узлов графа), автосейв не пишет в read-only.
@@ -161,8 +161,6 @@ enum'ов; реально тестопригодных из них ~250).
   пять выпали.
 
 ### SDK
-- `Interop/AfterBeat`: `ABPrefabImporter` (334), `ABParallaxImporter` (242), `ABFontMap` (231),
-  `ABMetaExporter` (93), `VgdParallax`/`VgdEvents`. Корпусные тесты есть, эти ветки не задеты.
 - `Roslyn/Generators`: `ModelJsonEmitter` (481), `ModelBlobEmitter` (459), `ValidationEmitter`
   (228), `ValidationSpecFactory` (294) - харнесс `Tests~` есть, эмиттеры покрыты частично.
 - `Publishing/TrustedSourceCatalog` (181).
@@ -394,7 +392,6 @@ enum'ов; реально тестопригодных из них ~250).
 | `Services.Root.Tests/LaunchArgsServiceTests` | «запрос тратится на совпадении и только на нём» - обе половины: повторный вход в браузер не переигрывает уровень, а промах при неполном скане не съедает запрос |
 | `GamePlayer.Tests/AudioPropertiesLayoutTests` | таблица смещений `AudioProperties` против полей: 59 параметров, каждый пишется через своё поле и читается через свой индекс |
 | `Core.Tests/IdPoolTests` | пулы id: различность, обратный отсчёт из inframe-диапазона, повторное использование возвращённого, игнор чужого и двойного возврата |
-| `BH.SDK.Tests/Interop/AfterBeatKeyTests` | ни один Afterbeat-класс не имеет двух свойств под одним JSON-ключом (Newtonsoft не жалуется, просто перестаёт круглить поле) |
 | `Services.GameEditor.Tests/KeyOperationTypesTests` | 41 трек → ровно одно семейство операций, структурная и value-карты совпадают, каждый тип строится пулом |
 | `Services.GameEditor.Tests/LocalTracksTests` | `Get` и `Scan` - две копии одного switch, третья таблица запрещена заголовком файла - не расходятся |
 
@@ -561,11 +558,8 @@ entire swizzle region from uint4 and replace types*») и **ноль** свиз�
 | Файл | Что закрывает |
 |---|---|
 | `GamePlayer.Tests/AudioEffectMaskTests` | 11 эффектов × 59 параметров одной формы «отличается от дефолта → ставим бит и пушим». **Нетронутый эффект не ставит ни одного бита** - а именно это состояние прогоняется каждый кадр каждого уровня, т.к. каждый DSP-слот на `LevelTrack` рождается null и читается как дефолтный экземпляр SDK; одно поле, чей «дефолт» здесь разошёлся с константой правил, делает каждый нетронутый трек переопределённым навсегда. Плюс: два эффекта не претендуют на один индекс, и каждый способен отметить хоть что-то |
-| `BH.SDK.Tests/Interop/AfterBeat/ABFontMapTests` | у Afterbeat нет поля шрифта вообще - гарнитура задаётся инлайновым `<font>`, а здесь это одно поле объекта. **Правило покрытия**: объект получает гарнитуру, покрывающую БОЛЬШЕ всего символов, а не первую написанную - иначе `<font>`-обёртка вокруг одного слова перекрашивает весь абзац. Плюс обе стороны пары (две канонические потери задокументированы поимённо), нормализация тега и неаккуратная вложенность |
 
-**Волна 5, половина AfterBeat, оказалась уже покрыта**: в `Tests/Interop/AfterBeat/` двадцать фикстур
-(корпус, круговой обход, карты, частицы, пост-обработка). Непокрытым по имени оставался `ABFontMap` -
-он и написан. Roslyn-половина требует `Tools/BH.SDK.Roslyn/Build Analyzer` и своего `Tests~` проекта
+**Волна 5**: Roslyn-половина требует `Tools/BH.SDK.Roslyn/Build Analyzer` и своего `Tests~` проекта
 под `dotnet test` - вне прогона Unity.
 
 ## Итог прогона

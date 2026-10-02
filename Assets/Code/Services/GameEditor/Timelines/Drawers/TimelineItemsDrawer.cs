@@ -1328,7 +1328,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 // own content and therefore breaks the batch. This element used to have both
                 // `overflow: hidden` AND `.timeline-item`'s border-radius, so every clip on screen
                 // was its own mask - which is what a level whose objects are collapsed onto a
-                // handful of layers and frames (an AfterBeat import's own shape) pays thousands of
+                // handful of layers and frames (an imported level's usual shape) pays thousands of
                 // times over, in a paused editor with nothing moving.
                 //
                 // So the two jobs are split: this element CLIPS and is square, its inner container

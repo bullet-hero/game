@@ -38,7 +38,7 @@ static math/helper classes: `EffectGameStatic`/`AudioGameStatic` (shader-propert
     called - a picked location, a `content://` document above all, is not obliged to carry a
     truthful extension, and the editor used to write every cover through as `logo.png`. A
     mislabelled file still PLAYS (the decoder sniffs bytes) but lies to every tool that opens the
-    level folder afterwards, and the Afterbeat export reads `logo.jpg` as a fact about the file.
+    level folder afterwards, each of which reads the name as a fact about the file.
     Nothing probes for the second name - `LevelLoaderService` loads exactly the uri
     `LevelMeta.LevelLogo` holds - so `Place` answers with the name the caller must then write into
     the metadata, and deletes the other one: a level has exactly one cover, which the old single

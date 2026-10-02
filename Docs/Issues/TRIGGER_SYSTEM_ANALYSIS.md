@@ -12,8 +12,8 @@ known instead of rediscovering it.
 makes waiting free: until then the format may simply break, and after release a bump plus a migrator
 is the ordinary cost of a new member.
 
-**Shape the author has in mind.** Closer to *Geometry Dash* - visual nodes - than to *Project
-Arrhythmia*'s modifier lists. That is a UI shape, not yet a semantics, and the two decisions are
+**Shape the author has in mind.** Closer to *Geometry Dash* - visual nodes - than to per-object
+modifier lists. That is a UI shape, not yet a semantics, and the two decisions are
 independent: what the nodes MEAN is the hard half and is what this file is about.
 
 ---
@@ -92,7 +92,7 @@ keyframes is the same lever `PREFAB_VIRTUALIZATION_HISTORY.md` pulls for placeme
 - **Class A - authoring-time composition.** Nodes evaluate in the editor and bake into ordinary
   keyframes. Zero runtime, zero risk, purity untouched, bots and scrub unaffected.
   `MODDING_ANALYSIS.md` tier B (scripted generators over a managed VM) is the same idea from the
-  modding side, and the SDK already carries generators (`gen_level_afterbeat`, `mod_span_fit`).
+  modding side, and the SDK already carries generators (`gen_beat_flash`, `mod_span_fit`).
 - **Class B - runtime evaluation that is still a pure function of (frame, seed).** Nodes evaluated
   per frame instead of baked. Purity holds by construction - every consumer above keeps working,
   because "build frame N from scratch" is still defined. Costs a per-frame evaluation on the hot path
@@ -195,7 +195,7 @@ not start from it.
 - **Letting one exception in "just for this node".** This is what `PRE_RELEASE_STRUCTURAL_ANALYSIS.md`
   §6 is guarding against, and the reason the invariant is written down rather than assumed.
 - **Designing the nodes before the semantics.** A node graph whose meaning is decided by what the UI
-  made easy is how PA's modifier list became the thing this project set out to beat.
+  made easy is how the genre's modifier lists became the thing this project set out to beat.
 
 ---
 

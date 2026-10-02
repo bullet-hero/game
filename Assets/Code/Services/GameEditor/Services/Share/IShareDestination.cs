@@ -8,11 +8,11 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Services.Share
 {
-    // HOW SOMETHING LEAVES THE DEVICE: an archive, an Afterbeat folder, the Steam Workshop. Each is a class
-    // of its own because each asks different questions and checks different things - a Workshop upload is
-    // graded against the Workshop's licence rules, an archive against the looser rules of sharing by hand,
-    // an Afterbeat export against what the conversion loses. A single "Check" button graded one profile
-    // chosen from a dropdown, which answered a question the destination never asked.
+    // HOW SOMETHING LEAVES THE DEVICE: an archive, the Steam Workshop. Each is a class of its own because
+    // each asks different questions and checks different things - a Workshop upload is graded against the
+    // Workshop's licence rules, an archive against the looser rules of sharing by hand. A single "Check"
+    // button graded one profile chosen from a dropdown, which answered a question the destination never
+    // asked.
     //
     // AVAILABILITY IS A CAPABILITY, never a platform name: a destination this build or device cannot use
     // does not exist for the author, rather than being listed and greyed. A destination the game does not
@@ -67,10 +67,9 @@ namespace BH.Services.GameEditor.Services.Share
         /// <summary> All of them, available or not. </summary>
         public IReadOnlyList<IShareDestination> All { get; }
 
-        public ShareDestinationRegistry(ArchiveShareDestination archive, AfterbeatShareDestination afterbeat,
-            SteamWorkshopShareDestination steam)
+        public ShareDestinationRegistry(ArchiveShareDestination archive, SteamWorkshopShareDestination steam)
         {
-            All = new IShareDestination[] { archive, steam, afterbeat };
+            All = new IShareDestination[] { archive, steam };
         }
 
         /// <summary> The destinations this build can use for this subject. </summary>

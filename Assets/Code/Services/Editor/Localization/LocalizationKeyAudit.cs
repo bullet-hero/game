@@ -259,14 +259,14 @@ namespace BH.Services.Editor.Localization
             var path = file.Replace(Path.DirectorySeparatorChar, '/');
             return path.Contains("/Tests/")
                    || path.Contains("/Services/Editor/Localization/")
-                   // Another format's own identifiers. Afterbeat names things "level_missing" and
-                   // "game_version", which are shaped exactly like our keys and are not ours to
-                   // translate - they are wire names in someone else's file format.
+                   // Interop identifiers. A conversion report names what happened with a slug
+                   // ("parent_time_offset") and a converter quotes another format's wire names, both
+                   // shaped exactly like our keys and neither of them ours to translate.
                    //
                    // The SDK's Interop ROOT, never any folder called Interop: this used to match the
-                   // segment anywhere in the path, which also swallowed `Generators/Interop/` - so
-                   // `gen_level_afterbeat`, an ordinary generator name of ours, was invisible to this
-                   // audit and shipped with no entry at all while every sibling generator had one.
+                   // segment anywhere in the path, which also swallowed a generators folder - so an
+                   // ordinary generator name of ours was invisible to this audit and shipped with no
+                   // entry at all while every sibling generator had one.
                    || path.Contains("/BH.SDK/Interop/")
                    // OUR OWN wire names, from a format generation that has passed. A historical
                    // snapshot must quote its json keys as literals rather than read Names.cs - that

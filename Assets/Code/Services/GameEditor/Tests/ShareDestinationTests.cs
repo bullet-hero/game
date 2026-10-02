@@ -42,14 +42,11 @@ namespace BH.Services.GameEditor.Tests
         public void OnlyTheArchive_TakesASingleResource()
         {
             var archive = new ArchiveShareDestination(null, null, null, null, null, null, null, null);
-            var afterbeat = new AfterbeatShareDestination(null, null, null, null, null);
             var steam = new SteamWorkshopShareDestination(null, null, null, null);
 
             Assert.IsTrue(archive.Supports(AResource()));
-            Assert.IsFalse(afterbeat.Supports(AResource()));
             Assert.IsFalse(steam.Supports(AResource()));
 
-            Assert.IsTrue(afterbeat.Supports(ShareSubject.Level("level")));
             Assert.IsTrue(steam.Supports(ShareSubject.Level("level")));
         }
 
@@ -65,7 +62,6 @@ namespace BH.Services.GameEditor.Tests
 
             Assert.IsFalse(new ArchiveShareDestination(null, null, null, null, null, null, null, null).Supports(subject));
             Assert.IsFalse(new SteamWorkshopShareDestination(null, null, null, null).Supports(subject));
-            Assert.IsFalse(new AfterbeatShareDestination(null, null, null, null, null).Supports(subject));
         }
 
         [Test]
@@ -76,7 +72,6 @@ namespace BH.Services.GameEditor.Tests
         {
             var registry = new ShareDestinationRegistry(
                 new ArchiveShareDestination(null, null, null, null, null, null, null, null),
-                new AfterbeatShareDestination(null, null, null, null, null),
                 new SteamWorkshopShareDestination(null, null, null, null));
 
             var ids = registry.All.Select(destination => destination.Id).ToList();

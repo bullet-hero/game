@@ -87,9 +87,7 @@ Two more that look like frames and are not: `TimelineBarRulerMath`'s bar and bea
 Shifting either would have been a double shift.
 
 The conversion split follows the table: `FrameUtils.ToFrame`/`ToTime` take a position and carry the
-origin; `ToFrameCount`/`ToSecondsCount` take a length and carry none. `ABTimeMap` mirrors it for the
-AfterBeat crossing, where the same conflation had made `ExportSpan` push a duration through the
-frame→time function.
+origin; `ToFrameCount`/`ToSecondsCount` take a length and carry none.
 
 ## A frame is a name, a timecode is a measurement
 

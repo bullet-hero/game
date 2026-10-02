@@ -561,7 +561,7 @@ MonoBehaviour:
     m_Localized: 'Procedural content, run against the level as one undoable operation
 
 
-      <color=#B48CE0><b>Worth knowing:</b></color> there are two families. <b>Generators</b> (<i>gen_</i>) create content - bullet waves, radial patterns, the font cache, an Afterbeat level import. <b>Modifiers</b> (<i>mod_</i>) rewrite what is already there - fitting spans, quantising keyframes
+      <color=#B48CE0><b>Worth knowing:</b></color> there are two families. <b>Generators</b> (<i>gen_</i>) create content - bullet waves, radial patterns and the font cache. <b>Modifiers</b> (<i>mod_</i>) rewrite what is already there - fitting spans, quantising keyframes
 
 
       <color=#E86A5A><b>Caution:</b></color> anything that rewrites or deletes existing content asks for confirmation first
@@ -1341,20 +1341,6 @@ MonoBehaviour:
 
 
       More: <link="https://bullethero.space/en/docs/editor/workflow/reuse"><color=#59A6FF>Reuse: prefabs, copying, generators</color></link>'
-    m_Metadata:
-      m_Items: []
-  - m_Id: 23639983490326549
-    m_Localized: Import Afterbeat Level
-    m_Metadata:
-      m_Items: []
-  - m_Id: 23639983490326550
-    m_Localized: 'Converts a level from Afterbeat (formerly Project Arrhythmia) into this format
-
-
-      <color=#E8B04B><b>Warning:</b></color> not everything crosses. What did not is listed in the conversion report afterwards - the level loads either way, and the report says where it differs from the original
-
-
-      More: <link="https://bullethero.space/en/docs/editor/performance/afterbeat-import"><color=#59A6FF>Importing from Afterbeat</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 23639983490326551
@@ -3279,14 +3265,6 @@ MonoBehaviour:
     m_Localized: Import
     m_Metadata:
       m_Items: []
-  - m_Id: 24195264373321733
-    m_Localized: Import .vgt
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264377516032
-    m_Localized: Export .vgt
-    m_Metadata:
-      m_Items: []
   - m_Id: 24195264377516033
     m_Localized: Effects
     m_Metadata:
@@ -3313,14 +3291,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 24195264381710337
     m_Localized: Import
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264381710338
-    m_Localized: Import .vgp
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264381710339
-    m_Localized: Export .vgp
     m_Metadata:
       m_Items: []
   - m_Id: 24195264381710340
@@ -3411,14 +3381,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 24195264406876160
     m_Localized: Save
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264406876161
-    m_Localized: Export to Afterbeat
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264411070464
-    m_Localized: Export
     m_Metadata:
       m_Items: []
   - m_Id: 29093994414727170
@@ -5396,19 +5358,6 @@ MonoBehaviour:
     m_Localized: Framerate Remap
     m_Metadata:
       m_Items: []
-  - m_Id: 24195448239026203
-    m_Localized: Export cancelled
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195448239026204
-    m_Localized: 'Exported to Afterbeat: {0}'
-    m_Metadata:
-      m_Items:
-      - rid: 8394835541296415184
-  - m_Id: 24195448239026205
-    m_Localized: Nothing was lost in the export
-    m_Metadata:
-      m_Items: []
   - m_Id: 24195448239026206
     m_Localized: No level loaded
     m_Metadata:
@@ -5675,20 +5624,6 @@ MonoBehaviour:
     m_Localized: Effect exported to the device library
     m_Metadata:
       m_Items: []
-  - m_Id: 24195448239026272
-    m_Localized: Could not read that .vgp. {0}
-    m_Metadata:
-      m_Items:
-      - rid: 8394835541296415184
-  - m_Id: 24195448239026273
-    m_Localized: Imported Afterbeat prefab '{0}' ({1} object(s))
-    m_Metadata:
-      m_Items:
-      - rid: 8394835541296415184
-  - m_Id: 24195448239026274
-    m_Localized: This level has no prefabs to export
-    m_Metadata:
-      m_Items: []
   - m_Id: 24195448239026275
     m_Localized: Prefab exported to the device library
     m_Metadata:
@@ -5697,25 +5632,6 @@ MonoBehaviour:
     m_Localized: Shape exported to the device library
     m_Metadata:
       m_Items: []
-  - m_Id: 24195448239026277
-    m_Localized: Could not read that .vgt. {0}
-    m_Metadata:
-      m_Items:
-      - rid: 8394835541296415184
-  - m_Id: 24195448239026278
-    m_Localized: Imported Afterbeat theme '{0}'
-    m_Metadata:
-      m_Items:
-      - rid: 8394835541296415184
-  - m_Id: 24195448243220480
-    m_Localized: This level has no themes to export
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195448243220481
-    m_Localized: Exported {0} theme(s) to '{1}'. Afterbeat theme colours carry no alpha
-    m_Metadata:
-      m_Items:
-      - rid: 8394835541296415184
   - m_Id: 24195448243220482
     m_Localized: Theme exported to the device library
     m_Metadata:
@@ -7321,10 +7237,6 @@ MonoBehaviour:
 
 
       More: <link="https://bullethero.space/en/docs/editor/reference/generators"><color=#59A6FF>Generators</color></link>'
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24599829047926784
-    m_Localized: Afterbeat Level
     m_Metadata:
       m_Items: []
   - m_Id: 24605247308554240
@@ -10108,18 +10020,6 @@ MonoBehaviour:
     m_Localized: Select audio file
     m_Metadata:
       m_Items: []
-  - m_Id: 30840922396160002
-    m_Localized: Choose Afterbeat Level Folder...
-    m_Metadata:
-      m_Items: []
-  - m_Id: 30840922396160003
-    m_Localized: No Afterbeat level folder chosen
-    m_Metadata:
-      m_Items: []
-  - m_Id: 30840922396160004
-    m_Localized: no song found
-    m_Metadata:
-      m_Items: []
   - m_Id: 30840922396160005
     m_Localized: Choose Level Archive...
     m_Metadata:
@@ -11451,30 +11351,6 @@ MonoBehaviour:
     m_Localized: Select a level archive
     m_Metadata:
       m_Items: []
-  - m_Id: 33241225568968751
-    m_Localized: Select an Afterbeat level folder
-    m_Metadata:
-      m_Items: []
-  - m_Id: 33241225568968752
-    m_Localized: Choose where to write the Afterbeat level folder
-    m_Metadata:
-      m_Items: []
-  - m_Id: 33241225568968753
-    m_Localized: Select an Afterbeat prefab (.vgp)
-    m_Metadata:
-      m_Items: []
-  - m_Id: 33241225568968754
-    m_Localized: Choose where to write the .vgp files
-    m_Metadata:
-      m_Items: []
-  - m_Id: 33241225568968755
-    m_Localized: Select an Afterbeat theme (.vgt)
-    m_Metadata:
-      m_Items: []
-  - m_Id: 33241225568968756
-    m_Localized: Choose where to write the .vgt files
-    m_Metadata:
-      m_Items: []
   - m_Id: 33241225568968757
     m_Localized: Game Events
     m_Metadata:
@@ -11899,10 +11775,6 @@ MonoBehaviour:
       - rid: 8394835541296415184
   - m_Id: 33241328572686376
     m_Localized: Not available on this platform
-    m_Metadata:
-      m_Items: []
-  - m_Id: 33241328572686377
-    m_Localized: The song is not copied - put it in the exported folder by hand
     m_Metadata:
       m_Items: []
   - m_Id: 33241328572686378
@@ -13948,8 +13820,6 @@ MonoBehaviour:
 
       <b>Archive</b> works everywhere. A plain <b>.zip</b> opens in Windows Explorer with nothing installed. <b>+ password</b> opens in 7-Zip or any other archiver, <b>(gpg)</b> opens with gpg
 
-      <b>Afterbeat</b> writes an Afterbeat level folder, desktop only
-
       <b>Steam Workshop</b> exists only in the Steam build and checks the level against the Workshop''s rules
 
 
@@ -14035,30 +13905,6 @@ MonoBehaviour:
     m_Metadata:
       m_Items:
       - rid: 8394835541296415184
-  - m_Id: 37584532312031232
-    m_Localized: Afterbeat
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37584532366557184
-    m_Localized: Everything converts, nothing is lost
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37584532366557185
-    m_Localized: The level as an Afterbeat level folder. Desktop only
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37584532366557186
-    m_Localized: What is lost
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37584532366557187
-    m_Localized: This level cannot be converted to Afterbeat
-    m_Metadata:
-      m_Items: []
-  - m_Id: 37584532366557188
-    m_Localized: Writes level.vgd and the metadata into a folder you pick. The song is not copied - put it beside the level yourself
-    m_Metadata:
-      m_Items: []
   - m_Id: 37584532366557189
     m_Localized: Archive
     m_Metadata:
@@ -14798,14 +14644,8 @@ MonoBehaviour:
         - id: 24195448239026195
         - id: 24195448239026197
         - id: 24195448239026198
-        - id: 24195448239026204
         - id: 24195448239026268
         - id: 24195448239026270
-        - id: 24195448239026272
-        - id: 24195448239026273
-        - id: 24195448239026277
-        - id: 24195448239026278
-        - id: 24195448243220481
         - id: 24195263521878017
         - id: 24195264062943232
         - id: 24195264083914752

@@ -16,7 +16,7 @@ namespace BH.Services.Shared.Avatars
     // fewer inframe objects per avatar - which matters once every player in a room has one.
     //
     // WHAT IS LOST is the straight lid edge: the eye goes elliptical rather than being sliced by a
-    // horizontal line. That is what JSAB and Afterbeat both do. A TILTED lid is not lost because
+    // horizontal line. That is what JSAB does too. A TILTED lid is not lost because
     // there was none - every eyelid transform in AvatarSettings.asset carries rotation 0 and
     // AvatarEmote has no angle field at all; a future tilt is a rotation on the eye itself.
 

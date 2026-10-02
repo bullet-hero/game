@@ -480,8 +480,7 @@ Every step landed. Where the code disagreed with the plan, this is what was done
 - **Step 5** - `BulletHero.SDK` was free on nuget.org (flat container 404, search 0 hits). **The
   package has THREE dependencies, not one**: `Newtonsoft.Json`, `BouncyCastle.Cryptography` and
   `SharpZipLib`, which the SDK really uses for level packages - not something a pack setting can
-  remove. `CS1591` is suppressed (about 2300 lines); three real cref warnings remain (`ABOptions.cs`,
-  `ABOpacityHitGate.cs` x2). `Samples~/` had to be excluded from `BH.SDK.csproj`'s `**\*.cs`, or the
+  remove. `CS1591` is suppressed (about 2300 lines); three real cref warnings remain. `Samples~/` had to be excluded from `BH.SDK.csproj`'s `**\*.cs`, or the
   sample's own sources and obj~ compiled into the library.
 
 Verification, measured:

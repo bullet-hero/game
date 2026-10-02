@@ -75,8 +75,8 @@ is addressable from outside the placement: `OpLevelObjectParent` does not refuse
 ordinary object under a materialized copy, and such a reparent is itself recorded as a `Modification`
 through `TryFindOwningPlacement`. Keeping the table costs **0.4-2.7% of the file** and removes the
 whole class of "ids shifted between two loads". Nothing in the corpus parents an outsider into a copy
-today (measured: zero on all five), but that is a property of the AfterBeat importer, not a rule of
-the editor.
+today (measured: zero on all five), but that is a property of how those five levels were built, not
+a rule of the editor.
 
 **Nothing else about the model changed.** `GameLevel.Objects` is still the flat map; the editor, every
 operation, `LevelStateBuilder` and every job keep seeing ordinary objects and never learn that a
@@ -89,8 +89,7 @@ load-time step exists.
 `BH.SDK.Utils.PrefabVirtualizationUtils` - `Thin(Level)` before a write, `Expand(Level)` after a read,
 plus `PrefabExpandReport`. **It is SDK code rather than a `PrefabMaterializer` sibling in `Core`**, and
 that was the one structural decision taken before writing any of it: the SDK's own readers need a
-complete level too (`gen_level_package` deserializes one, `ABLevelExporter` exports the materialized
-copies), and the SDK is meant to run as a server DLL. `BH.Core.Utils.ObjectDepthUtils` moved down with
+complete level too (`gen_level_package` deserializes one), and the SDK is meant to run as a server DLL. `BH.Core.Utils.ObjectDepthUtils` moved down with
 it for the same reason - the expander has to refuse the chains the editor refuses - leaving
 `BH.Core.Utils.HierarchyMath` a forwarding facade.
 
@@ -212,5 +211,4 @@ Automated tests cannot answer these.
    overrides, and the file no longer contains hundreds of near-identical object blocks.
 5. Open a level saved BEFORE this change - the copies are overwritten where they stand rather than
    doubled. Pinned by `PrefabVirtualizationTests`, but worth seeing once on a real file.
-6. Import an Afterbeat `.vgd` with prefabs - the placements draw immediately, with no resync first.
-7. Export a level as a package and re-import it - the placements survive the round trip.
+6. Export a level as a package and re-import it - the placements survive the round trip.

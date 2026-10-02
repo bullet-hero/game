@@ -14,8 +14,8 @@ namespace BH.Core.Utils
     //   file lands under is the name that has to be written into the metadata, in the same step.
     // - A picker hands back a path on desktop and a `content://` document on Android, and neither
     //   is obliged to carry a truthful extension. The decoder sniffs bytes, so a mislabelled file
-    //   still PLAYS - but it lies to every tool that opens the level folder afterwards, and the
-    //   Afterbeat export, which copies `logo.jpg` alone, reads that name as a fact about the file.
+    //   still PLAYS - but it lies to every tool that opens the level folder afterwards, each of
+    //   which reads that name as a fact about the file.
     //
     // A level has exactly one cover, so placing one deletes the other name rather than leaving two
     // files with one reference: that is what the old single-name overwrite gave for free.

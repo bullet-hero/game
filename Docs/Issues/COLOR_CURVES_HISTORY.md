@@ -154,19 +154,7 @@ One row per channel, built from an index rather than eight copies of the same co
 - Nine localization keys were added (six channel labels, the modal title, Edit…, Clear) plus
   `field_common_neutral`; `field_common_hue-vs-hue`/`sat-vs-sat` were already there.
 
-## 8. Afterbeat interop
-
-`ABEventsImporter.ImportHue` had been **deferred**, and its comment named the blocker exactly:
-*"this project's own colour curves have a bug that has nothing to do with the conversion"*. That is
-§2. With it fixed, the import is live: Afterbeat's Hue track is one rotation per keyframe, and a
-single rotation is exactly a flat `HueVsHue` (`ABPostProcessingMap.ImportHueCurve`, null at zero
-rotation for the migrator's reason).
-
-Export is the lossy direction and now says so: a curve that is not flat, and every curve other than
-`HueVsHue`, has nothing to convert into, so `ABLevelExporter` reports it through the existing
-`Dropped` channel instead of flattening it silently.
-
-## 9. What is not done
+## 8. What is not done
 
 - **No `ColorAdjustments` track.** That is where a global hue/saturation slider belongs (§3).
 - **No rule bounding a curve's VALUES to 0..1.** `CurveValue` is shared with effects, where a

@@ -174,7 +174,8 @@ operator-owned data rather than numbers frozen into the wire format.
 ### Steam (alpha, first)
 
 Workshop is the only channel where the current model - a level is a folder of arbitrary files -
-survives unchanged, and Project Arrhythmia is the proof. What has to be true anyway:
+survives unchanged, and the established games of the genre that ship levels through it are the
+proof. What has to be true anyway:
 
 - **Client gate.** The upload button runs the analyzer and refuses on errors. This is the primary
   enforcement point, because it is the only one that exists before a server does.

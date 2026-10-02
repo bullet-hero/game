@@ -14,8 +14,8 @@ Read `Assets/Code/Services/GameEditor/Timelines/CLAUDE.md`'s "The Beat window" s
 
 ## 1. What the beat grid is
 
-Authoring metadata, not a game mechanic - the same call *Project Arrhythmia* and *Geometry Dash*
-both make. **Nothing in `GamePlayer` reads it.** It exists so an author can place content on the
+Authoring metadata, not a game mechanic - the same call *Geometry Dash* and the genre's other
+editors make. **Nothing in `GamePlayer` reads it.** It exists so an author can place content on the
 music, and so generators can act on the beats the author actually sees.
 
 `GameEvents.Beats` is a list of non-overlapping `FrameSpan` segments (`BeatSegment`), each a stretch

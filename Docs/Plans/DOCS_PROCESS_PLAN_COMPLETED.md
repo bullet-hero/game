@@ -130,7 +130,7 @@ Verify: `grep -n "How work gets done" CLAUDE.md` finds one line.
 
 **7. Write `Docs/Issues/README.md`** from the template's, adapted: `UPPER_SNAKE_CASE` names, the four
 existing suffixes as this repository actually uses them (`_HISTORY`, `_ANALYSIS`, `_SPEC`, and
-`AFTERBEAT_ISSUE.md` as the one-off it is), the status line as the first line of every file, and the
+the one-offs as they are), the status line as the first line of every file, and the
 refutations section with its **mandatory scope line**. Note that `_PLAN` is no longer one of the
 suffixes here - those live in `Docs/Plans/` now.
 

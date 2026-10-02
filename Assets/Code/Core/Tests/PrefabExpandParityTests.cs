@@ -15,7 +15,7 @@ namespace BH.Core.Tests
     // save than it did before one - silently, because both halves are individually correct.
     //
     // They are not one function because they cannot be: the expander is SDK code (the SDK reads a
-    // level on its own - an archive import, an Afterbeat export, a future server) and the SDK cannot
+    // level on its own - an archive import, a future server) and the SDK cannot
     // reference Core, while the materializer needs LevelState and a host id counter. So the
     // agreement is pinned by a test instead, and this is it.
     //

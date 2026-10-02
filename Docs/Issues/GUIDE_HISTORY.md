@@ -90,7 +90,6 @@ panel, so no `?` button can ever hold it
 |---|---|
 | `budget` | Orders of magnitude on phone and on PC. Overdraw rather than object count. Opaque against transparent, and what `Auto` promises |
 | `mobile` | Touch instead of a mouse, target sizes, the safe area, what sinks a weak phone first, MSAA against FXAA and why there is no TAA |
-| `afterbeat-import` | What crosses, what does not, what to repair by hand, the export back |
 
 ### 7. `guide_reference_*` - Reference
 

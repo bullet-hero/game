@@ -21,10 +21,10 @@ namespace BH.Services.Shared.Storage
     //   CanRevealFolder                           - can a folder be shown in an OS file browser
     //   CanUseRawPaths                            - is what a picker returns a `System.IO` path
     //
-    // `CanUseRawPaths` IS THE ONE THAT GATES A FEATURE RATHER THAN A BUTTON. Afterbeat folders are
-    // read and written with `Directory.EnumerateFiles`/`File.ReadAllText` throughout, so that whole
-    // interop is desktop-only until it is rewritten against `IContentStore`; asking this is how it
-    // says so honestly instead of failing at the first `File.Exists`.
+    // `CanUseRawPaths` IS THE ONE THAT DECIDES WHAT A FEATURE DOES rather than whether a button
+    // shows. Anything that reads a picked location with `System.IO` or keeps it as an
+    // `AbsolutePath` has to stage a copy (or refuse) where it is false; asking this is how it says
+    // so honestly instead of failing at the first `File.Exists`.
     //
     // THE PICKERS ARE ASYNC NOW, and that is forced rather than chosen: SAF answers through an
     // Activity result, frames after the call. The desktop path completes synchronously inside the

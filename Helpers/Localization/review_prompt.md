@@ -2,7 +2,7 @@
 
 You are reviewing a Simplified Chinese (Mainland) translation of the user interface of Bullet Hero, a
 rhythm / bullet-hell game with an in-game level editor. The readers are players and level authors;
-many know Unity, Blender or rhythm games such as Project Arrhythmia, Just Shapes & Beats and osu!.
+many know Unity, Blender or rhythm games such as Geometry Dash, Just Shapes & Beats and osu!.
 
 You get three things:
 
@@ -19,7 +19,7 @@ The house rules the translation must follow:
 - Full-width punctuation `，。：？！（）` and quotes `“”`. No line ends with `。` (a `。` between two
   sentences on one line is correct). No `；`. No dash of any kind (`——`, `—`, `–`). `……` may end a line.
 - No space between hanzi and Latin letters or digits.
-- Product, format and key names stay in Latin: Bullet Hero, Afterbeat, Project Arrhythmia, JSON, BPM,
+- Product, format and key names stay in Latin: Bullet Hero, JSON, BPM,
   MSAA, file extensions, Ctrl/Shift/Alt/Enter/Esc/Space/Tab.
 - Every markup tag (`<b>`, `<color=#...>`, `<link="...">`), every `{0}`/`{name}` placeholder and every
   `[UPPER_CASE]` placeholder is kept exactly; only the text between tags is translated.

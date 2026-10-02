@@ -62,8 +62,8 @@ here too but have moved to `Primitives/` (see below).
   does a lane-range scan + binary search per lane; the same `BinarySearchFirstGreater` is reused by
   both `Add` (insertion point) and `Query` (cutoff) to keep insert/search order-invariants in sync.
   Backs every timeline in `Services.GameEditor`. Three things about it are decisions rather than
-  defaults, all of them about a level with thousands of items on a handful of lanes (an AfterBeat
-  import's own shape), which is where the naive version of each shows:
+  defaults, all of them about a level with thousands of items on a handful of lanes (the usual
+  shape of an imported community level), which is where the naive version of each shows:
   - **`Build(items)` is how a rebuild fills it**, not `Add` per item. One `List.Sort` by lane then
     start, then each lane is filled in order into a sub-list allocated at exactly its final size -
     no tail shift per insert, and no capacity growth (which shifts every lane after it as well).

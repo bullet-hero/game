@@ -44,8 +44,8 @@ namespace BH.Services.Shared.UI
         private bool _pinned;
 
         // TWO THINGS DECIDE WHETHER THE BUTTON IS ENABLED, and before `available` existed only one of
-        // them could be written down. A screen whose button is conditionally usable at all - Archive
-        // Export and Afterbeat Export are disabled off-platform, Create Level is disabled with no
+        // them could be written down. A screen whose button is conditionally usable at all - a share
+        // destination's run button follows its own check, Create Level is disabled with no
         // preset - used to call `SetEnabled` itself, and the two writers overwrote each other in both
         // directions: a refresh during a write re-enabled a greyed button, and the release at the end
         // of the write enabled one that was never usable here. Handing the availability question over

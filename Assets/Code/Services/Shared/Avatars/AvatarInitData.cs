@@ -48,9 +48,8 @@ namespace BH.Services.Shared.Avatars
         // guaranteed to draw behind it and content on layer 1 in front of it - the DEFAULT layer an
         // object is created on is the one behind, because the avatar is the one thing that must stay
         // readable and a level authored without thinking about draw order must not bury it. The two
-        // edges of the band are ValueRules.LastLayerBehindPlayer / FirstLayerAbovePlayer, which the
-        // Afterbeat crossing reads as well. BaseLayer is that
-        // band's midpoint and belongs to the root object only - every other part is a child and its
+        // edges of the band are ValueRules.LastLayerBehindPlayer / FirstLayerAbovePlayer. BaseLayer
+        // is that band's midpoint and belongs to the root object only - every other part is a child and its
         // layer is parent-relative (RectTransform2D.Apply does layer += parent.layer), so each child
         // offset authored in AvatarSettings must stay inside +0.5/-0.4 or the avatar leaks out of the
         // band. The asymmetry is not a typo: the bottom tenth of the band belongs to the control cursor

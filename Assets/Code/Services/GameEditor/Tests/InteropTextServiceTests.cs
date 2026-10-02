@@ -61,7 +61,7 @@ namespace BH.Services.GameEditor.Tests
             report.Approximated("ease_bounce", "…");
             report.Dropped("triggers", "…");
 
-            var summary = InteropTextService.Summary(report, "Afterbeat import");
+            var summary = InteropTextService.Summary(report, "Level import");
 
             StringAssert.Contains("2", summary);
             StringAssert.Contains(InteropTextService.SeverityLabel(InteropSeverity.Dropped), summary);
@@ -85,7 +85,7 @@ namespace BH.Services.GameEditor.Tests
         public void ToPlainText_CarriesEveryIssueWithItsCode()
         {
             var report = new InteropReport();
-            report.Dropped("triggers", "Afterbeat triggers have no equivalent here.", "objects[17]");
+            report.Dropped("triggers", "Triggers have no equivalent here.", "objects[17]");
             report.Approximated("ease_bounce", "Bounce became elastic.");
 
             var text = InteropTextService.ToPlainText(report);

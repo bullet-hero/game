@@ -47,7 +47,7 @@ Loading and saving a level both take seconds, and neither gives the player anyth
   screen: the list stays clickable, nothing indicates the work, and a second click restarts the
   `AsyncRunner` on top of a half-applied `DisposeLevel`/`SetLevel`.
 - **Editor, creating or importing.** `EditorCreateLevelView` runs `CreateLevelAsync`, which is
-  `InitLevel` plus a full `Save`; the `gen_level_afterbeat` import pulls in a whole foreign level.
+  `InitLevel` plus a full `Save`; an import pulls in a whole level.
 - **Saving.** Six entry points, every one an `async void`, none of them re-entrant-safe: two Ctrl+S in
   a row start two concurrent `File.WriteAllBytesAsync` calls against the same path.
 

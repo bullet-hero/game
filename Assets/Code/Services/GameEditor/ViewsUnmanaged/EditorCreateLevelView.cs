@@ -4,7 +4,6 @@ using System.Threading;
 using BH.SDK.Generators;
 using BH.SDK.Generators.External;
 using BH.SDK.Generators.Import;
-using BH.SDK.Generators.Interop;
 using BH.SDK.Interop;
 using BH.Core.Services;
 using BH.Core.Utils;
@@ -48,7 +47,6 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly ViewManager _manager;
         private readonly GeneratorFormBuilder _formBuilder;
         private readonly FileSystemService _fileSystem;
-        private readonly ABFolderService _afterBeatFolders;
         private readonly LevelArchiveService _archives;
         private readonly PrefabMaterializer _prefabMaterializer;
         private readonly UserLogger _userLogger;
@@ -83,8 +81,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly UpdateRequiredView _updateRequired;
 
         public EditorCreateLevelView(EditorService editorService, ViewManager manager,
-            GeneratorFormBuilder formBuilder, FileSystemService fileSystem,
-            ABFolderService afterBeatFolders, LevelArchiveService archives,
+            GeneratorFormBuilder formBuilder, FileSystemService fileSystem, LevelArchiveService archives,
             PrefabMaterializer prefabMaterializer, UserLogger userLogger, GameData gameData,
             InteropReportView interopReport, ILocalizedText loc, BusyGateService busy,
             UnsavedChangesGuard unsavedChanges, UpdateRequiredView updateRequired, VisualElement root) : base(root)
@@ -97,7 +94,6 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _manager = manager;
             _formBuilder = formBuilder;
             _fileSystem = fileSystem;
-            _afterBeatFolders = afterBeatFolders;
             _archives = archives;
             _prefabMaterializer = prefabMaterializer;
             _userLogger = userLogger;
@@ -160,7 +156,6 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             foreach (var generator in GeneratorRegistry.OfKind(GeneratorKind.Level))
             {
                 if (generator is not ILevelGenerator levelGenerator) continue;
-                if (!IsAvailableHere(levelGenerator)) continue;
                 first ??= levelGenerator;
 
                 var button = new Button { text = GeneratorTextService.GeneratorLabel(generator, _loc) };
@@ -173,14 +168,6 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             if (first != null) Select(first);
             _createLevelBusy.Refresh();
         }
-
-        // A GENERATOR CAN BE UNAVAILABLE ON A PLATFORM, and it is asked about through its PARAMETERS
-        // rather than by name - nothing on this screen knows any generator by name, and an Afterbeat
-        // import that is listed, selected, and then offers no way to choose a folder is a preset that
-        // does nothing at all. `IABLevelInput` is the whole interop's input type, so the generator
-        // saying it takes one is the same statement `ABInteropSurface` gates every other surface on.
-        private bool IsAvailableHere(ILevelGenerator generator)
-            => _afterBeatFolders.IsSupported || ParametersOf(generator) is not IABLevelInput;
 
         // Created once per generator and kept, so a preset the author walks away from and comes back
         // to still carries what they typed into it.
@@ -223,7 +210,6 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         // moved and a content:// document has no path to read at all.
         private void AddExternalInputControls(object parameters)
         {
-            AddABFolderControl(parameters);
             AddArchiveControl(parameters);
 
             if (parameters is not IAudioFileInput audio) return;
@@ -356,50 +342,6 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                     source.Uri = fileName;
                 }
             }
-        }
-
-        // The Afterbeat import's own external input: a whole FOLDER rather than a file, because the
-        // level, its metadata and its song are three separate files that only mean anything
-        // together. The documents are read into the parameters as text here, since which files an
-        // Afterbeat folder holds is the host's question to answer.
-        private void AddABFolderControl(object parameters)
-        {
-            // Afterbeat folders are read and written with `Directory.EnumerateFiles` and
-            // `File.ReadAllText` throughout, so the whole interop needs a real path. The row is
-            // absent rather than disabled where there is none - there is nothing to explain on a
-            // screen the author reached by choosing a different generator.
-            if (parameters is not IABLevelInput afterBeat) return;
-            if (!_afterBeatFolders.IsSupported) return;
-
-            var row = new VisualElement { style = { flexGrow = 1 } };
-            row.AddToClassList("inspector-fields");
-
-            var label = new Label(ABLabel(afterBeat));
-            label.AddToClassList("text1");
-            label.style.flexGrow = 1;
-
-            var button = new Button { text = _loc.Get("editor_create-level_afterbeat-choose") };
-            button.AddToClassList("btn1");
-            button.clicked += async () =>
-            {
-                if (!await _afterBeatFolders.TryPickAndReadAsync(afterBeat)) return;
-                label.text = ABLabel(afterBeat);
-                RefreshEstimate();
-            };
-
-            row.Add(label);
-            row.Add(button);
-            _externalInputs.Add(row);
-        }
-
-        private string ABLabel(IABLevelInput input)
-        {
-            if (string.IsNullOrEmpty(input.LevelJson)) return _loc.Get("editor_create-level_afterbeat-none");
-
-            var audio = string.IsNullOrEmpty(input.AudioFileName)
-                ? _loc.Get("editor_create-level_afterbeat-no-song")
-                : input.AudioFileName;
-            return $"{input.SourceFolder} ({audio})";
         }
 
         // The archive import's own external input: ONE file (or one folder), read whole before the
@@ -544,15 +486,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 return;
             }
 
-            // The song and the cover art are copied BEFORE the level loads, so the resource the
-            // generator pointed at is already on disk when the loader goes looking for it.
-            if (parameters is IABLevelInput afterBeat && !string.IsNullOrEmpty(afterBeat.SourceFolder))
-                _afterBeatFolders.CopyResources(afterBeat.SourceFolder, meta);
-
-            // Same ordering, third reason: a staged song lives in the OS cache and the OS is free to
-            // clear that whenever it likes, so it moves into the level's own folder the moment there
-            // is one - and stops being an `AbsolutePath` at the same time, since that is what a
-            // resource pointing outside the level folder means and this one no longer does.
+            // Files are moved into the level's folder BEFORE the level loads, so the resource the
+            // generator pointed at is already on disk when the loader goes looking for it. A staged
+            // song has a second reason: it lives in the OS cache and the OS is free to clear that
+            // whenever it likes, so it moves into the level's own folder the moment there is one -
+            // and stops being an `AbsolutePath` at the same time, since that is what a resource
+            // pointing outside the level folder means and this one no longer does.
             CommitStagedAudio(parameters, level, meta);
 
             // Same ordering, same reason: the archive's own files land in the folder the new level
@@ -612,7 +551,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             var report = ReportOf(_current);
             if (report == null) return;
 
-            var summary = InteropTextService.Summary(report, ImportNameOf(_current));
+            var summary = InteropTextService.Summary(report, ArchiveImportName);
             if (report.IsClean)
             {
                 _userLogger.Info(summary);
@@ -620,22 +559,18 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             }
 
             _userLogger.Warn(summary);
-            _interopReport.Open(report, ImportNameOf(_current));
+            _interopReport.Open(report, ArchiveImportName);
         }
 
-        // Two importers, one reporting path. Both produce an InteropReport and neither can put it in
-        // GeneratedLevel, which is the format's struct rather than either converter's.
+        // One reporting path for every importer. An importer produces an InteropReport and cannot put
+        // it in GeneratedLevel, which is the format's struct rather than any converter's - a new
+        // importer adds its own case here.
         private static InteropReport ReportOf(ILevelGenerator generator) => generator switch
         {
-            ABLevelGenerator afterBeat => afterBeat.LastReport,
             LevelArchiveGenerator archive => archive.LastReport,
             _ => null,
         };
 
-        private static string ImportNameOf(ILevelGenerator generator) =>
-            generator is LevelArchiveGenerator ? ArchiveImportName : ImportName;
-
-        private const string ImportName = "Afterbeat import";
         private const string ArchiveImportName = "Level import";
     }
 }

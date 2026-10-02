@@ -301,10 +301,9 @@ By hand, in this order:
   their own items in `FIXES_4_PLAN.md`. This plan touches the level card only.
 - **Cover art, fonts and text resources.** The flag is generic and they may carry it; nothing reads
   it for them yet.
-- **Afterbeat imports gain nothing here and need no work.** `ABMetaImporter` puts the artist in
-  `LevelMeta.LevelAuthors` with `Credit = "Music"`, and that already shows on the authors line; the
-  importer creates no audio resource at all, so there is no record to feature. Do not add a
-  `Credit`-text heuristic to compensate - `Author.Credit` is a deliberately open, localizable
+- **A `Credit`-text heuristic.** An artist recorded in `LevelMeta.LevelAuthors` with
+  `Credit = "Music"` already shows on the authors line. Do not match on that text to feature it -
+  `Author.Credit` is a deliberately open, localizable
   vocabulary and matching on its words would fail the moment a level is authored in another language.
 - **A validation rule about featured records.** Two featured audio records is legal authored data;
   the selection is documented as "first wins" instead. `GraphIssue` carries no repairs by design.

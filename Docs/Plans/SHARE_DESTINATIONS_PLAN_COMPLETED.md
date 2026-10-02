@@ -5,17 +5,16 @@
 The Publication tab today is a Steam-only form: a profile dropdown (Standard/Strict/Open), a "Check"
 button that grades the level against a profile nobody chose on purpose, visibility, changelog, Publish.
 In a non-Steam build it is a dead page. Meanwhile the ways a level actually leaves the editor - archive
-export (folder/zip/tar.gz, protected, encrypted) and Afterbeat export - sit on the **Dangerous** tab,
+export (folder/zip/tar.gz, protected, encrypted) - sits on the **Dangerous** tab,
 and a collection's zip/tar.gz export sits on the Library collection page as two loose buttons.
 
 The author wants ONE sharing flow:
-- The user picks a **destination** (how the thing leaves): Archive, Afterbeat, Steam Workshop.
+- The user picks a **destination** (how the thing leaves): Archive, Steam Workshop.
   Picked through a **modal with search** (future-proof for more destinations), not a dropdown.
 - Each destination has **its own UI and its own check**, run automatically. A standalone "Check"
   button is useless and goes.
-- **Archive is always available**, for every shareable subject. Afterbeat: level only, desktop only
-  (any desktop build, not only Steam). Steam Workshop: only in a Steam build, always the Standard rules
-  (profile dropdown removed). **OWS is not available and must not be named anywhere in the UI.**
+- **Archive is always available**, for every shareable subject. Steam Workshop: only in a Steam build,
+  always the Standard rules (profile dropdown removed). **OWS is not available and must not be named anywhere in the UI.**
 - Shareable **subjects**: the open level (Publication tab), a collection (Library collection page),
   and a single internal resource - theme, shape, effect, prefab (Library rows). A single resource
   archives as a one-entry collection carrying its closure.
@@ -71,16 +70,15 @@ which crowds the title.
 - `ShareDestinationRegistry` (registered in `EditorScope`): the list of destinations, filtered by
   `IsAvailable && Supports(subject)`. **OWS gets no class, no key, no entry.**
 
-### C.2 The three destinations
+### C.2 The two destinations
 
 | Destination | Available | Subjects | Its UI | Its check (automatic) | Run |
 |---|---|---|---|---|---|
 | `ArchiveDestination` | always where `FileSystemService.CanSaveFile` (+`CanPickFolder` for folder mode) | Level, Collection, Resource | format dropdown: level - `LevelExportMode.DisplayOrder` (folder, tar.gz, zip, protected, encrypted) + passphrase row when `IsProtected()`; collection/resource - zip, tar.gz | level: `PublishReadinessAnalyzer` with the **local** ("Sharing by hand") profile - licensing of shipped media; protected/encrypted needs a non-empty passphrase. Collection/resource: the collection readiness the Library page already runs (license set, media present, closure complete) | level: `LevelArchiveService.ExportAsync` (moved code from `LevelDangerousView.ExportArchive` l.359-408, incl. interop report). Collection: the code of `LibraryView.ExportArchive` l.579-604 moved here. Resource: `CollectionExportPlanner` over the entry's source into a `MemoryContentStore` collection named after the resource, then `CollectionArchive.PackAsync` to the picked stream |
-| `AfterbeatDestination` | `ABFolderService.IsSupported` (`CanUseRawPaths` = desktop, any channel) | Level | none beyond a line saying what gets written (`level.vgd` folder) | dry run of the Afterbeat conversion into memory, showing the interop report rows (what will be lost) before writing. **If the converter cannot run without writing to disk, STOP and report** - do not fake the check | `ABFolderService.PickAndWriteAsync` (moved from `LevelDangerousView.ExportToAfterBeat` l.504-534) |
 | `SteamWorkshopDestination` | `WorkshopPublishService.IsAvailable` (Steam build only) | Level, Collection | visibility, changelog, derived tags (read-only) | level: `PublishReadinessAnalyzer` with the **Standard** profile, fixed; protected level refused. Collection: what `LibraryView.BuildPublish` (l.846-925) runs now | `WorkshopPublishService.PublishLevel` / `PublishCollection`, progress, `PublishReportRows.ShowResult`, `OpenItemPage` on `NeedsAgreement` |
 
 Reuse: `PublishReportRows.Fill/ShowResult`, `BusyButtonView`, `LocalizedEnumDropdown`,
-`ABInteropSurface`, the interop report view. `WorkshopPublishService.Profiles` stays in the service
+the interop report view. `WorkshopPublishService.Profiles` stays in the service
 (SDK tests use profiles) but the UI stops offering a choice.
 
 ### C.3 The destination picker (search modal)
@@ -114,27 +112,27 @@ Hosts:
   are replaced by one "Share" button opening a `library-modal` window hosting `ShareView` for that
   collection. Workshop (read-only) collections: Archive only (Steam refuses non-owned, already).
 - **Library rows of themes/shapes/effects/prefabs**: a "Share" row button (`RowButton`) opening the same
-  modal for that entry (Archive only - Workshop and Afterbeat do not support `Resource`).
+  modal for that entry (Archive only - Workshop does not support `Resource`).
 
 ### C.5 Dangerous tab cleanup
 
-`LevelDangerousView` + `LevelSettingsScreen.uxml` l.987-1026: remove the Afterbeat export row and the
+`LevelDangerousView` + `LevelSettingsScreen.uxml` l.987-1026: remove the
 archive export block (header, mode dropdown, status, button, passphrase row, hint), their fields,
 `BusyButtonView`s and handlers. Keep protect-level password, copy level, format dropdowns.
 Reuse the existing string keys where the new UI says the same thing (`settings_level-settings_export-mode_*`,
-`editor_afterbeat_*`, `editor_export_*`); keys that end up unused are listed in the final report -
+`editor_export_*`); keys that end up unused are listed in the final report -
 deleting them from the table needs `Remove Keys Missing From YAML`, which needs the author's permission.
 
 ### C.6 Strings, hints, docs
 
 - New keys in `DocsPublic/game/{en,ru,zh}.yaml` (prefix `editor_share_`): pick-title, destination label,
-  names/descriptions of the three destinations, share button, run labels, "no destination available".
+  names/descriptions of the two destinations, share button, run labels, "no destination available".
   Remove `editor_publish_profile*` usage from UI (keys stay until the author allows removal). Then
   `localization-sync` Import.
 - `hint_level_publication` rewritten (kostya-churakov-style), en/ru/zh.
 - DocsPublic en/ru/zh: the Publication tab reference page, `2_metadata-and-sharing.md` ("Sharing a level"),
   the Dangerous tab page (exports moved), `16_library-and-collections.md` (Share button, single-resource
-  archive). Afterbeat export page: now reached from Publication, desktop only.
+  archive).
 - Repo docs: `ViewsUnmanaged/CLAUDE.md` (ShareView + destinations), `Services/GameEditor/CLAUDE.md` index
   if it lists services.
 
@@ -144,7 +142,7 @@ deleting them from the table needs `Remove Keys Missing From YAML`, which needs 
 
 - Compile clean (`read_console`, Bee log if `total: 0`).
 - Tests (new, `Services.GameEditor` tests assembly, three attributes each):
-  - registry: non-Steam build lists Archive (+Afterbeat on desktop) and never Steam; Resource subject
+  - registry: non-Steam build lists Archive and never Steam; Resource subject
     lists Archive only; no destination id contains "ows".
   - resource archive: exporting a prefab that uses a custom shape + texture produces a collection archive
     whose unpacked read (`CollectionReader`) holds prefab, shape and media.
@@ -154,12 +152,11 @@ deleting them from the table needs `Remove Keys Missing From YAML`, which needs 
   1. Level Settings -> Textures: URI dropdown shows "Файл на устройстве" unclipped, no scroller.
   2. Editor -> Library -> Collections: New / Import on the second row, Open folder / Refresh right of title.
   3. Level Settings -> Publication: "Способ: Архив" by default; press it -> search modal over the screen,
-     typing filters; non-Steam desktop build shows Архив + Afterbeat only; Android shows Архив only.
+     typing filters; a non-Steam build shows Архив only.
   4. Archive -> Zip protected with empty passphrase -> button disabled; fill -> export works.
-  5. Afterbeat -> report shows before export; export writes `level.vgd`.
-  6. Steam build: Steam Workshop -> Standard report, publish, same item updated on second publish.
-  7. Dangerous tab no longer has export blocks.
-  8. Library -> collection -> Share -> modal, Archive zip works; Library -> Themes -> row Share -> archive
+  5. Steam build: Steam Workshop -> Standard report, publish, same item updated on second publish.
+  6. Dangerous tab no longer has export blocks.
+  7. Library -> collection -> Share -> modal, Archive zip works; Library -> Themes -> row Share -> archive
      imports back as a collection holding that theme.
 
 ## Out of scope

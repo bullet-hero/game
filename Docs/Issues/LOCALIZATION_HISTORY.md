@@ -174,7 +174,7 @@ language the player could pick and never see.
 **Deliberately not localized**, each for a reason recorded above: technical identifiers
 (`Json`/`Bson`, `x2/x4/x8`, `MSAA`/`FXAA`, BCP-47 codes, key and device names), the 497 shape names
 (the words they are built from are the localizable part), generator FIELD labels, `BHLogger` and
-exception text, the Afterbeat conversion report, `X`/`Y` on `Vector2Fields` (it lives in `GameEditor`,
+exception text, the conversion report, `X`/`Y` on `Vector2Fields` (it lives in `GameEditor`,
 which cannot see `Services.Shared` and should not start to), and the `Resolve<T>` fallback captions
 in `FrameKeyView`/`FrameSpanView`, which only ever appear when a UXML element is missing.
 
@@ -237,7 +237,7 @@ Both were mine, both were caught by the audit rather than by looking:
 
 Boundary, decided with the author: technical identifiers (`Json`/`Bson`, `x2/x4/x8`, `MSAA`/`FXAA`,
 BCP-47 codes, key and device names) stay as they are; generator FIELD labels keep their camelCase
-humanization; `BHLogger`, exception text and the Afterbeat conversion report stay English so a bug
+humanization; `BHLogger`, exception text and the conversion report stay English so a bug
 report stays readable; `UserLogger` - the in-game editor's console - does not.
 
 ## 10. The sync, and the one thing it caught
@@ -430,9 +430,9 @@ humanized name as the fallback, so a descriptor added later names itself either 
 
 ### Generator order is a property of the generator
 
-The level-creation list was alphabetical by `NameKey`, which put "Afterbeat import" first and "Empty"
-last. The fix is `IGenerator.ListOrder` (SDK), sorted before `NameKey`: Empty at -20, Audio File at
--10, everything else at the default 0, the Afterbeat import at +10. A list kept in the UI would have
+The level-creation list was alphabetical by `NameKey`, which put the rare starts ahead of the common
+ones. The fix is `IGenerator.ListOrder` (SDK), sorted before `NameKey`: Empty at -20, Audio File at
+-10, everything else at the default 0. A list kept in the UI would have
 been the same result and the wrong shape - a generator's place has to travel with the generator, so
 adding one is one number in one file rather than an edit to a screen that has never heard of it.
 
@@ -509,7 +509,7 @@ eight headers have no such excuse - a literal is what lets `Audit Keys` fail on 
 wrote text for.
 
 **The grammar test and `LocalizationKeyAudit` were scanning different worlds.** The test's root was
-`Assets/Code` alone, its skip list still carried the pre-fix `/Interop/`, and its scope list had
+`Assets/Code` alone, its skip list was stale, and its scope list had
 neither `guide_` nor `editor-settings_` - so 37 guide keys and 91 SDK keys were never grammar-checked.
 Aligning it needed one other fix first: the audit walked `obj~/generated`, because `System.IO` does
 not honour Unity's tilde convention, and the generated models' JSON WIRE NAMES (`menu_seconds`,
@@ -525,11 +525,11 @@ not re-find them:
 | Cluster | Reason |
 |---|---|
 | DSP parameters and audio effect titles (`Dry Mix`, `Cutoff Freq`, `Chorus`, `Param EQ`, …) | the names every mixer and tutorial uses; a calque names nothing an author can look up |
-| The twelve post-processing lane names | they match URP and Afterbeat, which is how an author finds the lane they mean |
+| The twelve post-processing lane names | they match URP, which is how an author finds the lane they mean |
 | Key and button names in the control masks | the label printed on the hardware |
 | `StatsOverlayView` | a diagnostics HUD, pasted into bug reports where English makes two reports comparable |
 | `ErrorReportService` body | read beside a stack trace that is English regardless |
-| `InteropTextService` / the Afterbeat report | already §6; the code and its sentence are the converter's own |
+| `InteropTextService` / the conversion report | already §6; the code and its sentence are the converter's own |
 | The Raw tab and `RuleIssueFormatter` | they name the MODEL - `(null)`, `Count = 12` - beside a model path |
 | `LaunchArgsParser` | log-only, and the argument it describes is typed in English |
 | Default content names (`New Shape`, `New Theme`, `New Effect`) | they are saved INTO the level, so they are content an author edits, not UI |

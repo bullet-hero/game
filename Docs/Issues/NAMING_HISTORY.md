@@ -69,8 +69,7 @@ players; mandatory after.
 statistics file written before this pass reads back with defaults wherever a key moved - nothing
 throws. `TestLevels/BotCorpus` is exactly such content and has to be regenerated.
 
-Out of scope, and deliberately: `Interop/AfterBeat/ABNames.cs` (184 sites) mirrors another game's
-format and is not ours to name, and the `Versions/V0_0` snapshots must never track current naming -
+Out of scope, and deliberately: the `Versions/V0_0` snapshots must never track current naming -
 that is the whole point of a snapshot, and it is why they still spell their placeholder keys the way
 their own generation did.
 

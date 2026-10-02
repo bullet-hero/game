@@ -120,8 +120,7 @@ it. **Not a model change. Listed here so the next licensing session does not re-
 ### A4. `PlayerEvents.Velocities` / `VelocityPoints` and `AvatarSkin` are already decided
 
 Reserved deliberately, recorded in their own headers and in `Docs/TODO-TRIAGE.md` §3. `Velocities`
-is written by the Afterbeat importer (`event_player_force`) and read by no player;
-`VelocityPoints` is written by nothing at all; `AvatarSkin` is referenced only by a comment in
+and `VelocityPoints` are written by nothing at all and read by no player; `AvatarSkin` is referenced only by a comment in
 `Assets/Code/Services/Shared/Avatars/AvatarRingStyle.cs`. **No action.** They appear in the same
 measurement as A1-A3 and are named here only so a reader of that list does not treat them as new.
 
@@ -178,8 +177,8 @@ small additive field after all. What shipped:
   and its rule moved from `RuleEnumValid` to `RuleEnumFlagsValid` accordingly.
 - **One additive field: `CurveKeyframeValue.BrokenTangents`** (`"brkt"`), false by default. This is
   the part that was not foreseen. `InTangent` and `OutTangent` were always two separate numbers, so
-  a broken key was already REPRESENTABLE - `ToCurveKeyValue` reads Unity presets that have one, and
-  the Afterbeat importer derives per-side slopes from neighbouring segments. What was missing is
+  a broken key was already REPRESENTABLE - `ToCurveKeyValue` reads Unity presets that have one. What
+  was missing is
   whether the author MEANT them to differ, and without it an editor dragging one handle has to guess:
   mirror and silently straighten an imported corner, or never mirror and make a smooth key
   impossible to keep smooth. `CurveTangentMode`'s own header had already prescribed this shape - a
@@ -207,7 +206,7 @@ So the two UV concepts stack exactly like every other empty-track fallback in th
 That makes it the per-resource default mapping - "this sprite sheet's cell is the top-left quarter"
 said once instead of on every object - and **no editor surface writes it**. Every texture imported
 in-game therefore sits at the constructor's `(1, 1, 0, 0)` forever, and the only way a level holds
-anything else is an Afterbeat import or a hand-edited file. `MockData` sets `(2, 2, 0.1, 0.1)`,
+anything else is a hand-edited file. `MockData` sets `(2, 2, 0.1, 0.1)`,
 which is the only place in the repo that exercises it at all.
 
 Two answers, and this one IS a model question because the second is a removal:
@@ -240,49 +239,48 @@ one entry in history. Two things came with it:
 
 ## C. What real content needs and the format cannot say
 
-**Method.** `Docs/Issues/AFTERBEAT_ISSUE.md` §5 is a per-feature record of what a real Afterbeat
-level loses on import, measured over five workshop levels. Every row whose cause is *"this format
-has nowhere to put it"* - rather than a cap, a rounding or an editor-bookkeeping field - is a
-statement that the model cannot express content that exists.
+**Method.** A per-feature record of what real community content loses on the way into this format,
+measured over the five bot-corpus levels (`TestLevels/BotCorpus`). Every feature whose cause is
+*"this format has nowhere to put it"* - rather than a cap, a rounding or an editor-bookkeeping field -
+is a statement that the model cannot express content that exists.
 
-Four rows qualify, plus one this analysis adds.
+Four features qualify, plus one this analysis adds.
 
 ### C0. C1 and C2 are REFUSED, by measurement, 2026-09-20
 
 Both were raised here as "real content needs this". **Measured against the real corpus, real content
 mostly does not**, and `RectTransform2D.Apply` is not changed.
 
-Counted over the five workshop `.vgd`s in `BH_AFTERBEAT_CORPUS`, per object, with the parent taken
-from `p_id` (not `p` - that key does not exist on an object):
+Counted over the five bot-corpus levels as originally authored, per object:
 
-| Level | objects | parented | `p_t` written | `p_t` ≠ `"111"` | `p_o` ≠ 0 |
+| Level | objects | parented | mask written | mask partial | time offset ≠ 0 |
 |---|---:|---:|---:|---:|---:|
-| 3209265116 | 1 019 | 965 | 388 | 4 | 0 |
-| 3378679400 | 423 | 322 | 147 | 7 | 0 |
-| 3726035214 | 311 | 120 | 101 | 0 | 0 |
-| 3744731550 | 12 241 | 11 684 | 10 240 | **320** | **163** |
-| 3781241588 | 1 587 | 1 117 | 1 126 | 0 | 0 |
+| level A | 1 019 | 965 | 388 | 4 | 0 |
+| `party` | 423 | 322 | 147 | 7 | 0 |
+| level B | 311 | 120 | 101 | 0 | 0 |
+| `volcano` | 12 241 | 11 684 | 10 240 | **320** | **163** |
+| `weathergirl` | 1 587 | 1 117 | 1 126 | 0 | 0 |
 | **total** | **15 581** | **14 208** | 12 002 | **331** | **163** |
+
+Levels A and B are `maze` and `quaternions`, in an order the measurement did not record.
 
 - **Per-axis inheritance: 331 of 14 208 parented objects, 2.3%** - and 320 of those 331 are in one
   level. Three of the five levels use it four times, seven times and never.
 - **Parent time offset: 163 of 14 208, 1.1%** - and **all 163 are in that same one level**. The
   other four use it zero times.
 
-Neither is a feature this format is missing. Both are one author's habit in one level, and the
-import already reports each as a named loss (`parent_channel_mask`, `parent_time_offset`), which is
-the correct outcome: the level arrives, it is stated what changed, and nothing else in the engine
-moves. **`Apply` is not opened for a 2.3% case, and the frame pipeline is not opened for a 1.1%
+Neither is a feature this format is missing. Both are one author's habit in one level, and nothing
+else in the engine moves for them. **`Apply` is not opened for a 2.3% case, and the frame pipeline is not opened for a 1.1%
 one.**
 
 What follows is kept as the record of what each would have cost, so the refusal has a price attached
 and a later session does not re-derive it.
 
-### C1. Per-axis parent inheritance (`parent_channel_mask`) - refused above
+### C1. Per-axis parent inheritance - refused above
 
-Afterbeat's `p_t` is a three-character mask: a child may inherit position only, or scale and
-rotation but not position. **This format inherits all three together**, so the mask is dropped on
-import and the object moves where the author did not put it.
+A per-axis mask lets a child inherit position only, or scale and rotation but not position. **This
+format inherits all three together**, so content authored with a partial mask cannot be expressed,
+and the object moves where the author did not put it.
 
 **Where it lands is one function.** `RectTransform2D.Apply(parent)`
 (`UnityExtensions/Transforms/`) is the whole composition, and it is not a matrix multiply - it is
@@ -299,10 +297,10 @@ layer    += parent.layer;
 
 Two things follow, and both are the actual design question rather than the implementation:
 
-- **Afterbeat's mask has three channels; this format has five.** `p_t` is position/scale/rotation.
-  Here `size` also flows down (through the anchors, which Afterbeat has no equivalent of), and so
-  does `layer`, and so does `Active` (`ActiveMath`, a separate walk). A three-bit mask copied over
-  is not this format's answer - it is the importer's. Deciding the channel list IS this item.
+- **The usual mask has three channels; this format has five.** The common one is
+  position/scale/rotation. Here `size` also flows down (through the anchors), and so does `layer`,
+  and so does `Active` (`ActiveMath`, a separate walk). A three-bit mask copied from elsewhere is not
+  this format's answer. Deciding the channel list IS this item.
 - **Position is not separable from rotation and scale.** The position block consumes
   `parent.rotation` and `parent.scale` at three points. "Inherit position, not rotation" is
   therefore not "skip a line" - it means composing the offset with `parentSin/parentCos` forced to
@@ -315,9 +313,9 @@ cheap forever and could be added at any point if the need ever appears. What is 
 second half - branching `Apply`, which is a finished, deliberately shaped function, for 2.3% of one
 corpus.
 
-### C2. Parent time offset (`parent_time_offset`) - refused above
+### C2. Parent time offset - refused above
 
-Afterbeat's `p_o[3]` lets a child **lag its parent in seconds**, per channel. There is no
+A parent time offset lets a child **lag its parent in seconds**, per channel. There is no
 equivalent: a child here is evaluated on the same frame as its parent.
 
 The format already has the neighbouring idea and solved it once -
@@ -355,25 +353,24 @@ the ceiling, chosen after enough fighting with mobile GPUs. A radial fill is a d
 term per fragment on top of it, on the one platform class that is first-class here and least able to
 pay. The format could hold the variant cheaply; the thing that would have to draw it cannot.
 
-So the flat bake stays, `gradient_radial` stays a reported import loss, and `Color4X4KeyType` keeps
-its four members. **Do not reopen this as "it is only one enum member"** - the enum member was never
+So the flat fill stays, and `Color4X4KeyType` keeps its four members. **Do not reopen this as "it is only one enum member"** - the enum member was never
 the cost.
 
 The measurement is kept because it prices the refusal: this is what is being given up, knowingly.
 
-`IColor4X4Key` covers flat, horizontal, vertical and per-corner. Afterbeat's `gt` 3 and 4 are
-radial, and there is nowhere to put one: the importer bakes them flat, landing on the start colour
-59% of the time, the end colour 29% and somewhere between 12%.
+`IColor4X4Key` covers flat, horizontal, vertical and per-corner. A radial gradient has nowhere to
+go: baked flat, it lands on the start colour 59% of the time, the end colour 29% and somewhere
+between 12%.
 
-**Counted over the same five workshop levels, by object `gt`:**
+**Counted over the same five bot-corpus levels, by gradient kind:**
 
-| `gt` | meaning | objects | this format |
-|---:|---|---:|---|
-| absent | no gradient, flat tint | 14 472 | `Color4Key` |
-| 1 | linear | 634 | `ColorHorizontalKey` / `ColorVerticalKey` |
-| 2 | linear, the other axis | 30 | same |
-| **3** | **radial** | **145** | **nothing** |
-| **4** | **radial** | **300** | **nothing** |
+| gradient | objects | this format |
+|---|---:|---|
+| none, flat tint | 14 472 | `Color4Key` |
+| linear | 634 | `ColorHorizontalKey` / `ColorVerticalKey` |
+| linear, the other axis | 30 | same |
+| **radial, one variant** | **145** | **nothing** |
+| **radial, the other variant** | **300** | **nothing** |
 
 So radial is 2.9% of all objects - but **445 of the 1 109 objects that use a gradient at all, 40%**.
 That is the denominator that matters: among authors who reach for a gradient, two in five reach for
@@ -391,8 +388,8 @@ radial term in the one shader every object on screen goes through.
 colour over time, one `Color3Key` per keyframe, themeable - it works, and retyping it was the wrong
 idea. Withdrawn before it became a decision anybody owed.
 
-What Afterbeat's `events[10]` actually is: a **separate full-screen gradient overlay**, two colours
-plus a rotation, drawn as its own layer rather than as the clear colour. So it was never the same
+What the content behind this item actually uses: a **separate full-screen gradient overlay**, two
+colours plus a rotation, drawn as its own layer rather than as the clear colour. So it was never the same
 field, and the comparison that produced this item was wrong about which thing it compared.
 
 **And the format can already express it**, with no new member at all: a `ShapeObject` with
@@ -402,10 +399,9 @@ content. Every one of those is authorable today. The only thing a dedicated trac
 having to place the object - which is an editor convenience (a generator, at most), never a format
 change.
 
-Corpus, for completeness: of the five levels, three leave `events[10]` at its single default
-keyframe and two author it, with 15 and 6 keyframes. The importer reporting it as `event_gradient`
-is still right - it does not build the stand-in object - but that is an importer feature, not a
-model gap.
+Corpus, for completeness: of the five bot-corpus levels, three leave that overlay at its single
+default keyframe and two author it, with 15 and 6 keyframes. Building the stand-in object for them
+is a tooling question, not a model gap.
 
 ### C5. An animated `Layer` - SETTLED, 2026-09-20: never planned, and it must stay that way
 
@@ -418,7 +414,8 @@ The rest of this section is why the refusal is *load-bearing* rather than merely
 animated layer would not just be unbuilt, it would quietly break randomness if anyone ever built it.
 That is worth keeping on record next to the decision.
 
-`LayerKey` exists (§A2) and nothing uses it. Afterbeat animates depth; so does *Geometry Dash*.
+`LayerKey` exists (§A2) and nothing uses it. Other editors of the genre animate depth; so does
+*Geometry Dash*.
 
 The reason it cannot simply be added is one line, `RandomKey.NextUInt`:
 

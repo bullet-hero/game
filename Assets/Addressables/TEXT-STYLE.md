@@ -16,8 +16,8 @@ the GAME's own text rather than to prose in general
   here. "It used to be X and now it is Y" belongs in `Docs/Issues/*_HISTORY.md` and in code comments,
   never in a string a player reads
 - **No claims of being better than anything.** A comparison is allowed only where it makes the
-  reader understand this game faster - "in Project Arrhythmia an object also lives on a stretch of
-  time, but the hierarchy is arranged differently" explains, "we are more flexible than the
+  reader understand this game faster - "as in other editors of the genre, an object lives on a
+  stretch of time, but the hierarchy is arranged differently" explains, "we are more flexible than the
   competition" does not
 - **Punctuation** follows the author's style file: a spaced hyphen ` - ` instead of an em dash,
   straight quotes instead of guillemets, no semicolons, and no full stop closing a line, a paragraph
@@ -160,7 +160,7 @@ Latin and Cyrillic punctuation map onto Chinese, and what Chinese adds. Terms co
 | Ellipsis | `……` is allowed at a line end, like `...` |
 | The five labels | `建议：` `提示：` `须知：` `警告：` `注意：` - same colours, same bold, the full-width colon inside `<b>` |
 | Latin inside Chinese | no space added between hanzi and Latin or digits - UI Toolkit draws the text as written |
-| Kept in Latin | product and format names (`Bullet Hero`, `Afterbeat`, `Project Arrhythmia`, `JSON`, `BPM`), file extensions, keyboard keys |
+| Kept in Latin | product and format names (`Bullet Hero`, `JSON`, `BPM`), file extensions, keyboard keys |
 | Technical names (`#D4B483`) | a UI label quoted in a hint is quoted from `zh.yaml`'s own value for that label; a field, file or format name that is not a UI label stays as in `en` |
 | Links | `More:` is `更多：`, and the address keeps `/en/` - there is no `DocsPublic/zh/`, and `HintSiteLinksTests` expects `/en/` until there is |
 | Length | a button or a field label is no wider than the `en` one, a hanzi counting as two Latin characters |

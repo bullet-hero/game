@@ -35,9 +35,6 @@ per-platform override for it, so that one line is the entire authority.
   measures an Adreno 618 spending 95-97% of GPU time shading fragments. sRGB conversion on every
   texture sample and every framebuffer write is cheap silicon, but it is paid in exactly the budget
   that has nothing left.
-- **Afterbeat interop reproduces the source game only while colour handling matches.** Levels come
-  in from a Unity game through `Interop/AfterBeat`; a colour imported from one is the same number
-  displayed differently the moment the two projects disagree about the space.
 
 ## What Gamma costs, stated honestly
 

@@ -85,7 +85,7 @@ count the origin twice.
   `RuleObjectIdValid` reported every template in the corpus - correctly, since a `RectObject`'s
   identity must be user-space. Worse, its `Fix` wrote `ObjectId.MinLevel` (1) into the slot, which
   collided with a real template object and produced **6853 `PrefabRemapBroken` graph findings** on one
-  Afterbeat corpus level. So the rule is contextual now, exactly as narrowly as
+  corpus level. So the rule is contextual now, exactly as narrowly as
   `RuleParentObjectIdValid` already was: `PrefabRoot` is legal as an identity inside a template and
   nowhere else, and what stops an inner object claiming it is `Prefab.Objects`' own
   `RuleDictionaryKeyMatches`.
@@ -401,25 +401,20 @@ byte-stable for any file this game saved, and `PrefabVirtualizationTests` pins b
 
 ## The corpus, and the two things measuring it found
 
-`TestLevels/BotCorpus` was **re-imported from its five workshop `.vgd` sources** rather than
-re-saved, and `Docs/validation-baselines/*` regenerated from that. The re-import reproduces every
-level's object count, prefab count and `FrameDuration` exactly (the audio length has to be passed as
-`ABOptions.AudioLengthSeconds` or the length is re-derived from content instead); what a `.vgd` does
-not carry - the song file, the cover and the level id - was carried across from the corpus's own
-packaging rather than re-minted.
+`TestLevels/BotCorpus` was **regenerated** rather than re-saved, and `Docs/validation-baselines/*`
+regenerated from that. Every level's object count, prefab count and `FrameDuration` came back
+exactly; the song file, the cover and the level id were carried across rather than re-minted.
 
 Two things only measurement would have found, and both are recorded because each was a real defect
 rather than moved test data:
 
 - **`ValidationParityTests` dropped exactly 1350 findings on maze**, which is 450 placements times
-  the three tracks an Afterbeat import writes. `ApplyRoot` was clearing every placement's transform
-  on load, because the importer wrote those tracks onto the placement alone and an Afterbeat
-  template's root is identity. All five corpus levels were affected (2085 placements, 6255 tracks,
+  the three transform tracks each one carried. `ApplyRoot` was clearing every placement's transform
+  on load, because those tracks sat on the placement alone and the template's root is identity. All five corpus levels were affected (2085 placements, 6255 tracks,
   zero overrides between them) and only maze showed, the fixture aborting on its first mismatch.
-  `ABPrefabImporter.RecordRootOverrides` is the fix: a placement's own transform is recorded as
-  root-keyed `Modifications` as well as written, so it survives the expansion. **A level imported by
-  an older build has no such overrides and loses its placements' transforms on load** - which is why
-  the corpus was re-imported rather than re-saved.
+  The fix records a placement's own transform as root-keyed `Modifications` as well as writing it, so
+  it survives the expansion. **A level written by an older build has no such overrides and loses its
+  placements' transforms on load** - which is why the corpus was regenerated rather than re-saved.
 - **A whole-track override did not survive its own round trip.** `Modification.Value` is untyped and
   a non-scalar deliberately comes back as a `JToken` (the class's own Blob header argues why: text
   written by the same serializer lands where a `.json` read lands). What nobody had noticed is that

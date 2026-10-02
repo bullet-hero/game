@@ -6,18 +6,17 @@ namespace BH.Services.GameEditor.Services
 {
     // How long a song is, WITHOUT decoding it. The obvious way to answer this is to load the file
     // as an AudioClip and read clip.length, and that is the wrong shape here twice over: it is
-    // asynchronous, while the folder is read synchronously before the import runs at all, and it
-    // decodes a several-megabyte file to learn one number that is written in its header.
+    // asynchronous, while the song is read synchronously at pick time, and it decodes a
+    // several-megabyte file to learn one number that is written in its header.
     //
-    // Both formats an Afterbeat level folder can hold carry the length in a place a few reads
-    // away. Anything else - an .mp3, whose length is genuinely expensive to know exactly because a
-    // variable-bitrate file has to be walked frame by frame - answers zero, which the importer
-    // reads as "unknown" and falls back to measuring the level's content.
+    // .ogg and .wav carry the length in a place a few reads away. Anything else - an .mp3, whose
+    // length is genuinely expensive to know exactly because a variable-bitrate file has to be walked
+    // frame by frame - answers zero, which the generator reads as "unknown" and falls back to its own
+    // default length.
     //
-    // It lives beside ABFolderService because that was its only caller. There are two now -
-    // EditorCreateLevelView reads a picked song's length here so a new audio level is as long as its
-    // music - and both are in this assembly, so it stays. A caller from another layer is what would
-    // move it down.
+    // Its one caller is EditorCreateLevelView, which reads a picked song's length here so a new audio
+    // level is as long as its music, and that is in this assembly, so it stays here. A caller from
+    // another layer is what would move it down.
 
     /// <summary> Reads a song's duration out of its container header. </summary>
     public static class AudioDurationReader
@@ -41,7 +40,7 @@ namespace BH.Services.GameEditor.Services
             }
             catch (Exception exception)
             {
-                BHLogger.LogWarning<ABFolderServiceMarker>(
+                BHLogger.LogWarning<AudioDurationMarker>(
                     $"Could not read the duration of '{path}': {exception.Message}");
                 return 0f;
             }
@@ -174,6 +173,6 @@ namespace BH.Services.GameEditor.Services
         }
 
         /// <summary> Only a logging category - BHLogger keys off the type it is given. </summary>
-        private sealed class ABFolderServiceMarker { }
+        private sealed class AudioDurationMarker { }
     }
 }

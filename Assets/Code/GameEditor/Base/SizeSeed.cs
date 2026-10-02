@@ -17,13 +17,6 @@ namespace BH.GameEditor.Base
     // here: what a new object measures is a starting point somebody may want different, while what
     // an empty track MEANS is not a preference at all.
     //
-    // A THIRD GESTURE SEEDS A SIZE AND CANNOT SHARE ANY OF THIS: the Afterbeat importer, whose
-    // objects inherit their scale through Scales and would otherwise arrive with no extent at all
-    // (ABObjectImporter.SeedSize). BH.SDK has no references and no engine ones either, so it can see
-    // neither this assembly nor float2 nor a ScriptableObject - it names the unit square as
-    // ValueRules.DefaultScaX/Y, the SDK's own answer for a ScaKey with nothing authored on it. That
-    // one is not a preference either: it is what the source format's own scale of 1 means.
-    //
     // What does NOT live here is which types are seeded AT ALL - that is one line in each creation
     // operation's own UpdateCreatedObject, which is the per-type hook that already exists.
 

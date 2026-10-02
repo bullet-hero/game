@@ -389,10 +389,10 @@ the same reason as a comment; `Docs/Issues/LOCALIZATION_HISTORY.md` §15 has the
   `Param EQ`) - the names every mixer and tutorial uses. What those groups say in SENTENCES (the
   enabled toggle, the mix level) is translated.
 - **The twelve post-processing lane names** (`Chromatic Aberration`, `Lift Gamma Gain`, …) - they
-  match URP and Afterbeat. The four GROUP headers above them are prose and are translated.
+  match URP's own names. The four GROUP headers above them are prose and are translated.
 - **Key and button names** in the control masks - the label printed on the hardware.
-- **Diagnostics**: `StatsOverlayView`, `ErrorReportService`'s report body, the Afterbeat conversion
-  report, the Raw tab, `RuleIssueFormatter`'s `(null)`/`Count = n`, `LaunchArgsParser`.
+- **Diagnostics**: `StatsOverlayView`, `ErrorReportService`'s report body, the conversion report
+  (`InteropTextService`), the Raw tab, `RuleIssueFormatter`'s `(null)`/`Count = n`, `LaunchArgsParser`.
 - **Default content names** (`New Shape`, `New Theme`, `New Effect`) - they are saved INTO the level,
   so they are content the author then edits rather than UI text.
 - **Glyphs, units, ids and type names** - `BPM`, `ms`, `MB`, `◀`, `Object 42`, `Texture 7`.

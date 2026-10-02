@@ -131,7 +131,7 @@ namespace BH.GamePlayer.Tests
         [Category(Metadata.Category.Normal)]
         public void AllOpaque_EveryObjectGetsALiveShapeIndex()
         {
-            // The collider-only objects an Afterbeat import produces carry no colour keyframes at
+            // A collider-only object (a hitbox drawn by its parent) carries no colour keyframes at
             // all, and an empty colour track resolves to opaque - so a frame can legitimately hold
             // nothing but opaque shapes.
             var fixture = MakeFixture(true, true, true);

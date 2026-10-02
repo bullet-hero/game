@@ -30,7 +30,7 @@ using BH.Shared.Localization;
 namespace BH.Services.GameEditor.Timelines
 {
     // THE TWELVE POST-PROCESSING LANE NAMES STAY ENGLISH - see GetTrackDisplayName. They name URP
-    // effects an author already knows under those names, in Afterbeat and in every tutorial, and the
+    // effects an author already knows under those names, in other editors and in every tutorial, and the
     // lane is how they find the one they mean. The four GROUP headers above them are prose and are
     // translated, as is every other lane.
 
@@ -454,7 +454,7 @@ namespace BH.Services.GameEditor.Timelines
         }
 
         // WHAT A TRACK IS CALLED IS HALF TRANSLATED ON PURPOSE. The post-processing lanes name URP
-        // effects an author already knows under those names - the same words Afterbeat and every
+        // effects an author already knows under those names - the same words other editors and every
         // tutorial use - so translating "Lift Gamma Gain" would hide what it is. Everything else
         // here is ordinary prose and takes a key; the English below is the fallback for a key the
         // table has not got yet.

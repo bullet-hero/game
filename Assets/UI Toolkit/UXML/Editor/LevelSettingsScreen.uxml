@@ -718,16 +718,6 @@
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264373321732)"/>
                         </Bindings>
                     </ui:Button>
-                    <ui:Button text="Import .vgt" name="resources-themes-import-afterbeat" class="btn1" style="flex-grow: 1;">
-                        <Bindings>
-                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264373321733)"/>
-                        </Bindings>
-                    </ui:Button>
-                    <ui:Button text="Export .vgt" name="resources-themes-export-afterbeat" class="btn1" style="flex-grow: 1;">
-                        <Bindings>
-                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264377516032)"/>
-                        </Bindings>
-                    </ui:Button>
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="effects-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
@@ -779,19 +769,9 @@
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30851333879230465)"/>
                         </Bindings>
                     </ui:Button>
-                    <ui:Button text="Import" name="resources-prefabs-import" class="btn1" style="flex-shrink: 0; margin-right: 4px;">
+                    <ui:Button text="Import" name="resources-prefabs-import" class="btn1" style="flex-shrink: 0;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264381710337)"/>
-                        </Bindings>
-                    </ui:Button>
-                    <ui:Button text="Import .vgp" name="resources-prefabs-import-afterbeat" class="btn1" style="flex-shrink: 0; margin-right: 4px;">
-                        <Bindings>
-                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264381710338)"/>
-                        </Bindings>
-                    </ui:Button>
-                    <ui:Button text="Export .vgp" name="resources-prefabs-export-afterbeat" class="btn1" style="flex-shrink: 0;">
-                        <Bindings>
-                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264381710339)"/>
                         </Bindings>
                     </ui:Button>
                 </ui:VisualElement>

@@ -3,8 +3,8 @@ using BH.SDK.Interop;
 
 namespace BH.Services.GameEditor.Utils
 {
-    // THIS FILE STAYS ENGLISH ON PURPOSE - recorded in Docs/Issues/LOCALIZATION_HISTORY.md. The
-    // Afterbeat conversion report is what an author attaches when a converted level came out wrong,
+    // THIS FILE STAYS ENGLISH ON PURPOSE - recorded in Docs/Issues/LOCALIZATION_HISTORY.md. A
+    // conversion report is what an author attaches when a converted level came out wrong,
     // and both halves of it have to survive that trip: the CODE is the converter's own identifier,
     // and the sentence under it is the converter's own English. A translated report cannot be
     // matched against the converter's source, which is the only thing that explains a finding.

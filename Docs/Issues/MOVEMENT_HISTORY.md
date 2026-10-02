@@ -745,17 +745,16 @@ windows cover the next frame at 60 fps, so the ceiling is every third frame, 20 
 (`DashSpeed` 50, reach 7.5) and the knockback (50) were left alone, so both are now 3.3 times the walk
 rather than five.
 
-The comparison that preceded it, in screen heights (this game 10 u, Afterbeat 40 u at its neutral
-zoom, JSaB 720 px) and in the player's own body widths (0.5 u, 1 u, ~0.56 u respectively):
+The comparison that preceded it, in screen heights (this game 10 u, JSaB 720 px) and in the player's
+own body widths (0.5 u and ~0.56 u respectively):
 
-| | Bullet Hero (at 10) | Afterbeat | JSaB |
-|---|---|---|---|
-| Walk, screens/s | 1.0 | 0.55 (`VGPlayer.DEFAULT_SPEED` 22) | 0.42 |
-| Walk, bodies/s | 20 | 22 | 7.5 |
-| Dash reach, screens | 0.75 | 0.1-0.5 (boost 80 u/s held 0.05-0.25 s), plus a decay tail | 0.25 |
+| | Bullet Hero (at 10) | JSaB |
+|---|---|---|
+| Walk, screens/s | 1.0 | 0.42 |
+| Walk, bodies/s | 20 | 7.5 |
+| Dash reach, screens | 0.75 | 0.25 |
 
-So at 10 the walk was already the fastest of the three in screens and level with Afterbeat in bodies;
-15 puts it ahead on both. What the table does not measure is how a cursor player feels in a precise
+So at 10 the walk was already well ahead in screens and in bodies; 15 widens both. What the table does not measure is how a cursor player feels in a precise
 section: the avatar chases the pointer at the walk speed, so the lag after a flick is distance over
 `MoveSpeed`, and that latency is what 15 cuts by a third.
 

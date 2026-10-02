@@ -7,8 +7,8 @@ Read `Assets/Code/Services/GameEditor/CLAUDE.md` first - it carries the composit
 
 A `VisualElement` per clip is a cost that grows with the LEVEL, and it is paid in a paused editor
 with nothing moving: style resolution, a layout entry, a clipping context and a draw range, per
-clip, per frame. A level whose objects are collapsed onto a handful of layers and frames - an
-AfterBeat import's own shape - puts thousands of them on screen at once, which is where that stops
+clip, per frame. A level whose objects are collapsed onto a handful of layers and frames - the
+usual shape of an imported community level - puts thousands of them on screen at once, which is where that stops
 being affordable. **Two draw paths therefore share one drawer.**
 
 - **`NeedsElement` is the whole rule**, and it is written as four reasons rather than one number: a

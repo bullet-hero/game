@@ -9,9 +9,8 @@ using UnityEngine;
 namespace BH.Core.Tests
 {
     // What is under test is a NAME, not a decode: the file plays either way, and the whole point of
-    // placing it by its own bytes is that everything which opens the level folder afterwards - the
-    // Afterbeat export above all, which copies `logo.jpg` and nothing else - reads that name as a
-    // fact about the file. Real encoder output, like ImageHeaderReaderTests beside it.
+    // placing it by its own bytes is that everything which opens the level folder afterwards reads
+    // that name as a fact about the file. Real encoder output, like ImageHeaderReaderTests beside it.
     public class LevelLogoFileTests
     {
         private DirectoryInfo _tempDirectory;

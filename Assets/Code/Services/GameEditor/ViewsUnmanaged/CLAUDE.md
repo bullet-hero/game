@@ -59,7 +59,7 @@ list known only at runtime. What follows from that:
   Publication tab hosts it for the open level, the Library tab in its modal for a collection or a
   single theme/shape/effect/prefab. It owns the destination choice (the generic search picker, not a
   dropdown - `SearchDomain.ShareDestination`), the run button and the busy slot; the controls and the
-  check are the destination's (`Services/Share`). The archive and Afterbeat exports that sat on the
+  check are the destination's (`Services/Share`). The archive export that sat on the
   Dangerous tab, and the Library's export and publish buttons, are destinations now.
 - `PublishReportRows` is the one rendering of a readiness report, used by every share destination;
   `ResourceRows` is the one enumeration of a `LevelResources` both collection surfaces list.
