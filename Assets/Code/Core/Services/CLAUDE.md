@@ -100,7 +100,9 @@ job now.
 
 `FileLoaderService` (JSON load/save via `SerializationService` + `WebRequestUtils`, `DebounceSave`
 uses one process-wide shared `CancellationTokenSource` so overlapping debounced saves collapse into
-one write) and `LevelLoaderService` (meta/level file read+write, level directory create/delete) sit
+one write, and remembers the newest one still waiting so `FlushPendingBlocking` can write it on focus
+loss or quit - `Services.Root`'s `PendingSaveFlushService`; a backgrounded phone may never run the
+frame the delay ends on) and `LevelLoaderService` (meta/level file read+write, level directory create/delete) sit
 one layer above `ResourceManager`/`FileLoaderService` and are what `Services.*` screens actually call
 for level open/save/delete - see their SDK-facing `Level`/`LevelMeta`/`LevelMetaInfo` return types.
 

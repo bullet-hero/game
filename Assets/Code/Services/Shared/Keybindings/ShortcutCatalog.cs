@@ -240,6 +240,13 @@ namespace BH.Services.Shared.Keybindings
             // question, and the answer is "on desktop", where a window exists to be resized.
             Global(ShortcutId.ToggleFullscreen, Category.Window, "Toggle Fullscreen", "f11"),
 
+            // CTRL+S BECAUSE IT IS WHAT SAVE IS EVERYWHERE, and the editor already owns it for the
+            // level - so this one lives in the menu's and the game's contexts only. Settings opened
+            // over the editor keep saving the level on Ctrl+S; settings are written on every change
+            // anyway, so the shortcut is a "make sure", not the only way a change lands.
+            new(ShortcutId.SettingsSave, Category.Window, "Save Settings",
+                ShortcutContext.Menu | ShortcutContext.Game, ShortcutKind.Press, "ctrl+s"),
+
             Nav(ShortcutId.NavigateUp, "Navigate Up", "up_arrow"),
             Nav(ShortcutId.NavigateDown, "Navigate Down", "down_arrow"),
             Nav(ShortcutId.NavigateLeft, "Navigate Left", "left_arrow"),

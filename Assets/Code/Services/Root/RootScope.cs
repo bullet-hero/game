@@ -24,6 +24,7 @@ using BH.Services.Shared.Utils;
 using BH.Shared.Logging;
 using Cysharp.Threading.Tasks;
 using BH.Services.Root.Services.Bots;
+using BH.Services.Root.Services.ProfileTransfer;
 using BH.Services.Shared;
 using BH.Services.Shared.Audio;
 using BH.Services.Shared.Avatars;
@@ -32,6 +33,7 @@ using BH.Services.Shared.Controls;
 using BH.Services.Shared.Elements;
 using BH.Services.Shared.Progress;
 using BH.Services.Shared.Steam;
+using BH.Services.Shared.Storage;
 using BH.Services.Shared.ViewsUnmanaged;
 using BH.Services.Shared.Tutorial;
 using BH.Shared.Localization;
@@ -213,6 +215,7 @@ namespace BH.Services.Root
             builder.Register<BusyGateService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
 
             builder.Register<FileLoaderService>(Lifetime.Singleton).AsSelf();
+            builder.Register<PendingSaveFlushService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
 
             builder.Register<LevelLoaderService>(Lifetime.Singleton).AsSelf();
             builder.Register<InframeObjectIdPool>(Lifetime.Singleton).AsSelf();
@@ -301,6 +304,11 @@ namespace BH.Services.Root
             builder.Register<LevelDeleteService>(Lifetime.Singleton).AsSelf();
             builder.Register<LevelCacheCleanupService>(Lifetime.Singleton).AsSelf();
 
+            // The pickers live here rather than in the editor's scope since Settings exports and
+            // imports a whole profile; EditorScope resolves this same instance from its parent.
+            builder.Register<FileSystemService>(Lifetime.Singleton).AsSelf();
+            builder.Register<ProfileTransferService>(Lifetime.Singleton).AsSelf();
+
             builder.Register<ThemeLibraryService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<EffectLibraryService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<ShapeLibraryService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
@@ -308,7 +316,8 @@ namespace BH.Services.Root
 
             // Collections compose like levels do, and for the same reason as an instance: the sources
             // are decided at boot from the spec, and a child scope must see the root's list.
-            builder.RegisterInstance(new CollectionSources(BuildCollectionSources(gameData.Settings.General, buildSpec)));
+            builder.RegisterInstance(
+                new CollectionSources(BuildCollectionSources(gameData.Settings.General, buildSpec)));
             builder.Register<CollectionsService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
 
             builder.Register<ViewManager>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
@@ -509,7 +518,8 @@ namespace BH.Services.Root
         {
             var sources = new List<ICollectionSource>
             {
-                new DirectoryCollectionSource(CollectionSourceIds.Local, Core.Utils.PathUtils.GetCollectionsDirectoryInfo(),
+                new DirectoryCollectionSource(CollectionSourceIds.Local,
+                    Core.Utils.PathUtils.GetCollectionsDirectoryInfo(),
                     isWritable: true, createIfMissing: true),
             };
 
@@ -556,6 +566,7 @@ namespace BH.Services.Root
 
             // The Other tab's storage rows, adopted by SettingsView exactly as the two above are.
             builder.RegisterViewUnmanaged<CacheCleanupView>(root, "cache-cleanup-panel");
+            builder.RegisterViewUnmanaged<ProfileTransferView>(root, "profile-transfer-panel");
 
             // The second half of "explicit permission" on Android: `StorageConsentView`
             // explains the ask before the system picker opens, this gives the answer back.
@@ -578,6 +589,7 @@ namespace BH.Services.Root
             // panel root, which every screen and every modal is a descendant of.
             builder.RegisterViewUnmanaged<StatsOverlayView>(root, "stats-overlay");
             builder.RegisterViewUnmanaged<LoadingScreenView>(root, "loading-screen");
+            builder.RegisterViewUnmanaged<SaveIndicatorView>(root, "save-indicator");
 
             // BOTH MOVED UP FROM THE EDITOR, and the level browser is why: it is one view hosted by
             // two screens, and the editor's copy of it lives in EditorSettingsScreen.uxml, which is
@@ -593,6 +605,7 @@ namespace BH.Services.Root
             // LevelSettingsScreen.uxml, which meant the level currently open was deleted by a
             // different question - and a different set of consequences - than every other level.
             builder.RegisterViewUnmanaged<LevelDeleteView>(root, "level-delete-view");
+            builder.RegisterViewUnmanaged<ProfileTransferWindowView>(root, "profile-transfer-view");
             builder.RegisterViewUnmanaged<StorageConsentView>(root, "storage-consent-view");
             builder.RegisterViewUnmanaged<TutorialOfferView>(root, "tutorial-offer-view");
 

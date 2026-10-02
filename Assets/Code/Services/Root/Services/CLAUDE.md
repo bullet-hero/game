@@ -340,6 +340,22 @@ rule costs nothing here.
   `TryGetBadge` answers a browser out of it, and `FlushAsync` would write it straight back over the
   file that was just removed. `StatisticsService` wraps them only to announce `BadgeUpdated`, and
   `Global` is `Reset()`, never reassigned, for the reason `LoadAsync` already records.
+- `Services/ProfileTransfer/` + `ViewsUnmanaged/ProfileTransferView.cs`/`ProfileTransferWindowView.cs`
+  - the whole profile as one zip and back (Settings > Other). `ProfileTransferService` orchestrates;
+  the format and the pure halves (layout, manifest, reader/writer, merge planner, `StatisticsMerge`)
+  are the SDK's `Services/Profile`. **An import never writes into the profile until the end**: it
+  unpacks into `profile-backups/staging/`, refuses the whole archive if any document is newer than
+  this build, builds the final trees there, writes the ONE backup
+  (`profile-backups/profile-backup.zip`) and only then swaps by rename (`ProfileSwap`, journalled,
+  rolled back on failure and again at boot by `RootEntryPoint` BEFORE settings are read). Every file
+  the feature writes on the device lives under `profile-backups/` - never `temporaryCachePath`, which
+  is another drive on a desktop and would turn the swap's renames into copies; the SAF transport's own
+  staged copies (`Specifics.Android`) are the one exception. **Settings are not swapped**: they arrive
+  through `GameData.PullSettings` and a save, keeping the local controls and graphics when the archive
+  came from the other platform class. **Statistics are suspended** (`StatisticsStore.SuspendWrites`)
+  across the swap and reloaded inside it. Import and restore are main-menu only; export is not. A merge
+  asks a second, risk-naming question between two loading sessions, since the loading screen draws
+  above every modal. The plan is `Docs/Plans/PROFILE_TRANSFER_PLAN*.md`.
 - `Services/LevelsCache.cs` / `Services/LevelsExplorer.cs` - level browser data source pair.
   `LevelsExplorer.IsWritable(info)` is the one answer to "may this level be written to" - edited in
   place, or deleted - and it lives here because this is the type holding both halves of it: the

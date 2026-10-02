@@ -328,6 +328,18 @@ namespace BH.Services.Root.Services
         /// <summary> Writes a fresh device-wide file over the one on disk, a newer one included. </summary>
         public UniTask OverwriteGlobalAsync() => _store.OverwriteGlobalAsync(_lifetime.Token);
 
+        /// <summary> Skips every flush until the handle is disposed - a profile import holds it while
+        /// stats/ is replaced. </summary>
+        public IDisposable SuspendWrites() => _store.SuspendWrites();
+
+        /// <summary> Drops the cache and reads stats/ back after a profile import replaced it. Whatever
+        /// was not flushed before the import began is gone, which is why the import flushes first. </summary>
+        public async UniTask ReloadAfterImportAsync()
+        {
+            await _store.DiscardPendingAsync(_lifetime.Token);
+            _badgeUpdated.OnNext(default);
+        }
+
         /// <summary> Reads several levels so a list can draw them. </summary>
         public async UniTask PrefetchAsync(IReadOnlyList<LevelId> levelIds,
             CancellationToken token = default)

@@ -14,6 +14,7 @@ using BH.SDK.Serialization.Serializers;
 using BH.SDK.Versions;
 using BH.Shared.Logging;
 using Cysharp.Threading.Tasks;
+using UniRx;
 
 namespace BH.Services.Root.Services
 {
@@ -47,6 +48,7 @@ namespace BH.Services.Root.Services
 
         private bool _dirtyGlobal;
         private bool _loaded;
+        private int _writeSuspensions;
 
         /// <summary> The device-wide statistics. Never null - a missing file is a fresh one. </summary>
         public GameStatistics Global { get; private set; } = new();
@@ -226,7 +228,18 @@ namespace BH.Services.Root.Services
         // since a flush is not the moment that decides whether they are kept. Turning the mode off
         // is, and it throws them away (DiscardPendingAsync): what was played anonymously never
         // reaches the disk.
-        private bool Suppressed => _fileLoader.GameSavesSuppressed;
+        //
+        // A PROFILE IMPORT suspends them the same way, for the length of its swap: stats/ is being
+        // replaced underneath this cache, and the thirty-second flush - or FlushBlocking on quit -
+        // landing in the middle would write the old numbers into the new folder.
+        private bool Suppressed => _fileLoader.GameSavesSuppressed || _writeSuspensions > 0;
+
+        /// <summary> Skips every flush until the handle is disposed, keeping the dirty marks. Nests. </summary>
+        public IDisposable SuspendWrites()
+        {
+            _writeSuspensions++;
+            return Disposable.Create(() => _writeSuspensions--);
+        }
 
         /// <summary> Throws away everything not yet written and reads the files back, so the session
         /// continues from what is on disk. What turning SuppressGameSaves off does. </summary>

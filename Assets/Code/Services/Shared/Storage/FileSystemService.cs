@@ -1,12 +1,11 @@
 using BH.Core.Utils;
-using BH.Services.Shared.Storage;
 using BH.Services.Shared.ViewsUnmanaged;
 using BH.Shared.Logging;
 using Cysharp.Threading.Tasks;
 using SFB;
 using UnityEngine;
 
-namespace BH.Services.GameEditor.Services
+namespace BH.Services.Shared.Storage
 {
     // OS-LEVEL FILE SYSTEM ACCESS, and it now has TWO backends rather than one platform test. The
     // vendored Standalone File Browser answers on Windows/Mac/Linux and the Editor; Android answers

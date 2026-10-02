@@ -69,6 +69,8 @@ namespace BH.Services.Shared.Statistics
         // because this is a game about surviving; then fewer hits, because two runs that both
         // finished are separated by how cleanly; then more lives left, then earlier. Comparing only
         // ever happens inside one RunProfile, so nothing here has to reason about difficulty.
+        // The SDK's BestRunOrder (profile merge) compares two STORED records by the same order -
+        // change one, change both.
 
         /// <summary> Whether a run beats the record currently filed. A null record is always beaten,
         /// which is what makes the first run of a profile its own record. </summary>

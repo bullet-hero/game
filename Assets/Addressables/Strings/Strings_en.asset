@@ -14561,6 +14561,224 @@ MonoBehaviour:
     m_Localized: The avatar passes through everything, so nothing can hit it. This is separate from Zen, where hits still land and the run just never ends. Runs without collision keep records of their own
     m_Metadata:
       m_Items: []
+  - m_Id: 38764666896244736
+    m_Localized: 'Your whole profile in one zip file and back: levels, statistics, settings, the library with its collections and, if you tick them, editor autosaves and error reports. Use it to move to another device or to keep a copy before reinstalling
+
+
+      <b>Replace</b> empties the ticked parts and puts in the ones from the file. <b>Merge</b> adds what is missing, takes the newer copy of a level you both have and keeps the higher statistics
+
+
+      <color=#E8B04B><b>Warning:</b></color> on a phone, uninstalling the game deletes the whole profile. Export it first
+
+
+      Before any import the game saves what it is about to replace to one backup, which you can restore, save elsewhere or delete here
+
+
+      More: <link="https://bullethero.space/en/docs/game/profile-transfer"><u>Profile transfer</u></link>'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666938187776
+    m_Localized: Profile transfer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666942382080
+    m_Localized: Exporting profile
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666942382081
+    m_Localized: Importing profile
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666946576384
+    m_Localized: Delete
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666946576385
+    m_Localized: Saved {0}, {1}
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 38764666950770688
+    m_Localized: No backup yet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666950770689
+    m_Localized: Restore
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954964992
+    m_Localized: Save as
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954964993
+    m_Localized: Backup before the last import
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954964994
+    m_Localized: Also save the backup to a folder
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954964995
+    m_Localized: Cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954964996
+    m_Localized: Editor autosaves
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954964997
+    m_Localized: Levels
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954964998
+    m_Localized: Library and collections
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954964999
+    m_Localized: Error reports
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965000
+    m_Localized: Settings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965001
+    m_Localized: Statistics
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965002
+    m_Localized: Clear profile cache
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965003
+    m_Localized: 'Everything profile transfers keep on this device will be deleted: the backup and whatever an interrupted transfer left behind, {0}. This cannot be undone. Continue?'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 38764666954965004
+    m_Localized: The backup will be deleted. This cannot be undone. Continue?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965005
+    m_Localized: 'The merge will add levels: {0}, replace with newer copies: {1}, keep yours: {2}. Files added: {3}, kept: {4}. The old copy of a replaced level stays only in the backup, and the next import overwrites that backup. Continue?'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 38764666954965006
+    m_Localized: Restore the backup from {0}? The parts of the profile it holds are replaced, and what they hold now becomes the new backup. Continue?
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 38764666954965007
+    m_Localized: Export
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965008
+    m_Localized: Everything ticked goes into one zip file. Keep it somewhere safe - on a phone, uninstalling the game deletes the profile
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965009
+    m_Localized: Export profile
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965010
+    m_Localized: Something went wrong and the profile was not changed. Details are in the log
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965011
+    m_Localized: Import
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965012
+    m_Localized: 'Profile from {0}, game version {1}. Files: {2}, {3}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 38764666954965013
+    m_Localized: Import profile
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965014
+    m_Localized: Import and restore are available from the main menu only
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965015
+    m_Localized: Merge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965016
+    m_Localized: Replace
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965017
+    m_Localized: The file is damaged and cannot be read
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965018
+    m_Localized: This zip is password-protected, and a profile never is
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965019
+    m_Localized: This profile is from a newer version of the game ({0}). Update the game to import it
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 38764666954965020
+    m_Localized: This zip is not a Bullet Hero profile
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965021
+    m_Localized: This is not a zip file
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965022
+    m_Localized: 'Profile cache cleared: {0}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 38764666954965023
+    m_Localized: 'Exported. Files: {0}, {1}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 38764666954965024
+    m_Localized: Profile imported
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965025
+    m_Localized: 'Profile merged. Levels added: {0}, replaced: {1}, kept: {2}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 38764666954965026
+    m_Localized: Backup saved
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965027
+    m_Localized: Profile transfer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965028
+    m_Localized: Levels are added, and a level you both have is replaced by the newer copy. Statistics keep the higher numbers. Library files, autosaves and reports are only added. The older copy of a replaced level stays only in the backup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965029
+    m_Localized: The ticked parts of your profile are replaced by the ones in the file. What they hold now is saved to a backup first
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38769492195532800
+    m_Localized: Save Settings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38769492258447360
+    m_Localized: Export cancelled
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38776581160689664
+    m_Localized: 'These parts of your profile will be replaced by the ones in the file: {0}. What they hold now goes to the backup first. Continue?'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
   references:
     version: 2
     RefIds:
@@ -14762,3 +14980,13 @@ MonoBehaviour:
         - id: 37653056569081861
         - id: 37653056569081868
         - id: 37688628931067904
+        - id: 38764666946576385
+        - id: 38764666954965003
+        - id: 38764666954965005
+        - id: 38764666954965006
+        - id: 38764666954965012
+        - id: 38764666954965019
+        - id: 38764666954965022
+        - id: 38764666954965023
+        - id: 38764666954965025
+        - id: 38776581160689664

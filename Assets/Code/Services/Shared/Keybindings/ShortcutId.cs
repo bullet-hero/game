@@ -142,6 +142,10 @@ namespace BH.Services.Shared.Keybindings
         /// <summary>Desktop only - a phone has one window and it is the screen.</summary>
         public const string ToggleFullscreen = "window.toggle_fullscreen";
 
+        /// <summary>Writes settings.json now, while the settings screen is open. Not in the editor's
+        /// context, where the same keys save the level.</summary>
+        public const string SettingsSave = "window.settings_save";
+
         #endregion
 
         #region Navigation

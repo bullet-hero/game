@@ -20,6 +20,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: e69ee519d7677e14898a3c0c7f9ef696, type: 2}
   - {fileID: 11400000, guid: f83b719bab5d5f0459259f4a88b172ec, type: 2}
   - {fileID: 11400000, guid: 85d8cffaaabcfcd40b4bbaf902d27d3c, type: 2}
-  _privateParents: []
+  _privateParents:
+  - {fileID: 11400000, guid: 90c8b3ae2c30ea948b201a8af77c3a66, type: 2}
   _definitions:
   - {fileID: 5897886265953266890, guid: e9f491f746852a34dbfa1495d011d9df, type: 3}

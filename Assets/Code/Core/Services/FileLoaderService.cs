@@ -118,6 +118,18 @@ namespace BH.Core.Services
         /// <c>settings.json</c> and by the statistics store for its files; set by GameSavesService. </summary>
         public bool GameSavesSuppressed { get; set; }
 
+        // WHAT THE PLAYER SEES OF A SETTINGS WRITE: Services.Root's SaveIndicatorView flashes an icon
+        // on it. Raised on the main thread after the file is on disk, never for a write the
+        // suppression skipped - the icon claims the change survived, so it must only answer one that did.
+
+        /// <summary> Raised on the main thread each time <c>settings.json</c> was written. </summary>
+        public event Action SettingsWritten;
+
+        private void NotifyWritten(string path)
+        {
+            if (path == FileNames.SettingsFileName) SettingsWritten?.Invoke();
+        }
+
         /// <summary> Writes a document atomically, off the main thread. Writes nothing for
         /// <c>settings.json</c> while <see cref="GameSavesSuppressed"/> holds. </summary>
         public async UniTask Save<TValue>(BasePathType pathType, string path, TValue value,
@@ -135,6 +147,7 @@ namespace BH.Core.Services
             await UniTask.RunOnThreadPool(() => WriteAtomic(uri, text, WriteDurability.Buffered),
                 cancellationToken: token);
             BHLogger.Log($"Save {typeof(TValue).Name} at {uri}", null, nameof(FileLoaderService));
+            NotifyWritten(path);
         }
 
         // SYNCHRONOUS, AND ONLY FOR Application.quitting. Everything else here is async because
@@ -159,6 +172,7 @@ namespace BH.Core.Services
                 var text = _serializationService.SerializeData(value);
                 WriteAtomic(uri, text, WriteDurability.Flushed);
                 BHLogger.Log($"Save {typeof(TValue).Name} at {uri}", null, nameof(FileLoaderService));
+                NotifyWritten(path);
             }
             catch (Exception e)
             {
@@ -747,12 +761,38 @@ namespace BH.Core.Services
         // Shared for ALL functions because disk write resource is limited
         private static CancellationTokenSource debounceSharedTokenSource = new();
 
+        // A DEBOUNCED WRITE IS A PROMISE THE PROCESS MAY NOT LIVE TO KEEP. On a phone the app is
+        // backgrounded the moment the player switches away, and Android may kill a backgrounded
+        // process without another frame - so a setting changed within the delay of leaving was
+        // simply never written, and came back as whatever the file held before. The newest pending
+        // write is therefore remembered, and FlushPendingBlocking writes it synchronously when the
+        // app loses focus or quits (Services.Root's PendingSaveFlushService). A flushed write is
+        // marked, so the debounce that scheduled it skips its own write when its delay runs out.
+
+        private sealed class PendingWrite
+        {
+            public Action Write;
+            public bool Flushed;
+        }
+
+        private PendingWrite _pending;
+
         public async UniTask DebounceSave<TValue>(BasePathType pathType, string path, TValue value,
             float delay = 0.5f, CancellationToken token = default)
         {
+            var pending = new PendingWrite();
+            pending.Write = () =>
+            {
+                if (GameSavesSuppressed && path == FileNames.SettingsFileName) return;
+                SaveBlocking(pathType, path, value);
+            };
+            _pending = pending;
+
             try
             {
                 await UniTask.WaitForSeconds(delay, cancellationToken: token);
+                if (_pending == pending) _pending = null;
+                if (pending.Flushed) return;
 
                 debounceSharedTokenSource.Cancel();
                 debounceSharedTokenSource = new CancellationTokenSource();
@@ -761,7 +801,20 @@ namespace BH.Core.Services
             }
             catch (OperationCanceledException)
             {
+                if (_pending == pending) _pending = null;
             }
+        }
+
+        /// <summary> Writes the newest debounced save now, on the calling thread, if one is still
+        /// waiting out its delay. For focus loss and quitting only. </summary>
+        public void FlushPendingBlocking()
+        {
+            var pending = _pending;
+            _pending = null;
+            if (pending == null || pending.Flushed) return;
+
+            pending.Flushed = true;
+            pending.Write();
         }
     }
 }

@@ -1,0 +1,36 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <!-- Style.uss is imported HERE and not in Root.uxml - see ContextMenu.uxml for why. -->
+    <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
+
+    <!-- The profile export and import window (ProfileTransferWindowView). Every label is filled from
+         C# and therefore carries `runtime-text`: the title and the confirm button change with the
+         direction, and the import message names a date, a version and a size. The category toggles
+         are reset on every open, never remembered. -->
+    <ui:VisualElement name="profile-transfer-view" class="safe-area-bleed nav-layer" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.4); display: none;">
+        <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 10%; right: 20%; bottom: 10%; left: 20%;">
+            <ui:VisualElement name="top" style="height: 12%; flex-direction: row;">
+                <ui:Label text="Profile" name="profile-transfer-title" class="text1 runtime-text" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
+            </ui:VisualElement>
+            <ui:ScrollView name="content" style="flex-grow: 1; padding-top: 4px; padding-right: 16px; padding-bottom: 4px; padding-left: 16px;">
+                <ui:Label text="" name="profile-transfer-message" class="text1 runtime-text" style="white-space: normal; margin-bottom: 8px;"/>
+                <ui:Toggle label="Levels" name="profile-transfer-levels" class="toggle1 runtime-text"/>
+                <ui:Toggle label="Statistics" name="profile-transfer-statistics" class="toggle1 runtime-text"/>
+                <ui:Toggle label="Settings" name="profile-transfer-settings" class="toggle1 runtime-text"/>
+                <ui:Toggle label="Library" name="profile-transfer-library" class="toggle1 runtime-text"/>
+                <ui:Toggle label="Editor autosaves" name="profile-transfer-backups" class="toggle1 runtime-text"/>
+                <ui:Toggle label="Error reports" name="profile-transfer-reports" class="toggle1 runtime-text"/>
+                <!-- Import only: hidden for an export. -->
+                <ui:VisualElement name="profile-transfer-import-options" style="margin-top: 8px;">
+                    <ui:DropdownField name="profile-transfer-mode" class="dropdown1 runtime-text" style="align-self: stretch; margin-left: 0; margin-right: 0;"/>
+                    <ui:Label text="" name="profile-transfer-warning" class="text1 runtime-text" style="white-space: normal; margin-top: 4px; opacity: 0.75;"/>
+                    <ui:Toggle label="Also save the backup to a folder" name="profile-transfer-backup-to-folder" class="toggle1 runtime-text" style="margin-top: 4px;"/>
+                </ui:VisualElement>
+            </ui:ScrollView>
+            <ui:VisualElement name="buttons" style="height: 16%; flex-direction: row; justify-content: center; align-items: center;">
+                <ui:Button text="Cancel" name="profile-transfer-cancel" class="btn1 runtime-text nav-first" style="flex-shrink: 0; font-size: 30px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 18px 30px;"/>
+                <ui:Button text="Confirm" name="profile-transfer-confirm" class="btn1 runtime-text" style="flex-shrink: 0; font-size: 30px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 18px 30px;"/>
+            </ui:VisualElement>
+            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;);"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

@@ -187,7 +187,6 @@ namespace BH.Services.GameEditor
             builder.Register<LibraryPickStaging>(Lifetime.Singleton).AsSelf();
             builder.Register<WorkshopPublishService>(Lifetime.Singleton).AsSelf();
             builder.Register<ResourceConflictResolver>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
-            builder.Register<FileSystemService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<ABFolderService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelArchiveService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
 

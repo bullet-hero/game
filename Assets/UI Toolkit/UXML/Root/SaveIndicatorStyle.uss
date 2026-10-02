@@ -1,0 +1,24 @@
+/* The settings-saved flash (SaveIndicatorView). A corner icon over every screen, so it never takes a
+   press: picking is off in the markup. The fade lives here - shown is instant (zero transition), and
+   dropping the class lets the base rule's transition carry the icon back to nothing.
+
+   0.6s IS A LITERAL because no token names a fade this long: `--transition-duration` is the 0.15s of
+   a hover, and an icon that vanished that fast would not be read at all. */
+
+.save-indicator {
+    position: absolute;
+    right: 16px;
+    bottom: 16px;
+    width: var(--size-image-width);
+    height: var(--size-image-width);
+    background-image: url("project://database/Assets/Art/Sprites/Vector/Save.svg?fileID=7388822144124034973&guid=516e4069e2fb7354c8fbffc403366dc6&type=3#Save");
+    -unity-background-image-tint-color: var(--color-foreground3);
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: 0.6s;
+}
+
+.save-indicator--shown {
+    opacity: 1;
+    transition-duration: 0s;
+}

@@ -45,7 +45,7 @@ namespace BH.Services.Shared.UI
             _input = dropdown.Q(className: BasePopupField<string, string>.inputUssClassName);
             if (_input != null) _input.style.display = DisplayStyle.None;
 
-            _group = new ToggleButtonGroup { allowEmptySelection = false, isMultipleSelection = false };
+            _group = new ToggleButtonGroup { allowEmptySelection = true, isMultipleSelection = false };
             _group.AddToClassList("btngroup1");
             _group.AddToClassList(UssClassName);
             _dropdown.Add(_group);
@@ -66,6 +66,13 @@ namespace BH.Services.Shared.UI
         // (first member None, default Bot) is where it was visible. A rebuild is still needed when
         // the NUMBER of choices moves, so that path is fenced too: _rebuilding for an event raised
         // inside it, and the stale check in OnPicked for one the dispatcher queued until after.
+        //
+        // AND THE GROUP MAY BE EMPTY, which removes the mechanism rather than fencing it. The rename
+        // and the two fences above held, yet the setting kept landing on None on a phone: as long as
+        // allowEmptySelection is false, Unity selects button 0 by itself whenever the group finds
+        // itself empty, and every path that reaches that state is one more fence to get right. With
+        // it true, nothing but a press ever selects a segment. The cost is that a press on the lit
+        // segment now CLEARS it, which OnPicked answers by lighting the dropdown's index again.
 
         /// <summary> Re-reads the dropdown's choices and selection. Call after every push. </summary>
         public void Refresh()
@@ -123,7 +130,16 @@ namespace BH.Services.Shared.UI
             if (_rebuilding) return;
 
             var index = e.newValue.GetFirstActiveValue();
-            if (index < 0 || index == _dropdown.index) return;
+            if (index < 0)
+            {
+                // A press on the lit segment cleared it; a segmented row always shows its value.
+                var current = _dropdown.index;
+                if (current >= 0 && current < _shown.Count)
+                    _group.SetSingleValueWithoutNotify(current, _shown.Count);
+                return;
+            }
+
+            if (index == _dropdown.index) return;
 
             // A state the group no longer holds is an event queued from a rebuild, not a press.
             if (_group.value.GetFirstActiveValue() != index) return;

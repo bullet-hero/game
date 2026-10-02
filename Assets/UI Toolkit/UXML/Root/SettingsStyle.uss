@@ -16,6 +16,12 @@
     flex-direction: column;
 }
 
+/* The one block the safe-area walk insets - see the comment on `body` in SettingsScreen.uxml. */
+.settings-body {
+    flex-grow: 1;
+    flex-direction: column;
+}
+
 /* The header is a fixed row so the tabs get every remaining pixel. Back sits FIRST, on the leading
    edge, because that is where a thumb and a mouse both look for it - and it is now one element
    rather than a rail. */
@@ -127,8 +133,45 @@
     min-width: 120px;
 }
 
+/* IN PORTRAIT THE VERSION LINE GETS A LINE OF ITS OWN, under the header row. Kept in the row it is
+   wider than the screen once Back and the title are beside it: being `nowrap` + `flex-shrink: 0`
+   (see above), it pushed the tab's reset and `?` past the right edge and ran off the panel itself.
+
+   Absolute rather than a wrapping row, because a wrap breaks in DOCUMENT order: the version sits
+   between the title and the tab actions, so wrapping it down drags the actions onto the line after
+   it, and USS has no `order` to say otherwise. Taken out of the flow, the row is Back, title,
+   actions again, and the header's bottom padding is the room the line is drawn in. */
+.portrait .settings-header {
+    padding-bottom: 28px;
+}
+
 .portrait .settings-version {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 28px;
+    padding: 0 8px;
     font-size: 16px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    -unity-text-align: middle-left;
+}
+
+/* A CHECKBOX IS NOT A COLUMN. In portrait the 38% label column left a toggle's caption three words
+   wide beside a control 30 points wide and half the row empty - long captions ran out of lines and
+   were cut. The caption takes the row and the box sits at its end, next to the `?`, which is where
+   a phone puts a switch. Tiles keep their own rule further down. */
+.portrait .settings-screen .toggle1 > .unity-toggle__label {
+    width: auto;
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+}
+
+.portrait .settings-screen .toggle1 > .unity-toggle__input {
+    flex-grow: 0;
+    flex-shrink: 0;
 }
 
 /* ============================================================

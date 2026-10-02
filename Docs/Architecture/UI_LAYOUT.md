@@ -62,6 +62,13 @@ the middle where they meet, and a view stopping short of the panel it lives in o
 The class says "I am a background, pass through me"; a screen PANEL is not a background and takes one
 margin as a block. Reach for `bleed` when exactly one child under it is the thing to inset.
 
+Settings hit the same defect from the other side: its `bg1--screen` root SHOULD bleed (it is opaque
+and `covers-world`, so a cutout left unpainted shows a cleared frame), but its header and its tabs
+were two children, so the top inset landed twice - a status-bar-sized hole between them in portrait.
+The answer there is a plain `settings-body` wrapper under the bleeding root, which takes the inset
+once. Removing the class, the editor screens' answer, is right only for a panel that need not reach
+the edge.
+
 ### Cadence and diagnostics
 
 The service re-applies every frame (`ApplyEveryFrame`, a `const` to flip): the walk descends through

@@ -13559,6 +13559,202 @@ MonoBehaviour:
     m_Key: hint_menu_level-no-collision
     m_Metadata:
       m_Items: []
+  - m_Id: 38764666896244736
+    m_Key: hint_settings_profile-transfer_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666938187776
+    m_Key: hint_settings_profile-transfer_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666942382080
+    m_Key: root_loading_exporting
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666942382081
+    m_Key: root_loading_importing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666946576384
+    m_Key: settings_profile-transfer_backup-delete
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666946576385
+    m_Key: settings_profile-transfer_backup-info
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666950770688
+    m_Key: settings_profile-transfer_backup-none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666950770689
+    m_Key: settings_profile-transfer_backup-restore
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954964992
+    m_Key: settings_profile-transfer_backup-save-as
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954964993
+    m_Key: settings_profile-transfer_backup-title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954964994
+    m_Key: settings_profile-transfer_backup-to-folder
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954964995
+    m_Key: settings_profile-transfer_cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954964996
+    m_Key: settings_profile-transfer_category-backups
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954964997
+    m_Key: settings_profile-transfer_category-levels
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954964998
+    m_Key: settings_profile-transfer_category-library
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954964999
+    m_Key: settings_profile-transfer_category-reports
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965000
+    m_Key: settings_profile-transfer_category-settings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965001
+    m_Key: settings_profile-transfer_category-statistics
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965002
+    m_Key: settings_profile-transfer_clear-cache
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965003
+    m_Key: settings_profile-transfer_confirm-clear-cache
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965004
+    m_Key: settings_profile-transfer_confirm-delete-backup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965005
+    m_Key: settings_profile-transfer_confirm-merge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965006
+    m_Key: settings_profile-transfer_confirm-restore
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965007
+    m_Key: settings_profile-transfer_export
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965008
+    m_Key: settings_profile-transfer_export-message
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965009
+    m_Key: settings_profile-transfer_export-title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965010
+    m_Key: settings_profile-transfer_failed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965011
+    m_Key: settings_profile-transfer_import
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965012
+    m_Key: settings_profile-transfer_import-message
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965013
+    m_Key: settings_profile-transfer_import-title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965014
+    m_Key: settings_profile-transfer_menu-only
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965015
+    m_Key: settings_profile-transfer_mode-merge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965016
+    m_Key: settings_profile-transfer_mode-replace
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965017
+    m_Key: settings_profile-transfer_refused-damaged
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965018
+    m_Key: settings_profile-transfer_refused-encrypted
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965019
+    m_Key: settings_profile-transfer_refused-newer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965020
+    m_Key: settings_profile-transfer_refused-not-profile
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965021
+    m_Key: settings_profile-transfer_refused-not-zip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965022
+    m_Key: settings_profile-transfer_result-cache-cleared
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965023
+    m_Key: settings_profile-transfer_result-exported
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965024
+    m_Key: settings_profile-transfer_result-imported
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965025
+    m_Key: settings_profile-transfer_result-merged
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965026
+    m_Key: settings_profile-transfer_result-saved
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965027
+    m_Key: settings_profile-transfer_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965028
+    m_Key: settings_profile-transfer_warning-merge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38764666954965029
+    m_Key: settings_profile-transfer_warning-replace
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38769492195532800
+    m_Key: settings_keybindings_window_settings_save
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38769492258447360
+    m_Key: settings_profile-transfer_result-export-cancelled
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38776581160689664
+    m_Key: settings_profile-transfer_confirm-replace
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

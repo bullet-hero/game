@@ -1,4 +1,6 @@
-﻿using System;
+﻿using BH.Services.Root.Services.ProfileTransfer;
+using BH.Services.Shared.Keybindings;
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using BH.Core.Models.Controls;
@@ -177,6 +179,7 @@ namespace BH.Services.Root.Views
         private readonly KeybindingsView _keybindingsView;
         private readonly ProfileView _profileView;
         private readonly CacheCleanupView _cacheCleanupView;
+        private readonly ProfileTransferService _profileTransfer;
 
         private readonly AsyncRunner _anyChangedRunner;
 
@@ -192,7 +195,8 @@ namespace BH.Services.Root.Views
             FileLoaderService fileLoader, ControlService controls, OrientationService orientation,
             ControlsActiveView controlsActive, ControlsCommonView controlsCommon,
             ControlsDeviceView controlsDevice, KeybindingsView keybindingsView,
-            ProfileView profileView, CacheCleanupView cacheCleanupView, ILocalizedText loc,
+            ProfileView profileView, CacheCleanupView cacheCleanupView,
+            ProfileTransferView profileTransferView, ProfileTransferService profileTransfer, ILocalizedText loc,
             DangerousActionView dangerousAction, FullscreenToggleService fullscreen,
             BuildSpecService buildSpec, GameSavesService saves, GameSavesFlow savesFlow,
             LaunchArgsService launchArgs, QuickSetupView quickSetup, VisualElement root) : base(root)
@@ -278,6 +282,8 @@ namespace BH.Services.Root.Views
             // The Other tab's storage rows. Adopted here for the reason every unmanaged view here is:
             // nothing else runs its InitializeImpl, and without it its four buttons are inert.
             AddChild(cacheCleanupView);
+            AddChild(profileTransferView);
+            _profileTransfer = profileTransfer;
 
             _anyChangedRunner = new AsyncRunner(OnAnyChanged);
 
@@ -291,8 +297,21 @@ namespace BH.Services.Root.Views
             _back.SubscribeCallback<ClickEvent>(Close).AddTo(_disposables);
             _reset.SubscribeCallback<ClickEvent>(Reset).AddTo(_disposables);
             _openFolder.SubscribeCallback<ClickEvent>(OpenFolder).AddTo(_disposables);
+
+            // Ctrl+S while this screen is up writes settings.json now, whatever is still waiting out
+            // its debounce included. Not offered in the editor's context, where it saves the level.
+            _keybindings.On(ShortcutId.SettingsSave).Subscribe(_ =>
+            {
+                if (IsVisible) ForceSave();
+            }).AddTo(_disposables);
             _quickSetupButton.SubscribeCallback<ClickEvent>(_ => Manager.Show<QuickSetupView>()).AddTo(_disposables);
             _quickSetup.Closed.Subscribe(_ =>
+            {
+                if (IsVisible) PushAll();
+            }).AddTo(_disposables);
+
+            // An imported profile replaced the settings this screen is showing.
+            _profileTransfer.Imported.Subscribe(_ =>
             {
                 if (IsVisible) PushAll();
             }).AddTo(_disposables);
@@ -579,6 +598,12 @@ namespace BH.Services.Root.Views
         // The folder settings.json itself lives in - the same root every save (levels/, resources/) sits
         // under, which is what a player is actually after when something needs hand-editing or attaching to
         // a bug report. Disabled rather than hidden where the OS has no such thing (mobile/WebGL).
+        private void ForceSave()
+        {
+            _fileLoader.FlushPendingBlocking();
+            _fileLoader.Save(BasePathType.PersistentData, FileNames.SettingsFileName, _gameData.Settings).Forget();
+        }
+
         private void OpenFolder(ClickEvent e)
         {
             PathUtils.OpenFolder(PathUtils.GetSaveRootDirectoryInfo().FullName);

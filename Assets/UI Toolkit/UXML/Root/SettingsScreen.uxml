@@ -9,6 +9,11 @@
     <ui:Template name="ProfilePanel" src="project://database/Assets/UI%20Toolkit/UXML/Root/Statistics/ProfilePanel.uxml"/>
     <ui:Template name="ColorWheelView" src="project://database/Assets/UI%20Toolkit/UXML/Values/ColorWheelView.uxml?fileID=9197481963319205126&amp;guid=9be05b378de713b498dbafc01cb9ba60&amp;type=3#ColorWheelView"/>
     <ui:VisualElement name="container" class="bg1 bg1--screen safe-area-bleed settings-screen">
+        <!-- NOT `safe-area-bleed`, and the reason this element exists. The container above bleeds so
+             its opaque background reaches the cutouts; the walk then insets each of ITS children on all
+             four edges, so with the header and the tabs as two children the top inset was paid twice,
+             a status-bar-sized hole between them in portrait. One block here takes one inset. -->
+        <ui:VisualElement name="body" class="settings-body">
         <ui:VisualElement name="header" class="settings-header">
             <ui:Button text="Back" name="back" icon-image="project://database/Assets/Art/Sprites/Vector/Back.svg?fileID=7388822144124034973&amp;guid=4de0993a39ad2e84cbd6616cb0430168&amp;type=3#Back" class="btn1 settings-back">
                 <Bindings>
@@ -1421,6 +1426,32 @@
                         </ui:VisualElement>
                         <ui:Label text="" name="cache-cleanup-result" class="text1 runtime-text" style="margin-top: 8px; white-space: normal; opacity: 0.75;"/>
                     </ui:VisualElement>
+                    <!-- THE WHOLE PROFILE IN ONE ZIP AND BACK (ProfileTransferView). Hidden where no
+                         picker exists; import and restore are main-menu only and say so in the note
+                         line. Every label is filled from C# and therefore carries `runtime-text`. -->
+                    <ui:VisualElement name="profile-transfer-panel" style="margin-top: 12px; margin-right: 6px; margin-bottom: 6px; margin-left: 6px;">
+                        <ui:VisualElement class="border-horizontal1">
+                            <ui:VisualElement class="border-line-horizontal2"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement style="flex-direction: row; align-items: center; margin-top: 8px; margin-bottom: 4px;">
+                            <ui:Label text="Profile transfer" name="profile-transfer-panel-title" class="text1 runtime-text" style="flex-grow: 1;"/>
+                            <BH.Services.Shared.Elements.HintWindowButton key="hint_settings_profile-transfer" class="hint-btn--window"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement style="flex-direction: row; margin-top: 4px;">
+                            <ui:Button text="Export" name="profile-transfer-export" class="btn1 runtime-text" style="flex-grow: 1; flex-basis: 0;"/>
+                            <ui:Button text="Import" name="profile-transfer-import" class="btn1 runtime-text" style="flex-grow: 1; flex-basis: 0;"/>
+                        </ui:VisualElement>
+                        <ui:Label text="" name="profile-transfer-note" class="text1 runtime-text" style="margin-top: 4px; white-space: normal; opacity: 0.75;"/>
+                        <ui:Label text="Backup" name="profile-transfer-backup-title" class="text1 runtime-text" style="margin-top: 8px;"/>
+                        <ui:Label text="" name="profile-transfer-backup-info" class="text1 runtime-text" style="white-space: normal; opacity: 0.75;"/>
+                        <ui:VisualElement style="flex-direction: row; margin-top: 4px;">
+                            <ui:Button text="Restore" name="profile-transfer-restore" class="btn-dangerous1 runtime-text" style="flex-grow: 1; flex-basis: 0;"/>
+                            <ui:Button text="Save as" name="profile-transfer-save-as" class="btn1 runtime-text" style="flex-grow: 1; flex-basis: 0;"/>
+                            <ui:Button text="Delete" name="profile-transfer-delete" class="btn-dangerous1 runtime-text" style="flex-grow: 1; flex-basis: 0;"/>
+                        </ui:VisualElement>
+                        <ui:Button text="Clear profile cache" name="profile-transfer-clear-cache" class="btn-dangerous1 runtime-text" style="margin-top: 4px;"/>
+                        <ui:Label text="" name="profile-transfer-result" class="text1 runtime-text" style="margin-top: 8px; white-space: normal; opacity: 0.75;"/>
+                    </ui:VisualElement>
                     <!-- ANDROID HAS NO STORAGE PERMISSION TO REVOKE, so this is where a folder grant
                          is given back instead. The whole panel hides itself where there is no native
                          storage - every desktop build - rather than standing empty, and every label
@@ -1451,5 +1482,6 @@
                 </Bindings>
             </ui:Tab>
         </ui:TabView>
+        </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

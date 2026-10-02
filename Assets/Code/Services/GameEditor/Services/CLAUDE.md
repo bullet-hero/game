@@ -381,16 +381,9 @@ DI singletons with editor-domain logic (selection, camera input, resource
   one that needs nothing prepared and survives a scrub. A baked bot has nothing to replay while the
   level changes under it, so a dropdown here would be an option with one correct answer. The launch
   screens (menu + the editor's own Play tab) are where a real `BotKind` is chosen, per run.
-- `FileSystemService` - native OS file-picker/reveal-in-explorer wrapper, with TWO backends: the
-  vendored Standalone File Browser on desktop and the Editor, and the Storage Access Framework on
-  Android (through `Services.Shared`'s `NativeStorageProvider`). **Its one `IsSupported` became four
-  capabilities** - `CanPickFile`/`CanPickFolder`/`CanSaveFile`, `CanRevealFolder` and
-  `CanUseRawPaths` - because Android has the pickers and neither of the other two. **The pickers are
-  `UniTask` on every platform** (SAF answers through an Activity result), and **what they return is
-  not always a path**: on Android it is a `content://` uri, and the only thing allowed to open one is
-  `Services.Shared`'s `PickedLocationStores`. Ask `CanUseRawPaths` before handing a picked location
-  to anything that takes a path - `ABFolderService` is exactly that and is desktop-only because of
-  it. See `Docs/Architecture/ANDROID_STORAGE.md`.
+- `FileSystemService` (the pickers) is no longer here: it moved to `Services.Shared`'s `Storage/`
+  and is registered in `RootScope`, since Settings' profile transfer needs a picker outside the
+  editor. This scope resolves the same instance from its parent.
 - `LevelArchiveService` - exporting the open level as an **archive**: a folder, a `.tar.gz` or a
   `.zip`, protected or not. It owns only the host's half - which folder the author picked and
   which thread the compression runs on; the format itself is the SDK's (`Services/LevelArchive`,

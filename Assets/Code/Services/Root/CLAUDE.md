@@ -72,9 +72,9 @@ that folder.
   error, hints, stats).
 - **`RootScope.ConfigureSharedUI`** registers everything that is every screen's and no screen's:
   `KeybindingsService`, the seven `Controls*View` panels, `KeybindingsView`, `ProfileView`,
-  `CacheCleanupView`, `StorageAccessView`, `SettingsView`, `QuickSetupView`, `ErrorView`,
+  `CacheCleanupView`, `ProfileTransferView`, `StorageAccessView`, `SettingsView`, `QuickSetupView`, `ErrorView`,
   `StatsOverlayView`, `LoadingScreenView`, the shared popups (`DangerousActionView`, `ContextMenuView`,
-  `LevelDeleteView`, `StorageConsentView`, `TutorialOfferView`, `UpdateRequiredView`), the two hint
+  `LevelDeleteView`, `ProfileTransferWindowView`, `StorageConsentView`, `TutorialOfferView`, `UpdateRequiredView`), the two hint
   surfaces and `HintRouter`, and `TooltipShortcutRegistry`/`TooltipView`. Much of
   it used to be registered three times over, once per screen scope, against three copies of the same
   markup in `MenuRoot`/`GameRoot`/`EditorRoot.uxml`.

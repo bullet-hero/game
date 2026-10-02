@@ -10,6 +10,8 @@
     <ui:Template name="DangerousAction" src="project://database/Assets/UI%20Toolkit/UXML/Root/DangerousAction.uxml"/>
     <ui:Template name="ContextMenu" src="project://database/Assets/UI%20Toolkit/UXML/Root/ContextMenu.uxml"/>
     <ui:Template name="LevelDeleteWindow" src="project://database/Assets/UI%20Toolkit/UXML/Root/LevelDeleteWindow.uxml"/>
+    <ui:Template name="ProfileTransferWindow" src="project://database/Assets/UI%20Toolkit/UXML/Root/ProfileTransferWindow.uxml"/>
+    <ui:Template name="SaveIndicator" src="project://database/Assets/UI%20Toolkit/UXML/Root/SaveIndicator.uxml"/>
     <ui:Template name="StorageConsent" src="project://database/Assets/UI%20Toolkit/UXML/Root/StorageConsent.uxml"/>
     <ui:Template name="TutorialOffer" src="project://database/Assets/UI%20Toolkit/UXML/Root/TutorialOffer.uxml"/>
     <ui:Template name="QuickSetup" src="project://database/Assets/UI%20Toolkit/UXML/Root/QuickSetup.uxml"/>
@@ -28,6 +30,9 @@
         <!-- Beside it and for the same reason: one delete window for the whole game, reachable from
              both level browsers and from the editor's Dangerous Zone. -->
         <ui:Instance template="LevelDeleteWindow" name="level-delete-container" picking-mode="Ignore" class="safe-area-bleed" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
+        <!-- Opened from Settings, so above it; a merge's risk question is the dangerous-action
+             window, which this one hides itself before asking. -->
+        <ui:Instance template="ProfileTransferWindow" name="profile-transfer-container" picking-mode="Ignore" class="safe-area-bleed" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
         <ui:Instance template="StorageConsent" name="storage-consent-container" picking-mode="Ignore" class="safe-area-bleed" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
         <ui:Instance template="TutorialOffer" name="tutorial-offer-container" picking-mode="Ignore" class="safe-area-bleed" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
         <!-- One update window for the whole game: the menu, the game and the editor all refuse a
@@ -45,6 +50,9 @@
              which a menu may cover. It survives a screen swap now that it lives here, so whoever
              opens one closes it on the way out. -->
         <ui:Instance template="ContextMenu" name="context-menu-container" picking-mode="Ignore" class="safe-area-ignore" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
+        <!-- Over every screen and modal, under the loading screen: a settings write can follow a
+             change made in any of them, and the flash must not draw over a load. -->
+        <ui:Instance template="SaveIndicator" name="save-indicator-container" picking-mode="Ignore" class="safe-area-bleed" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
         <ui:Instance class="safe-area-bleed" template="LoadingScreen" name="loading-screen" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;"/>
         <ui:Instance class="safe-area-bleed nav-layer covers-world" template="ErrorScreen" name="error-screen" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;"/>
         <ui:Instance template="FieldInputWindow" name="field-input-container" picking-mode="Ignore" class="safe-area-bleed" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>

@@ -43,7 +43,7 @@ namespace BH.Services.Shared.Progress
         {
             LoadingStage.Unloading, LoadingStage.Reading, LoadingStage.Validating,
             LoadingStage.Resources, LoadingStage.Building, LoadingStage.Saving, LoadingStage.Creating,
-            LoadingStage.Deleting, LoadingStage.Baking,
+            LoadingStage.Deleting, LoadingStage.Baking, LoadingStage.Exporting, LoadingStage.Importing,
         };
 
         /// <summary> What <see cref="Progress"/> reads as while no stage offers a number. </summary>

@@ -6,6 +6,7 @@ using BH.Core.Utils;
 using BH.SDK.Models;
 using BH.SDK.Versions;
 using BH.Services.Root.Services;
+using BH.Services.Root.Services.ProfileTransfer;
 using BH.Services.Shared;
 using BH.Services.Shared.Steam;
 using BH.Services.Shared.Build;
@@ -33,14 +34,17 @@ namespace BH.Services.Root
         private readonly BuildSpecService _buildSpec;
         private readonly GameSavesService _saves;
         private readonly GameSavesFlow _savesFlow;
+        private readonly ProfileTransferService _profileTransfer;
 
         private readonly CompositeDisposable _disposables = new();
 
         public RootEntryPoint(GameData gameData, ScopeManager scopeManager,
             PlayerService playerService, FileLoaderService fileLoader, ControlService controls,
             StatisticsService statistics, LaunchArgsService launchArgs, UserLogger logger,
-            BuildSpecService buildSpec, GameSavesService saves, GameSavesFlow savesFlow)
+            BuildSpecService buildSpec, GameSavesService saves, GameSavesFlow savesFlow,
+            ProfileTransferService profileTransfer)
         {
+            _profileTransfer = profileTransfer;
             _saves = saves;
             _savesFlow = savesFlow;
             _gameData = gameData;
@@ -90,6 +94,10 @@ namespace BH.Services.Root
             // missing settings.json is seeded straight away, and under the launch argument even
             // that seed is one of the game's own saves.
             if (_launchArgs.Args.SuppressGameSaves) _saves.Add(GameSavesSuppression.LaunchArgument);
+
+            // BEFORE ANYTHING READS THE PROFILE: a profile import that died mid-swap may have
+            // settings.json, stats/ or levels/ moved aside, and its journal is what puts them back.
+            _profileTransfer.RecoverIfInterrupted();
 
             await LoadSettings();
 
