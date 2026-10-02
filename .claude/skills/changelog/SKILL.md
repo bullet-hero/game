@@ -247,9 +247,9 @@ The body...
   (`git ls-tree gvX.Y.Z Assets/Plugins/BH.SDK`). One line per language, after a blank line:
 
   ```markdown
-  Commits: game `70bc3b29`, SDK `dfc8d5dc`
-  Коммиты: игра `70bc3b29`, SDK `dfc8d5dc`
-  提交：游戏 `70bc3b29`，SDK `dfc8d5dc`
+  Commits: game `c4bcbaea`, SDK `7bd90ff0`
+  Коммиты: игра `c4bcbaea`, SDK `7bd90ff0`
+  提交：游戏 `c4bcbaea`，SDK `7bd90ff0`
   ```
 
   The tag must exist first, so the line is added at stage 3, after

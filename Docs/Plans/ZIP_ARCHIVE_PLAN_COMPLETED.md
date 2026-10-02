@@ -320,8 +320,8 @@ format and the level.
 
 ## Risks
 
-1. **`Assets/link.xml` is missing** - verified. It was added in `b4d91b8a` and lost in `030b96d6`
-   (`git show 030b96d6^:Assets/link.xml` recovers it), while `.claude/rules/dependencies.md` and the
+1. **`Assets/link.xml` is missing** - verified. It was added in `b178dafe` and lost in `2a40fea8`
+   (`git show 2a40fea8^:Assets/link.xml` recovers it), while `.claude/rules/dependencies.md` and the
    package history both state it exists and preserves BouncyCastle and SharpZipLib whole. Zip is
    referenced directly rather than reflectively, so this work needs no new entry - but either the
    file comes back or both documents get corrected. Leaving two documents lying is not an option.

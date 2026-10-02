@@ -114,7 +114,7 @@ Every item here gets its **own** plan in `Docs/Plans/`. Do not merge them.
       which track is the music, so the RECORD says it about itself (`ResourceMeta.ResourceFeatured`,
       generic rather than audio-only). A level holding exactly one audio record gets the line without
       the flag, which is what makes every level authored before it benefit.*
-- [x] **Theme editor: the 8 × 8 grid is broken.** The 40 → 56 cell bump (`44963b48`) resized the
+- [x] **Theme editor: the 8 × 8 grid is broken.** The 40 → 56 cell bump (`ab4808ab`) resized the
       ThemeRef picker grid correctly (496px, `flex-shrink: 0`, no fixed height) and left the theme
       editor grid at an exact 480 × 480 - 8 × 60 with zero slack and the default `flex-shrink: 1`, so
       the eighth cell wrapped. The editor grid now mirrors the picker’s line; no plan file needed.

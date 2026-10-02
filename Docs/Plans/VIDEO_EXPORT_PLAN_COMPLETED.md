@@ -436,7 +436,7 @@ Read first: root `CLAUDE.md`, `Assets/Code/Services/GameEditor/CLAUDE.md` and it
 ### Phase 7 - profile transfer: `Recordings` category (a ProfileManifest bump)
 
 > **Correction (2026-10-02): NO bump.** `ProfileManifest` is not in the `gv1.1.0` release (SDK
-> commit 9311b96 has no such file; it arrived in 48cedbf on 2026-10-02), so no player has one on
+> commit a0cdb96 has no such file; it arrived in 0ccc030 on 2026-10-02), so no player has one on
 > disk and `ProfileCategory.Recordings` was added in place. Landed: the category (off by default),
 > `ProfileLayout`, both profile views, the UXML toggle, a `Layout_MapsEveryPathToItsCategory` line.
 > `.tmp/` is excluded by ONE SDK rule, `ProfileLayout.IsTransient` (name: `FileNames.RecordingsTempDirectory`,
