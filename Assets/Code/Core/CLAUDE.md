@@ -34,7 +34,7 @@ describes it; each loads only when you touch a file in that folder.
 | `Models/States/PostProcessing/` | one `<Effect>State` per URP volume effect (Bloom, ChromaticAberration, Vignette,… | `Models/CLAUDE.md` |
 | `Models/Interfaces/` | the `unmanaged`-constraint interfaces every `*KeyState`/`*State` implements (`IFloatState`,… | `Models/CLAUDE.md` |
 | `Models/Primitives/` | `ResourceId` (runtime-only load-session id, `0` = null/undefined, not persisted - distinct… | `Models/CLAUDE.md` |
-| `Models/Components/` | `IComponentData`/`IEnableableComponent` ECS tag/value components for `Entities.Graphics`… | `Models/CLAUDE.md` |
+| `Models/Components/` | `IComponentData` ECS value components for `Entities.Graphics`… | `Models/CLAUDE.md` |
 | `Models/Scriptables/` | author-configured `ScriptableObject` presets consumed by `GameResources`:… | `Models/CLAUDE.md` |
 | `Utils/` | static math/helper classes: `EffectGameStatic`/`AudioGameStatic` (shader-property/… | `Utils/CLAUDE.md` |
 | `Extensions/` | static extension methods operating across the two data shapes (see "Mental model" above):… | `Extensions/CLAUDE.md` |
@@ -136,7 +136,7 @@ geometry**, and the render path it takes is a per-object decision made once, at 
   1 across its longer axis) and makes the rect honest, which is what `PickObjectsJob`, every
   gizmo and every overlay already assumed. `VisualPivot` is gone: the offset it carried is now the
   pivot that rotates a shape about its CENTRE OF MASS - same numbers, opposite role - and lives in
-  `BH.Shared.alignment` as `equilateral3/5/7/9/11` and `rightTriangle`, offered on the Pivot field
+  `BH.SDK.alignment` as `equilateral3/5/7/9/11` and `rightTriangle`, offered on the Pivot field
   by `Services.GameEditor`'s `ShapePivotPresetFactory`. Only six forms need one; every even-sided
   polygon and the circle balance on their box centre exactly.
 - **A form's offset is shared by every shape built from it.** A slice, a ring or an inversion of a
@@ -205,7 +205,7 @@ geometry**, and the render path it takes is a per-object decision made once, at 
   otherwise have to prove: every alpha it draws with is 1. Nothing re-checks it.
 - **Per-texture lookups all key off `TextureResourceId`**: `ResourceId2MaterialId` /
   `ResourceId2MaterialIdOpaque` (one batch material per render path, picked per object by
-  `BuildInstancesJob.GetMaterialId`), `ResourceId2MeshId`,
+  `BuildInstancesJob.GetMaterialId`),
   `ResourceId2DefaultUV`, `ResourceId2TextureOpaque`. The last one answers "yes" for a user image
   only when its format carries no alpha channel at all - content is still never scanned (that would
   be a CPU read of every user texture at load), so anything with an alpha channel is conservatively

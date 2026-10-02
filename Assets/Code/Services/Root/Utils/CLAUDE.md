@@ -19,7 +19,8 @@ tree is reachable only through `RegisterUIReloadCallback`. `ScreenPanel` is what
 `Root.uxml` that everything else addresses.
 
 - `BaseInframeService` - `IInitializable, IDisposable, ITickable`. `Create` runs once at scope
-  `Initialize`, `Update(ref levelState, ref levelFrameState)` runs every `Tick()` unconditionally,
+  `Initialize`, `Update(ref levelState, ref levelFrameState)` runs every `Tick()` regardless of playback (skipped
+  only while either state is uninitialized or `Hidden` is true - hiding is `Destroy`/`Create`),
   `Destroy` runs on scope `Dispose`. Use for overlays/visuals that must exist and update regardless
   of whether a level is currently playing (e.g. selection outlines, camera-bounds overlay in the
   editor - they need to render even while paused).
@@ -33,15 +34,14 @@ tree is reachable only through `RegisterUIReloadCallback`. `ScreenPanel` is what
   loaded/playing (they get destroyed and recreated across level loads, not just once per scope).
   Both `Menu`/`Game`/`Editor` scopes can use this - it doesn't assume the editor is active.
 - `BaseAvatarService` - `IInitializable, IDisposable`, a 4th base class specifically for driving an
-  in-frame player avatar. Wires `PlayerService.LevelStarted`/`LevelStopped`/`LevelSimulated` plus
-  `Keybindings.SubscribeInteract`/`SubscribeSpace`/`SubscribeShift` (all gated behind
-  `PlayerService.AllowInput`), and exposes `GetDirection()`/`ClampToCameraView(...)` helpers.
-  It also subscribes `Keybindings.VirtualSpace` into the same gated `SpaceOnPerformed` (a `TODO`
-  temporary line - see `Services.Shared`'s virtual input layer): an on-screen button has no
-  `InputAction` behind it, so it passes `default` for the `CallbackContext` every implementation
-  ignores anyway.
-  `Services.Game`'s `GameAvatarService` and `Services.GameEditor`'s in-editor-preview avatar service
-  both subclass this instead of duplicating the wiring.
+  in-frame player avatar. Wires `PlayerService.LevelStarted`/`LevelStopped`/`LevelSimulated` and
+  subscribes to no keybinding at all: movement and dash come from `ControlService` as one
+  `AvatarInput` per frame (`GetInput`/`DriveAvatar`, dash a flag on the sample), or from the
+  `BotService` when `ActiveBot` names one. Two gates - `AllowSimulation` (`PlayerService.AllowInput`)
+  for the bot, the overridable `AllowInput` for the human's hands. Also exposes
+  `ClampToCameraView(...)`.
+  `GameAvatarService` (`Services.Game`), `EditorAvatarService` (`Services.GameEditor`),
+  `MenuAvatarService` and `SandboxAvatarService` all subclass this instead of duplicating the wiring.
 
 All three read/write `ref GameData.LevelState` and `ref LevelPlayer.LevelFrameState` directly -
 per root CLAUDE.md's note on empty keyframe collections, any `Update` override reading a keyframe

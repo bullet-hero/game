@@ -112,5 +112,5 @@ matters to more than the settings screen.
 - **`ControlBindings` reads the SDK's masks by POSITION, not by symbol** - South, not Cross or A -
   so a player switching pad brands keeps the binding and only the glyph changes. Edges use
   `WasPressedThisFrame`: a dash is an edge, and reading the level would re-fire it every held frame.
-- The player-facing surface is `Services.Root`'s `Controls*View` set (seven views, one foldout per device, registered by all
-  three screen scopes); the authored model is the SDK's `ControlsSettings`.
+- The player-facing surface is `Services.Root`'s `Controls*View` set (seven views, one foldout per device, registered once in
+  `RootScope`); the authored model is the SDK's `ControlsSettings`.

@@ -11,7 +11,7 @@ layer-wide conventions. This file is folder-local.
   caller gets. It is still DROPPED - the author pressed the same button twice, they did not ask
   for a second save - but it is no longer **silent**: it sounds `UiSound.Error`, because no save
   and no answer is indistinguishable from a button that does not work. Its `AppAudioService`
-  parameter is optional purely because ten fixtures construct this gate directly.
+  parameter is optional purely because two test fixtures (eleven call sites) construct this gate directly.
   The gate has to sit in the SERVICE and not only on the
   buttons: a disabled button says nothing to `ShortcutId.EditorSave` or to the command palette. It
   also ticks every spinner from one angle, so no two can drift apart on screen.

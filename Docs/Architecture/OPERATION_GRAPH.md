@@ -10,7 +10,7 @@ into any node of it: Level Settings > **History**.
 ## The graph owns every operation
 
 Replaying a branch needs live instances, so the graph is the owner. One owner, therefore one
-capacity: `LevelEditorSettings.OperationGraphLength` (**512**), not the 128 the two buffers shared,
+capacity: `UserSettings.GameEditor.Savings.HistoryLength` (**512** by default), not the 128 the two buffers shared,
 since branches multiply nodes.
 
 ## Ctrl+Z / Ctrl+Y did not change

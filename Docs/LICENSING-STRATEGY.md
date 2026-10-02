@@ -224,7 +224,7 @@ reasoning behind each item is `LICENSING_ENFORCEMENT_PLAN.md`.
 
 The whole SDK-side model and the check that uses it: unspecified-by-default resource licensing,
 `PermissionGrant` (Option B, with scope/expiry/proof), content hashes, `NoLicenseSourceType` on
-`NoSpecifiedLicense`, `PublishProfile` with its three presets, the `TrustedSource` roster, size
+`NoSpecifiedLicense`, `PublishProfile` with its four presets, the `TrustedSource` roster, size
 limits (per resource / per data file / per level, `PublishPayload` carrying the measurements), and
 `PublishReadinessAnalyzer` with its meta-only and full passes - plus tests for all of it.
 
@@ -249,7 +249,6 @@ changing code. That is what makes it first rather than merely next.
   `DirectUrl` resource gets no digest at all.
 - **Publish gate in the editor.** A panel that runs `PublishReadinessAnalyzer` against a chosen
   profile and lists errors and reviews with jump-to-resource; the same call blocks the upload button.
-  Steamworks is not in the project yet, but the panel does not depend on it.
 - **Age rating required from day one.** Follows from the gate: the Workshop flow must use a profile
   with `RequireAgeRating`, or the catalogue fills with `Unrated` levels whose authors have moved on.
 - **Permission request template** reachable from the editor - a button beside the grant list that
@@ -278,7 +277,7 @@ carry as a text or bytes resource.
 - **Curated resource library** - the GD Music Library equivalent. What makes a mobile catalogue
   possible, and the reason levels built on it port between channels unchanged.
 - **In-build credits** for the game's own third-party assets (Icons8 icons, the Figma UI concepts).
-  `CREDITS.md` currently lives inside the SDK submodule and never reaches a player. It is also
+  The `CREDITS.md` files live under `Assets/Art/` and never reach a player. It is also
   item 5 of `LICENSING-CLIENT.md`'s run-up table - the same work satisfies both.
 - **`THIRD-PARTY-NOTICES.md`**, `LICENSE-ASSETS` and `TRADEMARK.md` - required for a store release
   and again for opening the client; see `LICENSING-CLIENT.md` §4.

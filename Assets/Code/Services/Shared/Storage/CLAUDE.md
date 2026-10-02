@@ -11,4 +11,4 @@ layer-wide conventions. This file is folder-local.
   scheme test, since `C:\Levels` carries a colon where a scheme's would be) and
   `PickedLocationStores` (**the only thing allowed to open a picked location**, which is what lets
   `FileSystemService` keep returning a bare `string` at all). Covered by `Tests/PickedLocationTests`.
-  See root CLAUDE.md, "Reaching the file system on Android".
+  See `Docs/Architecture/ANDROID_STORAGE.md`.

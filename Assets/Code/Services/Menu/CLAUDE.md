@@ -7,22 +7,22 @@ animated background). Depends on `Core`, `GamePlayer` (background rendering via 
 NOT depend on `GameEditor`/`Services.GameEditor` - this is the smallest of the three screen scopes.
 
 Read root `CLAUDE.md` first for project-wide rules (code/text first, Unity assets only in small
-reported edits, no `.asmdef` creation, English-only comments, UIToolkit `.uxml` yes/`.uss` no,
+reported edits, no `.asmdef` creation, English-only comments, UIToolkit `.uxml`/`.uss` both editable with fixed placement,
 empty keyframe collections are valid data, etc.) - this file only adds folder-local context.
 
 ## Composition root
 
-- `MenuScope.cs` - the `RootChildLifetimeScope` for this screen. Registers `KeybindingsService`,
-  `MenuBackgroundService` and the two backgrounds it switches between, `GameCycleService`,
-  `MenuAvatarService`, `MenuCameraService`, `MenuEntryPoint` as singletons, plus the settings
+- `MenuScope.cs` - the `RootChildLifetimeScope` for this screen. Registers `GameCycleService`,
+  `MenuAvatarService`, `MenuBackgroundService` and the two backgrounds it switches between,
+  `MenuCameraService`, `MenuEntryPoint` as singletons, plus the settings
   ScriptableObjects (`BackgroundShapesService.Settings`, `ArenaSettings` (`Services.Shared.Arena`),
   `MenuSettings`) via `RegisterInstance`. **The two backgrounds are registered
   `AsSelf()` only** - registering their interfaces would let VContainer initialize and tick one the
   player did not pick.
-  `ConfigureUI` wires **six** views via `RegisterView` (all managed - visibility owned by
-  `ViewManager`, there is no `ViewsUnmanaged` split like `Services.GameEditor` has, because this
-  screen has no nested/tab UI): the four local views below, plus `SettingsView` and `ErrorView` -
-  both types now live in `BH.Services.Root.Views`, not in this folder or `Services.Shared`.
+  `ConfigureUI` wires **six** managed views via `RegisterView` (visibility owned by `ViewManager`):
+  `StartMenuView`, `ExitGameView`, `LevelsView`, `LevelView` and the two credits modals, plus the
+  one unmanaged `DeviceToastView`. `SettingsView` and `ErrorView` are not registered here - they
+  live in `BH.Services.Root.Views` and are registered once, in `RootScope`.
 - `MenuEntryPoint.cs` - `IStartable`. Applies `BH.Core.Utils.CameraMath.DefaultCameraTransform` to the
   scene camera, then shows `StartMenuView`. `MenuCameraService` (in `Services/`) does the exact same
   camera-transform reset and also runs on `Start()` - both exist because `LevelView`/`Game` playback
@@ -210,7 +210,7 @@ empty keyframe collections are valid data, etc.) - this file only adds folder-lo
   since it's swapping the whole `LifetimeScope`, not a view within this one.
 - **Cancel/Escape binding**: any view that should close on Cancel (`StartMenuView` opens
   `ExitGameView`, `LevelsView`/`ExitGameView` close themselves) subscribes
-  `_keybindings.SubscribeCancel(...)` in `ShowImpl` and disposes it in `HideImpl` - never subscribed
+  `_keybindings.SubscribeCancelWindow(...)` in `ShowImpl` and disposes it in `HideImpl` - never subscribed
   for the view's whole lifetime, only while actually visible. Follow this pattern for any new
   cancel-sensitive view added here.
 - **`GameData` is the only cross-screen state carrier** used in this folder - `LevelsView` sets

@@ -26,7 +26,7 @@ layer-wide conventions. This file is folder-local.
   driving it, which is what keeps four devices x three modes from arriving at `AvatarController` as
   twelve cases. The chase is deliberate and not a snap - the avatar drives towards `Target` at its
   own move speed and lags behind a fast mouse. It is also **the only thing a bot may produce** (see
-  root CLAUDE.md, "Bots").
+  `Docs/Bots/README.md`).
 
 ## The body is a grid, and the ring under it is its skeleton
 
@@ -55,7 +55,7 @@ shape is what this wanted to be and is not drawable, so the shell is built out o
   spreads them by construction: rank 0 goes first, rank 24 last. `AvatarData` caches the ranks beside
   the skin colours and rebuilds them when the seed changes.
 - **Rim first, along a few short tears.** Three weights that sum to one - distance from the centre
-  (0.68), a wound (0.18) and noise. The first balance was 0.45/0.3/0.25 and read wrong: the tears cut
+  (0.8), a wound (0.12) and noise. The first balance was 0.45/0.3/0.25 and read wrong: the tears cut
   so far in that the body lost its middle while the rim was still there, which is a hole rather than
   erosion. The tears are short now (`WoundDepthMin`/`Max`, 0.18-0.38 of the body) and break the
   outline up instead of reaching for the centre.
@@ -123,7 +123,7 @@ Four pure types carry everything the avatar says about itself, all of them testa
   thing that encodes health. When skins land these become `AvatarSkinState` fields and the ping
   colour becomes per-player.
 
-**Who feeds them.** All three screens do, every frame - `AvatarController.SetLives` (the count the
+**Who feeds them.** All four screens do, every frame - `AvatarController.SetLives` (the count the
 run was GIVEN and the count LEFT, two different questions) plus `HitboxOpacity` from
 `UserSettings.Interface.HitboxRingOpacity`. A controller nobody calls `SetLives` on draws no ring at
 all; the menu arena and the editor preview both call it with `(0, 0)`, i.e. immortal, so their ring

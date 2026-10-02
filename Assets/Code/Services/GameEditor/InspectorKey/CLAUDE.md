@@ -75,10 +75,10 @@ right-panel "Keyframe" tab: `InspectorKeyView` routes through **three**
   beside a dash, not as two dashes. Write the VALUE first and the flag second, and clear the flag
   when the targets agree - a control left flagged shows a dash over a good value forever.
 
-- **Generic keyframe value tracks** (Position/Rotation/Scale/Size/Anchors/Pivot/FontSize) all
+- **Generic keyframe value tracks** (Position/Rotation/Scale/Size/Anchors/Pivot) all
   subclass `InspectorKeyValueTrackView<TValue, TKeyframe, TValueViewImpl>` - only implement
-  `GetKeyframes`/`ExtractValue`/`BuildKeyframe`. Color and UV are hand-rolled
-  (`InspectorKeyColorView`, `InspectorKeyUVView`) because their payload shape isn't a single
+  `GetKeyframes`/`ExtractValue`/`BuildKeyframe`. Color, UV and FontSize are hand-rolled
+  (`InspectorKeyColorView`, `InspectorKeyUVView`, `InspectorKeyFontSizeView`) because their payload shape isn't a single
   polymorphic value.
 
 - **A numeric field whose SDK rule has real bounds is a `BoundedFieldRow`, not a bare `FloatField`.**
@@ -90,7 +90,7 @@ right-panel "Keyframe" tab: `InspectorKeyView` routes through **three**
   older declarative form of the same idea and stays as it is; anything new uses the row. Still on
   bare fields, and next in line: the `*ValueView` family (Position/Scale/Size/Anchors/Pivot/Zoom
   take no range at all yet), `InspectorRectView`'s Layer, `InspectorEventKeyScreenLimitView`,
-  `InspectorEventKeyCameraShakeView`, `InspectorEffectCoreView`/`ConfigView`.
+  `InspectorEffectCoreView`/`ConfigView` (`InspectorEventKeyCameraShakeView` has moved onto the row).
 
 - **Rotation is stored/processed in radians everywhere except the UI boundary** - only
   `InspectorKeyRotationView` (via `Utils/AngleUnits`) converts to/from `GameEditorSettings.Interface.RotationDisplayUnit`.

@@ -197,7 +197,7 @@ none of these match (see "Direct `LevelEditorOperation`" below).
   level is bounded by nothing, so it keeps `SecondsExists` from the frame handed in - which is also
   what keeps the layer search honest, since `LayerMath` answers "what is occupied over THESE frames"
   and a whole-level window would make every new object climb one layer higher than the last.
-  `FindFirstFreeLayer(scope, startLayer, parentId)` picks the new object's `Layer`: it searches
+  `FindFirstFreeLayer(scope, startLayer, parentId, window)` picks the new object's `Layer`: it searches
   upward for the smallest **local** layer whose **effective** (parent-chain-summed, via `Core`'s
   `LayerMath`) layer isn't already taken anywhere in the scope. Two objects under different parents
   can share a local layer without colliding, and can collide despite differing local layers -

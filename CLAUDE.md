@@ -190,7 +190,7 @@ has its own `CLAUDE.md`, which loads when you work in it.**
 
 - **Shared** - engine-light cross-cutting utilities: `Async`, `Collections`, `Extensions`, `Logging`
   (`BHLogger`), `Primitives` (bitsets, 64-bit vector types, `SerializableGuid`), `Spatial`, `States`,
-  `Transforms`, `Utils`, plus an `AsmRefs/` folder that compiles one file into Unity's own
+  `Utils`, plus an `AsmRefs/` folder that compiles one file into Unity's own
   `Unity.Collections` assembly. No dependents below it.
 - **Core** (→ Shared) - engine-agnostic domain models and services: `Models`, `Services`
   (`ResourceManager`, Addressable/File/Web loaders, registries for colliders/textures/shape
@@ -351,7 +351,7 @@ same way through `VisualEffect.startSeed`.
 An object's `Positions`/`Rotations`/`Scales`/`Sizes`/`AnchorsMin`/`AnchorsMax`/`Pivots` (each a
 `NativeListedHashMap<int, ...KeyState>` slice, one per field, on `RectInstancesGroup` etc.) can
 legitimately have zero keyframes - that just means the object uses the fallback in
-`BH.Shared.defaults` (`defaults.position`, `defaults.size`, …) for that field.
+`BH.SDK.defaults` (`defaults.position`, `defaults.size`, …) for that field.
 
 `FrameMath.GetGlobalFloat2`/`GetGlobalFloat`/etc. already implement this
 (`if (slice.Length == 0) return fallbackValue;`). **Any other code that reads one of these slices

@@ -32,7 +32,7 @@ and keeps the short form of the traps below. This file is where the longer cause
 | A Broad run burns ~180 s per case in `Core.Tests` | **`UnityTest` coroutines stall while the Editor is unfocused.** Narrow the run, or ask the author to focus the Editor. |
 | A corpus PlayMode run cannot be stopped, and every later run answers "busy" | **Exiting Play mode does not release the case.** Those runs belong in a ParrelSync clone (which needs its `TestLevels` junction and a domain reload, or `total: 0` passes silently). |
 | The corpus run dies mid-way and the wreckage looks like unrelated test failures | **A `.cs` was edited while it ran**, and the recompile killed it. Never edit `.cs` during a corpus run. |
-| No Editor is connected at all | The SDK still tests headless: `dotnet test` on `BH.SDK.csproj`. See `Docs/TESTING.md`. |
+| No Editor is connected at all | The SDK still tests headless: `dotnet test` on `BH.SDK.Tests.csproj`, not `BH.SDK.csproj`. See `Docs/TESTING.md`. |
 
 ## Scripted edits to files
 

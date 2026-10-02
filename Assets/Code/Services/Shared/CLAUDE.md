@@ -45,15 +45,13 @@ Unlike `Services.Root`'s types (true app-wide singletons registered once in `Roo
 in this folder are registered **independently by each consuming screen's own scope** - each screen
 gets its own instance:
 
-- `KeybindingsService` and `GameCycleService` - registered via `builder.Register<T>(Lifetime.Singleton)`
-  independently in `GameScope`, `MenuScope`, and `EditorScope`. There is no single shared instance
-  across screens; each screen's copy resolves the same static `InputSystem.actions` global
-  underneath, so behavior is consistent, but don't assume injecting
-  `KeybindingsService`/`GameCycleService` in one screen gives you the same object instance another
-  screen sees.
+- `GameCycleService` - registered via `builder.Register<T>(Lifetime.Singleton)` independently in
+  `GameScope`, `MenuScope`, `EditorScope` and `SandboxScope`. There is no single shared instance
+  across screens - don't assume injecting it in one screen gives you the same object instance another
+  screen sees. (`KeybindingsService` is NOT per-screen any more: one instance in `RootScope`, below.)
 - `SettingsView` (and `ErrorView`) - **now live in `Services.Root.Views`, not this folder** -
-  registered via `builder.RegisterView<T>(root, "...")` in every screen that has one (`Game`, `Menu`,
-  `GameEditor` all register their own `SettingsView`/`ErrorView` pair). Left as a pointer here since
+  registered once, app-wide, via `builder.RegisterView<T>(root, "...")` in `RootScope`
+  (`"settings-screen"`/`"error-screen"`). Left as a pointer here since
   `Utils/SettingsValues.cs` (this folder's actual `UserSettings` field-binding logic, see below) is
   still what `SettingsView` wraps.
 - **`GameData` is the one true exception** - constructed once (`new GameData()`) and registered as a
@@ -81,7 +79,7 @@ gets its own instance:
     convention - never by hand-editing the asmdef's GUID list.
   - Deliberately NOT asserted: orphan entries. An entry can legitimately be used from somewhere no
     scanner looks, so it stays a report (`Audit Orphan Entries`).
-- Per root CLAUDE.md's Testing section, the non-Unity-touching pieces here still worth covering are
+- Per `Docs/TESTING.md`, the non-Unity-touching pieces here still worth covering are
   `Utils/UIUtils.cs` (pure math) and `GameData`'s `Assert*`/`Set*`/`Clear*` triads.
 - **UniRx `Subject` vs. plain C# `event`**: `GameCycleService` follows the project-wide UniRx
   convention; `GameData.OnSettingsChanged` is a plain `event Action<UserSettings>` and is the one
@@ -146,7 +144,7 @@ gets its own instance:
 
 - **`GameSettings` is GONE.** It was a `ScriptableObject` holding one number, `DamageTimeout`, which
   is now `BH.SDK.Rules.AvatarRules.DamageTimeout` - the same freeze the rest of the avatar's balance
-  took, and for the same reason (root `CLAUDE.md`, "The avatar's movement"). Four scopes lost a
+  took, and for the same reason (`Docs/Architecture/AVATAR_MOVEMENT.md`). Four scopes lost a
   `[SerializeField]` and a `RegisterInstance` with it. What remains under the name "settings" here is
   `GameData.Settings` - `UserSettings`, the persisted player-facing options, which was always a
   different thing and is easy to confuse with what this used to be.
@@ -220,14 +218,15 @@ gets its own instance:
   player reads and cannot reference this assembly. Nothing about the contract changed - only which
   asmdef owns it.
 
-- **`Views/SettingsView.cs`** - the shared full-screen Settings UI, reused as-is by every screen (see
-  registration pattern above). Wraps `Utils/SettingsValues` (below) for the actual field bindings;
+- **`Services.Root`'s `Views/SettingsView.cs`** - the shared full-screen Settings UI, one app-wide
+  instance (see registration pattern above). Wraps `Utils/SettingsValues` (below) for the actual field bindings;
   debounces any-field-changed via `AsyncRunner` (`BH.Shared.Async`) and persists through
   `FileLoaderService.DebounceSave` before calling `GameData.SettingsChanged()`. `Reset()` restores
   `GameData.Settings` defaults and re-pushes into the UI - if you add a new setting, make sure
   `UserSettings.Reset()` (SDK-side) covers it too, or Reset silently leaves it unchanged.
 
-- **Both of those, and every other root-registered unmanaged view, implement `IInitializable`.**
+- **`ViewsUnmanaged/`'s `ContextMenuView` and `DangerousActionView`, and every other root-registered
+  unmanaged view, implement `IInitializable`.**
   `RegisterViewUnmanaged` does not register a view AS a `View`, so `RootViewsService` never sees it
   and nothing runs `InitializeImpl` - the view opens with every button inert. **Nothing may ALSO
   `AddChild` one**, and the cost is not the double `InitializeImpl` it looks like: `ViewParent

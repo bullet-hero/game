@@ -94,7 +94,7 @@ the design record.
   than being ignored by it. **The two eases are not symmetric and say different things**: a spawn is
   `OutBack`, overshooting its size by a tenth and settling, which reads as being PUT there; a
   despawn is `OutQuad` decaying, so the body compresses to a point and the point holds a beat. The
-  overshoot reaches the hitbox and is safe by a MARGIN rather than a clamp - `0.4 x 1.1 = 0.44` is
+  overshoot reaches the hitbox and is safe by a MARGIN rather than a clamp - `0.3 x 1.1 = 0.33` is
   still inside the `0.5` the silhouette occupies, pinned by `AvatarPresenceRampTests`. **The spawn
   lives on `Reset()`**, which every route back into a run already goes through (a level starting,
   the pause menu's Restart, a checkpoint respawn) and which the editor preview and the menu arena

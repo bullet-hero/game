@@ -37,7 +37,8 @@ Every edit to a level is a `LevelEditorOperation` instance: `Init(...)` captures
 `Redo(level, meta, ref levelState)` applies them (also called for the *first* execution - Execute
 just calls Redo), `Undo(...)` reverts. Operations are **pooled, not `new`'d** - `OperationPool`
 reflects over every `LevelEditorOperation` subclass at static-init and keeps one `ObjectPool<T>`
-per concrete type. `OperationBuffer` is the undo/redo `CircularBuffer<LevelEditorOperation>` pair.
+per concrete type. `OperationBuffer` is the undo/redo facade over `OperationGraph`, a branching tree
+(`Docs/Architecture/OPERATION_GRAPH.md`).
 `LevelEditor` is the facade tying them together (`Execute`/`Undo`/`Redo`/`Clear`) and is what
 callers actually hold onto; it emits `UndoApplied`/`RedoApplied`/`AnyApplied` (UniRx).
 `UndoApplied`/`RedoApplied` mean a step through history (Ctrl+Z/Ctrl+Y, a History jump) and nothing
@@ -69,7 +70,7 @@ object (`AddObject`/`RemoveObject`) - reach for it before hand-rolling native-co
 
 ## Naming conventions
 
-- `Operations/Objects/` is dominated by the 24-file `OpLevelObjectEffectXxx` family
+- `Operations/Objects/` is dominated by the 26-file `OpLevelObjectEffectXxx` family
   (Render/Loop/ParticleCount/Lifetime/Shape/Angle/Scale/Color/Gravity/Velocity/OrbitalVelocity/...).
   Despite the `OpLevelObject` prefix these subclass `EditEffectResourceOperation<TValue>` and edit a
   shared `EffectData` **resource** by `EffectId`, not one object by `ObjectId` - see the `Base/`
@@ -80,11 +81,11 @@ object (`AddObject`/`RemoveObject`) - reach for it before hand-rolling native-co
   keyframe value edits, `OpGameKey...`/`OpGameKey...Value` for level-global event-track keyframes
   (Camera/PostProcessing/Player/most `GameEvents` tracks, e.g. `OpGameKeyTheme`). Matches folder
   placement (`Operations/Objects/`, `Operations/Keyframes/`, `Operations/KeyframeValues/`,
-  `Operations/Resources/`, `Operations/Audio/` - `LevelTrack`/`AudioId`-scoped field and keyframe
-  edits, backed by `Base/AudioTrackFieldOperation`/`AudioKeyframeOperation`/
-  `AudioKeyframeValueOperation`, the level-track counterparts of `UpdateValueOperation`/
-  `KeyframeOperation`/`KeyframeValueOperation` - `Operations/LevelKeyframes/` +
-  `Operations/LevelKeyframeValues/` - backed by `Base/LevelKeyframeOperation`
+  `Operations/Resources/`, `Operations/Audio/` - `LevelTrack`/`AudioId`-scoped field edits (its
+  keyframe ops, `OpKeyVolume`/`OpKeyStereoPan`, sit in `Keyframes/`), backed by
+  `Base/AudioTrackFieldOperation`/`AudioKeyframeOperation`/`AudioKeyframeValueOperation`,
+  the level-track counterparts of `UpdateValueOperation`/`KeyframeOperation`/`KeyframeValueOperation` -
+  `Operations/LevelKeyframes/` + `Operations/LevelKeyframeValues/` - backed by `Base/LevelKeyframeOperation`
   (`ILevelKeyframeOperation` mirrors `IKeyframeOperation`'s non-generic surface), loose files
   directly under `Operations/` for level/meta-level ops with no more specific bucket).
 - `OperationNameKey` - a localization-key-shaped string (`"op_level_object_name"`,
@@ -92,5 +93,6 @@ object (`AddObject`/`RemoveObject`) - reach for it before hand-rolling native-co
   Inconsistent `_`/`-` separators across existing files - match the nearest sibling file, don't
   invent a third convention.
 - One keyframe field = one `OpKeyXxx`/`OpKeyXxxValue` pair (Position, Rotation, Scale, Size,
-  AnchorMin, AnchorMax, Pivot, TextColor, TextFontSize, TextureColor, TextureUV) - adding a new
-  animatable field means adding both, plus wiring `KeyOperationTypes` in `Services.GameEditor`.
+  AnchorMin, AnchorMax, Pivot, ShapeColor, ShapeUV, TextColor, TextFontSize, TextAppearing,
+  TextFillment) - adding a new animatable field means adding both,
+  plus wiring `KeyOperationTypes` in `Services.GameEditor`.

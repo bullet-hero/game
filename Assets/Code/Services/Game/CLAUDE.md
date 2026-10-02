@@ -10,10 +10,11 @@ Read root `CLAUDE.md` first for project-wide rules (code/text first, Unity asset
 reported edits, no `.asmdef` creation, English-only comments, empty keyframe collections are valid
 data, etc.) - this file only adds folder-local context.
 
-This is a small assembly: `GameScope.cs`/`GameEntryPoint.cs`, four services
-(`Services/GameAvatarService.cs`/`GameCameraService.cs`/`GameService.cs`/`CheckpointService.cs`),
-four views
-(`Views/GameView.cs`/`GamePauseView.cs`/`GameResultView.cs`/`OnScreenControlsView.cs`) - and a
+This is a small assembly: `GameScope.cs`/`GameEntryPoint.cs`, six services
+(`Services/GameAvatarService.cs`/`GameCameraService.cs`/`GameCollidersOnlyService.cs`/`GameService.cs`/
+`GameStatisticsService.cs`/`CheckpointService.cs`) plus the unregistered `LoadingBotPrebakeHost.cs`,
+three views
+(`Views/GameView.cs`/`GamePauseView.cs`/`GameResultView.cs`) plus `BackToOptionsNavigation.cs` - and a
 test folder that weighs more than all of it, `Tests/` (`Services.Game.Tests`, the project's only
 PlayMode assembly, home of the bot corpus - see below). The avatar model/data types and the
 generic per-frame-avatar plumbing used to live here (`Models/`, `Utils/`) but have moved out to
@@ -26,9 +27,10 @@ preview - see those two folders' own `CLAUDE.md`s for that side.
 - `GameScope.cs` - the `RootChildLifetimeScope` for this screen. It registers no settings asset at
   all any more (`AvatarSettings` is a `RootScope`-level instance shared across screens, see
   `Services.Root`'s `CLAUDE.md`, and `GameSettings` was deleted when its one number became
-  `AvatarRules.DamageTimeout`), then `KeybindingsService`/`GameCameraService`/
-  `GameCollidersOnlyService`/`GameCycleService`/`GameService`/`GameAvatarService` as singletons, then UI views (`GameView`→
-  `game-screen`, `OnScreenControlsView`→`onscreen-controls`, `GamePauseView`→`game-pause-view`,
+  `AvatarRules.DamageTimeout`), then `GameCameraService`/
+  `GameCollidersOnlyService`/`GameCycleService`/`GameService`/`GameAvatarService`/`CheckpointService`/
+  `GameStatisticsService` as singletons, then UI views (`OnScreenControlsView`→`onscreen-controls`
+  unmanaged, `GameView`→`game-screen`, `GamePauseView`→`game-pause-view`,
   `GameResultView`→`game-result-screen`), then `GameEntryPoint` last. **The settings screen is
   NOT registered here**: `SettingsView`→`settings-screen`, `ErrorView`→`error-screen` and the views
   the settings screen adopts (the `Controls*View`s, `KeybindingsView`, `ProfileView`, the storage
@@ -51,7 +53,7 @@ preview - see those two folders' own `CLAUDE.md`s for that side.
 
 - **Services/** - DI singletons, all gameplay-domain, no UXML binding of their own:
   - `GameService` - the simplest lifecycle glue: stops playback once `PlayData.timeLevel` reaches
-    `PlayerService.SecondsLength` (via `PlayerService.LevelTimeSimulated`, not `ITickable`).
+    `PlayerService.SecondsDuration` (via `PlayerService.LevelTimeSimulated`, not `ITickable`).
   - `GameCameraService` - `ITickable`, `IDisposable`. Every tick copies
     `LevelFrameState.FrameInstances.CameraTransform` onto the real Unity `Camera` **and** locks
     `Camera.rect`/aspect to the level's authored target aspect via
@@ -100,7 +102,8 @@ preview - see those two folders' own `CLAUDE.md`s for that side.
   `ITickable` for the progress fill alone; a `ViewParent` rather than a
   plain `View`, only so it can adopt `OnScreenControlsView` below), `GamePauseView`/`GameResultView` (modal-style `View`s with
   continue/restart/settings + a **three-way exit** - see Conventions below), and
-  `OnScreenControlsView`.
+  `BackToOptionsNavigation` (a static helper both windows share). `OnScreenControlsView` is
+  registered here but defined in `Services.Shared`.
 - **`OnScreenControlsView` owns nothing, and that is the whole difference** (it lives in
   `Services.Shared/Controls/` now, since the sandbox draws the same stick and button) from the
   `TouchControlsView`/`TouchJoystickView` pair it replaced. Those two OWNED the input: they wrote
@@ -202,7 +205,7 @@ alongside `UserSettings.Interface.HitboxRingOpacity`. Two counts rather than one
 for both would shrink the ring as it drained instead of dimming it.
 
 **Why it moved.** The rail said nothing about the hitbox, and the hitbox is what a player is actually
-reasoning about - `AvatarRules.CollisionScale` is 0.4 against a body drawn 1 wide, so the silhouette
+reasoning about - `AvatarRules.CollisionScale` is 0.3, a radius of 0.15 against a body drawn 0.5 wide, so the silhouette
 overstates it by more than half its area and the old HUD had no way to say so. The ring answers both
 questions with one element, in the one place the eye already is.
 
@@ -235,7 +238,7 @@ The model shapes (`AvatarInitData`/`AvatarRunData`/`AvatarSkinState`/`AvatarEmot
 (`AvatarController`) live in `Services.Shared.Avatars` now, not here - read that folder's own
 `CLAUDE.md` for the full pipeline (`AvatarInitData` → one-time layout, `AvatarRunData` → per-frame
 pose, `AvatarData.SetRun` → the only place that writes a pose into `LevelState`). The generic
-lifecycle glue (`PlayerService` subscriptions, keybinding wiring, `GetDirection`/`ClampToCameraView`
+lifecycle glue (`PlayerService` subscriptions, keybinding wiring, `GetInput`/`DriveAvatar`/`ClampToCameraView`
 helpers) lives in `Services.Root`'s `BaseAvatarService`; the live-avatar dictionary lives in
 `Services.Root`'s `InframeAvatarService` (registered as a true app-wide singleton, not scoped to
 this folder). `GameAvatarService` (above) is this screen's thin `BaseAvatarService` subclass -

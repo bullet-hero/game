@@ -45,7 +45,7 @@ policy lives with the thing that owns a frame, and every decision in it is testa
 - **`RawVersionUtils` surfaces the `[ModelGeneration]` boundaries**, resolved from the value's RUNTIME
   type and cached per type. `[ModelGeneration]` marks an aggregate ROOT - a slice that gets its own
   `{"version", "value"}` envelope on disk and migrates as one unit - and the Raw tree is the only place
-  in the editor where that shape is visible at all: eighteen types carry it, nested three deep
+  in the editor where that shape is visible at all: twenty-one types carry it, nested three deep
   (`Level` → `GameLevel` → `GameEvents`). Resolved from the runtime type because a slot declared as an
   interface (`IObjectScope`) or a base class can hold a versioned type, and reading the declaration
   would report the boundary as absent exactly where it matters; looked up with `inherit: false`,

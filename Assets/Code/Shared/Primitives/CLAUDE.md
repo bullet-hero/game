@@ -6,8 +6,8 @@ layer-wide conventions. This file is folder-local.
 
 ## `Primitives/`
 
-Small value types, namespaced `BH.Shared` (namespace-root, like `BHMath`/`alignment`/`defaults`
-above) despite physically living in this subfolder rather than loose at the folder root.
+Small value types, namespaced `BH.Shared.Primitives` - except the `long`/`ulong` vectors, which are
+`BH.Shared` (namespace-root, like `BHMath`) despite physically living in this subfolder.
 
 - **`BitMask64`** - a 64-bit `IEnumerable<bool>` where the top 2 bits (`AllowMultipleIndex`=62,
   `AllowEmptyIndex`=63) are selection-policy *flags*, not data - the low 62 bits are the actual

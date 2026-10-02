@@ -115,7 +115,7 @@ the multi-selection mode. **Ctrl is the only modifier**, everywhere:
   **A hold no longer enters the mode by itself** - it opens the context menu (see that section
   below), whose one selection control starts the mode when nothing is selected. **Timeline items lost
   their hold entirely**: a finger resting on a clip is the beginning of a drag, and the hold fought
-  it. What is left is the hierarchy's own (`Utils/LongPressGesture`, one per recycled row - a row is
+  it. What is left is the hierarchy's own (`Services.Shared`'s `Elements/LongPressGesture`, one per recycled row - a row is
   not draggable), and it carries the rule that makes a hold work on touch at all, in that helper's
   own header: **PointerLeave is never a cancel**, since an ancestor taking pointer capture makes a
   perfectly still finger produce one, which silently killed every hold.

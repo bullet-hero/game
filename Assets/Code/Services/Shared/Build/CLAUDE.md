@@ -15,8 +15,8 @@ layer-wide conventions. This file is folder-local.
   is decided before the game runs, since `RootScope` holds a single reference that
   `Services.Editor`'s `BuildSpecSceneProcessor` rewrites at build time - that single reference IS how
   the other eleven specs stay out of the build. Its second constructor takes the pair explicitly and
-  exists for the tests alone: a scripting symbol cannot be varied inside a test run. See root
-  CLAUDE.md, "Build specifications".
+  exists for the tests alone: a scripting symbol cannot be varied inside a test run. See
+  `Docs/Architecture/BUILD_SPECIFICATIONS.md`.
   **`BuildTypeText` names the build in three words** - platform, channel, `Debug`/`Release` - and
   `BuildSpecService.BuildType` is what carries it, off the SPECIFICATIONS rather than off the spec
   asset: the asset is what a build was handed, the two properties are what it IS, and a mismatch

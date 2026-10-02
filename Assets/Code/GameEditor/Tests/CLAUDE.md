@@ -64,10 +64,9 @@ layer-wide conventions. This file is folder-local.
   someone later "hardens" the write path with a clamp, the first of those is what says no.
 - `Tests/RawVersionUtilsTests.cs` - the label's format, that an ordinary model has none, that it is
   **not inherited** from a base, and that the three nested envelopes under `Level` all report one.
-- Still uncovered and worth doing next: `ModificationRecorder`'s `TryFind`/`Record`/`Revert` triad
-  (pure logic over a `Dictionary`, no Unity dependency, and the scope-relative-id trap above is
-  exactly the kind of thing a test pins down).
+- `Tests/ModificationRecorderTests.cs` - `ModificationRecorder`'s `TryFind`/`Record`/`Revert` triad,
+  including the scope-relative-id trap.
 - Coverage priority per root CLAUDE.md: the sorted-list/native-collection helpers in `Base/` and any
   new plain math/data logic are the highest-value target here (no Unity dependency, pure logic) -
   concrete `OpXxx` leaves are mostly thin glue and lower priority unless they carry nontrivial logic
-  of their own (`OpLevelObjectParent`'s ancestor-stretching, `KeyframeOperation`'s Move-skip check).
+  of their own (`OpLevelObjectParent`'s depth check, `KeyframeOperation`'s Move-skip check).

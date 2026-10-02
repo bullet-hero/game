@@ -14,7 +14,8 @@ layer-wide conventions. This file is folder-local.
 
 - **`ViewsUnmanaged/LoadingImageView.cs`** - the three-dot pulsing loading indicator (`ITickable`,
   drives per-circle `opacity` via `BHMath.PingPong01` with a phase offset per dot). Used by both
-  `Services.Menu` (`LevelsView`) and `Services.GameEditor` (`EditorLevelsView`) - any future level-list
+  `Services.Menu` (`LevelsView`), `Services.GameEditor` (`EditorLevelsView`) and `Services.Root`
+  (`LoadingScreenView`) - any future level-list
   screen that needs a loading state should reuse this rather than re-implementing the pulse.
 
 - **`ViewsUnmanaged/LevelPassphraseView.cs`** - one prompt, two screens, constructed by hand for
@@ -26,9 +27,9 @@ layer-wide conventions. This file is folder-local.
 
 - **`ViewsUnmanaged/PlayerLifeOptionsView.cs`** / **`PlayerSpeedOptionsView.cs`** - paired
   slider+preset-toggle-group controls for picking life count (0/1/3/5-or-custom) and playback speed
-  (0.5/1.0/2.0/3.0-or-custom) before starting a level. Both follow the same shape: options group and
+  (0.5/1.0/2.0-or-custom) before starting a level. Both follow the same shape: options group and
   slider are kept in sync in both directions (`OptionsChanged`/`SliderChanged`), and any value outside
-  the fixed presets falls into a `default:`/custom bucket highlighted in the last toggle option. Only
-  consumed by `Services.Menu`'s `LevelView` (level-detail screen) today; if `Services.GameEditor` or
-  `Services.Game` ever need the same "choose lives/speed" control, reuse these rather than duplicating
+  the fixed presets falls into a `default:`/custom bucket highlighted in the last toggle option. Consumed
+  by `Services.Menu`'s `LevelView` (level-detail screen) and `Services.GameEditor`'s
+  `EditorLevelView`; if `Services.Game` ever needs the same "choose lives/speed" control, reuse these rather than duplicating
   the sync logic.

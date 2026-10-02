@@ -31,7 +31,7 @@ still serialized, under its C# name.
 ## Since 1.0.0 the format is not changed in place
 
 **Until 1.0.0 the format was free**: the game had no players, a change was made in place, and every
-domain stayed at generation 1 (`ModelGenerations.Release`). That ended with the release - players
+domain stayed at generation 1 (`ModelGenerations.V1_AlphaRelease`). That ended with the release - players
 have files on disk that every later build must open.
 
 So a change to the on-disk format now follows `Docs/VERSION-BUMP.md`, "After release: the full

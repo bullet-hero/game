@@ -69,7 +69,7 @@ DI singletons with editor-domain logic (selection, camera input, resource
   be `OnAdd`, and the Local timeline rebound K times per edit because of it.
   `KeySelectionService`/`AudioSelectionService` carry the `OnAdd`/`OnRemove`/`OnChanged` trio.
 - `SelectionRevealService` - the one channel behind "select it here, see it there"; see its own
-  section below for why it exists instead of a `SelectionService.OnAdd` subscription.
+  section above for why it exists instead of a `SelectionService.OnAdd` subscription.
 - `ExpansionService` - **who owns "what is folded"**, for the frame hierarchy AND the object
   timelines. Two things about it are answers to real defects: the STARTING rung of each surface
   is a setting now (`Interface.HierarchyExpansion` / `.TimelineExpansion`, pulled through a
@@ -205,7 +205,7 @@ DI singletons with editor-domain logic (selection, camera input, resource
   than it plays. The ruler, the scrub and the loop come out of one derivation now.
 - `SelectionSummaryService` - the one selection control every surface shows: its label
   (`Select (N)` / `No Selection`), its checked state and its action. See "Input ownership and the
-  context menu" below; nothing else may format that label or decide what pressing it does.
+  context menu" in `Utils/CLAUDE.md`; nothing else may format that label or decide what pressing it does.
 - `ReferenceNameService` - what a reference is CALLED, for every field that holds one (shape,
   collider, texture, font, audio, theme, effect, prefab, object). It replaced `Utils/ReferenceLabels`,
   which printed the raw id on the grounds that a name can be missing, duplicated or renamed while the
@@ -227,7 +227,7 @@ DI singletons with editor-domain logic (selection, camera input, resource
   size of 0), and the timeline and the hierarchy are reached through `SelectionRevealService.Reveal`
   rather than by subscribing to either of them - one channel, so the two can never disagree about a
   ping. **It frames into `input-panel`, not into the screen** - see "Framing into the panel, not the
-  screen" below; the `camera` button beside it takes the same route.
+  screen" in `ViewsUnmanaged/CLAUDE.md`; the `camera` button beside it takes the same route.
   Two decisions worth keeping: the walk order is REMEMBERED (`Utils/PingCycle`, sorted by `ObjectId`
   so it does not depend on a `NativeHashSet`'s bucket layout) and invalidated from
   `SelectionService.OnChanged` alone - pressing Ping repeatedly walks a multi-selection, and only
@@ -298,7 +298,7 @@ DI singletons with editor-domain logic (selection, camera input, resource
   `AudioTimelineView` and the Audio inspector tab.
 - `MultiSelectModeService` - the multi-selection mode. **Ctrl is the only modifier**, everywhere:. See `Docs/Editor/CLIPBOARD_AND_MULTISELECT.md`.
 - `LevelThemesService`, `LevelEffectsService`, `LevelPrefabsService` - same shape as
-  `LevelResourcesService`/`LevelCollidersService` below (add/remove/rename a resource, routed through
+  `LevelResourcesService`/`LevelShapesService` below (add/remove/rename a resource, routed through
   `OperationPool`/`LevelEditor.Execute`), plus `ExportToLibrary` into the device-wide library services
   in `Services.Root`. **Importing is not theirs**: every import - the library browsers, the pickers,
   the Collections tab - goes through `CollectionImportService` (below), so an id the level already has
@@ -365,7 +365,7 @@ DI singletons with editor-domain logic (selection, camera input, resource
   in-editor playback; `EditorAvatarService` is this screen's `BaseAvatarService`
   (`Services.Root.Utils`) subclass, the sibling of `Services.Game`'s `GameAvatarService`. Its toggle
   (`editor-player-active`) is **also the input-ownership switch**: creating the avatar claims every
-  viewport touch unless the bot drives it (`RefreshTouchOwnership`) (see `EditorInputCameraView` above), emits `TouchOwnershipChanged` for `EditorView`'s
+  viewport touch unless the bot drives it (`RefreshTouchOwnership`) (see `EditorInputCameraView` in this assembly's root `CLAUDE.md`), emits `TouchOwnershipChanged` for `EditorView`'s
   on-screen notice, and drops the gizmo mode to `None` (gated by
   `GameEditorSettings.Player.ResetGizmos` - handles that cannot be grabbed are worse than no handles).
   The toggle's starting state is `GameEditorSettings.Player.ActiveDefault`, and it is **off on every
@@ -390,13 +390,13 @@ DI singletons with editor-domain logic (selection, camera input, resource
   not always a path**: on Android it is a `content://` uri, and the only thing allowed to open one is
   `Services.Shared`'s `PickedLocationStores`. Ask `CanUseRawPaths` before handing a picked location
   to anything that takes a path - `ABFolderService` is exactly that and is desktop-only because of
-  it. See root CLAUDE.md, "Reaching the file system on Android".
-- `LevelPackageService` - exporting the open level as a **package**: a folder, a `.tar.gz`, or
-  either of those encrypted. It owns only the host's half - which folder the author picked and
-  which thread the compression runs on; the format itself is the SDK's (`Services/Package`,
-  `Services/Archive`, `Services/Crypto`), and root CLAUDE.md's "Level packages" section plus
-  `Docs/Issues/ARCHIVE_HISTORY.md` are the record. Import is the other direction and is **not** a
-  service here: it is a level generator (`gen_level_package`), for the same reason the Afterbeat
+  it. See `Docs/Architecture/ANDROID_STORAGE.md`.
+- `LevelArchiveService` - exporting the open level as an **archive**: a folder, a `.tar.gz` or a
+  `.zip`, protected or not. It owns only the host's half - which folder the author picked and
+  which thread the compression runs on; the format itself is the SDK's (`Services/LevelArchive`,
+  `Services/Archive`, `Services/Crypto`), and `Docs/Issues/ARCHIVE_HISTORY.md` is the record.
+  Import is the other direction and is **not** a
+  service here: it is a level generator (`gen_level_archive`), for the same reason the Afterbeat
   import is one.
 - `ABFolderService` - reading and writing Afterbeat level folders on disk, i.e. the half of that
   interop the SDK deliberately cannot do (`Interop/AfterBeat` reads no files). The mapping itself
@@ -414,25 +414,25 @@ DI singletons with editor-domain logic (selection, camera input, resource
 - `AudioDurationReader` - static, reads a song's length out of its container header instead of
   decoding it. **Never throws**: an unreadable song is a level that falls back, not an import that
   fails.
-- The **search stack** - `Services/Search/` + `Models/Search/` + `Views/Search/`; see its own
-  section below. (It replaced a single `ObjectSearchService`, which no longer exists.)
+- The **search stack** - `Services/Search/` + `Models/Search/` + `Views/Search/`; see
+  `Services/Search/CLAUDE.md`. (It replaced a single `ObjectSearchService`, which no longer exists.)
 - `LevelResourcesService` / `LevelShapesService` - add/remove/reimport a single custom
   texture/font/audio/shape on the currently open level, keeping `GameData.Level.Resources` (the
   persisted model) and `RegistryManager` (in-memory registries) in sync, routed through
   `OperationPool`/`LevelEditor.Execute` for undo/redo.
 - `GizmosModeService` / `GizmosOverlayService` / `GizmosInputService` /
-  `GizmosModeKeybindingService` - the viewport drag-handle set; see "Viewport gizmos" below.
+  `GizmosModeKeybindingService` - the viewport drag-handle set; see "Viewport gizmos" in `Docs/Editor/VIEWPORT_OVERLAYS.md`.
 - `SelectionColliderOverlayService` / `ColliderViewModeService` / `ColliderOverlayService` - the two
-  collider overlays; see "Seeing the colliders" below.
+  collider overlays; see "Seeing the colliders" in `Docs/Editor/VIEWPORT_OVERLAYS.md`.
 - `ReflexDebugOverlayService` - the bot's own overlay, `BaseInframeService`; see "What the bot
-  sees" below. Not part of the gizmo/collider/grid mode set: it answers to four preferences on
+  sees" in `Docs/Editor/VIEWPORT_OVERLAYS.md`. Not part of the gizmo/collider/grid mode set: it answers to four preferences on
   `GameEditorSettings.Player`, not to a viewport mode.
 - `EditorPreviewModeService` - the held key that takes the whole interface off the screen: the UI
   stops being composited and every overlay below tears its inframe objects down for as long as it is
   down. The one thing that stays is the avatar, which is what the author is previewing with. See
   `Docs/Editor/VIEWPORT_OVERLAYS.md`, "Getting out of the way".
 - `GridModeService` / `GridOverlayService` - the viewport grid's session toggle and its renderer;
-  see "The viewport grid" below. Deliberately not folded into `GizmosModeService`: the grid is drawn
+  see "The viewport grid" in `Docs/Editor/VIEWPORT_OVERLAYS.md`. Deliberately not folded into `GizmosModeService`: the grid is drawn
   whichever handle is active, and it is the one overlay that also answers an INPUT question (what a
   position drag snaps onto).
 - `MarchingLinesPool` - shared "marching ants" dashed-line renderer both `InframeSelectionService`

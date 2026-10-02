@@ -13,7 +13,7 @@ layer-wide conventions. This file is folder-local.
   (`Services.GameEditor`'s `LevelHistoryView`) able to walk back into one. Five things decide the
   shape:
   - **The graph OWNS every operation.** Replaying a branch needs live instances, so there is one
-    owner and therefore one capacity - `LevelEditorSettings.OperationGraphLength` (512), larger than
+    owner and therefore one capacity - `GameEditorSettings.Savings.HistoryLength` (512), larger than
     the 128 the buffers shared because branches multiply nodes.
   - **`PreferredChild` reproduces the redo stack exactly**: it is the branch most recently left (by
     an Undo) or created (by an Add), and Redo follows it. Ctrl+Z/Ctrl+Y feel unchanged, and no

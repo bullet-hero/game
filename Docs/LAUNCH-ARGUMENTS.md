@@ -4,8 +4,7 @@ How a client is told what to open. **Every argument, its values, the combination
 the Android command are public: `DocsPublic/en/docs/1_game/12_launch-arguments.md`** - a change to
 any of them is not finished until that page (en and ru) says it. This file keeps what a contributor
 needs: why some switches are exempt from the one-screen rule, the measuring line format, the Editor
-override and where the code lives. The reasoning behind the rules is in root `CLAUDE.md`, "Launch
-arguments".
+override and where the code lives.
 
 ## Exemptions from "run options apply to `--game` only"
 

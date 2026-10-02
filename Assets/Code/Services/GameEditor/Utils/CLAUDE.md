@@ -22,10 +22,11 @@ own parent travels with it and is dropped from the payload rather than moved twi
 The gesture itself - threshold, pointer capture, the highlight classes - is
 `ViewsUnmanaged/FrameHierarchyView`'s own drag region.
 
-## `ABInteropSurface` - the Afterbeat interop's four UI entry points
+## `ABInteropSurface` - the Afterbeat interop's UI entry points
 
-One helper, four callers: the level export (`LevelDangerousView`), the theme and prefab import/export
-pairs (`LevelThemesView`/`LevelPrefabsView`) and the Create Level preset. It HIDES rather than greys,
+One helper, three callers: the theme and prefab import/export pairs (`LevelThemesView`/
+`LevelPrefabsView`) and the Create Level preset (`EditorCreateLevelView`); the level export is a
+share destination now (`Services/Share/AfterbeatShareDestination`). It HIDES rather than greys,
 which reversed what those surfaces used to do - a disabled button beside "Not available on this
 platform" is a promise the build cannot keep, and the whole interop reads and writes real
 `System.IO` paths, so it does not exist on Android or iOS until it is rewritten against
@@ -40,7 +41,7 @@ adding any gesture to this screen.
 
 - `Utils/EditorInputRoles` - the table. Three regions: **Pointer** (`ResolveViewportRoles`,
   `ResolveSecondaryPress`, `ResolveHold`, `ResolveSelectionClick`, plus the button constants and
-  `AvatarSteeringButton`), **Keyboard** (`EditorClaimedKeys`, `ResolveShortcut`) and **Action
+  `AvatarSteeringButton`), **Keyboard** (`ResolveShortcut`; the keys this screen claims are derived from the live binding by `EditorAvatarService` through `ShortcutKeyBindingMaskBridge`) and **Action
   priority** (`ResolveDeleteTargets`, `ResolveClipboardDomain`, `ResolveCopyDomain`). Nothing in its signatures is a
   `VisualElement` or an `InputAction`: the live sensors stay where they are (`UIFocusUtils` reads the
   focused element, `EditorAvatarService` knows whether the avatar exists) and hand their answer over
@@ -107,8 +108,8 @@ adding any gesture to this screen.
 ## Utils/
 
 static helpers: `AngleUnits` (radians↔display-unit conversion, only at the UI
-  boundary), `GizmosMath`/`GizmosShapeFactory` (see "Viewport gizmos" below),
-  **`EditorInputRoles`** (the editor's ONE input-ownership table - see its own section below;
+  boundary), `GizmosMath`/`GizmosShapeFactory` (see "Viewport gizmos" in `Docs/Editor/VIEWPORT_OVERLAYS.md`),
+  **`EditorInputRoles`** (the editor's ONE input-ownership table - see its own section above;
   covered by `Tests/EditorInputRolesTests`), `ViewportPointerRoles` (the three-flag result that table
   hands the viewport - data only, no logic),
   **`EditorContextMenuItems`** (one row built out of a registered `EditorCommand` - the item type
@@ -170,13 +171,13 @@ static helpers: `AngleUnits` (radians↔display-unit conversion, only at the UI
   `EditorExtensions` (`LevelEditor.Execute/Undo/Redo` overloads taking `GameData` directly, and the
   entry point that pins `TargetScope`/`TargetCounter` on an operation before its first `Execute` -
   see `Assets/Code/GameEditor/Base/CLAUDE.md`, "Prefab Mode / `TargetScope`"), `KeyOperationTypes` (`KeyTrack`
-  → structural `OpKeyXxx` `Type`, for the 10 object value tracks), `AudioKeyOperationTypes` (same,
-  for the 2 audio tracks), `LevelKeyOperationTypes`/`LevelKeyValueOperationTypes` (same, for the 25
+  → structural `OpKeyXxx` `Type`, for the 12 object value tracks), `AudioKeyOperationTypes` (same,
+  for the 2 audio tracks), `LevelKeyOperationTypes`/`LevelKeyValueOperationTypes` (same, for the 27
   level-global event tracks - structural vs. in-place-value-edit respectively),
-  `GeneratorFormBuilder`/`GeneratorTextService` (the generator system's UI half - see "Generators"
-  below), `PanelLayoutMath` (the editor panel frame's share math, and the whole reason
+  `GeneratorFormBuilder`/`GeneratorTextService` (the generator system's UI half - see
+  `Docs/Editor/GENERATORS.md`), `PanelLayoutMath` (the editor panel frame's share math, and the whole reason
   `EditorPanelsService`'s sizing is testable at all), `PanelTabMath` (its counterpart for which tab
-  survives a tab going unavailable - see the tab-visibility note under `EditorPanelsService`), `ThemeDisplayUtils`
+  survives a tab going unavailable - see `Docs/Editor/PANELS.md`), `ThemeDisplayUtils`
   (`Exists(gameData, themeId)` checked against the runtime `GameData.LevelState.Themes.Matrices`;
   `TryGetName(...)` is a separate best-effort lookup against game-defined/user-defined resources - a
   theme can `Exist` without a resolvable name; a past bug gated existence on the name lookup, making

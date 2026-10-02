@@ -24,7 +24,7 @@ what fires - stays in each screen.
   so the rim sweeps every point and the sole exit is a dash INWARD through it, on the dash's own
   invulnerability),
   `ArenaAttackTuning` (the numbers they share), `ArenaAttackDirector` (pacing - pure, no `UnityEngine`,
-  and the one piece covered by tests). **An attack owns no motion at all**: every hazard is the same
+  covered by `ArenaAttackDirectorTests`; the presets' placement by `ArenaAttackTests`). **An attack owns no motion at all**: every hazard is the same
   `ArenaHazard` entry - velocity, angular velocity, a size ramp, a lifetime, a colour - so one
   job moves all of them and the per-frame cost is independent of how many kinds exist.
 - **Speed is per preset and ABSOLUTE (world units a second), never a shared "seconds to cross".**

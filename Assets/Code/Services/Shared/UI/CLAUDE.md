@@ -13,8 +13,8 @@ layer-wide conventions. This file is folder-local.
   place the Y axis is flipped (`Screen` is bottom-up, every UI Toolkit inset is top-down). It also
   owns `MinInset` (12 panel points), the floor every edge takes when the device reports no cutout -
   a `Mathf.Max` against the resolved cutout, never a term added to it, which is the whole of the PC
-  story. What the insets are then written to is always a MARGIN, never a padding - see root
-  CLAUDE.md, "Safe area".
+  story. What the insets are then written to is always a MARGIN, never a padding - see
+  `Docs/Architecture/UI_LAYOUT.md`.
 
 - **`UI/ContextMenuItem.cs` + `UI/ContextMenuAnchor.cs` and `ViewsUnmanaged/ContextMenuView.cs`** -
   the game's ONE context menu, moved down from `Services.GameEditor` when the level browser needed
@@ -39,7 +39,7 @@ layer-wide conventions. This file is folder-local.
   auto-behavior (caller supplies `onEnable`/`onDisable`). Diffs old vs. new mask via
   `BitMask64.GetEnableMask`/`GetDisableMask` on every click so only the buttons whose state actually
   flipped get their `Enable()`/`Disable()` called - currently only consumed by `Services.GameEditor`
-  (`EditorCreateLevelView`'s preset picker, `EditorSettingsView`/`LevelSettingsView`'s tab groups) but
+  (`EditorSettingsView`/`LevelSettingsView`'s tab groups) but
   lives here as screen-agnostic UI plumbing, same reasoning as `UIUtils`.
 
 - **`UI/BusyButtonView.cs`** - the visible half of that single slot: disables a button and lays a

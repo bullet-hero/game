@@ -61,7 +61,7 @@ cannot run inside a Burst-compiled method. Unity already names the job by its ty
 **UI** - every view, from one place. `View.Initialize/Show/Hide/Dispose` open a `StageScope`, so all
 190+ views appear by name without a line in any of them.
 
-**The plugin reaches UP rather than being called down into.** `BulletHeroUI.asmdef` references
+**The plugin reaches UP rather than being called down into.** `SimpleUITK.asmdef` (assembly `BulletHeroUI`) references
 nothing, and a vendored UI plugin has no business depending on a game layer - so `SimpleUITK`
 declares `ViewProfiling.Began/Ended` and `Services.Shared`'s `ViewProfilingBridge` fills them in, the
 same inversion `SteamWorkshopSourceProvider` and `NativeStorageProvider` make for `Specifics`. In

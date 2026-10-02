@@ -14,7 +14,8 @@ split across two assemblies for one reason each:
   bubbling `HintRequestEvent` they raise, and `LongHoverGesture`. They live there rather than here
   because both this assembly and every screen's uxml must reach them, and `Services.Shared` is what
   everything already references - no new asmdef, no asmdef edit.
-- **`Services/HintService.cs`** (registered in `RootScope`, app-wide) resolves a key to text.
+- **`Services/HintService.cs`** (registered in `RootScope`, app-wide) names the keys a hint is made
+  of and resolves them through `LocalizationTextService` (`ILocalizedText`).
 - **`Services/HintRouter.cs`** + **`ViewsUnmanaged/HintTooltipView.cs`/`HintWindowView.cs`**
   (registered once in `RootScope`, in the panel's `overlay-host`) show it.
 
@@ -48,15 +49,15 @@ rebind would push hint wiring into every view's bind path. A button registers on
 in its own constructor, so it works the instant it exists; the event then reaches the panel root,
 where ONE registration covers every screen and all 22+ modals, since they are all siblings there.
 
-**`GetTableEntry`, never `GetLocalizedString`** - this is the project's first key-name-to-string
-path in C# at all, every other UI string being bound in UXML by numeric entry id.
+**`GetTableEntry`, never `GetLocalizedString`** - in `LocalizationTextService`, the project's
+key-name-to-string path in C#, most other UI strings being bound in UXML by numeric entry id.
 `LocalizedStringDatabase` substitutes its `NoTranslationFoundMessage` for a missing key and NEVER
 returns null, so an `IsNullOrEmpty` check would ship "No translation found for '...'" as if it were
 the hint. `result.Entry == null` is the only honest miss. `GetTableEntry` is synchronous and returns
 a `TableEntryResult` rather than an `AsyncOperationHandle`, which is what keeps it compiling without
 the `Unity.ResourceManager` reference this assembly deliberately lacks - the same constraint
 `SettingsApplier.ApplyUnityLocale` documents. Missing keys warn once per key and show
-`missing hint: <key>` rather than an empty surface.
+`root_hint_missing` / `root_hint_missing-tooltip` ("Missing hint: {0}") rather than an empty surface.
 
 **Nothing is cached.** A cache would need invalidating whenever `SettingsApplier` moves
 `SelectedLocale`, and the language dropdown sits on the very screen a hint can be open over. The

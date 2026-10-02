@@ -20,6 +20,7 @@ See `.gitmodules`. All separate repos, all owned by the same author:
 - `Assets/Plugins/BH.SDK`
 - `Assets/Plugins/UnityIntervalTree`
 - `Assets/Plugins/UnityCollisionDetection2D`
+- `DocsPublic` - the public docs (root `CLAUDE.md`, Project overview)
 
 **Changes meant to be reusable belong upstream, not as local patches.**
 
@@ -45,7 +46,6 @@ scoped registry), Addressables, `Unity.Entities` / `Entities.Graphics`, Input Sy
 
 ## NuGet (`Assets/packages.config`, installed by NuGetForUnity into `Assets/Packages`)
 
-- `Newtonsoft.Json.Bson` - the SDK's BSON half.
 - `BouncyCastle.Cryptography` 2.7.0 - OpenPGP. Pure managed, AOT/IL2CPP-safe.
 - `SharpZipLib` 1.4.2 - **tar and zip**; gzip comes from the BCL.
 
@@ -61,5 +61,6 @@ and the Android linker cannot see that.
 
 ## Not integrations
 
-FMOD and HotReload `.csproj` files exist at the repo root but are **not** currently wired into
-`Assets/Code`. Do not assume they are active.
+No FMOD or HotReload `.csproj` is at the repo root; only `Assets/HotReload/Resources/
+HotReloadSettingsObject.asset` is left, and nothing in `Assets/Code` is wired to either. Do not
+assume they are active.

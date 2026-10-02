@@ -1,13 +1,13 @@
 # CLAUDE.md - Assets/Code/Services/GameEditor
 
 This file is scoped to `Services.GameEditor` (asmdef), the VContainer scope + UI Toolkit screens
-for the **in-game level editor** (not a Unity Editor extension - see root CLAUDE.md's "In-game
-level editor vs. Unity Editor"). It depends on `Core`, `GameEditor` (the editing-domain asmdef at
+for the **in-game level editor** (not a Unity Editor extension - see root CLAUDE.md's "The in-game
+level editor is not Unity Editor tooling"). It depends on `Core`, `GameEditor` (the editing-domain asmdef at
 `Assets/Code/GameEditor` - operation/undo-redo pattern), `GamePlayer` (simulation/rendering),
 `Services.Shared`, `Services.Root`, `Shared`.
 
 Read root `CLAUDE.md` first for project-wide rules (code/text first, Unity assets only in small
-reported edits, no `.asmdef` creation, English-only comments, UIToolkit `.uxml` yes/`.uss` no,
+reported edits, no `.asmdef` creation, English-only comments, UIToolkit `.uxml`/`.uss` placement,
 empty keyframe collections are valid data, etc.) - this file only adds folder-local context.
 
 **This folder's documentation is per-subfolder.** The index below names every folder and the file
@@ -44,7 +44,7 @@ pointers.
 | `InspectorEffect/` | a third right-panel tab-root, alongside `Inspector/`/`InspectorKey/`, not mentioned by the | `InspectorEffect/CLAUDE.md` |
 | `InspectorAudio/` | same shape as `InspectorEffect/`, for `AudioEffects` on a `LevelTrack`: `InspectorAudioView` | `InspectorAudio/CLAUDE.md` |
 | `Inspector/` | right-panel "Object" tab: `InspectorView` routes to one/more `BaseInspectorObjectView<TObject>` | `Inspector/CLAUDE.md` |
-| `Inspector/Contextual/` | modal pickers, 13 files total. All originally-documented ones (`ParentSelectorView`, | `Inspector/CLAUDE.md` |
+| `Inspector/Contextual/` | modal pickers, 5 files total: `SearchPickerView` (every resource pick), `ThemeRefSelectorView`, | `Inspector/CLAUDE.md` |
 | `InspectorKey/` | right-panel "Keyframe" tab: `InspectorKeyView` routes through **three** dictionaries by three | `InspectorKey/CLAUDE.md` |
 | `Timelines/` | `BaseTimelineView` (pan/zoom/scroll/click/pinch framework + a `TimelineSegmentTree` spatial | `Timelines/CLAUDE.md` |
 | `Timelines/Drawers/` | `ITimelineDrawer` implementations (grid lines, frame labels, lane labels, clip/point items, the | `Timelines/Drawers/CLAUDE.md` |
@@ -119,14 +119,14 @@ row-sizing rules to `ViewsUnmanaged/`. What is left here applies everywhere in t
   `add-rect`/`add-prefab`/`add-audio` were six copies of the same Plus icon with a different corner
   glyph - six slots spent saying "create" once, plus a legend to learn. `add-object` opens the shared
   context menu instead (`EditorView.OnAddObject`), anchored under the button so it drops like a
-  dropdown, and its rows are `ContextMenuItem.OfCommand` over the six `EditorCommandIds.AddXxx` that
+  dropdown, and its rows are `EditorContextMenuItems.OfCommand` over the six `EditorCommandIds.AddXxx` that
   the palette and the shortcuts already run - so nothing here can name an action differently from the
   rest of the editor. Audio sits behind a separator: it is the one row that adds a TRACK rather than
   an object.
 
 - **EVERY write in this assembly takes the busy slot, whether or not it goes through
   `EditorService`.** The service's own entry points always did; what did not were the paths a view
-  does its own file IO from - `LevelDangerousView`'s package export, `BaseLevelResourceView`'s
+  does its own file IO from - `ShareView`'s archive export, `BaseLevelResourceView`'s
   reimport, the four `Level*View` exports into the device library, and `LevelMetadataView`'s logo
   pair. Each was a double-click away from two concurrent writes to one path, and the library exports
   additionally passed their own "does this file exist yet" check twice, filing the entry in the
@@ -136,7 +136,7 @@ row-sizing rules to `ViewsUnmanaged/`. What is left here applies everywhere in t
 - **A button wired to an `AsyncRunner` checks `IsBusy` in front of it too.** `CallAsync` cancels the
   run in flight BEFORE it invokes the body, so a gate sitting only inside the body lets a second
   press abandon a write already running and then refuse to replace it - strictly worse than refusing
-  the press outright, and for the package export it left a `.tar.gz` truncated by the `FileMode
+  the press outright, and for the archive export it left a `.tar.gz` truncated by the `FileMode
   .Create` that had already opened it. `LevelDangerousView.DeleteLevel` is the shape.
 
 - **A write that greys a button gets its availability THROUGH `BusyButtonView`, never beside it.**

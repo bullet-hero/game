@@ -67,7 +67,7 @@ non-keyframed value structs: `FloatState`/`IntState`/`Vector2-4State`
   coloring; all three support `ColorType.ThemeRef`, reading the active `ThemeMatrix` by index -
   `Color3` has no `RandomMinMaxStep`/gradient variant and an implicit alpha of 1.0, see its own doc
   comment), `ScreenLimitState` (aspect
-  clamp for the game camera), `TriangleColliderState` (one collision triangle), `AlignmentState`.
+  clamp for the game camera), `TriangleShapeState` (one triangle of a shape, in local rect space), `AlignmentState`.
 
 ## Models/States/Effects/
 
@@ -110,7 +110,7 @@ one `<Effect>State` per URP volume effect (Bloom,
 the `unmanaged`-constraint interfaces every `*KeyState`/`*State`
   implements (`IFloatState`, `IIntState`, `IVector2/3/4State`, `IColor3State`, `IColor4State`,
   `IColor4X4State`, `IAudioState`, `IScreenLimitState`, `IKeyframeState`, `IInstanceState`,
-  `ICompositeColliderShape`, plus `Interfaces/PostProcessing/*` - one per effect, e.g.
+  `ICompositeShape`, plus `Interfaces/PostProcessing/*` - one per effect, e.g.
   `IBloomState`). Always constrain generic helpers as `where T : unmanaged, IXxxState` (see
   `StateValuesExtensions`) - this is what lets `GetFloat<T>`/`GetFloat2<T>`/... dispatch without
   boxing.
@@ -123,7 +123,7 @@ the `unmanaged`-constraint interfaces every `*KeyState`/`*State`
 
 ## Models/Components/
 
-`IComponentData`/`IEnableableComponent` ECS tag/value components for
+`IComponentData` ECS value components for
   `Entities.Graphics` (`ShapeInstanceIndexComponent`, `URPMaterialPropertyColorBL/BR/TL/TR`,
   `URPMaterialPropertyBaseMapUV`) - construct these via `Utils/ComponentUtils.CreateXxx`, don't
   build them inline in jobs.
@@ -220,7 +220,7 @@ groups; it is a job-boundary constraint, not a statement about where the data be
   ShadowsMidtonesHighlights/WhiteBalance/AnalogGlitch/DigitalGlitch) plus a non-keyframed `Active`
   on/off switch; `GamePlayer`'s `BuildPostProcessingJob`/`PostProcessingProvider` are the only
   consumers.
-- `Audio` (`AudioGroup`) - one `AudioInstance` + optional `AudioEffectsInstance` per `AudioId`, plus
+- `Audio` (`AudioGroup`) - one `AudioInstance` + optional per-effect `Audio*State` maps per `AudioId`, plus
   keyframed volume/stereo-pan.
 - `Texts` (`TextsGroup`), `Curves` (`CurvesGroup`) and `ColorCurves` (`ColorCurvesGroup`) - the
   **managed** groups, holding the level
@@ -264,7 +264,7 @@ groups; it is a job-boundary constraint, not a statement about where the data be
     the top of every `Apply` (rather than taking one at construction, which would outlive the
     dictionary across a level load) and read it on the main thread only.
 - `CompositeShapes` (`CompositeShapeGroup`) - `NativeListedHashMap<ShapeId, TriangleShapeState>`,
-  shared by both game-defined (`GameResources.CompositeShapes`) and level-defined
+  shared by both game-defined (`GameResources.ShapePresets`) and level-defined
   (`srcLevel.Resources.CompositeShapes`) shapes - see `LevelStateBuilder.AddCompositeShapes`. Only
   collision reads it; a mesh is an engine object and lives in `ShapeMeshRegistry` instead.
 
@@ -291,7 +291,7 @@ interpolate. `ShapeInstancesGroup` has three setters for it - `SetInframeShape`,
 and `SetInframeColor` - all writing element zero, beside `RectInstancesGroup.SetInframe` for the
 transform. The menu arena's hazards are the worked example: they move, grow and fade in and out
 entirely through those, and the same property is why a built FUTURE frame shows an inframe object
-exactly where it is now (see the root `CLAUDE.md`, "The menu background").
+exactly where it is now (see `Assets/Code/Services/Menu/CLAUDE.md`, "The background is a choice, and the default plays itself").
 
 ## Determinism: how a random value is resolved
 

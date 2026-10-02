@@ -30,11 +30,11 @@ here, and `Services` goes back to being about the game.
 | asmdef | Gate | Holds |
 |---|---|---|
 | `Specifics.Shared` | none | `Steam/` (workshop path math, install locations, library folders, the disk/query merge, `WorkshopItemClassifier`, `WorkshopTags`, `WorkshopRequestValidator`) and `Storage/` (`ISafNative`, `SafContentStore`, `SafMimeTypes`) |
-| `Specifics.Steam` | `defineConstraints: ["BH_BUILD_STEAM"]`, `overrideReferences` on the three `Facepunch.Steamworks.*.dll` | `SteamRuntime`, `SteamWorkshopItems` (the query + disk scan both sources share), `SteamWorkshopLevelSource`, `SteamWorkshopCollectionSource`, `SteamWorkshopPublisherImpl`, `SteamWorkshopInstaller` |
+| `Specifics.Steam` | `defineConstraints: ["BH_BUILD_STEAM"]`, `overrideReferences` on the three `Facepunch.Steamworks.*.dll` | `SteamRuntime`, `SteamWorkshopItems` (the query + disk scan both sources share), `SteamWorkshopLevelSource`, `SteamWorkshopCollectionSource`, `SteamWorkshopPublisherImpl`, `SteamContentDescriptors`, `SteamWorkshopInstaller` |
 | `Specifics.Android` | `defineConstraints: ["UNITY_ANDROID"]` | `SafNative` (JNI), `SafPickCallback`, `SafCallbackHelper`, `AndroidNativeStorage`, `AndroidStorageInstaller`, `AndroidLaunchArgsInstaller` |
 | `Specifics.Shared.Tests` | `UNITY_INCLUDE_TESTS`, EditMode | everything above that is testable, which is all of `Specifics.Shared` |
 
-`includePlatforms` is empty on all of them. **`Specifics.Android` is gated on `UNITY_ANDROID` rather
+`includePlatforms` is empty on all three runtime ones (the test assembly is `["Editor"]`). **`Specifics.Android` is gated on `UNITY_ANDROID` rather
 than `includePlatforms: ["Android"]` deliberately**: the define is set in the Editor too whenever the
 Android build target is active, so the assembly compiles and can be read there, while
 `includePlatforms` would exclude the Editor outright and make it invisible until a build.
@@ -47,7 +47,7 @@ Android build target is active, so the assembly compiles and can be read there, 
 therefore installs itself into a static field the lower layer owns, on
 `[RuntimeInitializeOnLoadMethod(BeforeSceneLoad)]`:
 
-- `Services.Shared/Steam/SteamWorkshopSourceProvider` (`Provider`, `CollectionProvider`) and
+- `Services.Shared/Steam/SteamWorkshopSourceProvider` (`Provider`, `CollectionProvider`, `Initializer`) and
   `SteamWorkshopPublisher` (`Publisher`, `OpenItemPage`) ← `Specifics.Steam/SteamWorkshopInstaller`
 - `Services.Shared/Storage/NativeStorageProvider` ← `Specifics.Android/AndroidStorageInstaller`
 - `Services.Shared/Launch/LaunchArgsResolver.PlatformArgs` ← `Specifics.Android/AndroidLaunchArgsInstaller`
@@ -58,7 +58,8 @@ to write. `BeforeSceneLoad` is the latest hook still ahead of `RootScope` buildi
 
 **`SubsystemRegistration` resets the static first.** Enter Play Mode has domain reload disabled in
 this project, so a field set in one Play session is still set in the next one - pointing at objects
-the previous session destroyed. Every installer carries that reset; a new one owes it too.
+the previous session destroyed. Both Android installers carry that reset (`SteamWorkshopInstaller`
+assigns every field unconditionally, and `SteamRuntime` resets its own state there); a new one owes it too.
 
 ### 2. Everything decidable without the native client goes to `Specifics.Shared`
 
@@ -115,11 +116,11 @@ Built with the Editor's bundled `dotnet`, it reports real `CS` errors in about a
 screens and why `MANAGE_EXTERNAL_STORAGE` is refused. Plus each file's own header. In one paragraph:
 Android 10+ returns a `content://` tree uri from a folder picker, not a path, so `System.IO` cannot
 open it. `SafContentStore` is the **third** `IContentStore` implementation after the SDK's directory
-and memory ones, which is what makes the whole level-package pipeline work on a phone without a line
+and memory ones, which is what makes the whole level-archive pipeline work on a phone without a line
 of Android in it. Bytes cross JNI once per FILE through a staged temporary file - that is also what
-hands `LevelPackageReader` the seekable stream it requires and a content provider cannot give.
+hands `LevelArchiveReader` the seekable stream it requires and a content provider cannot give.
 
-**The store's methods run on a thread-pool thread.** `LevelPackageService` drives its pipeline
+**The store's methods run on a thread-pool thread.** `LevelArchiveService` drives its pipeline
 through `UniTask.RunOnThreadPool`, so `SafNative` attaches the calling thread to the JVM
 (`AndroidJNI.AttachCurrentThread`, once per thread) and never detaches. The PICKERS are the opposite -
 they start an Activity and must be awaited on the main thread, and their callback arrives on

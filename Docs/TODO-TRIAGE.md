@@ -46,13 +46,15 @@ Not queue items. Listed so nobody rediscovers them as "missing".
 
 ### Recorded in code
 
-- **Achievements** - `GameStatistics.cs:64`. An eighth statistics group, keyed by a stable id. The
+- **Achievements** - `GameStatistics.cs:70`. A ninth statistics group, keyed by a stable id. The
   comment already says where it goes.
 - **Velocity points** - `VelocityPoint.cs:14`. The format reserves a force keyframe that pushes/pulls
   the avatar; the player does not read it. Waits on the event/trigger system below.
-- **Avatar damage effect** - `AvatarController.cs:230`: a "shattered" look for low health, via a
+- **Avatar damage effect** - `AvatarController.cs:516`: a "shattered" look for low health, via a
   future universal shader with a feature mask.
 - **Emotes** - `AvatarEmote.cs:57`: unfinished, wants animations and a generic shape.
+- **Reviving dead allies at a checkpoint** - `Checkpoint.cs:63`, echoed in `CheckpointService` and
+  `InspectorEventKeyCheckpointView`: the second grant a checkpoint reserves; there are no allies yet.
 - **Avatar skins** - `AvatarSkin.cs`, already marked post-alpha in its own summary; nothing
   references the type.
 
@@ -63,11 +65,10 @@ Not queue items. Listed so nobody rediscovers them as "missing".
 
 ### Platform verification (after 1.0.0 on the author's call, 2026-09-06)
 
-A check rather than a feature, and it needs something this machine does not have. Steam stays in
-the plan bucket above, since the author is doing it in its own context. (BouncyCastle on Android was
+A check rather than a feature, and it needs something this machine does not have. (BouncyCastle on Android was
 the second item here; the author verified it on a device, 2026-09-23.)
 
-- **`LevelPackageReader` server-side** - meant to accept a package with no file system anywhere. The
+- **`LevelArchiveReader` server-side** - meant to accept a package with no file system anywhere. The
   2026-09-06 interop run exercised it against real `FileStream`s and a `DirectoryContentStore`,
   which is the other axis; there is still no server, so its own case stays unrun.
 

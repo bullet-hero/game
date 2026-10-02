@@ -53,7 +53,7 @@ playback is paused (`BaseInframeService`).
   lines are on screen right now is the current VIEW (`Services/GridModeService`, session state,
   toggled by `viewport-grid` in the input panel and by the `Toggle Viewport Grid` command). How the
   grid LOOKS when it is up, and where a session STARTS, describe how the author works, so those are
-  remembered: `GameEditorSettings.Grid.ActiveDefault` (default **true**),
+  remembered: `GameEditorSettings.Grid.ActiveDefault` (default **false**),
   `GameEditorSettings.Grid.Size` (default `1`, floored at `ValueRules.MinGridSize`) and
   `GameEditorSettings.Grid.Opacity` (default `0.25`, `[0,1]`) - all per-device `settings.json`, all
   edited in Settings > Game Editor.
@@ -95,7 +95,7 @@ playback is paused (`BaseInframeService`).
   so a level animating its background carries the grid with it instead of letting it disappear into
   one. **The background's own ALPHA is dropped, never multiplied in** - a level fading its background
   out would otherwise fade the grid out with it, and a guide that vanishes while the content it
-  guides is still on screen is worse than no guide; the alpha is `GridOpacity`, whole. The settings
+  guides is still on screen is worse than no guide; the alpha is `Grid.Opacity`, whole. The settings
   asset is left owning one number, the thickness, which scales with zoom exactly as a gizmo handle's
   does - a line that thickens as the author zooms in reads as content rather than as a guide.
 - **Every line shares ONE layer** (`ValueRules.MinLayerGrid` = 1250, between the selection band and
@@ -113,7 +113,7 @@ playback is paused (`BaseInframeService`).
   same defect as ignoring lines they can, the other way up. `GizmosInputService` resolves it through
   the same pure `ResolveLevels` rather than reading `GridOverlayService`, so the two cannot disagree
   and neither is a frame stale. Only `GizmosMode.Position` is affected; rotation/scale/anchor steps keep their
-  `EditorSettings.GizmosSnapConfig` constants, which is also what applies to position with the grid
+  `EditorSettings.Gizmos.SnapConfig` constants, which is also what applies to position with the grid
   switched off.
 ## Seeing the colliders (`SelectionColliderOverlayService`, `ColliderViewModeService` +
 `ColliderOverlayService`, `Utils/ColliderOverlayMath`)
@@ -203,7 +203,7 @@ matrix math.
   `SnapEnabled` (the independent `gizmos-magnet` toggle, **on by default**). `None` isn't "gizmos
   off as a feature" - it's the plain-selection mode where only `InframeSelectionService`'s border
   shows. Emits `OnModeChanged`/`OnSnapChanged` (UniRx).
-- `GizmosModeKeybindingService` - binds `KeybindingsService.SubscribeDigit1..7` to those 7 modes 1:1
+- `GizmosModeKeybindingService` - binds `ShortcutId.GizmoNone`..`GizmoPivot` to those 7 modes 1:1
   (1 = None). Guarded by `UIFocusUtils.IsEditingText` like `DeleteSelectionService`'s Delete -
   without it, typing a digit into any number field would switch the active gizmo.
 - `GizmosOverlayService` - a `BaseInframeService` (`Services.Root.Utils`), so it runs **regardless

@@ -7,7 +7,7 @@ layer-wide conventions. This file is folder-local.
 ## `Editor/`
 
 `#if UNITY_EDITOR`-gated `PropertyDrawer`s for this assembly's own `Primitives/` types - same kind of
-thing as root CLAUDE.md's `Services/UnityEditor` distinction (genuine Unity Editor tooling, not the
+thing as root CLAUDE.md's `Services/Editor` distinction (genuine Unity Editor tooling, not the
 in-game level editor), just scoped to `Shared`.
 
 - **`BitMask64Drawer`** - custom 62-cell bit-grid inspector; deliberately routes all writes through

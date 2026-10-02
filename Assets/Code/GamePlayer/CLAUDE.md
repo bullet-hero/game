@@ -23,7 +23,7 @@ describes it; each loads only when you touch a file in that folder.
 | `Providers/` | main-thread-owned pools/bridges that turn `LevelFrameState` into actual Unity objects… | `Providers/CLAUDE.md` |
 | `Utils/` | static math/helpers consumed by the Jobs (`FrameMath`, `LevelPlayerMath`, `AudioMath`,… | `Utils/CLAUDE.md` |
 | `Bots/` | `Reflex/` (the lookahead, its five jobs, its tunables and the pure math they share) and… | `Bots/CLAUDE.md` |
-| `Tests/` | `GamePlayer.Tests.asmdef`, EditMode/NUnit, ~25 fixtures. The core four:… | `Tests/CLAUDE.md` |
+| `Tests/` | `GamePlayer.Tests.asmdef`, EditMode/NUnit, ~55 fixtures. The core four:… | `Tests/CLAUDE.md` |
 | `PostProcessing/` | (top-level folder) - just the original `README.md` design spec (PA→URP volume parameter… | - |
 
 ## Composition root
@@ -126,7 +126,7 @@ fragment shading, ~60-70x overdraw in the 1000-shape stress scene).
   transparent `[ShapesOpaqueCapacity, ShapesCapacity)`. `ShapeInstancesFrameGroup` stays a single
   struct and `BuildInstancesJob`/`BuildInstancesParentingJob` are unchanged - they still write one
   array at one index. `BuildIdsJob` is where the fork lives: it reads the per-object verdict
-  (`ShapeOpaque`, `ObjectId → bool`, resolved at load by `Core`'s `ShapeShaderResolver`) and runs
+  (`ShapeInstances.Shaders`, `ObjectId → bool`, resolved at load by `Core`'s `ShapeShaderResolver`) and runs
   two cursors, two capacity clamps, two `Required*` counters, two overflow paths.
 - **There is no `[0, count)` loop over shapes any more.** Use `FrameIds.ShapeSpace`
   (`ShapeOpaqueEnd`/`ShapeTransparentBase`/`ShapeTransparentEnd`). The failure mode of getting this
@@ -281,8 +281,7 @@ returning):
 3. Phase C: `BuildInstancesParentingJob` runs after `BuildInstancesJob` (needs its local
    transforms, so only when `HasIds`) - walks each instance's parent chain and writes global
    transforms/visibility, and as a phone-perf special case also writes
-   `ShapeMatrices`/`ShapeVisibles` inline. `// TODO found a way to parallelize jobs` marks this
-   as intentionally conservative sequencing - don't reorder without re-checking the data
+   `ShapeMatrices`/`ShapeVisibles` inline. This is intentionally conservative sequencing - don't reorder without re-checking the data
    dependencies above.
 
 **Step 2 - Apply** (main thread, against the now-populated `LevelFrameState`):
@@ -315,16 +314,16 @@ a literal value, resolved against this matrix by index. This is why all three jo
 ## Conventions specific to this folder
 
 - **Empty keyframe collections are valid data** (see root CLAUDE.md) - every `FrameMath.Get*`/
-  `GetGlobal*` starts with `if (states.Length == 0) return fallbackValue;`, falling back to
+  `GetGlobal*` starts with `if (states.Length == 0)`/`if (slice.Length == 0) return fallbackValue;`, falling back to
   `defaults.*` (`BH.Core.Utils`). Any new code reading a keyframe slice directly must replicate this,
   not assume ≥1 keyframe.
 - **`FrameMath`** has two parallel families: "Local" (`GetBool/GetFloat/GetFloat2/.../GetTheme`)
   evaluates a `NativeList<TKeyState>` against absolute frame/time - used for camera/player/theme.
   "Global" (`GetGlobalInt/Float/.../GetGlobalUV`) evaluates a `NativeSlice<TKeyState>` (a per-instance
   slice of a shared array) against the instance's **local** frame/time via
-  `FrameUtils.ToLocalFrame`/`ToGlobalFrame` - used for every per-`ObjectId` component track in
+  `FrameUtils.ToLocalFrameClamped`/`ToGlobalFrame` - used for every per-`ObjectId` component track in
   `BuildInstancesJob`. Both families share the same shape:
-  `LevelPlayerMath.FindMatchIndexes` → single-keyframe evaluate vs. two-keyframe `GetLerpT` +
+  `LevelPlayerMath.FindBoundIndexes` → single-keyframe evaluate vs. two-keyframe `GetLerpT` +
   `lerp`. A new keyframe-typed property needs a new `Get*`/`GetGlobal*` pair added here.
 - **Every resolver takes `(in RandomSource src, int track)`**, not a shared RNG - `src` is what the
   object/track *is* (seed + effective layer, via `Core`'s native `LayerMath.GetGlobalLayer` over

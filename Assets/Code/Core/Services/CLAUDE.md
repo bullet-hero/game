@@ -89,16 +89,14 @@ reference into `UserSettings`, so a settings change needs nothing pushed) and th
 own `TextureAuthoring` - the author's six answers (`Kind`/`Alpha`/`Sampling`/`Compression`/`WrapU`/
 `WrapV`) as one value - spliced in per resource by `RegistryManager.LoadResourceAsync`. Both loaders
 that read a level's own files resolve that pair through `Utils/TextureLoadPlanner` and execute the
-result through `Utils/TextureDecoder`. See the root CLAUDE.md, "Loading a level's images", for the
+result through `Utils/TextureDecoder`. See `Docs/Architecture/TEXTURE_LOADING.md` for the
 split the planner implements and the three measured Unity facts the decoder is written against.
 
-**`LevelCacheService` is DEAD CODE and a deletion candidate** - it is not registered in `RootScope`,
-`LevelLoaderService` does not hook it, and no `cache/` directory is created at runtime. It was the
-host half of the SDK's level pool (`BH.SDK.Services.Cache`); it is kept in the tree only so the
-session that builds the `.blob` format can read it before deleting it. Same for
-`PathUtils.GetLevelCacheDirectoryInfo` and the SDK's `FileNames.CacheDirectory`. See
-`Docs/Issues/MODEL_CODEGEN_HISTORY.md` and `LOADING_HISTORY.md` §10. **Do not wire it back up to make
-something faster** - that is the format's job now.
+**There is no level cache.** `LevelCacheService` (the host half of the SDK's level pool),
+`PathUtils.GetLevelCacheDirectoryInfo` and the SDK's `FileNames.CacheDirectory` are deleted, and no
+`cache/` directory is created at runtime. See `Docs/Issues/MODEL_CODEGEN_HISTORY.md` and
+`LOADING_HISTORY.md` §10. **Do not bring it back to make something faster** - that is the format's
+job now.
 
 `FileLoaderService` (JSON load/save via `SerializationService` + `WebRequestUtils`, `DebounceSave`
 uses one process-wide shared `CancellationTokenSource` so overlapping debounced saves collapse into
@@ -178,7 +176,7 @@ setting: it carries TEXT, so a blob has no form to take there and there is only 
   `PrefabId` changes; `Resync` is called after any edit lands inside a prefab template (see
   `Services.GameEditor`'s `EditorExtensions` hook) and recursively propagates the change to every
   placement of that template anywhere in the level, including nested inside other prefab templates,
-  up to `ResourceSettings.Prefabs_MaxInheritanceLevel`. `TryFindOwningPlacement(IObjectScope,
+  up to `ResourceSettings.PrefabsMaxInheritanceLevel`. `TryFindOwningPlacement(IObjectScope,
   ObjectId, out PrefabObject)` is the reverse lookup (a linear scan; the overload taking a
   `Utils/PlacementOwnerIndex` answers from a one-pass index instead, for read-only UI passes only) - given a materialized child's outer id, find
   which placement owns it; used by the in-game editor's "jump to owning placement" inspector action
@@ -216,7 +214,7 @@ setting: it carries TEXT, so a blob has no form to take there and there is only 
   - **`WouldCreateCycle(hostPrefabId, candidatePrefabId, level)`** is checked once per edge as it's
     added (`OpLevelObjectPrefabId`), not by re-validating the whole graph - the existing graph is
     assumed already acyclic. A level-hosted placement (`hostPrefabId == null`) can never create a
-    prefab cycle; the transitive scan is bounded by `ResourceSettings.Prefabs_MaxInheritanceLevel`.
+    prefab cycle; the transitive scan is bounded by `ResourceSettings.PrefabsMaxInheritanceLevel`.
 - `GameResourceMetaRegistry` - resolves a game-defined resource id to the `GameResourceMetaScriptable`
   covering it (linear scan over that family's list - the assets number in the tens, the ids they
   cover in the hundreds). **A miss is not an error**: colliders/themes/effects have no list at all,

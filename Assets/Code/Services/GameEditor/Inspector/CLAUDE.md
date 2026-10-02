@@ -9,7 +9,7 @@ right-panel "Object" tab: `InspectorView` routes to one/more
   `BaseInspectorObjectView<TObject>` leaves by `ObjectType` (every object type binds
   `InspectorRectView` as its base fields; Shape/Effect/Text/**Prefab** objects additionally bind
   their own type-specific leaf - `InspectorShapeView` is a `ShapeObject`'s: shape/texture/collider pickers (the shape and collider
-  rows share ONE `ShapeSelectorView` - same values, same two collections),
+  rows share ONE `SearchPickerView` opened on `SearchDomain.Shape` - same values, same two collections),
   the `ShaderType` dropdown (`inspector-shape-shader`), and next to it a **read-only** resolved
   label (`inspector-shape-shader-resolved`, "Auto → Opaque"/"Auto → Transparent") read straight off
   `LevelState.ShapeInstances.Shaders` - the same map the renderer consumes, never a re-derivation,
@@ -48,18 +48,18 @@ right-panel "Object" tab: `InspectorView` routes to one/more
 
 ## Inspector/Contextual/
 
-modal pickers, 13 files total. All originally-documented ones
-  (`ParentSelectorView`, `TextureSelectorView`, `ColliderSelectorView`, `EaseSelectorView`) plus
-  `AudioSelectorView`, `EffectSelectorView`, `FontSelectorView`, `PrefabSelectorView`,
-  `ThemeSelectorView`, `ThemeRefSelectorView` still follow the `Open(current, onPicked)` /
-  grid-of-cells / `Pick()` pattern - `ThemeRefSelectorView` implements `GameEditor`'s
-  `IThemeRefPicker` (`Open(globalFrame, currentIndex, onPicked)`), see "ThemeRef picking" below.
+modal pickers, 5 files total. The per-resource selectors (`ParentSelectorView`,
+  `TextureSelectorView`, `ShapeSelectorView`, `AudioSelectorView`, `PrefabSelectorView`,
+  `ThemeSelectorView` and the rest) are gone - `SearchPickerView` replaced them all.
+  `ThemeRefSelectorView` is the one left that follows the `Open(...)` / grid-of-cells / `Pick()`
+  pattern: it implements `GameEditor`'s `IThemeRefPicker` (`Open(globalFrame, currentIndex,
+  onPicked)`), see "ThemeRef picking" in `InspectorKey/CLAUDE.md`.
   Three **break** that convention, don't copy their shape for a new "pick once" selector:
   `CurveEditorView`/`GradientEditorView` (`Open(...)` returns an `IObservable<T>` that live-emits on
   every drag/edit, not a single commit) and `StringLocalizedEditorView` (live-applies per-entry
   edits, per its own doc comment).
   `SearchPickerView` is the generic one every resource field goes through - it is not a sibling of
-  these, it is the engine most of them are built on. See "Search" below.
+  these, it is the engine every resource pick is built on. See `Services/Search/CLAUDE.md`.
 
 - **Bind/Unbind pattern**: any view that shows "whatever is currently selected" (`InspectorRectView`
   and siblings via `BaseInspectorObjectView<T>`, `InspectorEffectView`, `InspectorAudioView`,
@@ -67,12 +67,11 @@ modal pickers, 13 files total. All originally-documented ones
   `IInspectorEventKeyTrackView`) exposes `Bind(targets)`/`Unbind()`, guarded by an `IsBind` check,
   and is driven from the parent view - never by directly polling selection state.
 
-- **Contextual pickers** (`Inspector/Contextual/*`) all share one shape: `Open(current, Action<T>
-  onPicked)` populates a grid/list and shows the view; `Pick(value)` hides first, then invokes the
+- **Contextual pickers** (`Inspector/Contextual/*`) all share one shape: `Open(...)` populates a
+  grid/list and shows the view; `Pick(value)` hides first, then invokes the
   callback once; Cancel/Close just hide with no callback. Copy this shape for any new picker.
-  `ShapeSelectorView`/`TextureSelectorView`/`AudioSelectorView` add an opt-in `allowNone` that
-  reveals a "None" button
-  picking `Null` - **the caller decides, and it defaults to off**, because whether Null is legal is a
+  A "None" row picking `Null` is a `SearchFixedOption` the caller passes in
+  `SearchPickerRequest.ExtraOptions` - **the caller decides, and it defaults to off**, because whether Null is legal is a
   property of the *field*, not of the picker: `ShapeObject.ColliderId` and a spawning generator's
   `Collider` treat Null as decoration, `ShapeObject.ShapeId` Null is an invisible hitbox and
   `ShapeObject.TextureResourceId` Null is the *default* (an untextured shape - the SDK dropped that

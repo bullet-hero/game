@@ -32,8 +32,8 @@ disposed field-by-field. They are structure-of-arrays per-object-type frame buff
   lists `BuildIdsJob` queries into. `HasIds`/`HasAudioIds` gate the builder's job-scheduling branch
   (see pipeline above); `HasOverflow` drives the growth path. `Index2X` maps are sized by the
   instance capacity, `XIndex2Index` maps by their own family's.
-- **`InstancesFrameGroup`** - local/global visible masks + `RectTransform2D` transforms.
-  `CameraTransform`/`CameraVisible` are indexer properties onto the reserved `FrameIndex.Camera`
+- **`InstancesFrameGroup`** - local/global active masks (`LocalActiveMasks`/`GlobalActiveMasks`) +
+  `RectTransform2D` transforms. `CameraTransform`/`CameraActive` are indexer properties onto the reserved `FrameIndex.Camera`
   slot. Local and Global are deliberately separate arrays, not in-place updated
   (`// 2 array, 2 jobs, parenting requires precalculation in 1 job`).
 - **`ShapeInstancesFrameGroup`** / **`EffectInstancesFrameGroup`** / **`TextInstancesFrameGroup`**

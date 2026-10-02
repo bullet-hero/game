@@ -17,7 +17,7 @@ domains are stale and which objects moved" is knowledge about the editor's opera
 what crosses the boundary is the ANSWER, never the question. `SearchService` likewise asks for an
 `ISearchLimits` rather than for `EditorSettings`; `EditorSettings.SearchGroup` implements it.
 
-What is still here: the eleven providers under `Services/Search/Sources/` (each reads a level
+What is still here: the twelve providers under `Services/Search/Sources/` (each reads a level
 being edited), `SearchNavigationService`, `EditorCommand`/`EditorCommandIds`/`EditorCommandRegistry`,
 `SearchPaletteMode`, `SearchPickerRequest`, `ThemeMatrixPreview`, and both surfaces
 (`SearchPaletteView`, `SearchPickerView`). One query pipeline serves **three** surfaces, and what
@@ -81,16 +81,17 @@ Four filter axes, and they are four because they answer four different questions
   (`Texture` → `Level`, `Ease` → `Game`) rather than `None`: the day the game ships a texture of its
   own, that one line is the whole change. Neither palette offers it - neither searches a resource.
 - **`Library` is the one tier whose entries are not in the level, and picking one IMPORTS it.**
-  Only `SearchDomain.Prefab` offers it today (`PrefabSearchProvider` + `Services.Root`'s
+  `SearchDomain.Prefab`, `Shape`, `Theme` and `Effect` offer it (`PrefabSearchProvider` + `Services.Root`'s
   `PrefabLibraryService`, read once per session through `EnsureFetched` and re-read when
   `EditorSearchInvalidator` sees `EntriesUpdated`); the tier merge itself is
   `Utils/PrefabSearchEntries`, kept out of the provider so it is testable with no disk behind it,
   and an id present in both tiers yields ONE row, the level's. **A caller that offers this domain
   must stage the import in the same undo step as its own edit** - `LevelPrefabsService
-  .TryStageFromLibrary` puts an `OpLevelAddPrefabResource` into an open `GroupBuilder` - or it
-  writes a `PrefabId` the level cannot resolve. The two callers are `InspectorPrefabView
+  .StageFromLibraryAsync` stages it through `CollectionImportService` into an open `GroupBuilder` - or it
+  writes a `PrefabId` the level cannot resolve. The two prefab callers are `InspectorPrefabView
   .OnPrefabPicked` and `EditorView.PlacePrefab`; the other three device libraries (shapes, themes,
-  effects) still go through their own `*LibraryBrowserView` modal and offer no Library tier yet.
+  effects) stage through `Services/LibraryPickStaging` (`NeedsImport`, then `Stage` into the caller's
+  `GroupBuilder`).
 - **`SearchTag`** - what state it is in, three-state per chip (off / require / exclude). `InFrame`
   and `Disabled` are resolved per query rather than indexed (`ISearchLiveTagSource`) - baking
   "is it in the frame being simulated" would invalidate the index on every tick of playback. Four

@@ -25,6 +25,7 @@ that folder.
 | `Localization/` | `Localization/CLAUDE.md` | 369 tok |
 | `Logging/` | `Logging/CLAUDE.md` | 372 tok |
 | `Primitives/` | `Primitives/CLAUDE.md` | 460 tok |
+| `Profiling/` | none - `Profile`/`ProfileScope`, the one catalog of the project's own profiler markers, compiled in under `UNITY_EDITOR` or `BH_PROFILING` | - |
 | `Progress/` | `Progress/CLAUDE.md` | 348 tok |
 | `Rendering/` | `Rendering/CLAUDE.md` | 933 tok |
 | `Spatial/` | `Spatial/CLAUDE.md` | 318 tok |
@@ -36,10 +37,12 @@ that folder.
 ## What lives at the namespace root (no subfolder)
 
 Small, frequently-`using`'d types that don't warrant their own folder - all under `BH.Shared`
-directly (files are lowercase to mirror `Unity.Mathematics` naming, e.g. `float2`/`int2`):
+directly, except `alignment`, `defaults`, `color`/`color2` and `constants`, which are `BH.SDK` now
+(`Assets/Plugins/BH.SDK/UnityExtensions/`) under the same names (files are lowercase to mirror
+`Unity.Mathematics` naming, e.g. `float2`/`int2`):
 
 - **`BHMath.cs`** - `static partial class BHMath`, the project's math helper library on top of
-  `Unity.Mathematics.math` (rotation - four of whose primitives now delegate to `BH.SDK.Math2D`, see
+  `Unity.Mathematics.math` (rotation - five of whose primitives now delegate to `BH.SDK.Math2D`, see
   `Transforms/` - lerp/clamp variants, angle math in both radians and degrees,
   `Approximately` overloads with/without epsilon). `long2`/`long3`/`long4`/`ulong2`/`ulong3`/`ulong4`
   each add a `BHMath` partial with constructors/hash/shuffle - same generated shape as Unity's own
@@ -59,9 +62,9 @@ directly (files are lowercase to mirror `Unity.Mathematics` naming, e.g. `float2
 - **`defaults.cs`** - the canonical fallback values (`position`, `size`, `rotation`, `color`, `uv`,
   ...) for when a per-object keyframe collection is empty. **This is still the name to read**, and
   what root CLAUDE.md's "empty keyframe collections are valid data" note points at - any code reading
-  a zero-length keyframe slice directly must fall back to the matching `defaults.xxx` field. Its eight
-  TRANSFORM fields now delegate to `BH.SDK.TransformDefaults`, which is where the structs that need
-  them live; see `Transforms/` below.
+  a zero-length keyframe slice directly must fall back to the matching `defaults.xxx` field. Seven
+  of its eight TRANSFORM fields delegate to `BH.SDK.TransformDefaults`, which is where the structs
+  that need them live; see `Transforms/` below.
 - **`color.cs`** / **`color2.cs`** - `float4`/`(float4,float4)` named-color presets (CSS-style color
   table plus a few project-specific ones like `softRed`/`softBlue`/`yellowNice`). Purely constant
   lookup tables, safe to skim past.
@@ -84,13 +87,14 @@ same fields, same `Apply` composition, same `ApplyTo` overloads - only which ass
 every call site took one `using` and nothing else. `Shared` references `BH.SDK.UnityExtensions`
 for them.
 
-Two things stayed behind and now DELEGATE, so there is still one source of truth for each:
+Two things DELEGATE, so there is still one source of truth for each:
 
-- **`defaults`' eight transform fields** (`position`, `layer`, `rotation`, `scale`, `size`,
-  `anchor_min`, `anchor_max`, `pivot`) read `BH.SDK.TransformDefaults`. The rest of `defaults` -
-  `color`, `uv`, `cameraZoom`, `shake`, `layer_int`, `scaleUniform` - reaches for `alignment` and
-  `color`, which stay here, so the type could not follow the structs down.
-- **`BHMath`'s four rotation primitives** (`RotateVector`, `RotateVectorFast`, `GetVector`,
+- **`defaults`' transform fields** (`position`, `layer`, `rotation`, `scale`, `anchor_min`,
+  `anchor_max`, `pivot`) read `BH.SDK.TransformDefaults`. `size` is the eighth and does NOT - it is
+  zero, where `TransformDefaults.Size` is `(1, 1)` (root CLAUDE.md, "Empty per-object keyframe
+  collections"). `defaults` itself, with `alignment` and `color`, is `BH.SDK` too
+  (`UnityExtensions/`), a separate type from `TransformDefaults`.
+- **`BHMath`'s five rotation primitives** (`RotateVector`, `RotateVectorFast`, `GetVector`, `GetVectorFast`,
   `RotateZ`) call `BH.SDK.Math2D`. They keep their extension-method form here; the SDK's are plain
   statics, because a second `RotateVector(this float2, …)` would be ambiguous in every file that has
   both namespaces in scope - which is most of the project.

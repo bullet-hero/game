@@ -302,7 +302,7 @@ a source of noise - the difference between two configurations is the configurati
   `PlayerService.ProcessTime` does `timeInframe += deltaTime` and nothing resets it, so its value
   when a level starts carries however many frames the menu and the LOAD took - and a 16 MB level
   does not take the same number of frames on two runs. Every window in `AvatarRules` is an exact
-  multiple of 1/60 (dash 9 frames, i-frames 12, cooldown 21, damage timeout 60) and `1/60f` is not
+  multiple of 1/60 (dash 9 frames, i-frames 18, cooldown 18, damage timeout 60) and `1/60f` is not
   representable, so `elapsed < DashTime` after the ninth frame is decided by accumulated rounding -
   whose size is the ULP of the absolute clock. A dash lasts 9 or 10 frames depending on how long the
   level took to load. This is the same defect already found and fixed for a DIFFERENT consumer:

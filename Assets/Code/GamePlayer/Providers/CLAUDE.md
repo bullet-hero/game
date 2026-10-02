@@ -26,10 +26,7 @@ main-thread-owned pools/bridges that turn `LevelFrameState` into actual
   `Unity.Jobs` by hand and `.Complete()`s synchronously, this one runs automatically every ECS frame
   once `Init` has been called. Silently no-ops until then. Owns an `EntityQuery` over
   `ShapeInstanceIndexComponent` and schedules `RenderShapeInstancesChunkJob` each tick - the
-  only one of the three `RenderShapeInstances*Job` variants actually wired into production;
-  `RenderShapeInstancesEntityJob`/`RenderShapeInstancesParallelJob` are earlier perf experiments
-  (their comments record benchmark numbers) left in the codebase, not dead-obviously but worth
-  confirming with the author before extending either.
+  only `RenderShapeInstances*Job` left in `Jobs/`.
 - **THE TWO `.vfx` ASSETS COST PER FRAME WHATEVER THE SIMULATION DOES**, and the numbers on them are
   load bearing. `UniversalVFX_Local`/`UniversalVFX_World` are the only two graphs the pool
   instantiates, and their per-frame passes dispatch over the system's **capacity**, not over its live
@@ -96,7 +93,8 @@ main-thread-owned pools/bridges that turn `LevelFrameState` into actual
   `RenderEffectSimulateJob` skips hidden slots entirely so their `EffectTimeData.CurrentTime` stays
   in step with the graph across the gap. Folding hiding into `Acquire`/`Release` made a strobing
   `Render` flag cost two `Reinit`s and a replay from zero every frame.
-  **Nothing but `EffectCommandBuffer.MaxStepsPerFrame` bounds a frame's total dispatch count** -
+  **Nothing but the frame step budget (`_frameStepBudget`, from `EffectsGraphicsSettings
+  .FrameStepBudget`) bounds a frame's total dispatch count** -
   `EffectTimeData.MaxStepsPerSegment` bounds one segment, and the pool multiplies it by the active
   count. Over budget, `Simulate` compresses every segment by one frame-wide factor: same duration,
   fewer steps. It cannot skip commands - `CurrentTime` has already moved, so an unplayed command

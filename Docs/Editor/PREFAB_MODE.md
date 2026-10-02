@@ -164,7 +164,7 @@ short.
   the viewport menu and the command palette (`EditorCommandIds.OpenPrefab`). The two conditions are
   complementary, so no surface ever shows both. **It opens AND highlights** - `OpenAndHighlight`
   resolves the template-inner object the pointed-at one stands for (the root for a placement, the
-  `ObjectIds` key for a materialized child) and requests it through the `RequestHighlight` bridge,
+  `ObjectIds` key for a materialized child) and requests it through the `RequestSelection` bridge,
   because a session that opened on whatever was highlighted last would make the author find their
   object again in a scope they have never seen.
 - **A pack rebases layers onto the root the way it rebases spans onto its timeline.** The lowest
@@ -172,7 +172,7 @@ short.
   template describes its content relative to itself and the effective draw order is preserved as the
   sum. A child is not rebased - its `Layer` is already a distance from its own parent.
 - "Select Parent" on a top-level template object highlights the root, through
-  `PrefabModeService.RequestHighlight` (the DI-cycle bridge beside `RequestClearHighlight`).
+  `PrefabModeService.RequestSelection` (the DI-cycle bridge beside `RequestClearSelection`).
 - **The root FOLDS like any other parent**, and folding it hides the whole template's content from
   the Prefab timeline. Everything in a template hangs off it, so it is an ordinary parent to the
   fold rule (`Services.GameEditor`'s `TimelineCollapseRules`) - and it is the one row whose object

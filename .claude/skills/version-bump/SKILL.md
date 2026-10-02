@@ -14,7 +14,7 @@ nested domain than for a root one.
 ## Which axis
 
 - **`gv X.Y.Z`** - the client. `bundleVersion` / `Application.version`. Tagged `gv<X.Y.Z>` on the
-  commit where each value first appeared; many historical tags exist, up to `gv1.0.0`.
+  commit where each value first appeared; many historical tags exist, up to `gv1.1.0`.
 
   **Set both through `unity-mcp`'s `execute_code`** - the author has granted standing permission
   for that one call, so it is not something to ask about; hand-editing the asset behind a live
@@ -51,7 +51,7 @@ than trusting this list):
 
 - `download.md` - "Current version - gv …", "… - sv …", AND the status callout at the top
   ("Bullet Hero is released, version …")
-- `docs/5_faq.md` - the status answer ("The game is released, version …")
+- `docs/6_faq.md` - the status answer ("The game is released, version …")
 - `docs/3_sdk/5_versioning.md` - the "Current versions" line and the example version line, both of
   which carry `mg` as well: write `ModelGenerations.Current`, not the old number
 - `docs/index.md` - "Current versions" under the prefix table, the one line that also carries the

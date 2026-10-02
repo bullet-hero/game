@@ -19,7 +19,7 @@ static math/helper classes: `EffectGameStatic`/`AudioGameStatic` (shader-propert
   x player's `TexturesGraphicsSettings` x device -> one `TextureLoadPlan`), `TextureDecoder`
   (executes it: decode, repack, resize, mips, compress, wrap, drop the CPU copy) and
   `TextureLoadReport` (what one image actually became, DERIVED from the file's header plus the live
-  texture, never stored - see the root CLAUDE.md's "Loading a level's images"), plus
+  texture, never stored - see `Docs/Architecture/TEXTURE_LOADING.md`), plus
   `LevelLogoFile` (which of the two names a cover takes - see below).
   - **`TextureDecoder` is the only place in this project that writes a wrap mode**, which is why the
     editor's `SetTextureWrap` reimports rather than poking `Texture2D.wrapModeU` on the registry's

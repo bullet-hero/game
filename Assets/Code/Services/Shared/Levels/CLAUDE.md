@@ -17,7 +17,7 @@ were near-identical copies before, down to both having a `search` field whose ha
   `SearchMatcher` ranks them, `SearchHighlight` marks the matched characters - so a level row
   looks and sorts like a shape row. It does NOT go through `SearchService`/`SearchIndexService`:
   that index is built around the CONTENTS of one level being edited, and registering levels as a
-  twelfth domain would put every level on disk into the editor's command palette.
+  thirteenth domain would put every level on disk into the editor's command palette.
 - **Source chips are built from the sources that exist**, not from an enum - which of them a
   build has is its `BuildSpec`'s decision (`Core`'s `ILevelSource`), so a closed set would have to
   name every store this game ever ships to. The row is shown for ONE source too, unlike the editor's

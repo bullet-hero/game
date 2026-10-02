@@ -19,10 +19,10 @@ layer-wide conventions. This file is folder-local.
   `LongHoverGesture`. They sit in this assembly rather than in `Services.Root` (which owns the
   service and both surfaces) because every screen's `.uxml` must be able to instantiate them and
   `Services.Root` must be able to see them - this is the assembly both sides already reference, so
-  no asmdef changes. `LongHoverGesture` is the hover twin of `Services.GameEditor`'s
-  `LongPressGesture` and a separate type on purpose: the rules INVERT (there `PointerLeave` is
+  no asmdef changes. `LongHoverGesture` is the hover twin of `LongPressGesture` (above) and a
+  separate type on purpose: the rules INVERT (there `PointerLeave` is
   deliberately not a cancel, here it IS the cancel; there `PointerDown` arms, here it cancels), and
-  touch refuses to arm at all since a finger has no hover. Read `Services.Root`'s CLAUDE.md,
+  touch refuses to arm at all since a finger has no hover. Read `Services/Root/ViewsUnmanaged/CLAUDE.md`,
   "Hints", for the whole design.
 
 - **`Elements/EnumMaskEditor.cs`** - a flags enum as a column of toggles, one per DECLARED SINGLE

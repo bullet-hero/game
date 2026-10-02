@@ -11,5 +11,3 @@ layer-wide conventions. This file is folder-local.
 `NativeBlockAllocator.FreeBlocks`, `TimelineSegmentTree.Items`). One test file per production type
 (`NativeFlattenedListTests`, `BHMathTests`, `StateMachineTests`, ...) - when adding a new
 type/extension class to this folder, add its test file here following that 1:1 naming convention.
-`CurveMath` and `SerializableGuid` don't have test files yet despite fitting the "plain data/math,
-no Unity dependency" coverage priority in root CLAUDE.md's Testing section.

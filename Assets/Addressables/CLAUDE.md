@@ -40,7 +40,7 @@ level folder and never appears in the table.
 ```
 Assets/Addressables/Strings/
     Strings.asset                 StringTableCollection
-    Strings Shared Data.asset     the KEY LIST (3086 keys) - key <-> numeric id
+    Strings Shared Data.asset     the KEY LIST (3386 keys) - key <-> numeric id
     Strings_en.asset              English values, by id
     Strings_ru.asset              Russian values, by id
     Strings_zh.asset              Chinese (Simplified) values, by id
@@ -82,7 +82,7 @@ search: a `BuildSpec`'s own `Texts` (`Services.Shared`'s `Build/`, one asset per
 pair). The string table is Addressable and ships WHOLE no matter who references it, so a key that
 must not exist in another build cannot live here at all. `LocalizationTextService` consults
 `BuildSpecService` first and the table second. The cost is paid where it is stated: that text does
-not go through the public YAML or a translator. See root CLAUDE.md, "Build specifications".
+not go through the public YAML or a translator. See `Docs/Architecture/BUILD_SPECIFICATIONS.md`.
 
 
 ## 3. The key grammar is a rule, not a habit
@@ -92,7 +92,8 @@ not go through the public YAML or a translator. See root CLAUDE.md, "Build speci
 ```
 
 At least **three** segments, a **single** `_` between them, `kebab-case` inside one, lowercase only.
-Scopes in use: `root`, `menu`, `game`, `settings`, `editor`, `level`, `editor-settings`, `hint`.
+Scopes in use: `root`, `menu`, `game`, `settings`, `editor`, `level`, `editor-settings`, `hint`,
+`sandbox`, `cmd`, `op`, `enum`, `field`, `gen`, `mod`, `rule`, `graph`.
 
 ```
 root_common_game-name
@@ -157,8 +158,8 @@ covered by the standing MCP exception (`.claude/rules/mcp-usage.md`), so no auth
 **A tool added or renamed keys in the table.** `Export Strings` straight after it, so the YAML and
 the table never sit apart across a compile - see the domain-reload trap in §7.
 
-**Diagnose a string that will not resolve.** `HintService` distinguishes the two causes in its
-warning: "no localization entry for X" means that key is genuinely absent, while "the string table
+**Diagnose a string that will not resolve.** `LocalizationTextService` distinguishes the two causes in its
+warning: "No localization entry for X" means that key is genuinely absent, while "the string table
 did not load" means NO key resolves and that key is only the symptom. Either way the check is one
 `execute_code` call, and it works in EDIT MODE - the table loads there fine:
 
@@ -236,7 +237,7 @@ The table must exist BEFORE its YAML file: Import refuses every file whose code 
 
 ## 8. The hint system's slice of the table
 
-460 of the 2985 entries are hints, all under the `hint_` scope. A `?` button in UXML carries
+487 of the 3386 entries are hints, all under the `hint_` scope. A `?` button in UXML carries
 the **full** key:
 
 ```xml
@@ -283,19 +284,19 @@ file and fails on a renamed or removed page.
 
 UXML binds by numeric entry id, and a string CHOSEN AT RUNTIME cannot be one: which generator is
 selected, which rule fired, which operation is being undone. Those resolve through
-`Services.Root`'s **`LocalizationTextService`** (implementing `Services.Shared`'s `ILocalizedText`),
+`Services.Root`'s **`LocalizationTextService`** (implementing `Shared`'s `ILocalizedText`),
 which is now the single owner of the table GUID and of the honest-miss check.
 
 - **Ask for `ILocalizedText`, never for the class.** `UnityEngine.Localization` is referenced by
   `Core` and `Services.Root` ALONE, and no screen assembly should get that reference. The interface
-  lives in `Services.Shared` for exactly that reason.
+  lives in `Shared` (`BH.Shared.Localization`) for exactly that reason.
 - **Text placed from C# follows the language through `LocalizedBinder`** (`BindText`, `BindLabel`,
   `BindTooltip`, and a general `Bind` taking a setter). It holds elements weakly and re-resolves on
   `ILocalizedText.LanguageChanged`, which `SettingsApplier.UpdateLanguage` pushes AFTER
   `ApplyUnityLocale` - a listener woken earlier would read the table on the previous locale.
 - **Enum dropdowns go through `LocalizedEnumDropdown<T>`**, whose value is read back by INDEX. There
-  are 22 call sites doing `Enum.Parse(typeof(X), dropdown.value)`, and every one of them throws once
-  the choices are translated. Keys are derived: `EnumKeys.Key` gives `enum_<type>_<value>` in
+  were 22 call sites doing `Enum.Parse(typeof(X), dropdown.value)`, and every one of them threw once
+  the choices were translated. Keys are derived: `EnumKeys.Key` gives `enum_<type>_<value>` in
   kebab-case.
 - **Keys declared in code are derived, never hand-written twice**: a generator's hint key is its
   `NameKey` with a `hint_` prefix, a rule's key is its type name (see below), an enum's key is its
@@ -412,7 +413,7 @@ left unused for exactly that reason.
 
 ## 9b. Chinese (`zh`)
 
-`zh.yaml` is fully translated (3080 of 3080 keys, machine-drafted by batch, independently reviewed
+`zh.yaml` is fully translated (3386 of 3386 keys, machine-drafted by batch, independently reviewed
 and back-translated; a native review is still owed - `Docs/Plans/CHINESE_TRANSLATION_PLAN_COMPLETED.md`,
 step G). Four things are specific to it:
 
@@ -426,8 +427,8 @@ step G). Four things are specific to it:
   the plural rule for `zh` is `Singular`, which always picks the FIRST form.
 - **The batch tooling is `Helpers/Localization/`** (`zh_batches.py` split / merge / sheet, the
   reviewer prompt). `merge` writes exactly what Export writes, so Import is the strict check after it.
-- **Site links keep `/en/`**: there is no `DocsPublic/zh/`, and `HintSiteLinksTests` expects `/en/`
-  until there is. Creating that folder flips every `zh` link to required-`/zh/` at once.
+- **Site links use `/zh/`**: `DocsPublic/zh/` exists, so `HintSiteLinksTests` requires `/zh/` on
+  every `zh` link. A locale with no site folder falls back to `/en/`.
 
 ## 10. Terms live in the public glossary
 

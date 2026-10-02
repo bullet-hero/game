@@ -18,8 +18,8 @@ foundation.
 ## `SafContentStore` is the THIRD `IContentStore`
 
 After the SDK's directory and memory ones - which is exactly what that interface's own header
-promised would be possible. Everything above it (`LevelPackageBuilder`, `LevelPackageWriter`,
-`LevelPackageReader`, `TarGzService`) reaches Android with no Android in it, and **the SDK gains
+promised would be possible. Everything above it (`LevelArchiveBuilder`, `LevelArchiveWriter`,
+`LevelArchiveReader`, `TarGzService`) reaches Android with no Android in it, and **the SDK gains
 nothing at all**: it stays `noEngineReferences` and stays shippable as a server DLL.
 
 The store lives in `Specifics.Shared`, written against `ISafNative`, so all of it is covered by
@@ -49,11 +49,11 @@ task, so no desktop gesture changed.
 
 ## Bytes cross JNI once per FILE, through a staged temporary file
 
-That is also what hands `LevelPackageReader` the SEEKABLE stream it requires and a content provider
+That is also what hands `LevelArchiveReader` the SEEKABLE stream it requires and a content provider
 cannot give, and it makes `OpenWriteAsync`'s "complete once the stream is disposed" contract
 literally true - the commit IS the dispose.
 
-The store's methods run on a THREAD-POOL thread (`LevelPackageService` drives the pipeline through
+The store's methods run on a THREAD-POOL thread (`LevelArchiveService` drives the pipeline through
 `UniTask.RunOnThreadPool`), so `SafNative` attaches the calling thread to the JVM and never detaches.
 The pickers are the opposite and must be awaited on the main thread.
 

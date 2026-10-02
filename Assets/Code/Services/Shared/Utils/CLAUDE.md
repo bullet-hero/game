@@ -25,8 +25,9 @@ layer-wide conventions. This file is folder-local.
 
 - **`Utils/UIUtils.cs`** - static math ported from Unity's own drag-field internals (int/float drag
   sensitivity curves, `NiceDelta` axis-locking for click-drag, decimal rounding/clamping helpers).
-  Only consumed today by `Services.GameEditor`'s `FrameLabelField`/`SpeedLabelField` (custom
-  `IValueField<T>` drag-to-scrub labels) - kept here instead of in `GameEditor` because it's
+  Consumed today by `Services.GameEditor`'s `FrameLabelField`/`SpeedLabelField` (custom
+  `IValueField<T>` drag-to-scrub labels) and `DragScaledIntegerField`, and by this assembly's
+  `UI/FieldInputNumbers` - kept here instead of in `GameEditor` because it's
   screen-agnostic and could be reused by any future drag-numeric-field control.
 
 - **`Utils/ApplicationUtils.cs`** - `QuitAsync()`, the Android swapchain-update-bug
@@ -36,15 +37,15 @@ layer-wide conventions. This file is folder-local.
 
 - **`Utils/InputSystemExtensions.cs`** - `SubscribeStarted`/`SubscribeCanceled`/`SubscribePerformed`
   extension methods on `InputAction`, each returning an `IDisposable` that unhooks the handler
-  (`Disposable.Create`). `KeybindingsService.SubscribeImpl` is built on `SubscribePerformed`; reach for
+  (`Disposable.Create`). `KeybindingsService` hooks its `Cancel` action with `SubscribePerformed`; reach for
   the `Started`/`Canceled` variants directly when you need press/release edges instead of the
   "performed" event.
 
 - **`Utils/ScopeExtensions.cs`** - `RegisterView`/`RegisterViewUnmanaged` VContainer extensions (query
   `root.Q(name)`, throw `ArgumentNullException` if the UXML element is missing, then register the view
   type with that element as a constructor parameter). This is the mechanism every `*Scope.cs` in the
-  project uses to wire a UI Toolkit view class to its root element - see root CLAUDE.md's Composition
-  root section for the managed (`RegisterView`) vs. unmanaged (`RegisterViewUnmanaged`) distinction.
+  project uses to wire a UI Toolkit view class to its root element - see `Docs/Architecture/COMPOSITION.md`
+  for the managed (`RegisterView`) vs. unmanaged (`RegisterViewUnmanaged`) distinction.
   Throwing on a missing element name is intentional/desired: it turns a silent null-ref later into an
   immediate, readable startup failure pointing at the wrong UXML name.
 

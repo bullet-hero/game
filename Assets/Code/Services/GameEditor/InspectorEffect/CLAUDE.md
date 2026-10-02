@@ -5,8 +5,7 @@ Read `Assets/Code/Services/GameEditor/CLAUDE.md` first - it carries the composit
 
 ## InspectorEffect/
 
-a third right-panel tab-root, alongside `Inspector/`/`InspectorKey/`, not
-  mentioned by the older two-tab framing below. `InspectorEffectView` (registered
+a third right-panel tab-root, alongside `Inspector/`/`InspectorKey/`. `InspectorEffectView` (registered
   `RegisterViewUnmanaged<InspectorEffectView>(root, "inspector-effect-tab")`) binds directly off
   `SelectionService` (not routed through `InspectorView`), only when the selection resolves to an
   `EffectObject`. Unlike `InspectorKeyView`'s exactly-one-active-track routing, every group here is
@@ -33,7 +32,7 @@ a third right-panel tab-root, alongside `Inspector/`/`InspectorKey/`, not
     cannot describe three different fields; `InspectorRowActions.AttachTo` hands the `?` back for
     exactly this.
   **The whole tab's markup exists TWICE** - `EditorScreen.uxml`'s `inspector-effect-tab` and
-  `LevelSettingsScreen.uxml`'s `effect-editor-view` - with identical element names, because
+  `ResourceEditors.uxml`'s `effect-editor-view` - with identical element names, because
   `EffectEditorView` hands the same seven classes its own root. Anything authored for one is
   authored for both, the seven `effect-<group>-actions` rows included, and the window hint key is
   deliberately the same string in both files: one group, one article.

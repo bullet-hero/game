@@ -98,7 +98,7 @@ genuinely unrepairable.
 | 5 | **One `Docs/CREDITS.md` reachable by a player** - it does not exist yet: the credits live in `Assets/Art/Fonts/CREDITS.md`, `Assets/Art/Audio/Presets/CREDITS.md` and `Assets/Settings/Licensing/`, none of them reachable from the client - already an open item in `LICENSING-STRATEGY.md` §10 | free; it is a build requirement independently |
 | 6 | **`LICENSE-ASSETS` + `TRADEMARK.md`** | cheap, but has to exist *before* the code license changes, or the first day of Apache-2.0 is a day with no stated asset terms |
 | 7 | **`CONTRIBUTING.md`** stating §3 in prose, plus a DCO sign-off in CI | cheap; only matters once outside PRs arrive, which is the same moment item 1 starts costing |
-| 8 | **`Assets/Plugins/UnityIntervalTree` has no `LICENSE` file** - the other two submodules have one, this one has only a README | cheap, and it is a submodule of the same author, so it is a one-file commit upstream |
+| 8 | **`Assets/Plugins/UnityIntervalTree` has no `LICENSE` file** - the other three submodules have one, this one has only a README | cheap, and it is a submodule of the same author, so it is a one-file commit upstream |
 
 Items 1 and 2 are maintained **continuously, from today**. The rest are done in the run-up.
 

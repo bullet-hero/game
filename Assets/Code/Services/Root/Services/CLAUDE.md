@@ -159,14 +159,13 @@ rule costs nothing here.
   nothing from here; everything a screen builds in CODE does - a generator's `NameKey`, an
   operation's `OperationNameKey`, a rule's message, an enum dropdown's choices. `HintService` was
   this path for hints alone and is now one caller among many. It consults `BuildSpecService` first
-  and the string table second, which is how a build answers a key no other build may contain (root
-  CLAUDE.md, "Build specifications").
+  and the string table second, which is how a build answers a key no other build may contain (`Docs/Architecture/BUILD_SPECIFICATIONS.md`).
 - `Services/LevelProtectionService.cs` - the passphrase cache for protected levels, and it never
   touches a disk. A protected level would otherwise ask on every open: once for the menu and once
   more for the editor, and again every time autosave fires. **What is NOT here is the point** -
   nothing serializes it (no settings file, no save), nothing logs it (no bug report, no console),
-  and it is a `char[]` rather than a `string` so it can be ZEROED. Session-lifetime only. See root
-  CLAUDE.md, "Level packages".
+  and it is a `char[]` rather than a `string` so it can be ZEROED. Session-lifetime only. See
+  `Docs/Issues/ARCHIVE_HISTORY.md`.
 - `Services/InframeCursorService.cs` - the cursor is **a real inframe object in world space**,
   exactly like the avatar, not a UI overlay: it is drawn by the same renderer as the level, so it
   letterboxes with the level, scales with the camera, sits at a layer relative to level content, and
@@ -226,8 +225,8 @@ rule costs nothing here.
   **Both paths resolve the random seed**, and it is the one thing the fast path cannot skip:
   `InitLevel` passes `PlayerInfo.Seed` into `LevelStateBuilder.AddLevel` as the highest-priority
   override, `ResumeExistingLevel` re-resolves `LevelState.Settings.Seed` through
-  `SettingsGroup.ResolveSeed` (the editor session already resolved a different one). See `Core`'s
-  CLAUDE.md "Determinism" for the three tiers. `CurrentSeed`/`RegenerateSeed` expose that resolved
+  `SettingsGroup.ResolveSeed` (the editor session already resolved a different one). See
+  `Core/Models/CLAUDE.md` "Determinism" for the three tiers. `CurrentSeed`/`RegenerateSeed` expose that resolved
   value to UI (the editor's Core tab shows it read-only): `RegenerateSeed` ignores **both** authored
   tiers on purpose - it is "roll another one", which would do nothing on a seeded level otherwise -
   writes only `LevelState`, and is not undoable, since a runtime seed is playback state rather than
@@ -358,13 +357,15 @@ rule costs nothing here.
   editor: it keeps only that one entry cached (so re-opening the level browser doesn't need to
   re-scan disk) while unloading every other cached entry's resources.
 - `Services/SettingsApplier.cs` - the only consumer of `GameData.OnSettingsChanged` for
-  engine-level (non-gameplay) settings: `GraphicsSettings`' target framerate (and forcing
-  `vSyncCount = 0`, since framerate is controlled manually), the effect switches, the language, the
-  authored render scale, and the anti-aliasing group through `AntiAliasingApplier` below. Add new
-  engine-level settings reactions here, not by having UI code poke `Application`/`QualitySettings`
-  directly. Two things it applies at **boot** as well as on change - the render scale and the
-  anti-aliasing group - because settings are read from disk before this initializes and never raise
-  `OnSettingsChanged` for them.
+  engine-level (non-gameplay) settings: `GraphicsSettings`' target framerate (vsync is NOT written
+  here - `DisplayApplier` owns it, from `UserSettings.Graphics.Display`), the effect switches, the
+  language, the display group (render scale, window mode, resolution, vsync) through `DisplayApplier`,
+  the audio through `AudioApplier`, and the anti-aliasing group through `AntiAliasingApplier` below.
+  Add new engine-level settings reactions here, not by having UI code poke
+  `Application`/`QualitySettings` directly. Its `Initialize` runs BEFORE `settings.json` is read, so
+  what it pushes at boot (anti-aliasing, audio, language) is the model's defaults, corrected a step
+  later by the `OnSettingsChanged` that `PullSettings` raises; the display is deliberately NOT pushed
+  at boot (`ApplyDisplay` - a queued boot `Screen.SetResolution` would win over the real settings).
 - `Services/AntiAliasingApplier.cs` - writes `GraphicsSettings.AntiAliasing` out to the three places
   it actually lands: the MSAA sample count and the HDR switch on the shared
   `UniversalRenderPipelineAsset` (through `GamePlayer`'s `AntiAliasingUtils`, same

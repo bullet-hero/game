@@ -19,7 +19,7 @@ jumping.
   (full-screen camera height that fits a target whole inside a normalized sub-rect) and
   `CalculateViewportCenterPosition` (the camera position that puts the target at that sub-rect's
   centre). They are two calls rather than one because the height is **clamped** between them by
-  `CameraDragViewportSettings.Min/MaxSize`, and the off-centre offset has to be measured against the
+  `UserSettings.GameEditor.Camera.MinSize`/`MaxSize`, and the off-centre offset has to be measured against the
   half-size that survived the clamp. Covered by `Core.Tests/CameraMathTests`.
 - **`input-camera` and `input-panel` are separate elements answering separate questions.** The view's
   own `Root` is `input-camera`: full-screen, `safe-area-ignore`, the surface pointers are read on (a
@@ -90,7 +90,7 @@ sub-panels registered via `RegisterViewUnmanaged` (visibility driven by
   are hand-built and virtualized by a stock `ListView`, and `HistoryGraphCell` paints ONE row's lanes
   so nothing off screen is drawn and no single `Painter2D` mesh approaches the 65535-vertex cap
   `AudioWaveformElement`'s header records), `BeatWindowView` (the
-  **Beat window** - see its own section below; it replaced `BeatPanelView`, the left panel's second
+  **Beat window** - see `Timelines/CLAUDE.md`, "The Beat window"; it replaced `BeatPanelView`, the left panel's second
   tab, whose header argued a tapper could not be a modal at all), `ClipboardView` (the
   clipboard's serialized-exchange modal: one status line per timeline buffer, plus Clear /
   **Serialize Copy** (serialize every buffer into `GUIUtility.systemCopyBuffer`) / **Deserialize

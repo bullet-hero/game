@@ -14,4 +14,4 @@ the layer's own Unity Editor tooling, in its **own assembly** (`Core.Editor.asmd
   holds the output path and the Generate/Audit buttons - Editor-only, and the output path is a
   setting because the file it writes lands inside the SDK submodule). It is the only Editor-only
   code that lives inside a runtime layer's folder - everything else Editor-shaped sits in
-  `Services/UnityEditor`.
+  `Services/Editor`.

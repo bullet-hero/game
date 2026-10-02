@@ -26,7 +26,7 @@ One instance per file, or a fixed small number. Written once, read by a person.
 `TrustedSource`, every `*Statistics`.
 
 ```
-"resource_parallel_load_count", "long_press_move_threshold", "unknown_source_trust",
+"resource_parallel_load_count", "long_press_move_threshold", "unknown_src_trust",
 "most_played_level_id", "cursor_hide_abs"
 ```
 
@@ -79,9 +79,9 @@ byte it saves: **an underscore in a key means "a human is meant to read this one
   A channel; `t` is time and a tangent. That is deliberate and is what keeps single letters
   available at all - but two keys on ONE model must never collide.
 - **A word that is a term of art keeps its spelling** even when it looks compressible:
-  `lowpass`, `fft`, `bpm`, `hdr`, `msaa`, `uv`. Inventing a project-local variant of a term the
+  `fft`, `bpm`, `hdr`, `msaa`, `uv`. Inventing a project-local variant of a term the
   author will look up elsewhere is worse than the bytes it saves.
-- **min/max is always a prefix**, never a suffix: `minanc`, `minasp`, `minor_radius`.
+- **min/max is always a prefix**, never a suffix: `minanc`, `minasp`, `min_sz`.
 - **The member is right when the key says something different.** A key may be shorter than its C#
   member; it may not mean something else. `pos` ← `Positions` is fine, `deaths_bucket` ←
   `DeathsByCheckpoint` is not.

@@ -33,14 +33,15 @@ that folder.
   - **the serialized asset refs**, `RegisterInstance`d for everything downstream to inject:
     `PlayData`, `SerializationSettings`, `ViewManagerConfig`, `Camera`, `Volume`, `PanelSettings`,
     `UserLoggerSettings`, `LevelPlayerSettings`, `ScopeManagerSettings`, `ResourceSettings`,
-    `GameResources`, `AvatarSettings`, `ReflexBotSettings`, and the single `BuildSpec` - that last
-    one is not a convenience, it is the whole asset-exclusion mechanism (root CLAUDE.md, "Build
-    specifications"). `AvatarSettings` moved here from being registered per-scope in
+    `GameResources`, `AvatarSettings`, `ReflexBotSettings`, `WarmBotSettings`. The single `BuildSpec`
+    is NOT registered as an instance: it is resolved once (`BuildSpecResolver.Resolve`) and handed to
+    `BuildSpecService` and the level/collection source lists - not a convenience, it is the whole
+    asset-exclusion mechanism (`Docs/Architecture/BUILD_SPECIFICATIONS.md`). `AvatarSettings` moved here from being registered per-scope in
     `Services.Game`, so every screen shares one instance.
   - **loading/serialization**: `SerializationService`, `LoadingScreenService`, `BusyGateService`
     (both `Services.Shared.Progress`), `FileLoaderService`/`LevelLoaderService`/`LevelStateBuilder`/
-    `PrefabMaterializer`/`ResourceManager`/`RegistryManager`/`GameResourceMetaRegistry`/
-    `FontCharacterCache` (all `BH.Core.Services`), `InframeObjectIdPool`/`InframeEffectIdPool`
+    `PrefabMaterializer`/`ResourceManager`/`RegistryManager`/`GameResourceMetaRegistry`
+    (all `BH.Core.Services`, except `LevelStateBuilder` in `BH.Core`), `InframeObjectIdPool`/`InframeEffectIdPool`
     (`BH.Core.Services.Pools` - they replaced the old single `LevelStateInframePool`),
     `LocalizationService` (the LEVEL's own inline strings, not the UI's) and `BuildSpecService`.
   - **simulation and control**: `LevelPlayer`/`PlayerService`, `BotService` (`AsSelf()` only, see
@@ -70,8 +71,11 @@ that folder.
   fixed order - `screen-host` (where a screen's subtree goes) and `overlay-host` after it (loading,
   error, hints, stats).
 - **`RootScope.ConfigureSharedUI`** registers everything that is every screen's and no screen's:
-  `KeybindingsService`, the seven `Controls*View` panels, `KeybindingsView`, `SettingsView`,
-  `ErrorView`, `StatsOverlayView`, `LoadingScreenView`, the two hint surfaces and `HintRouter`. All of
+  `KeybindingsService`, the seven `Controls*View` panels, `KeybindingsView`, `ProfileView`,
+  `CacheCleanupView`, `StorageAccessView`, `SettingsView`, `QuickSetupView`, `ErrorView`,
+  `StatsOverlayView`, `LoadingScreenView`, the shared popups (`DangerousActionView`, `ContextMenuView`,
+  `LevelDeleteView`, `StorageConsentView`, `TutorialOfferView`, `UpdateRequiredView`), the two hint
+  surfaces and `HintRouter`, and `TooltipShortcutRegistry`/`TooltipView`. Much of
   it used to be registered three times over, once per screen scope, against three copies of the same
   markup in `MenuRoot`/`GameRoot`/`EditorRoot.uxml`.
 - `Utils/RootChildLifetimeScope.cs` - the abstract base every screen scope (`MenuScope`,
@@ -144,8 +148,9 @@ that folder.
   across sessions, and not one of them reached a decibel. Master goes to `AudioListener.volume`
   (captured and restored, since it survives exiting Play mode); Game goes to
   `LevelPlayer.GameVolume`, which MULTIPLIES into the per-track volume `BuildAudioJob` computes -
-  a write there would discard the level's own authored `Volume` keyframes. **UI is deliberately
-  not wired**: the game plays no interface sounds yet, so there is nothing for it to attenuate.
+  a write there would discard the level's own authored `Volume` keyframes. **UI and Editor UI are not
+  applied here**: `Services.Shared`'s `AppAudioService` reads them per sound through its
+  `AudioChannel` (`Docs/Architecture/INTERFACE_SOUND.md`).
 - `Services/SafeAreaService.cs` - insets **every** screen from `Screen.safeArea`, so a new screen
   cannot be written that lays out under a cutout. `RootViewsService` registers the one panel root
   once per session, which is why no screen scope mentions it. **Every inset is a margin, never a padding** - Yoga
@@ -158,8 +163,8 @@ that folder.
   frame behind `ApplyEveryFrame`, and prints one diagnostic line per screen behind `LogFirstApply`.
   Every edge is floored at `SafeAreaInsets.MinInset` (12 panel points) as a MAXIMUM against the
   cutout, never a sum - which is what gives PC, where no cutout is ever reported, a base safe zone
-  from the same code path. Math lives in `Services.Shared`'s `SafeAreaInsets`. See root `CLAUDE.md`,
-  "Safe area".
+  from the same code path. Math lives in `Services.Shared`'s `SafeAreaInsets`. See
+  `Docs/Architecture/UI_LAYOUT.md`.
 - **UI clipping is not a UI-layer problem, and no sweep belongs here.** `Utils/PanelClipFix.cs` used to
   clear `UsageHints.GroupTransform` off every `ScrollView`, per screen and again per popup click; it is
   deleted along with `Shared`'s `ClearGroupTransform*` helpers. The hint was never the cause, and such a
@@ -175,7 +180,7 @@ that folder.
   parent container's collection into the child's, so the list a screen is handed includes every
   app-wide view registered before it.
 - `Services/RootViewsService.cs` - the screen-INDEPENDENT half of the above, done once: it hands the
-  panel root to `ControlService` and `SafeAreaService`, and registers the app-wide views with NO
+  panel root to `SafeAreaService`, `OrientationService` and `UINavigationService`, and registers the app-wide views with NO
   owner, which is what keeps `ViewLayer.Dispose` (`ClearOwner`) from taking Settings or the loading
   screen down with a screen. Its own `Dispose` is a full `ViewManager.Clear()`, correct because by
   then the app itself is going away.

@@ -15,4 +15,4 @@ layer-wide conventions. This file is folder-local.
   `BusyGateService` and the editor's delete all reach the service directly. Volume is PULLED as a
   sound starts rather than pushed by `AudioApplier`, since a one-shot has no state to keep. The
   router itself is `Services.Root`'s `UiSoundRouter` - it needs the panel root, which lives up
-  there. See root CLAUDE.md, "Interface sound".
+  there. See `Docs/Architecture/INTERFACE_SOUND.md`.

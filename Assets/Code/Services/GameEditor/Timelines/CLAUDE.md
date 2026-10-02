@@ -429,7 +429,7 @@ additive with a zero default, so no model generation moved and no migrator exist
 
 `BaseTimelineView` (pan/zoom/scroll/click/pinch framework + a
   `TimelineSegmentTree` spatial index, the per-tab `timeline-buttons` row, the `timeline-time`
-  playhead readout, and the tool/snapping plumbing - see "Timeline tools" below) plus **six**
+  playhead readout, and the tool/snapping plumbing - see "Timeline tools" above) plus **six**
   concrete users (not two): `LevelTimelineView`
   (one clip per object, lane = `Layer`), `LocalTimelineView` (one point per keyframe of the selected
   object, lane = `KeyTrack`), `AudioTimelineView` (`LevelTrack` clips, draws waveforms),
@@ -470,7 +470,7 @@ additive with a zero default, so no model generation moved and no migrator exist
   `AudioWaveformElement` (downsampled bipolar waveform peaks + `Painter2D` rendering, used by
   `AudioTimelineView`), `ITimelineKeyNavigation` (shared by `LocalTimelineView`/`EventsTimelineView`
   so `InspectorKeyView`'s prev/next buttons work uniformly across both), `TimelineNavigationMath`
-  (the arrow keys' four cones - see "Arrow-key navigation" below).
+  (the arrow keys' four cones - see `Docs/Editor/ARROW_NAVIGATION.md`).
 
 - **Everything showing the playhead binds two ways, and only the user's direction may notify.** A
   frame number is a *snapped* time, so writing one back into `PlayData.timeLevel` throws away
