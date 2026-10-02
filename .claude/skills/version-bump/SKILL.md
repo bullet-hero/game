@@ -46,20 +46,15 @@ The game shows all three on one line in Settings (`gv 0.6.1, sv 0.6.1, mg 1`; cl
 `BH.Shared.Utils.VersionText` is the only place that formats it - check there after a bump.
 
 **The public docs state the current versions too, and a bump is not finished until they say the new
-one**, in EVERY language folder DocsPublic has (`en`, `ru`, `zh` today - `ls DocsPublic` rather
-than trusting this list):
+one.** Every page that states what the game IS now renders it from ONE file: `DocsPublic/values.yaml`,
+keys `version.gv` and `version.sv` (quoted strings) and `version.mg` (a number - write
+`ModelGenerations.Current`, not the old one). Change those three lines and every page in every
+language follows; the site fills `{{v:version.*}}` in at build time.
 
-- `download.md` - "Current version - gv …", "… - sv …", AND the status callout at the top
-  ("Bullet Hero is released, version …")
-- `docs/6_faq.md` - the status answer ("The game is released, version …")
-- `docs/3_sdk/5_versioning.md` - the "Current versions" line and the example version line, both of
-  which carry `mg` as well: write `ModelGenerations.Current`, not the old number
-- `docs/index.md` - "Current versions" under the prefix table, the one line that also carries the
-  site's `fv`, which the author raises there by hand when the site ships
-
-Grep `DocsPublic/` for the old number afterwards - lines that name a version as a milestone ("after
-`gv 1.0.0`"), recorded output ("recorded with SDK 1.0.0") or a style example stay. A line that states
-what the game IS now, prose or not, moves.
+Grep `DocsPublic/` for the old number afterwards anyway: a page that typed the current version in
+instead of using the placeholder is a page to fix (make it a placeholder, not a new literal). Lines
+that name a version as a milestone ("after `gv 1.0.0`"), recorded output ("recorded with SDK 1.0.0")
+or a style example stay.
 
 ## A beta is stage 1 alone
 

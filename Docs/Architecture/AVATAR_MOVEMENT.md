@@ -18,8 +18,8 @@ the design record.
   the bot corpus compares runs across sessions, and `Docs/Bots/README.md` promises a bot and a
   player share these. None of that survives a number anyone can drag in an inspector. What stays on
   the asset is exactly the cosmetics - squish, eyes, eyelids, hands, shadows, effects, emotes.
-  **The player-facing statement of all of it is `DocsPublic/en/docs/1_game/6_avatar.md`**, which carries every
-  value and the rules they produce in the reader's terms; this file is the mechanism behind it.
+  **The player-facing statement of all of it is `DocsPublic/en/docs/1_game/6_avatar.md`**, which renders every
+  value from `DocsPublic/values.yaml` (`avatar.*`) and states the rules they produce in the reader's terms; this file is the mechanism behind it.
 - **A DASH IS ONE SHAPE SCALED BY ONE NUMBER, `AvatarMovement.DashFraction`.** A dash aimed at a
   point nearer than its reach is not a full dash braking early - it is a proportionally SHORTER dash,
   and shorter in all three respects at once: travel, i-frames and cooldown. `ResolveDashFraction`

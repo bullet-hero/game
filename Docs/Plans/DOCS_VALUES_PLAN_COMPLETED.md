@@ -1,9 +1,8 @@
 # Docs values - one owner per number
 
-> **Status:** designed, not started. Blocked on the website side: `bullet-hero/frontend` must ship the
-> `{{v:...}}` / `{{ui:...}}` substitution first (task written 2026-10-02, executed in a separate
-> session). Do not migrate a single page before that build is live - an unsubstituted placeholder on
-> the site is worse than a stale number.
+> **Status:** built and shipped, 2026-10-02 - `DocsPublic/values.yaml` exists and the pages render it,
+> and the UI-label pass of step 3 ran the same day. One departure, recorded below: step 2 was dropped by
+> the author's decision.
 
 ## Why
 
@@ -53,6 +52,13 @@ Keys, kebab-case after the dot, grouped by owner:
 
 ### 2. Tests (EditMode, `Assets/Code/Services/Shared/Tests/`, next to `HintSiteLinksTests`)
 
+> **Not built - the author's decision (2026-10-02).** A test in the game repository that reads the docs
+> repository tests something the game does not own: resolving placeholders and checking keys is the
+> site's job, and the frontend's build fails on an unknown key with file and line. Each side tests only
+> its own part, so `AvatarRulesTests` keeps its literal pins and nothing in `Assets/` reads `DocsPublic/`
+> for this. A value drifting from its constant is caught by the version-bump procedure for versions and
+> by review for the rest. The text below is kept as the design that was rejected.
+
 One new fixture, `DocsValuesTests`, with the three attributes and its own reading of the YAML (the
 same strict line shape `StringsYamlParityTests` uses; no YAML library):
 
@@ -85,6 +91,17 @@ read `DocsPublic`, so the cross-check lives on the game side by design.
 - UI labels (`{{ui:...}}`) are a SEPARATE, later pass: there are thousands of backticked labels and
   the gain per label is smaller. Do it per folder, after the numbers have settled, and only where
   the label is a real UI string (a key exists), never for a code identifier.
+
+  Done as a script over every page outside `5_changelog`: a backticked span became `{{ui:key}}` only
+  when its text equals the rendered (tag-stripped) value of a key in `en.yaml` AND that key's `ru` and
+  `zh` values occur on the `ru`/`zh` page exactly as often, outside fenced code, with no `|` or backtick
+  in the value. Where several keys share all three texts, the key of the page's own screen won
+  (`settings_profile_*` on the statistics page, `sandbox_*` on the sandbox page, `editor_*` in the editor
+  docs, `*_common_*` first everywhere). A label with no consistent translation was left as text.
+  A review of those ties corrected a dozen picks by hand - the key of the button the paragraph
+  describes, found through its entry id in the screen's UXML (three different `Apply` buttons share one
+  text on the level-settings screen) - and replaced every `editor_dummy_text-*` key, which is placeholder
+  text in a UXML file and may be renamed or dropped with it.
 
 Run `compare-translations` on every touched page.
 

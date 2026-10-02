@@ -404,7 +404,7 @@ on top of level content.
   call sites, token sizes) are not written at all - the command that answers them is. A version is
   written as an event ("since gv 1.0.0"), never as the current state. Dated measurements in
   `Docs/Issues/` and closed plans are records and keep their numbers. The public side of the same
-  rule is `DocsPublic/CLAUDE.md` and `Docs/Plans/DOCS_VALUES_PLAN.md`.
+  rule is `DocsPublic/values.yaml`, rendered into the pages by the site (`DocsPublic/CLAUDE.md`, rule 5).
 - **Anything that WRITES takes the single busy slot** (`Services.Shared`'s
   `BusyGateService.TryEnter`, `using` the handle), whether it goes through `EditorService` or does its
   own file IO in a view - a second press is then dropped silently instead of starting a concurrent
@@ -466,7 +466,7 @@ Read the row that matches the question you arrived with.
 | How is a keyboard shortcut resolved and rebound? | `Docs/Architecture/KEYBINDINGS.md` |
 | How is the avatar steered? What are the four devices and three modes? | `Assets/Code/Services/Shared/Controls/CLAUDE.md` |
 | What sound does a control make, and who decides? | `Docs/Architecture/INTERFACE_SOUND.md` |
-| **What is every avatar parameter, and what does the dash do?** | `DocsPublic/en/docs/1_game/6_avatar.md` (+ `7_damage.md`) - **the source of truth**, everything else is built to match it |
+| **What is every avatar parameter, and what does the dash do?** | the `avatar.*` keys of `DocsPublic/values.yaml` - **the source of truth**, everything else is built to match it; `DocsPublic/en/docs/1_game/6_avatar.md` (+ `7_damage.md`) renders them and says what they mean |
 | How does the avatar move? Why can't those constants be retuned? | `Docs/Architecture/AVATAR_MOVEMENT.md` |
 | What is the ring around the player? Where is the hitbox really? | `Docs/Issues/AVATAR_HUD_HISTORY.md` |
 | What does a build differ by? What are the three scripting symbols? | `Docs/Architecture/BUILD_SPECIFICATIONS.md` |

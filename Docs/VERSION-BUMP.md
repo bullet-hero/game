@@ -29,7 +29,7 @@ commits and pushes (root `CLAUDE.md`, Rule 2):
 
 | # | Who | Stage |
 |---|---|---|
-| 1 | Claude | **Bump** - `gv` and `bundleVersionCode` (below), `sv` if the SDK moved, and the version lines in `DocsPublic`, every language - the list is the `version-bump` skill |
+| 1 | Claude | **Bump** - `gv` and `bundleVersionCode` (below), `sv` if the SDK moved, and the `version.*` lines of `DocsPublic/values.yaml`, which every page in every language renders - the `version-bump` skill |
 | 2 | Claude | **Texts** - every client block in `CHANGELOG.md`, the SDK's section in its own `CHANGELOG.md`, the version's page in `DocsPublic/<lang>/docs/5_changelog/`. All written from the diff since the previous `gv` tag - the `changelog` skill |
 | 3 | author | **Commit** - the SDK first, then `DocsPublic`, then the main repo, so both submodule pointers land on commits that exist |
 | 4 | Claude | **Tags** - `sv<X.Y.Z>` in the SDK's repository, `gv<X.Y.Z>` in the main one, each on the commit where its value first appears |
@@ -70,7 +70,7 @@ build.
 | `Android.bundleVersionCode` | **+1, as always** - a beta upload burns its number like any other | +1 |
 | `iOS`/`macOS.buildNumber` | when a TestFlight upload is prepared, as always | same |
 | `sv` - all three copies | `X.Y.ZbN` if the SDK moved | `X.Y.Z` |
-| `DocsPublic` version lines | **untouched** - they state the current release | raised |
+| `DocsPublic/values.yaml` `version.*` | **untouched** - they state the current release | raised |
 | `CHANGELOG.md`, the SDK's `CHANGELOG.md`, `DocsPublic/<lang>/docs/5_changelog/` | **nothing written** | stage 2 |
 | tags | **none** - no `gv*`, and above all no `sv*`, which would publish the beta to NuGet | stage 4 |
 
