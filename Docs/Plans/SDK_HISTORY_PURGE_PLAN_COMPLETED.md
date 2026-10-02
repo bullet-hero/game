@@ -85,10 +85,14 @@ histories are in `sdk-old.bundle` and `game-old.bundle` until the folder is dele
 2. **GitHub Support** (support.github.com -> "Remove data from a repository"): purge cached views and
    unreachable objects of `bullet-hero/sdk`; attach the first column of `sdk-commit-map.txt`. Until
    then the old commits stay reachable by hash.
-3. **GitHub Releases** `sv1.0.0`, `sv1.1.0`: delete each `BH.SDK.dll` asset - both carry the module.
-4. **NuGet**: unlist `BulletHero.SDK` 1.0.0 and 1.1.0; full deletion only through nuget.org support
-   (reason: a legal request from a third party). The next `sv` release is the first package without
-   the module.
+3. **GitHub Releases** `sv1.0.0`, `sv1.1.0`: replace each `BH.SDK.dll` asset with the one built from
+   the rewritten tag by `verify_sdk_builds.sh` (`history-rewrite\builds\<tag>\bin~\Release\BH.SDK.dll`).
+   The release notes mention nothing of the module and stay. From then on the release asset and the
+   NuGet package of the same version are different builds.
+4. **NuGet: unlist only, decided by the author.** A published version cannot be edited or
+   re-pushed, so `BulletHero.SDK` 1.0.0 and 1.1.0 keep the module; unlisted, they drop out of search
+   and resolution but stay downloadable by exact version. Deletion through nuget.org support was
+   declined. `sv1.2.0` is the first package without the module.
 5. Once the author of Afterbeat confirms: delete `C:\Projects\Unity\history-rewrite\` entirely,
    bundles included.
 
