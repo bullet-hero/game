@@ -51,39 +51,38 @@ namespace BH.Services.Editor.Build
             var result = report.summary.result;
             if (result == BuildResult.Failed || result == BuildResult.Cancelled) return;
 
-            var names = SteamPluginCatalog.NativeFileNames();
-            if (names.Count == 0) return; // The SDK is not installed - there is nothing to promise.
-
             var root = SteamPluginPolicy.ResolveContentRoot(report.summary.outputPath);
             if (root == null) return;
 
             var channel = BuildSpecCatalog.ResolveChannel(report.summary.platform);
-            var found = Find(root, names);
+            var include = SteamPluginPolicy.IncludeInBuild(channel);
 
-            if (SteamPluginPolicy.IncludeInBuild(channel))
+            foreach (var pluginRoot in SteamPluginPolicy.PluginRoots)
             {
-                Require(found, root);
-                return;
-            }
+                var names = SteamPluginCatalog.NativeFileNames(pluginRoot);
+                if (names.Count == 0) continue; // The SDK is not installed - there is nothing to promise.
 
-            Strip(found, root, names, channel);
+                var found = Find(root, names);
+                if (include) Require(found, root, pluginRoot);
+                else Strip(found, root, names, channel);
+            }
         }
 
         // Failing here cannot unmake the binary - there is no callback between the last file written
         // and the output - so this only refuses to call the build a success. That is enough: a failed
         // build is not uploaded, and the alternative is a green Steam build that cannot init Steam.
-        private static void Require(List<string> found, string root)
+        private static void Require(List<string> found, string root, string pluginRoot)
         {
             if (found.Count > 0)
             {
-                Debug.Log($"[Build] Steam natives shipped: {Describe(found, root)}");
+                Debug.Log($"[Build] Steam-only natives from '{pluginRoot}' shipped: {Describe(found, root)}");
                 return;
             }
 
             throw new BuildFailedException(
-                $"A Steam build shipped no Steam native library. '{root}' contains none of " +
-                $"{nameof(SteamPluginCatalog)}'s native plugins, so the player will throw " +
-                "DllNotFoundException the moment it touches the Steam API. Check that the build's " +
+                $"A Steam build shipped no native library from '{pluginRoot}'. '{root}' contains none " +
+                $"of {nameof(SteamPluginCatalog)}'s native plugins under it, so the player will throw " +
+                "DllNotFoundException the moment it touches that SDK. Check that the build's " +
                 $"profile defines BH_BUILD_STEAM and that {nameof(SteamPluginGate)} is registered.");
         }
 
@@ -154,6 +153,8 @@ namespace BH.Services.Editor.Build
         }
 
         private static string Relative(string path, string root)
-            => path.Length > root.Length && path.StartsWith(root, StringComparison.Ordinal) ? path.Substring(root.Length + 1) : path;
+            => path.Length > root.Length && path.StartsWith(root, StringComparison.Ordinal)
+                ? path.Substring(root.Length + 1)
+                : path;
     }
 }

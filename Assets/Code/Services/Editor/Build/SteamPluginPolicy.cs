@@ -16,9 +16,19 @@ namespace BH.Services.Editor.Build
     /// <summary> Whether a build ships the Steam plugins, and which folder is its own. </summary>
     public static class SteamPluginPolicy
     {
-        /// <summary> The folder every Steam binary is imported into. Everything under it is gated,
-        /// nothing outside it is - so installing the SDK here IS the registration. </summary>
-        public const string PluginRoot = "Assets/Plugins/Facepunch.Steamworks";
+        /// <summary> The folder every Steamworks binary is imported into. </summary>
+        public const string SteamworksRoot = "Assets/Plugins/Facepunch.Steamworks";
+
+        /// <summary> The vendored Discord Social SDK - Rich Presence ships in the Steam builds alone
+        /// (`Assets/Code/Specifics/CLAUDE.md`). Its importers carry `BH_BUILD_STEAM` Define
+        /// Constraints too, which is exactly the gate `SteamPluginGate` refuses to trust on a native
+        /// plugin, so it is gated here like the Steamworks binaries. </summary>
+        public const string DiscordRoot = "Assets/Plugins/com.discord.partnersdk";
+
+        /// <summary> Every folder the gate covers. Everything under one is gated, nothing outside
+        /// them is - so installing an SDK there IS the registration. Each root is verified on its
+        /// own: a Steam build missing one SDK's natives fails even when another's shipped. </summary>
+        public static readonly string[] PluginRoots = { SteamworksRoot, DiscordRoot };
 
         /// <summary> Whether a build for this channel carries the Steam plugins at all. </summary>
         public static bool IncludeInBuild(GameDistributionChannel channel)
@@ -29,12 +39,22 @@ namespace BH.Services.Editor.Build
         // that has nothing to do with Steam out of every build, silently, since nothing here reports
         // what it excluded.
 
-        /// <summary> Whether an asset path lies under <see cref="PluginRoot"/>. </summary>
+        /// <summary> Whether an asset path lies under any of <see cref="PluginRoots"/>. </summary>
         public static bool IsGated(string assetPath)
         {
-            if (string.IsNullOrEmpty(assetPath)) return false;
+            foreach (var root in PluginRoots)
+                if (IsUnder(assetPath, root))
+                    return true;
+
+            return false;
+        }
+
+        /// <summary> Whether an asset path lies under <paramref name="root"/>. </summary>
+        public static bool IsUnder(string assetPath, string root)
+        {
+            if (string.IsNullOrEmpty(assetPath) || string.IsNullOrEmpty(root)) return false;
             var normalized = assetPath.Replace('\\', '/');
-            return normalized.StartsWith(PluginRoot + "/", StringComparison.OrdinalIgnoreCase);
+            return normalized.StartsWith(root + "/", StringComparison.OrdinalIgnoreCase);
         }
 
         // WHERE A SWEEP MAY DELETE, and it is deliberately the narrowest folder that can hold a

@@ -51,9 +51,14 @@ See `.gitmodules`. All separate repos, all owned by the same author:
   2. **`Editor/` deleted** - its `DiscordPluginSelector` toggles Debug/Release plugins under a
      hard-coded `Packages/com.discord.partnersdk/` path, so here it silently did nothing, and with
      the Debug libraries gone there is nothing to toggle.
-  3. **Gated on `BH_BUILD_STEAM` twice**: `defineConstraints` in `Runtime/Discord.Sdk.asmdef`, AND
-     `Define Constraints` + Standalone-only platforms on each of the three plugin importers. The
-     asmdef gate keeps the managed code out; only the importer gate keeps the native file out.
+  3. **Gated on `BH_BUILD_STEAM`**: `defineConstraints` in `Runtime/Discord.Sdk.asmdef` keeps the
+     managed code out. The three plugin importers carry `Define Constraints` + Standalone-only
+     platforms too, but Define Constraints are not trusted on a NATIVE plugin (`Services.Editor`'s
+     `SteamPluginGate` header says why), so the native files are kept out the way the Steamworks
+     ones are: the folder is one of `SteamPluginPolicy.PluginRoots`, which puts it under
+     `SteamPluginGate` (`SetIncludeInBuildDelegate`) and `SteamPluginBuildVerifier` (sweeps the
+     output of a non-Steam build, fails a Steam build missing its natives). Moving the folder
+     breaks `SteamPluginPolicyTests.Catalog_FindsTheInstalledSdk`.
   Referenced through `Assets/Code/Architecture/External/Discord.Sdk.asset` (read-only builder).
 
 ## Package Manager (`Packages/manifest.json`)

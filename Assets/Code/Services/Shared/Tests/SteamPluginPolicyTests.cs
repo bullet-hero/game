@@ -49,14 +49,31 @@ namespace BH.Services.Shared.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void IsGated_MatchesOnAFolderBoundary()
         {
-            Assert.That(SteamPluginPolicy.IsGated(SteamPluginPolicy.PluginRoot + "/x.dll"), Is.True);
-            Assert.That(SteamPluginPolicy.IsGated(SteamPluginPolicy.PluginRoot + "\\a\\x.dll"), Is.True,
-                "A Windows separator must resolve to the same asset path.");
+            foreach (var root in SteamPluginPolicy.PluginRoots)
+            {
+                Assert.That(SteamPluginPolicy.IsGated(root + "/x.dll"), Is.True, root);
+                Assert.That(SteamPluginPolicy.IsGated(root + "\\a\\x.dll"), Is.True,
+                    $"A Windows separator must resolve to the same asset path ({root}).");
 
-            Assert.That(SteamPluginPolicy.IsGated(SteamPluginPolicy.PluginRoot + ".Extra/x.dll"), Is.False,
-                "A sibling folder whose name merely starts with the root must not be stripped.");
+                Assert.That(SteamPluginPolicy.IsGated(root + ".Extra/x.dll"), Is.False,
+                    $"A sibling folder whose name merely starts with the root must not be stripped ({root}).");
+            }
+
             Assert.That(SteamPluginPolicy.IsGated("Assets/Plugins/SimpleUITK/x.dll"), Is.False);
             Assert.That(SteamPluginPolicy.IsGated(null), Is.False);
+        }
+
+        // Discord ships in the Steam builds alone. Its importers also carry `BH_BUILD_STEAM` Define
+        // Constraints, which `SteamPluginGate` does not trust on a native plugin - so dropping the
+        // root from this list would put a Discord binary back into every other desktop build.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void PluginRoots_CoverSteamworksAndDiscord()
+        {
+            Assert.That(SteamPluginPolicy.PluginRoots, Does.Contain(SteamPluginPolicy.SteamworksRoot));
+            Assert.That(SteamPluginPolicy.PluginRoots, Does.Contain(SteamPluginPolicy.DiscordRoot));
         }
 
         // Not a tautology over the constant: it asserts the constant still names a folder that holds
@@ -68,13 +85,16 @@ namespace BH.Services.Shared.Tests
         [Category(Metadata.Category.Normal)]
         public void Catalog_FindsTheInstalledSdk()
         {
-            Assert.That(SteamPluginCatalog.FindAll(), Is.Not.Empty,
-                $"No plugin is imported under '{SteamPluginPolicy.PluginRoot}' - the gate covers nothing. " +
-                "Either the Steam SDK moved, or the constant is stale.");
+            foreach (var root in SteamPluginPolicy.PluginRoots)
+            {
+                Assert.That(SteamPluginCatalog.FindAll(root), Is.Not.Empty,
+                    $"No plugin is imported under '{root}' - the gate covers nothing there. " +
+                    "Either the SDK moved, or the constant is stale.");
 
-            Assert.That(SteamPluginCatalog.NativeFileNames(), Is.Not.Empty,
-                "The SDK is present but Unity treats none of it as a native plugin, so the build " +
-                "verifier has no file name to look for and will pass on any output.");
+                Assert.That(SteamPluginCatalog.NativeFileNames(root), Is.Not.Empty,
+                    $"'{root}' is present but Unity treats none of it as a native plugin, so the build " +
+                    "verifier has no file name to look for and will pass on any output.");
+            }
         }
 
         [Test]
@@ -136,4 +156,3 @@ namespace BH.Services.Shared.Tests
         }
     }
 }
-

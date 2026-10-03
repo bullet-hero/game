@@ -1,6 +1,6 @@
 ---
 name: changelog
-description: Write a release's texts - every client block in CHANGELOG.md in the repo root (technical, Steam and Google Play in every shipped language, itch.io), the SDK's section in Assets/Plugins/BH.SDK/CHANGELOG.md, and the version's page in DocsPublic/<lang>/docs/5_changelog/. Use at stage 2 of a release (after the bump), when asked what changed in a release, or when a release text has to be written for a store. The files are data only, so every rule about blocks, limits, length and voice lives here.
+description: Write a release's texts - every client block in CHANGELOG.md in the repo root (technical, Steam and Google Play in every shipped language, itch.io, RuStore), the SDK's section in Assets/Plugins/BH.SDK/CHANGELOG.md, and the version's page in DocsPublic/<lang>/docs/5_changelog/. Use at stage 2 of a release (after the bump), when asked what changed in a release, or when a release text has to be written for a store. The files are data only, so every rule about blocks, limits, length and voice lives here.
 ---
 
 # Writing a release's texts
@@ -115,6 +115,10 @@ Bullet Hero gv 1.0.1
 ### itch.io
 
 ...
+
+### RuStore
+
+- ...
 ```
 
 - The heading is a `gv`, with `sv` and `mg` on the line under it. `sv` goes on that line whether it
@@ -131,8 +135,7 @@ Bullet Hero gv 1.0.1
 | Steam (zh) | the same post, Simplified Chinese | the same, in Chinese | the same | about a screen |
 | Google Play | release notes, all languages in one box: `<en-US>`, `<ru-RU>`, `<zh-CN>` | a player on a phone, in each language | plain text, lines starting with `- `, inside the language tags | **500 characters per language**, counted |
 | itch.io | the devlog post | a player who follows the game | markdown | about a screen |
-
-**RuStore takes no text** - it gets the build only, and nothing here is written for it.
+| RuStore | "What's new" of the version in the RuStore Console | a player on a phone, in Russian | plain text, lines starting with `- `, no tags | the console's own, counted |
 
 **A Steam block is the four fields of a Steam event**, in the order the event form asks for them,
 each one pasted into its own box:
@@ -154,11 +157,22 @@ Play Console's locale code.
 the text between one pair of tags, tags not counted. Count each language before handing it over and
 say the counts. The Steam Subtitle and Summary limits are hard the same way.
 
+**The RuStore block is one text in Russian**, in the form the RuStore Console's "What's new" box
+takes it: lines starting with `- `, no language tags, nothing around them - the console takes one
+text per version and has no locale to put a tag on. The whole block is pasted as it is. It is
+written for RuStore, never copied out of the Google Play `<ru-RU>` tag: the same phone player, but
+a separate paste, and a copy is a line that disagrees with itself the first time one side is
+edited. A line that only holds for Google Play (a Play-only feature, "update from Google Play") is
+rewritten for RuStore or dropped.
+
+**The RuStore limit is the console's**: count the text before handing it over and say the count,
+as for Google Play. Whoever first meets the number writes it into the table above.
+
 **Every store block that takes a language exists in EVERY language the game ships** - `en`, `ru`
 and `zh` today, the set `DocsPublic/game/<lang>.yaml` has (`ls` it rather than trusting this line).
 A language added to the game adds a Steam block and a Google Play tag to the next release, and
 this skill's template with it. Each one is written in its own language, not translated line by line.
-itch.io and the Technical block stay English only.
+itch.io and the Technical block stay English only; RuStore stays Russian only.
 
 ### The Technical block
 
@@ -173,7 +187,7 @@ itch.io and the Technical block stay English only.
 
 ### The player blocks
 
-Steam, Google Play, itch.io: what changed for the person holding the game - what they can do now,
+Steam, Google Play, itch.io, RuStore: what changed for the person holding the game - what they can do now,
 what stopped breaking. No type names, no file keys, no internals; a number stays when a player feels
 it (a frame time, a load time).
 
