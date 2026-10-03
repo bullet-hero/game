@@ -1,217 +1,177 @@
 ﻿# Changelog
 
-## gv 1.1.0 - 2026-09-30
+## gv 1.2.0 - 2026-10-03
 
-sv 1.1.0 · mg 2
+sv 1.2.0 · mg 2
 
 ### Technical
 
-- Settings, both kinds of statistics and a level's `metadata.json` are written at model generation 2
-  (`V2_SimplifyEntrance`). A 1.0.0 file opens through its migrator, but 1.0.0 refuses anything 1.1.0
-  saved - a whole level folder included, because its meta moved
-- `Share` replaces the scattered export buttons: one searchable modal with Archive (folder, tar.gz,
-  zip, protected or encrypted zip) and Steam Workshop, each running its own readiness check. The
-  export blocks left the Dangerous tab, and a Workshop re-publish updates the same item
-- Resource collections: a Library tab in the editor settings (My library, My collections, Workshop),
-  a Collections tab in Level Settings to import one with its dependencies or build one from the level,
-  and a conflict dialog when the level already holds a different copy
-- A level, each of its resources and now its cover declare AI generation as Not specified / No / Yes,
-  and the menu's level card says when anything inside is AI-generated
-- A Sandbox screen with a six-step tutorial, a hand-driven attack board and a one-time offer on first
-  launch, plus a placeholder built-in `tutorial` level and its own completion statistics
-- Simplified Chinese, all 3386 keys. Noto Sans SC/TC are subset to GB2312 and Big5, so the four UI
-  font files are 14.98 MB, down from 35.5
-- Controls: the device used last leads, dash and pause work from any active device, and the priority
-  list and manual device choice are gone. Tilt is read against gravity with the phone flat as rest and
-  needs no calibration, every gamepad button but Start/Select dashes, and stopping on release is per
-  device (mouse on, touch off)
-- A Quick Setup screen on first launch and from the menu - performance, effects, language and volume
-  presets, with the platform default always one of them. Advanced settings sections start folded
-- Colliders Only mode (Settings, Graphics): a played level draws only its hitboxes as flat fills on a
-  plain background, and the run counts like any other
-- Knockback travels 7.5 units, down from 10 - one full dash - and a dash right next to the cursor
-  always fires. Zen takes hits without spending lives, and bullets passing through is a separate
-  `No Collision` option with its own statistics
-- Android falls back to OpenGL ES 3 when a device has no Vulkan, and the manifest no longer requires
-  Vulkan - the 0.16.0 build had hidden the game from such devices in the store
+- Video export from the editor (`Export Video`) through an ffmpeg 7.0+ installed on the machine, desktop
+  only. Offline, one engine frame per output frame, the editor's overlays left out and a bot playing:
+  MP4, MKV, MOV, WebM, GIF, WebP, APNG, image sequences or sound alone, 720p-2160p or up to 7680, 1-240 fps
+- Profile transfer (Settings, Other): the whole profile as one zip with a `profile.json` manifest -
+  levels, statistics, settings, library, optionally autosaves, reports and recordings. Replace or Merge
+  (the newer level copy wins, statistics keep the higher numbers), and what an import replaced is kept
+  as one backup. The swap is journalled and rolled back on the next launch after a crash. Not on iOS
+- A pending settings change is written when the game loses focus or quits - Android could lose one
+  closed right after the change. A save icon shows every real write, and `Ctrl+S` saves settings
+- Level browser: a Filters window (AI content, length, progress, recently played, age rating, password,
+  newer version, tags to require or exclude), a reverse sort, and search by name, then authors, then tags
+- Discord Rich Presence in the Steam builds only: the current screen, and a level's name only when it is
+  public (Workshop or built-in). Local RPC, at most one update per 4 s, silent without Discord running
+- The audio switch in Settings silences levels - it used to only grey out the other audio settings
+- World-space effects are no longer dropped by VFX Graph's own camera culling
+- Segmented settings rows on phones no longer jump to their first option by themselves
+- Unity's engine diagnostics (crash and stack-trace reports to Unity) are off
 
 ### Steam (en)
 
 #### Title
 
-Bullet Hero gv 1.1.0
+Bullet Hero gv 1.2.0
 
 #### Subtitle
 
-Steam Workshop, collections, a sandbox with a tutorial and Chinese
+Video export, profile transfer, level filters and Discord status
 
 #### Summary
 
-Levels and collections go to the Steam Workshop, a sandbox teaches the controls, plus Quick Setup, a Colliders Only practice mode and Simplified Chinese
+The editor renders a level into a video, the whole profile moves to another device in one file, and the level list got filters
 
 #### Body
 
-The first update after the release, and a big one
+The editor can render a level into a video now. The button is Export Video in the level settings. It needs ffmpeg installed on the computer, and the game finds it by itself. A frame is rendered one at a time, so the video comes out smooth even on a slow machine, just later. MP4, MKV, MOV, WebM, GIF, image sequences or only the sound, up to 4K and 240 fps, and a bot plays the level for you
 
-Levels and collections can be published to the Steam Workshop straight from the editor. The Share button now holds every way to send a level: an archive or the Workshop. Publishing the same level again updates the item you already have
+Your profile fits in one zip file: levels, statistics, settings and the library. It is in Settings, Other, Profile transfer. Export it before reinstalling or moving to another computer or phone, then import it there. An import can replace what you have or merge with it, and whatever it replaced stays as a backup you can restore
 
-Collections are sets of reusable resources - prefabs, themes, shapes, effects and the media they use. The editor has a Library for them, and a level can take a whole collection with everything it depends on. Workshop collections you subscribe to show up there by themselves
+The level list has Filters: AI content, length, progress, recently played, age rating, tags to require or to exclude. The sort can be reversed, and the search looks at names first, then authors, then tags
 
-There is a Sandbox in the main menu now: a tutorial for moving, dashing and dodging, and a board to throw attacks at yourself by hand. The game offers the tutorial once, on first launch
+Discord shows what you are doing in the game. A level is named only when it is public, from the Workshop or built into the game. Your own levels and the one you are editing are never named
 
-Quick Setup picks performance, screen effects, language and volume on one screen. It opens by itself on first launch and is always in the menu
-
-Colliders Only mode is in Settings, Graphics. A level draws nothing but what can hit you, which is good for learning a hard section. A run there counts like any other
-
-The game speaks Simplified Chinese
-
-Controls got simpler: the device you touched last leads, and a dash or a pause works from any of them. Every gamepad button but Start and Select dashes. The mouse stops the avatar when you let go, touch does not, and both can be switched
-
-Knockback after a hit is shorter, 7.5 units instead of 10, and a very short dash near the cursor now always fires. Zen mode takes hits again without spending lives. If you want bullets to pass through you, that is the new No Collision option
-
-Files saved by 1.1.0 do not open in 1.0.0. Files from 1.0.0 open as before
+Fixes:
+- Turning the sound off in the settings really silences levels now
+- Some effects could disappear from the screen. Not any more
+- A setting changed right before closing the game is no longer lost
+- Ctrl+S saves the settings while they are open
 
 ### Steam (ru)
 
 #### Title
 
-Bullet Hero gv 1.1.0
+Bullet Hero gv 1.2.0
 
 #### Subtitle
 
-Мастерская Steam, коллекции, песочница с обучением и китайский язык
+Экспорт видео, перенос профиля, фильтры уровней и статус в Discord
 
 #### Summary
 
-Уровни и коллекции публикуются в Мастерскую Steam, песочница учит управлению, а ещё быстрая настройка, режим "Только коллайдеры" и упрощённый китайский
+Редактор рендерит уровень в видео, весь профиль переезжает на другое устройство одним файлом, а у списка уровней появились фильтры
 
 #### Body
 
-Первое обновление после релиза, и большое
+Редактор теперь умеет рендерить уровень в видео. Кнопка - Экспорт видео в настройках уровня. Нужен ffmpeg на компьютере, игра находит его сама. Кадры рендерятся по одному, поэтому видео получается ровным даже на слабой машине, просто дольше. MP4, MKV, MOV, WebM, GIF, последовательность картинок или только звук, до 4K и 240 кадров в секунду, а уровень за вас играет бот
 
-Уровни и коллекции теперь можно публиковать в Мастерскую Steam прямо из редактора. Кнопка "Поделиться" собирает все способы отправить уровень: архив или Мастерская. Повторная публикация того же уровня обновляет уже существующий предмет
+Весь профиль помещается в один zip-файл: уровни, статистика, настройки и библиотека. Это Настройки, Прочее, Перенос профиля. Экспортируйте его перед переустановкой или переездом на другой компьютер или телефон, а там импортируйте. Импорт может заменить то, что есть, или объединиться с ним, а всё, что он заменил, остаётся резервной копией, которую можно вернуть
 
-Коллекции - это наборы ресурсов для повторного использования: префабы, темы, фигуры, эффекты и медиа, на которые они опираются. Для них в редакторе есть Библиотека, и уровень может взять коллекцию целиком вместе со всем, от чего она зависит. Коллекции из Мастерской, на которые вы подписаны, появляются там сами
+У списка уровней появились Фильтры: ИИ-контент, длина, прогресс, недавно сыгранные, возрастной рейтинг, теги, которые нужны или которые надо исключить. Сортировку можно развернуть, а поиск смотрит сначала названия, потом авторов, потом теги
 
-В главном меню появилась Песочница: обучение движению, рывку и уклонению и панель, с которой атаки в себя можно запускать вручную. Обучение игра предлагает один раз, при первом запуске
+Discord показывает, чем вы заняты в игре. Уровень называется, только если он публичный: из Мастерской или встроенный в игру. Ваши собственные уровни и тот, что вы редактируете, не называются никогда
 
-Быстрая настройка выставляет производительность, экранные эффекты, язык и громкость на одном экране. Она открывается сама при первом запуске и всегда есть в меню
-
-Режим "Только коллайдеры" - в Настройках, во вкладке Графика. Уровень рисует только то, что может вас задеть, так сложный участок разбирать проще. Забег там засчитывается как любой другой
-
-Игра теперь говорит на упрощённом китайском
-
-Управление стало проще: ведёт устройство, которого вы касались последним, а рывок и пауза работают с любого. Рывок на геймпаде - любая кнопка, кроме Start и Select. Мышь останавливает аватар, когда вы отпускаете кнопку, касание - нет, и оба можно переключить
-
-Отброс после удара короче: 7.5 единицы вместо 10, а очень короткий рывок рядом с курсором теперь срабатывает всегда. Дзен снова получает удары, но жизни не тратит. Если хотите, чтобы пули пролетали сквозь вас, для этого теперь есть параметр "Без столкновений"
-
-Файлы, сохранённые в 1.1.0, не открываются в 1.0.0. Файлы из 1.0.0 открываются как раньше
+Исправления:
+- Выключенный в настройках звук теперь действительно глушит уровни
+- Некоторые эффекты могли пропадать с экрана. Больше нет
+- Настройка, изменённая прямо перед закрытием игры, больше не теряется
+- Ctrl+S сохраняет настройки, пока они открыты
 
 ### Steam (zh)
 
 #### Title
 
-Bullet Hero gv 1.1.0
+Bullet Hero gv 1.2.0
 
 #### Subtitle
 
-Steam创意工坊、合集、带教程的沙盒和简体中文
+视频导出、转移档案、关卡筛选和Discord状态
 
 #### Summary
 
-关卡和合集可以发布到Steam创意工坊，沙盒教你上手操作，还有快速设置、用于练习的“仅碰撞体”模式和简体中文
+编辑器可以把关卡渲染成视频，整个档案用一个文件搬到另一台设备，关卡列表新增了筛选
 
 #### Body
 
-正式发布后的第一次更新，内容不少
+编辑器现在可以把关卡渲染成视频。按钮是关卡设置中的“导出视频”。电脑上需要安装ffmpeg，游戏会自己找到它。画面逐帧渲染，所以即使在慢的电脑上视频也是流畅的，只是需要更久。支持MP4、MKV、MOV、WebM、GIF、图片序列或只导出声音，最高4K和240帧，关卡由机器人替你游玩
 
-现在可以直接从编辑器把关卡和合集发布到Steam创意工坊。“分享”按钮汇集了发送关卡的所有方式：压缩包或创意工坊。再次发布同一关卡会更新你已有的物品
+整个档案可以装进一个zip文件：关卡、统计数据、设置和库。位置在“设置”中的“其他”，“转移档案”。重装游戏或换到另一台电脑或手机之前先导出，然后在那边导入。导入可以替换现有内容，也可以与之合并，被替换的内容会保留为一份可以恢复的备份
 
-合集是一组可重复使用的资源：预制件、主题、形状、特效，以及它们用到的媒体文件。编辑器中的“库”专门存放它们，关卡可以连同所有依赖一起导入整个合集。你在创意工坊订阅的合集会自动出现在那里
+关卡列表新增了“筛选”：AI内容、长度、进度、最近游玩、年龄分级，以及必须包含或排除的标签。排序可以反转，搜索先看名称，然后是作者，最后是标签
 
-主菜单新增了“沙盒”：包含移动、冲刺和躲避的教程，以及一个可以手动向自己发动攻击的面板。游戏只在首次启动时提供一次教程
+Discord会显示你在游戏中正在做什么。只有公开的关卡才会显示名称：来自创意工坊或游戏内置的关卡。你自己的关卡和正在编辑的关卡永远不会显示名称
 
-“快速设置”在一个画面上设置性能、画面特效、语言和音量。首次启动时它会自动打开，之后一直留在菜单中
+修复：
+- 在设置中关闭声音后，关卡现在真的会静音
+- 某些特效可能会从画面上消失，现在不会了
+- 关闭游戏前刚改的设置不会再丢失
+- 设置打开时，Ctrl+S会保存设置
 
-“仅碰撞体”模式位于设置的“图形”标签页。关卡只绘制可能击中你的东西，适合用来攻克困难的段落。在这里的游玩与其他游玩同样计入
+### Google Play
 
-游戏现已支持简体中文
-
-操作变得更简单：你最后触碰的设备主导操作，冲刺和暂停可以在任何设备上进行。手柄上除Start和Select外，任意按键都会冲刺。松开鼠标按键时化身会停下，触摸则不会，两者都可以切换
-
-受击后的击退更短，从10个单位缩短到7.5个单位，紧贴光标的极短冲刺现在总会触发。禅模式重新会受击，但不消耗生命。想让子弹穿过你，可以使用新的“无碰撞”选项
-
-1.1.0保存的文件无法在1.0.0中打开。1.0.0的文件照常打开
-
-### Google Play (en)
-
-- A Sandbox with a tutorial: moving, dashing, dodging
-- Quick Setup: performance, effects, language and volume on one screen
-- Colliders Only mode for practice: a level draws only what can hit you
-- Chinese language
-- Phones without Vulkan can install and play again
-- Tilt needs no calibration: the phone lying flat is rest
-- A second finger always dashes and no longer presses buttons
-- A shorter knockback, and a short dash always fires
-- Editor: collections, a library and one Share button
-
-### Google Play (ru)
-
-- Песочница с обучением: движение, рывок, уклонение
-- Быстрая настройка: графика, эффекты, язык и звук на одном экране
-- Режим "Только коллайдеры" для тренировки: уровень рисует только то, что может задеть
-- Китайский язык
-- Игра снова работает на телефонах без Vulkan
-- Наклон без калибровки: покой - телефон лежит на столе
-- Второй палец всегда делает рывок и больше не нажимает кнопки
-- Отброс короче, короткий рывок срабатывает всегда
-- Редактор: коллекции, библиотека и одна кнопка "Поделиться"
-
-### Google Play (zh)
-
-- 带教程的沙盒：移动、冲刺、躲避
-- 快速设置：性能、特效、语言和音量集中在一个画面
-- 用于练习的“仅碰撞体”模式：关卡只绘制可能击中你的东西
-- 简体中文
-- 没有Vulkan的手机又可以安装并游玩了
-- 倾斜操作无需校准：手机平放即为静止
-- 第二根手指总是冲刺，不再误按按钮
-- 击退更短，短距离冲刺总会触发
-- 编辑器：合集、库和统一的“分享”按钮
+<en-US>
+- Profile transfer: levels, statistics and settings in one file, to move to another phone or computer
+- Level list filters: AI content, length, progress, age rating, tags
+- Reverse sort, and search by name, authors and tags
+- Turning the sound off really silences levels
+- A setting changed right before closing the game is no longer lost
+- Settings rows no longer jump to the first option by themselves
+- Some effects no longer disappear from the screen
+</en-US>
+<ru-RU>
+- Перенос профиля: уровни, статистика и настройки одним файлом, на другой телефон или компьютер
+- Фильтры списка уровней: ИИ-контент, длина, прогресс, возрастной рейтинг, теги
+- Обратная сортировка и поиск по названию, авторам и тегам
+- Выключенный звук действительно глушит уровни
+- Настройка, изменённая перед закрытием игры, больше не теряется
+- Строки настроек больше не прыгают на первый вариант сами
+- Некоторые эффекты больше не пропадают с экрана
+</ru-RU>
+<zh-CN>
+- 转移档案：关卡、统计数据和设置装进一个文件，搬到另一台手机或电脑
+- 关卡列表筛选：AI内容、长度、进度、年龄分级、标签
+- 反向排序，按名称、作者和标签搜索
+- 关闭声音后关卡真的会静音
+- 关闭游戏前刚改的设置不会再丢失
+- 设置行不会再自己跳回第一个选项
+- 某些特效不会再从画面上消失
+</zh-CN>
 
 ### itch.io
 
-The first update after the release, and a big one
+#### Video export
 
-#### Sharing and the Workshop
+- `Export Video` in the level settings renders the level into a video through ffmpeg installed on your computer (7.0 or newer). Windows, macOS and Linux
+- Frames are rendered one at a time, so the video is exact however slow the machine is
+- MP4, MKV, MOV, WebM, GIF, WebP, APNG, image sequences or only the sound. 720p to 4K or any size up to 7680, 1 to 240 fps
+- A bot plays the level, and the grid, gizmos and selection never get into the frame
 
-- The `Share` button holds every way to send a level: an archive (a folder, tar.gz or zip, optionally with a password) or the Steam Workshop
-- Levels and collections can be published to the Workshop from the editor, and publishing again updates the same item
-- A level, each resource in it and its cover can say whether they were made with AI. The level card shows it when anything inside was
+#### Profile transfer
 
-#### Collections
+- Settings, Other, `Profile transfer` packs the profile into one zip: levels, statistics, settings and the library, plus autosaves, reports and recordings if you tick them
+- Import replaces what you have or merges with it. A merge keeps the newer copy of a level and the higher numbers of statistics
+- What an import replaced stays as a backup, and `Restore` brings it back
+- Windows, macOS, Linux and Android. Not iOS
 
-- A collection is a set of reusable resources: prefabs, themes, shapes, effects, textures, fonts and audio. The editor's Library keeps yours, and the Workshop ones you subscribe to
-- A level can take a whole collection with everything it depends on, or give its own resources away as one
+#### Level list
 
-#### Playing
+- `Filters`: AI content, length, progress, recently played, age rating, password, levels from a newer version, tags to require or to exclude
+- The sort can be reversed, and the search looks at names, then authors, then tags
 
-- A Sandbox in the main menu: a six-step tutorial and a board to throw attacks at yourself by hand
-- Quick Setup: performance, screen effects, language and volume on one screen, opened on first launch
-- Colliders Only mode (Settings, Graphics): the level draws only its hitboxes, for learning a hard section
-- Knockback is 7.5 units instead of 10, and a short dash near the cursor always fires
-- Zen takes hits without spending lives, and `No Collision` is its own option for bullets passing through
-- Simplified Chinese
+#### Discord
 
-#### Controls
+- The Steam builds show your activity in Discord. A level is named only when it is public: a Workshop item or a built-in level
 
-- The device you touched last leads, a dash or a pause works from any of them
-- Tilt reads the phone lying flat as rest, no calibration
-- Every gamepad button but Start and Select dashes
-- The mouse stops the avatar when you let go, touch does not. Both can be switched
+#### Fixes
 
-#### Android
-
-- Phones without Vulkan can install and play again, the game falls back to OpenGL ES 3
-
-Files saved by 1.1.0 do not open in 1.0.0. Files from 1.0.0 open as before
+- Turning the sound off in the settings really silences levels
+- A setting changed right before closing the game is no longer lost, and `Ctrl+S` saves the settings
+- Settings rows on phones no longer jump to the first option by themselves
+- Some effects could disappear from the screen. Not any more
