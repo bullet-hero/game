@@ -16,8 +16,8 @@ Every phase has Files, Steps and Verification and is executable as written, in o
 - **Prerequisite: `Docs/Plans/OPERATION_SAFETY_PLAN_COMPLETED.md` lands before Phase 1.** The AI batch relies on
   its contract: `LevelEditor.Execute` applies before it records and returns `bool`, a throw or a
   refusal records nothing, operations report `WasRefused`, `OpGroup` is atomic.
-- Phase 0 is the spikes. S2 has already run (2026-10-10, result recorded under it); S1, S3, S4 have
-  not.
+- Phase 0 is the spikes. All four have run and passed (S2 on 2026-10-10, S1/S3/S4 on 2026-10-11);
+  results are recorded under each.
 - Phases 2-6 open with a `Depends on` line. If a spike or an earlier phase found something that
   contradicts it, STOP and say so (the `execute-plan` skill). Do not improvise around a failed
   assumption.
@@ -633,6 +633,20 @@ on `127.0.0.1:0` on a background thread accepts a connection from a PowerShell
 `ConcurrentQueue`. Repeat in the Editor (Mono). Pass: both echo; quitting closes the socket with no
 exception in `Player.log`. Do not commit the spike code.
 
+> **Spike result (2026-10-11):** PASSED, both halves.
+> - Editor (Mono): listener on `127.0.0.1:0` on a background thread, a PowerShell `TcpClient` in a
+>   separate process sent a line and got the echo; the main thread drained the `ConcurrentQueue`
+>   (managed thread id 1).
+> - Player: `WIN_FREE_Debug` profile, Development, IL2CPP, built in 466 s through `manage_build`.
+>   Echo from a PowerShell client; the queue drained on main thread 1; a `quit` line ->
+>   `Application.Quit()` -> exit code 0. `TcpListener.Stop()` makes the blocked `AcceptTcpClient`
+>   throw `SocketException` (`Interrupted`): EXPECTED, the bridge must catch it while stopping and
+>   treat it as a clean shutdown. No other exception from the spike in `Player.log`.
+> - Side effects worth knowing: building a non-active profile through `manage_build` left the Editor
+>   switched to that profile afterwards (switched back by hand), and the player carried the ACTIVE
+>   platform's Addressables (`aa\Android`), so it booted with broken content - irrelevant to a socket
+>   test, relevant to Phase 6 if a build is ever scripted the same way.
+
 **S2 - the MCP server shape.**
 
 > **Spike result (2026-10-10, run in a scratch folder outside the repo):** PASSED for the protocol;
@@ -660,10 +674,97 @@ does. Pass: the PNG matches the editor at that frame with overlays hidden; the p
 time recorded (target under 300 ms); note how many frames an effect needs after `ForceUpdate` to look
 settled. Delete the temporary code.
 
+> **Spike result (2026-10-11):** PASSED. Run from a coroutine started by `execute_code` on the
+> `EditorScope` object (no temporary file, so no domain reload in Play mode); level `3a3c260c-...`
+> ("New zero demo") opened through an in-memory `LaunchArgsScriptable` override, frame 1800.
+> - Wall time from `SeekFrame` to the encoded PNG of the second render: **66 ms** (768x432, post on).
+> - **The first render after `SeekFrame` shows the OLD moment** (frame 2670, where the playhead was):
+>   `Apply` from Update runs before the player has rebuilt `LevelFrameState` for the new frame. From
+>   the second render on the picture is stable (byte diff 0 across renders 1-7). So
+>   `AgentRules.EffectSettleFrames` = 2 (render twice, keep the second); it is not over 2.
+>   Scope: whether an effect was visible at that frame was not checked.
+> - Content matches the editor at that frame (same objects, same positions); the framing is the
+>   LEVEL camera (`CameraTransform`), as in Video Export, not the author's free editor camera. Not
+>   flipped. Overlays hidden by `SetExporting(true)`.
+> - Restore: `PlayData` saved and written back + `ForceUpdate`; the playhead returned (the level was
+>   playing, so it resumed from there).
+
 **S4 - PCM.** In the Editor, time `AudioClip.GetData` + mono downmix of the level's 3-minute track and
 record the memory delta. Pass: completes; float count = `samples * channels`.
 
+> **Spike result (2026-10-11):** PASSED. The level's track (`Dunderpatrullen - 10 - 1up Muncher.ogg`,
+> 270.3 s, 44100 Hz, stereo, `DecompressOnLoad`) loaded through `UnityWebRequestMultimedia`:
+> `GetData` of 11 919 936 samples = 23 839 872 floats (= samples * channels) in **19 ms**; with a
+> naive mono downmix **209 ms** (code compiled by `execute_code`, not Burst). Managed delta
+> **136 MiB** = the interleaved array (91 MiB) + mono (45 MiB). `AudioAnalysisService` should read
+> through `GetData(buffer, offset)` in chunks and downmix as it goes, holding only the mono array.
+
 ### Phase 1 - foundation
+
+> **Progress (2026-10-11):** steps 1-17 landed (executed in seven chunks). Automated verification:
+> `BH.SDK.Tests` 1938/1938 (`dotnet test`, minus `5_extreme`), `BH.SDK.Mcp.Tests` 40/40, Unity EditMode
+> Pinpoint assemblies (`GameEditor.Tests`, `Services.GameEditor.Tests`, `Services.Shared.Tests`,
+> `Services.Root.Tests`, `Core.Tests`, `BH.SDK.Tests`) 5594/5594. Live smoke in Play mode (editor
+> opened on a level, bridge enabled through `AgentBridgeService.Apply`, the published `bh-mcp.exe`
+> driven over stdio by a script): `EditorScope` builds, `endpoint.json` appears and is deleted on
+> disable; `session_status`, `level_outline` answer; one `edit_batch` creating three keyed shapes is
+> ONE History node `op_group_ai-batch "MCP smoke: three shapes"`; resending the old revision answers
+> `stale`; `history_undo` removes all three. Still open for the author: a real MCP client (S2's open
+> half), the settings section by eye, `user_busy` while dragging the playhead. Where the code forced
+> a different shape:
+> - **SDK.** `AgentRules.EffectSettleFrames` = 2 (S3). `TimeAddress` also rejects frames above
+>   `FrameRules.MaxFrame`, non-integer numbers, and accepts a bare numeric string as a frame.
+>   `AgentValueCodec` carries colours as 8-bit, so a colour off the 1/255 grid does not round-trip
+>   exactly; it also handles `ShapeId`, enums by name and `List<T>`. DTOs carry explicit camelCase
+>   `[JsonProperty]`; list tools share `AgentPagedResult` (total, offset, one line per item).
+> - **Publish.** `-p:PublishTrimmed=true` on the command line reaches the netstandard SDK through the
+>   ProjectReference and fails (NETSDK1124), so `BH.SDK.Mcp.csproj` sets `SelfContained`/
+>   `PublishSingleFile`/`PublishTrimmed`/`TrimMode=partial` itself whenever `-r` is given; the command
+>   is `dotnet publish Mcp~/BH.SDK.Mcp.csproj -c Release -r <rid> -o <dir>` (Phase 6 step 2 must drop
+>   its `-p:` flags). A trimmed binary has no reflection JSON: it crashed at start on an `int[]` tool
+>   parameter until `Mcp~/ToolJsonContext.cs` (source-generated, every tool parameter type listed) was
+>   passed to every `WithTools<T>`. win-x64 is **30.2 MB**, not S2's 22 MB (S2 had no SDK/Newtonsoft
+>   in its tools) - see Open risks.
+> - **Transport.** `TcpListener.Stop()` throws `SocketException(Interrupted)` in the accept loop -
+>   treated as a clean stop. `AgentBridgeService.Apply(settings)` writes `local.json` and restarts
+>   (`LocalSettingsService` has no change event; `McpSettingsView` is its only caller). `hello` is
+>   answered by the bridge itself; `AgentHandlerRegistry` is last-wins and disposing a registration
+>   restores the previous handler (the editor's `session.status` overrides the root one).
+> - **Tests without Newtonsoft.** `Core.Tests`, `Services.Shared.Tests` and `Services.GameEditor.Tests`
+>   do not reference Newtonsoft (adding it is an AssemblyBuilder edit, left to the author). So the
+>   `TimeAddress` parity test lives in `Services.Shared.Tests` and calls the string overloads by
+>   reflection; `AgentBatchParser.ParseJson(string)`, `AgentBatchRunner.RunJson(string)` and
+>   `AgentLevelReader.CallJson(method, json)` exist as string entries for tests; `AgentHandlerRegistry`
+>   has no direct test.
+> - **Activity.** Timelines wire through `PlayheadScrubTracker.Bind(view, arrow)` (sets
+>   `TimeArrowDrawer.DraggingChanged`, a property); `HorizontalAreaScrubEnded` is keyed to the pointer
+>   that started the ruler scrub. The change log names an undo with caption `"undo"`;
+>   `ChangesSince` also returns `truncated` (a level open resets the log).
+> - **Batch.** `IAgentStep` gained `Verb` and `Applied(ctx, children)` (a create registers its `$ref`
+>   after its child's Redo). The failure is read from the caller-owned `AgentStepContext`, because
+>   `Execute` releases a refused batch and `Reset` clears it; `FailureIndex` is a STEP index the runner
+>   maps back to the request's op index. A refused batch still consumes object ids, so test (b)
+>   restores the counter before comparing. Step tests run over a prefab scope (a real `LevelState`
+>   needs the game's registries). A `span`/`duration` number without an anchor flag unanchors that edge.
+>   Key payload values are not clamped (verb inputs are).
+> - **Reads.** `level.open` refuses in `EditorLevelsView`'s order: `busy`, `newer_generation`,
+>   `forbidden`, `unsaved_changes`, `protected`. `level.open`/`level.create`/`history.undo`/`redo`
+>   also answer `prefab_mode`; `level.save` is allowed there. `level.create` refuses when dirty and
+>   answers `invalid_params` for an out-of-range framerate/duration. `level.list` rescans every call
+>   (the browser's cache is empty until it is opened). `object.get` is assembled by hand (`FrameSpan` is
+>   not a codec value; `PrefabObject.ObjectIds`/`Modifications` are not shown). Outline `shape:` prints
+>   the catalog name (`Circle_S2_T8`) and adds `[inactive]`/`[not playing]`.
+> - **Server.** Hint repeat suppression is done here, not in Phase 5. `edit_batch` `ops` is a
+>   `JsonElement` with an untyped schema.
+> - **Settings.** The foldout itself is the view root (`mcp-settings-panel`), last in the Game Editor
+>   tab; port 0 or 1024-65535, anything else reverts.
+> - **Strings** (en, ru, zh): `op_group_ai-batch`, `settings_game-editor_mcp_title`,
+>   `settings_game-editor_mcp-enabled`, `settings_game-editor_mcp-port`,
+>   `settings_game-editor_mcp-copy-config`, `settings_game-editor_mcp-state-off`,
+>   `settings_game-editor_mcp-state-listening`, `settings_game-editor_mcp-state-connected`,
+>   `hint_settings_game-editor-mcp-enabled`, `hint_settings_game-editor-mcp-port`.
+> - **Spikes, side notes.** Building a non-active profile through `manage_build` switched the Editor's
+>   active profile and packed the active platform's Addressables (S1).
 
 **Depends on:** `OPERATION_SAFETY_PLAN` completed; S1 passed.
 
@@ -836,6 +937,52 @@ Game:
   half.
 
 ### Phase 2 - authoring breadth
+
+> **Progress (2026-10-11):** steps 1-9 landed (four chunks). Automated: `BH.SDK.Tests` 1947/1947,
+> `BH.SDK.Mcp.Tests` 53/53, Unity EditMode Pinpoint assemblies (the six of Phase 1) 5666/5666; the
+> trimmed win-x64 server lists 32 tools, all described (30.3 MB). Live smoke in Play mode through the
+> published server: `generator_run gen_geometry_grid` = one History node (`OpRunGenerator` + the AI
+> flag), undone; `prefab_overrides`; `prefab_mode_enter` -> batch lands in the template (`scope
+> prefab:<guid>`), a level verb there is refused, `prefab_mode_exit`; one batch with a marker, an
+> audio track + volume key and `setting seed`; `raw_get` walk + `raw_set level.settings.seed` +
+> undo; `selection_set` + `command_run cmd_editor_duplicate` + undo, `cmd_editor_save` forbidden;
+> `validate_list`/`validate_fix` (nothing to fix); on a throwaway level: `level_create`,
+> `resource_import` (and `forbidden` on the same name), `edit_batch`, `level_save`, `level_open` back.
+> Where the code forced a different shape:
+> - **Names.** Method names are `area.verb` with `_` allowed in the area (`prefab_mode.enter`);
+>   `validate` is `validate.list`/`validate_list`. Prefab ids are template GUID strings.
+> - **Verbs.** `levelkey`/`levelunkey` (owners camera/game/player/post; markers and checkpoints are
+>   `game` tracks, not verbs of their own), `audiotrack`/`audioset`/`audiodelete`/`audiokey`/
+>   `audiounkey`, `setting` (framerate/duration/seed/orientation; framerate keeps frame numbers and
+>   always warns), `prefab_pack`, `prefab_flatten`; placing a template is `create type:prefab`.
+>   Level-wide verbs are refused inside a template, where the root is id -3. Results add
+>   `createdAudio`/`createdPrefabs`. Not covered: audio effects, track split/move/span-fit.
+> - **Code touched outside Agent/.** `OpLevelCreateAudioTrack.CreatedAudioId` (read-only accessor);
+>   static `PrefabPackService.CanPack`/`PrefabFlattenService.CanFlatten` (the instance methods
+>   delegate, one decider); `PrefabMaterializer.WouldCreateCycle` (a seeded create did not check it).
+> - **Prefab Mode.** `history.undo/redo` are allowed there (as the editor's Ctrl+Z); `level.open`/
+>   `level.create` still answer `prefab_mode`.
+> - **Generators.** The run is a `GeneratorRunStep` inside an `OpAgentBatch` followed by the AI-flag
+>   step, so decision 10 holds in one node with `OpRunGenerator` unchanged. Extra params:
+>   `confirmDangerous`, `caption`. Created ids come back as runs (`"41-104"`) plus `createdCount`.
+>   `end` is the first frame not covered. Batch warnings are not collected for generator output.
+> - **Decision 10 is NOT met** for `resource.import` (the service executes its own operation),
+>   `validate.fix` (`OpLevelFixRules` swaps level and meta wholesale) and `command.run`; `raw.set`
+>   sets the flag in its own snapshot. The import says so in a warning. Author's call.
+> - **Imports** land in the level folder ROOT (`LevelResourcesService.ResolveUri`), not
+>   `resources/`; `forbidden` tests that path. A file that fails to load stays copied (the AI may
+>   not delete files). The import's `BeginAiWrite()` spans its async load.
+> - **Raw.** `raw.set` drafts its own copy and executes `OpLevelRawEdit` directly (the author's Raw
+>   tab stays as it was; the flag rides in the snapshot); it also accepts whole collections in wire
+>   form, which the author's Raw UI does not.
+> - **Commands.** The whitelist allows `cmd_editor_duplicate` only; every other constant is excluded
+>   with a reason. A command's history node is recorded as the author's (`source` keys on the node).
+> - **Dirty.** Any buffer update, undo included, marks the level dirty (`LevelDirtyService`, by
+>   design), so after an AI undo `level_open`/`level_create` answer `unsaved_changes` until a save.
+> - **Not covered by automated tests** (the test bed has no game registries): a whole generator run,
+>   level-scope `prefab_pack`/`prefab_flatten` success, `prefab_mode_enter/exit`, the import/raw/
+>   command/fix handlers end to end - all exercised by the live smoke above instead, except
+>   `prefab_pack`/`prefab_flatten` and `prefab_mode_exit {all}`.
 
 **Depends on:** Phase 1 landed.
 
@@ -1120,7 +1267,8 @@ configured from Copy client config connects to the built game; `compare-translat
 
 ## Open risks
 
-- **Server size:** ~22 MB (Windows) to ~31 MB (Linux/macOS) per platform, measured in S2. If too much
+- **Server size:** ~22 MB (Windows) to ~31 MB (Linux/macOS) per platform, measured in S2; the Phase 1
+  server (SDK + Newtonsoft inside) is 30.2 MB on win-x64, so expect more on Linux/macOS. If too much
   for the store depots, the fallback is framework-dependent publish plus a ".NET 8 runtime required"
   note - an author decision.
 - **Effect stills after a seek** are reproducible but only approximately equal to continuous play; the

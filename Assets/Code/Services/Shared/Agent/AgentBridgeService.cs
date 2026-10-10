@@ -1,0 +1,581 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Net;
+using System.Net.Sockets;
+using System.Security.Cryptography;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using BH.SDK;
+using BH.SDK.Agent;
+using BH.SDK.Agent.Messages;
+using BH.SDK.Versions;
+using BH.Services.Shared.Storage;
+using BH.Shared.Logging;
+using Cysharp.Threading.Tasks;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using UniRx;
+using VContainer.Unity;
+using Application = UnityEngine.Application;
+
+namespace BH.Services.Shared.Agent
+{
+    /// <summary> What the bridge is doing right now. </summary>
+    public enum AgentBridgeState
+    {
+        /// <summary> Not listening. </summary>
+        Off,
+
+        /// <summary> Listening, nobody connected. </summary>
+        Listening,
+
+        /// <summary> A client passed the handshake. </summary>
+        Connected,
+    }
+
+    // Sockets live on their own threads; every request runs on the main thread, one at a time, from
+    // Tick. State is published from Tick too, so subscribers never run on a socket thread.
+
+    /// <summary> The MCP bridge: a loopback TCP listener that hands JSON-RPC requests to
+    /// <see cref="AgentHandlerRegistry"/> on the main thread. Never starts on mobile. </summary>
+    public sealed class AgentBridgeService : IStartable, ITickable, IDisposable
+    {
+        private readonly LocalSettingsService _local;
+        private readonly AgentHandlerRegistry _registry;
+        private readonly Subject<AgentBridgeState> _stateChanged = new Subject<AgentBridgeState>();
+
+        private AgentLocalSettings _settings = new AgentLocalSettings();
+        private Run _run;
+        private AgentBridgeState _state;
+        private bool _inFlight;
+        private string _lastError;
+
+        public AgentBridgeService(LocalSettingsService local, AgentHandlerRegistry registry)
+        {
+            _local = local;
+            _registry = registry;
+        }
+
+        /// <summary> The state as of the last <see cref="Tick"/>. </summary>
+        public AgentBridgeState State => _state;
+
+        /// <summary> Raised on the main thread whenever <see cref="State"/> changes. </summary>
+        public IObservable<AgentBridgeState> StateChanged => _stateChanged;
+
+        /// <summary> The stored settings; a copy. </summary>
+        public AgentLocalSettings Settings => _settings.Clone();
+
+        /// <summary> Why the last start failed (a port already taken), or null. </summary>
+        public string LastError => _lastError;
+
+        /// <summary> The port actually listened on, or 0 when off. </summary>
+        public int Port => _run?.Endpoint.Port ?? 0;
+
+        /// <summary> Names the current editor session in the <c>hello</c> answer; empty without a level.
+        /// </summary>
+        public Func<string> SessionIdSource { get; set; }
+
+        public void Start()
+        {
+            _settings = AgentLocalSettings.Read(_local);
+            Reconfigure();
+        }
+
+        /// <summary> Stores <paramref name="value"/> in <c>local.json</c> and starts, stops or restarts the
+        /// listener to match it. </summary>
+        public void Apply(AgentLocalSettings value)
+        {
+            _settings = value.Clone();
+            _local.Set(AgentLocalSettings.Section, _settings);
+            Reconfigure();
+        }
+
+        public void Tick()
+        {
+            var run = _run;
+
+            if (run != null && !_inFlight && run.Queue.TryDequeue(out var call))
+            {
+                if (call.Abandoned) call.Done.TrySetResult(null);
+                else Execute(run, call).Forget();
+            }
+
+            var state = run == null ? AgentBridgeState.Off : run.ThreadState;
+            if (state == _state) return;
+
+            _state = state;
+            _stateChanged.OnNext(state);
+        }
+
+        public void Dispose()
+        {
+            StopListening();
+            _stateChanged.OnCompleted();
+            _stateChanged.Dispose();
+        }
+
+        private void Reconfigure()
+        {
+            var wanted = _settings.Enabled && !Application.isMobilePlatform;
+
+            if (_run != null && (!wanted || (_settings.Port != 0 && _settings.Port != _run.Endpoint.Port)))
+                StopListening();
+
+            if (wanted && _run == null) StartListening();
+
+            Tick();
+        }
+
+        private void StartListening()
+        {
+            _lastError = null;
+
+            // persistentDataPath and version are main-thread only; both are read here, once.
+            var path = AgentEndpoint.PathIn(Application.persistentDataPath);
+            var gv = Application.version;
+            TcpListener listener = null;
+
+            try
+            {
+                listener = new TcpListener(IPAddress.Loopback, _settings.Port);
+                listener.Start();
+
+                var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+                var endpoint = AgentEndpoint.Create(port, Process.GetCurrentProcess().Id, gv);
+                endpoint.Write(path);
+
+                _run = new Run(listener, endpoint, path);
+                _run.Begin();
+                BHLogger.Log<AgentBridgeService>($"MCP bridge listening on {AgentProtocol.Host}:{port}");
+            }
+            catch (Exception e)
+            {
+                _lastError = e.Message;
+                BHLogger.LogWarning<AgentBridgeService>($"MCP bridge did not start: {e.Message}");
+
+                try { listener?.Stop(); }
+                catch (SocketException) { }
+            }
+        }
+
+        private void StopListening()
+        {
+            var run = _run;
+            if (run == null) return;
+
+            _run = null;
+            _inFlight = false;
+            run.Stop();
+
+            try
+            {
+                if (AgentEndpoint.TryRead(run.EndpointPath, out var stored, out _) && stored.Token == run.Endpoint.Token)
+                    AgentEndpoint.Delete(run.EndpointPath);
+            }
+            catch (Exception e)
+            {
+                BHLogger.LogWarning<AgentBridgeService>($"Endpoint file not removed: {e.Message}");
+            }
+        }
+
+        private async UniTaskVoid Execute(Run run, PendingCall call)
+        {
+            _inFlight = true;
+            AgentResponse response;
+
+            try
+            {
+                response = await Dispatch(run, call.Request);
+            }
+            catch (Exception e)
+            {
+                response = Fail(call.Request.Id, ToError(e));
+            }
+
+            if (_run == run) _inFlight = false;
+            call.Done.TrySetResult(response);
+        }
+
+        private async UniTask<AgentResponse> Dispatch(Run run, AgentRequest request)
+        {
+            if (request.Method == AgentProtocol.Methods.Hello) return Ok(request.Id, JToken.FromObject(BuildHello()));
+
+            if (!_registry.TryGet(request.Method, out var handler))
+            {
+                return Fail(request.Id, new AgentRpcError
+                {
+                    Code = AgentProtocol.JsonRpcCode.MethodNotFound,
+                    Message = $"No such method: {request.Method}.",
+                    Data = new AgentErrorData { Code = AgentErrorCode.NotFound },
+                });
+            }
+
+            using (var timeout = CancellationTokenSource.CreateLinkedTokenSource(run.Cts.Token))
+            {
+                timeout.CancelAfter(TimeSpan.FromSeconds(AgentRules.CallTimeoutSeconds));
+
+                var result = await handler(request.Params, timeout.Token).AttachExternalCancellation(timeout.Token);
+                return Ok(request.Id, result ?? new JObject());
+            }
+        }
+
+        private HelloResult BuildHello() => new HelloResult
+        {
+            Protocol = AgentProtocol.Version,
+            Gv = Application.version,
+            Sv = SdkVersion.Value,
+            Mg = ModelGenerations.Current,
+            SessionId = SessionIdSource?.Invoke() ?? string.Empty,
+        };
+
+        private static AgentRpcError ToError(Exception e)
+        {
+            switch (e)
+            {
+                case AgentException agent:
+                    return agent.ToRpcError();
+
+                case OperationCanceledException _:
+                    return Internal($"The call was cancelled or took longer than {AgentRules.CallTimeoutSeconds} s.");
+
+                default:
+                    BHLogger.LogException<AgentBridgeService>(e);
+                    return Internal($"{e.GetType().Name}: {e.Message}");
+            }
+        }
+
+        private static AgentRpcError Internal(string message) => new AgentRpcError
+        {
+            Code = AgentProtocol.JsonRpcCode.Internal,
+            Message = message,
+            Data = new AgentErrorData { Code = AgentErrorCode.Internal },
+        };
+
+        private static AgentResponse Ok(JToken id, JToken result) => new AgentResponse { Id = id, Result = result };
+
+        private static AgentResponse Fail(JToken id, AgentRpcError error) => new AgentResponse { Id = id, Error = error };
+
+        private static AgentResponse Fail(JToken id, string code, int rpcCode, string message,
+            AgentErrorData data = null)
+        {
+            data = data ?? new AgentErrorData();
+            data.Code = code;
+            return Fail(id, new AgentRpcError { Code = rpcCode, Message = message, Data = data });
+        }
+
+        private sealed class PendingCall
+        {
+            public readonly AgentRequest Request;
+            public readonly TaskCompletionSource<AgentResponse> Done =
+                new TaskCompletionSource<AgentResponse>();
+
+            public volatile bool Abandoned;
+
+            public PendingCall(AgentRequest request) => Request = request;
+        }
+
+        // Owns one listening session: both socket threads, the queue and the endpoint. Nothing here
+        // touches Unity except BHLogger, which is thread safe.
+        private sealed class Run
+        {
+            private const int HandshakeTimeoutMs = 5000;
+            private const int ThreadJoinMs = 2000;
+            private static readonly TimeSpan CallGuard =
+                TimeSpan.FromSeconds(AgentRules.CallTimeoutSeconds + 10);
+
+            private readonly TcpListener _listener;
+            private readonly object _clientGate = new object();
+            private readonly object _writeGate = new object();
+            private Thread _acceptThread;
+            private TcpClient _client;
+            private int _clientActive;
+            private volatile AgentBridgeState _threadState = AgentBridgeState.Listening;
+
+            public readonly CancellationTokenSource Cts = new CancellationTokenSource();
+            public readonly ConcurrentQueue<PendingCall> Queue = new ConcurrentQueue<PendingCall>();
+            public readonly AgentEndpoint Endpoint;
+            public readonly string EndpointPath;
+
+            public Run(TcpListener listener, AgentEndpoint endpoint, string endpointPath)
+            {
+                _listener = listener;
+                Endpoint = endpoint;
+                EndpointPath = endpointPath;
+            }
+
+            public AgentBridgeState ThreadState => _threadState;
+
+            public void Begin()
+            {
+                _acceptThread = new Thread(AcceptLoop) { IsBackground = true, Name = "BH.AgentBridge.Accept" };
+                _acceptThread.Start();
+            }
+
+            public void Stop()
+            {
+                Cts.Cancel();
+
+                // Stop() makes the blocked AcceptTcpClient throw SocketException(Interrupted): expected.
+                try { _listener.Stop(); }
+                catch (SocketException) { }
+
+                CloseClient();
+                _acceptThread?.Join(ThreadJoinMs);
+
+                while (Queue.TryDequeue(out var call)) call.Done.TrySetResult(null);
+            }
+
+            private void CloseClient()
+            {
+                lock (_clientGate)
+                {
+                    try { _client?.Close(); }
+                    catch (SocketException) { }
+
+                    _client = null;
+                }
+            }
+
+            private void AcceptLoop()
+            {
+                var token = Cts.Token;
+
+                while (!token.IsCancellationRequested)
+                {
+                    TcpClient client;
+
+                    try
+                    {
+                        client = _listener.AcceptTcpClient();
+                    }
+                    catch (SocketException) when (token.IsCancellationRequested)
+                    {
+                        break;
+                    }
+                    catch (ObjectDisposedException)
+                    {
+                        break;
+                    }
+                    catch (Exception e)
+                    {
+                        BHLogger.LogWarning<AgentBridgeService>($"Accept failed: {e.Message}");
+                        Thread.Sleep(200);
+                        continue;
+                    }
+
+                    if (Interlocked.CompareExchange(ref _clientActive, 1, 0) != 0)
+                    {
+                        RejectBusy(client);
+                        continue;
+                    }
+
+                    lock (_clientGate) _client = client;
+
+                    new Thread(() => Serve(client)) { IsBackground = true, Name = "BH.AgentBridge.Client" }.Start();
+                }
+            }
+
+            private void RejectBusy(TcpClient client)
+            {
+                try
+                {
+                    using (client)
+                    {
+                        Write(client.GetStream(), Fail(null, AgentErrorCode.Busy, AgentProtocol.JsonRpcCode.Application,
+                            "Another client is already connected to the game."));
+                    }
+                }
+                catch (Exception e) when (e is IOException || e is SocketException || e is ObjectDisposedException)
+                {
+                }
+            }
+
+            private void Serve(TcpClient client)
+            {
+                var token = Cts.Token;
+
+                try
+                {
+                    using (client)
+                    {
+                        client.NoDelay = true;
+                        client.ReceiveTimeout = HandshakeTimeoutMs;
+
+                        var stream = client.GetStream();
+                        var framer = new AgentLineFramer();
+                        var lines = new List<string>();
+                        var buffer = new byte[64 * 1024];
+                        var authorised = false;
+
+                        while (!token.IsCancellationRequested)
+                        {
+                            var read = stream.Read(buffer, 0, buffer.Length);
+                            if (read == 0) break;
+
+                            lines.Clear();
+                            if (!framer.Push(buffer, 0, read, lines))
+                            {
+                                Write(stream, Fail(null, AgentErrorCode.InvalidParams,
+                                    AgentProtocol.JsonRpcCode.InvalidRequest,
+                                    $"A frame is longer than {AgentProtocol.MaxMessageBytes} bytes."));
+                                break;
+                            }
+
+                            var keep = true;
+
+                            foreach (var line in lines)
+                            {
+                                keep = HandleLine(line, stream, ref authorised, token);
+                                if (!keep) break;
+
+                                if (authorised && client.ReceiveTimeout != 0) client.ReceiveTimeout = 0;
+                            }
+
+                            if (!keep) break;
+                        }
+                    }
+                }
+                catch (Exception e) when (e is IOException || e is SocketException || e is ObjectDisposedException
+                                          || e is OperationCanceledException)
+                {
+                    // The peer went away, the handshake timed out or the bridge is stopping.
+                }
+                catch (Exception e)
+                {
+                    BHLogger.LogException<AgentBridgeService>(e);
+                }
+                finally
+                {
+                    lock (_clientGate) _client = null;
+                    Interlocked.Exchange(ref _clientActive, 0);
+                    if (!token.IsCancellationRequested) _threadState = AgentBridgeState.Listening;
+                }
+            }
+
+            private bool HandleLine(string line, NetworkStream stream, ref bool authorised, CancellationToken token)
+            {
+                AgentRequest request;
+
+                try
+                {
+                    request = JsonConvert.DeserializeObject<AgentRequest>(line);
+                }
+                catch (JsonException)
+                {
+                    request = null;
+                }
+
+                if (request == null || string.IsNullOrEmpty(request.Method))
+                {
+                    Write(stream, Fail(request?.Id, AgentErrorCode.InvalidParams,
+                        AgentProtocol.JsonRpcCode.InvalidRequest, "The frame is not a JSON-RPC request."));
+                    return authorised;
+                }
+
+                if (!authorised)
+                {
+                    var refusal = CheckHello(request);
+
+                    if (refusal != null)
+                    {
+                        Write(stream, refusal);
+                        return false;
+                    }
+
+                    authorised = true;
+                    _threadState = AgentBridgeState.Connected;
+                }
+
+                var call = new PendingCall(request);
+                Queue.Enqueue(call);
+
+                AgentResponse response;
+
+                try
+                {
+                    response = call.Done.Task.Wait((int)CallGuard.TotalMilliseconds, token)
+                        ? call.Done.Task.Result
+                        : null;
+                }
+                catch (OperationCanceledException)
+                {
+                    return false;
+                }
+
+                if (response == null)
+                {
+                    call.Abandoned = true;
+                    if (token.IsCancellationRequested) return false;
+
+                    response = Fail(request.Id, AgentErrorCode.Internal, AgentProtocol.JsonRpcCode.Internal,
+                        "The game did not answer in time.");
+                }
+
+                Write(stream, response);
+                return true;
+            }
+
+            private AgentResponse CheckHello(AgentRequest request)
+            {
+                if (request.Method != AgentProtocol.Methods.Hello)
+                {
+                    return Fail(request.Id, AgentErrorCode.InvalidParams, AgentProtocol.JsonRpcCode.InvalidRequest,
+                        "The first request must be hello.");
+                }
+
+                HelloRequest hello;
+
+                try
+                {
+                    hello = request.Params?.ToObject<HelloRequest>();
+                }
+                catch (JsonException)
+                {
+                    hello = null;
+                }
+
+                if (hello == null || !TokenMatches(hello.Token))
+                {
+                    return Fail(request.Id, AgentErrorCode.BadToken, AgentProtocol.JsonRpcCode.Application,
+                        "The token does not match the game's endpoint file.");
+                }
+
+                if (hello.Protocol != AgentProtocol.Version)
+                {
+                    return Fail(request.Id, AgentErrorCode.ProtocolMismatch, AgentProtocol.JsonRpcCode.Application,
+                        $"The game speaks protocol {AgentProtocol.Version}, the client {hello.Protocol}.",
+                        new AgentErrorData
+                        {
+                            ServerProtocol = AgentProtocol.Version,
+                            ClientProtocol = hello.Protocol,
+                        });
+                }
+
+                return null;
+            }
+
+            private bool TokenMatches(string token)
+            {
+                if (token == null || token.Length != Endpoint.Token.Length) return false;
+
+                return CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(token),
+                    Encoding.ASCII.GetBytes(Endpoint.Token));
+            }
+
+            private void Write(NetworkStream stream, AgentResponse response)
+            {
+                var bytes = Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(response) + AgentProtocol.LineTerminator);
+
+                lock (_writeGate)
+                {
+                    stream.Write(bytes, 0, bytes.Length);
+                    stream.Flush();
+                }
+            }
+        }
+    }
+}

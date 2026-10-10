@@ -1,0 +1,141 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using BH.Core.Utils;
+using BH.GameEditor.Agent;
+using BH.SDK.Agent;
+using BH.SDK.Models.Interfaces;
+using BH.SDK.Models.Objects;
+using BH.SDK.Models.Primitives;
+using BH.SDK.Utils;
+
+namespace BH.Services.GameEditor.Agent
+{
+    // Looked at once the batch has landed, over the objects it touched: a verdict on the level as it ended
+    // up, which no single step can give. Nothing here fails a batch.
+
+    /// <summary> The legal oddities a batch leaves behind, worded for the AI. </summary>
+    public static class AgentBatchWarnings
+    {
+        private static readonly string[] RandomSuffixes =
+        {
+            "MinMax", "MinMaxStep", "Rect", "RectStep", "Circle", "Lerp", "LerpStep",
+        };
+
+        public static void Collect(AgentStepContext ctx)
+        {
+            var scope = ctx.Scope;
+            WarnZeroSize(ctx, scope);
+            WarnSpanOutsideParent(ctx, scope);
+            WarnSharedRandomRolls(ctx, scope);
+        }
+
+        private static void WarnZeroSize(AgentStepContext ctx, IObjectScope scope)
+        {
+            foreach (var pair in ctx.Created)
+            {
+                if (!scope.Objects.TryGetValue(pair.Value, out var obj)) continue;
+                if ((obj is not ShapeObject && obj is not TextObject) || obj.Sizes.Count > 0) continue;
+
+                ctx.Warn($"{pair.Key} (#{pair.Value.value}) has no size keyframe, so it has no extent and draws " +
+                         "nothing; defaults.size is zero.");
+                ctx.Hint(AgentHintKey.ZeroSizeGroup);
+            }
+        }
+
+        private static void WarnSpanOutsideParent(AgentStepContext ctx, IObjectScope scope)
+        {
+            foreach (var id in ctx.Touched)
+            {
+                if (!scope.Objects.TryGetValue(id, out var obj)) continue;
+                if (!scope.TryGetObject(obj.ParentObjectId, out var parent) || parent == null) continue;
+
+                var resolved = FrameSpanFitMath.ResolveAnchors(obj.Span, parent.Span);
+                if (parent.Span.Contains(resolved)) continue;
+
+                ctx.Warn($"#{id.value} plays {resolved}, reaching outside its parent #{parent.ObjectId.value} " +
+                         $"{parent.Span}; it only plays where they overlap.");
+                ctx.Hint(AgentHintKey.SpanOutsideParent);
+            }
+        }
+
+        private static void WarnSharedRandomRolls(AgentStepContext ctx, IObjectScope scope)
+        {
+            var told = new HashSet<(int, int)>();
+            foreach (var id in ctx.Touched)
+            {
+                if (!scope.Objects.TryGetValue(id, out var obj) || !CarriesRandom(obj)) continue;
+
+                var layer = LayerMath.GetGlobalLayer(obj, scope);
+                foreach (var other in scope.Objects.Values)
+                {
+                    if (other.ObjectId == id || other.Span.StartFrame != obj.Span.StartFrame) continue;
+                    if (LayerMath.GetGlobalLayer(other, scope) != layer || !CarriesRandom(other)) continue;
+
+                    var low = Math.Min(id.value, other.ObjectId.value);
+                    var high = Math.Max(id.value, other.ObjectId.value);
+                    if (!told.Add((low, high))) continue;
+
+                    ctx.Warn($"#{low} and #{high} share effective layer {layer} and start frame " +
+                             $"{obj.Span.StartFrame} and carry random values, so they roll identical numbers.");
+                    ctx.Hint(AgentHintKey.SameLayerSameStartRandom);
+                }
+            }
+        }
+
+        /// <summary> Whether any keyframe of the object holds a random value (a box, a circle or a segment).
+        /// </summary>
+        public static bool CarriesRandom(RectObject obj)
+        {
+            if (AnyRandom(obj.Positions) || AnyRandom(obj.Rotations) || AnyRandom(obj.Scales)
+                || AnyRandom(obj.Sizes) || AnyRandom(obj.AnchorsMin) || AnyRandom(obj.AnchorsMax)
+                || AnyRandom(obj.Pivots))
+                return true;
+
+            switch (obj)
+            {
+                case ShapeObject shape: return AnyRandom(shape.Colors) || AnyRandom(shape.UVs);
+                case TextObject text:
+                    return AnyRandom(text.Colors) || AnyRandom(text.FontSizes) || AnyRandom(text.Fillments)
+                           || AnyRandom(text.Appearings);
+                default: return false;
+            }
+        }
+
+        private static bool AnyRandom(IList keys)
+        {
+            foreach (var item in keys)
+                if (IsRandom(item))
+                    return true;
+
+            return false;
+        }
+
+        private static bool IsRandom(object value)
+        {
+            if (value == null) return false;
+
+            var name = value.GetType().Name;
+            foreach (var suffix in RandomSuffixes)
+                if (name.EndsWith(suffix, StringComparison.Ordinal))
+                    return true;
+
+            if (value is not IKeyframe && !IsValueFamily(value)) return false;
+
+            foreach (var member in AgentValueCodec.MembersOf(value.GetType()))
+                if (IsRandom(member.GetValue(value)))
+                    return true;
+
+            return false;
+        }
+
+        private static bool IsValueFamily(object value)
+        {
+            foreach (var family in AgentValueCodec.Families)
+                if (family.IsInstanceOfType(value))
+                    return true;
+
+            return false;
+        }
+    }
+}

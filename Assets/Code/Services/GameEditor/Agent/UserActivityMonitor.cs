@@ -1,0 +1,73 @@
+using System;
+using BH.Services.GameEditor.Services;
+using BH.Services.GameEditor.ViewsUnmanaged;
+using BH.Services.Root.Models;
+using BH.Services.Root.Utils;
+using BH.Services.Shared.Progress;
+using BH.Services.Shared.Utils;
+using UniRx;
+using VContainer.Unity;
+
+namespace BH.Services.GameEditor.Agent
+{
+    /// <summary> Whether the author is busy, so an AI client waits instead of fighting them. Polled once
+    /// a tick for the transition into busy; playhead moves arrive through the scrub tracker. </summary>
+    public sealed class UserActivityMonitor : IInitializable, ITickable, IDisposable, IAgentWriteGate
+    {
+        private readonly PlayData _playData;
+        private readonly GizmosInputService _gizmos;
+        private readonly PlayheadScrubTracker _scrub;
+        private readonly EditorInputCameraView _inputCamera;
+        private readonly ScreenPanel _panel;
+        private readonly EditorReadOnlyService _readOnly;
+        private readonly BusyGateService _busyGate;
+
+        private readonly Subject<Unit> _interrupted = new();
+        private readonly CompositeDisposable _disposables = new();
+
+        private bool _wasBusy;
+
+        /// <summary> Fires on every transition into busy and on every author playhead move. </summary>
+        public IObservable<Unit> Interrupted => _interrupted;
+
+        public UserActivityMonitor(PlayData playData, GizmosInputService gizmos, PlayheadScrubTracker scrub,
+            EditorInputCameraView inputCamera, ScreenPanel panel, EditorReadOnlyService readOnly,
+            BusyGateService busyGate)
+        {
+            _playData = playData;
+            _gizmos = gizmos;
+            _scrub = scrub;
+            _inputCamera = inputCamera;
+            _panel = panel;
+            _readOnly = readOnly;
+            _busyGate = busyGate;
+        }
+
+        /// <summary> A write must not land under the author's hand: a gizmo drag or a scrub. </summary>
+        public bool IsWriteBlocked => _gizmos.IsDragging || _scrub.IsScrubbing;
+
+        /// <summary> True while the author plays, drags, scrubs or types, or a write holds the editor.
+        /// </summary>
+        public bool IsAuthorBusy => _playData.playLevel
+                                    || IsWriteBlocked
+                                    || _inputCamera.AnyPointerDown
+                                    || UIFocusUtils.IsEditingText(_panel.Root)
+                                    || _readOnly.IsReadOnly
+                                    || _busyGate.IsBusy;
+
+        public void Initialize()
+        {
+            _scrub.FrameScrubbed.Subscribe(_ => _interrupted.OnNext(Unit.Default)).AddTo(_disposables);
+            _interrupted.AddTo(_disposables);
+        }
+
+        public void Tick()
+        {
+            var busy = IsAuthorBusy;
+            if (busy && !_wasBusy) _interrupted.OnNext(Unit.Default);
+            _wasBusy = busy;
+        }
+
+        public void Dispose() => _disposables.Dispose();
+    }
+}

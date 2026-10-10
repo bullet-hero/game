@@ -23,7 +23,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         private VisualElement _frameBar;
 
         private float _lastContentHeight = -1f; // высоту линии трогаем только при её реальном изменении
-        private float _cachedFrameWidth = 20f;  // используется и для драга ручки, и для скраба по линейке
+        private float _cachedFrameWidth = 20f; // используется и для драга ручки, и для скраба по линейке
 
         public int CurrentFrame { get; private set; }
 
@@ -59,7 +59,12 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         public IObservable<int> CurrentFrameChanged => _currentFrameChanged;
 
         private readonly CompositeDisposable _disposables = new(4);
-        
+
+        /// <summary> Reports every handle-drag start (true) and end (false), including a teardown mid-drag.
+        /// </summary>
+        public Action<bool> DraggingChanged { get; set; }
+
+
         public TimeArrowDrawer(Config config, int initialFrame)
         {
             _config = config;
@@ -104,6 +109,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
         public void Dispose()
         {
+            SetDragging(false);
             _disposables.Dispose();
         }
 
@@ -189,19 +195,20 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         {
             if (_dragging) return;
 
-            _dragging = true;
+            SetDragging(true);
             _dragPointerId = e.pointerId;
-            
+
             // handleLayer (_handle.parent) is a stable stretched layer that does not move with the handle,
             // and WorldToLocal recomputes the whole transform chain per call, so it cannot go stale on an
             // ancestor reflow.
             _dragStartPanelX = _handle.parent.WorldToLocal(e.position).x;
-            _dragStartFrame = CurrentFrame;   // вместе с translate ручки во время драга, что дало бы неверную дельту
+            _dragStartFrame = CurrentFrame; // вместе с translate ручки во время драга, что дало бы неверную дельту
             _handle.CapturePointer(e.pointerId);
 
             // критично: иначе PointerDown всплывёт до _viewHorizontal и запустит ещё и скраб линейки
             e.StopPropagation();
         }
+
         private void OnHandlePointerMove(PointerMoveEvent e)
         {
             if (!_dragging || e.pointerId != _dragPointerId) return;
@@ -213,19 +220,28 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             SetFrame(_dragStartFrame + deltaFrames);
             e.StopPropagation();
         }
+
         private void OnHandlePointerUp(PointerUpEvent e)
         {
             if (!_dragging || e.pointerId != _dragPointerId) return;
-            _dragging = false;
+            SetDragging(false);
             _dragPointerId = -1;
             if (_handle.HasPointerCapture(e.pointerId)) _handle.ReleasePointer(e.pointerId);
             e.StopPropagation();
         }
+
         private void OnHandlePointerCaptureOut(PointerCaptureOutEvent e)
         {
             if (e.pointerId != _dragPointerId) return;
-            _dragging = false;
+            SetDragging(false);
             _dragPointerId = -1;
+        }
+
+        private void SetDragging(bool value)
+        {
+            if (_dragging == value) return;
+            _dragging = value;
+            DraggingChanged?.Invoke(value);
         }
 
         #endregion
@@ -250,6 +266,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 line.style.width = _config.lineWidthPx;
                 line.style.backgroundColor = _config.lineColor;
             }
+
             return line;
         }
 
@@ -278,10 +295,12 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             else
             {
                 var color = _config.frameBarColor;
-                if (color.a <= 0f) color = new Color(_config.handleColor.r, _config.handleColor.g,
-                    _config.handleColor.b, Config.Default.frameBarColor.a);
+                if (color.a <= 0f)
+                    color = new Color(_config.handleColor.r, _config.handleColor.g,
+                        _config.handleColor.b, Config.Default.frameBarColor.a);
                 bar.style.backgroundColor = color;
             }
+
             return bar;
         }
 
@@ -305,6 +324,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             {
                 handle.style.backgroundColor = _config.handleColor;
             }
+
             return handle;
         }
 
@@ -315,25 +335,33 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         {
             /// <summary> Опциональный UXML-шаблон линии. null = обычная закрашенная линия (lineWidthPx/lineColor). </summary>
             public VisualTreeAsset lineTemplate;
+
             /// <summary> Опциональный UXML-шаблон ручки (сюда кладётся текстура). null = закрашенный квадрат (handleColor). </summary>
             public VisualTreeAsset handleTemplate;
+
             /// <summary> Ширина одного кадра в пикселях при Scale = 1. Должна совпадать с остальными дроверами. </summary>
             public float pixelsPerFrame;
+
             /// <summary> Толщина линии в px (не масштабируется зумом). </summary>
             public float lineWidthPx;
+
             /// <summary> Цвет линии - используется только если lineTemplate == null. </summary>
             public Color lineColor;
+
             /// <summary> Размер квадрата ручки в px (не масштабируется зумом). </summary>
             public float handleSizePx;
+
             /// <summary> Цвет ручки - используется только если handleTemplate == null. </summary>
             public Color handleColor;
 
             /// <summary> Опциональный UXML-шаблон полосы текущего кадра. null = закрашенная полоса
             /// (frameBarHeightPx/frameBarColor). </summary>
             public VisualTreeAsset frameBarTemplate;
+
             /// <summary> Толщина полосы текущего кадра в px. Её ДЛИНА не настраивается - это всегда
             /// ровно один кадр, поэтому она и масштабируется зумом. </summary>
             public float frameBarHeightPx;
+
             /// <summary> Цвет полосы - используется только если frameBarTemplate == null. </summary>
             public Color frameBarColor;
 

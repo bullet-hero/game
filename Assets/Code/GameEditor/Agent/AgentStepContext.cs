@@ -1,0 +1,209 @@
+using System.Collections.Generic;
+using BH.GameEditor.Services;
+using BH.SDK.Models;
+using BH.SDK.Models.Audio;
+using BH.SDK.Models.Interfaces;
+using BH.SDK.Models.Objects;
+using BH.SDK.Models.Primitives;
+using BH.SDK.Utils;
+
+namespace BH.GameEditor.Agent
+{
+    /// <summary> Names an object in a step: an id the level already has, or a <c>$ref</c> a creation in the
+    /// same batch will give. </summary>
+    public readonly struct AgentObjectRef
+    {
+        /// <summary> What a ref starts with. </summary>
+        public const char RefPrefix = '$';
+
+        /// <summary> The ref name including its prefix, or null when this names an id. </summary>
+        public readonly string Ref;
+
+        /// <summary> The object id, when <see cref="Ref"/> is null. </summary>
+        public readonly int Id;
+
+        public AgentObjectRef(string reference, int id)
+        {
+            Ref = reference;
+            Id = id;
+        }
+
+        public static AgentObjectRef OfRef(string reference) => new(reference, 0);
+        public static AgentObjectRef OfId(int id) => new(null, id);
+
+        public bool IsRef => Ref != null;
+
+        public override string ToString() => IsRef ? Ref : Id.ToString();
+    }
+
+    /// <summary> What the steps of one batch share: where they write, what earlier steps created, and what
+    /// they want to tell the author. The caller owns it, so it outlives the batch operation. </summary>
+    public sealed class AgentStepContext
+    {
+        private readonly Dictionary<string, ObjectId> _refs = new();
+        private readonly Dictionary<string, AudioId> _audioRefs = new();
+        private readonly Dictionary<string, PrefabId> _prefabRefs = new();
+        private readonly List<string> _warnings = new();
+        private readonly List<string> _hints = new();
+        private readonly HashSet<ObjectId> _touched = new();
+
+        public AgentStepContext(OperationPool pool)
+        {
+            Pool = pool;
+        }
+
+        public OperationPool Pool { get; }
+
+        /// <summary> The object dictionary the batch writes to; set when the batch first runs. </summary>
+        public IObjectScope Scope { get; private set; }
+
+        public IObjectIdCounter Counter { get; private set; }
+
+        /// <summary> The level's framerate. </summary>
+        public int Framerate { get; private set; }
+
+        /// <summary> How many creations the whole batch holds, so each one checks the id budget for the rest.
+        /// </summary>
+        public int PlannedCreates { get; set; }
+
+        /// <summary> How many of them have been applied. </summary>
+        public int AppliedCreates { get; set; }
+
+        /// <summary> The step that failed, or -1. </summary>
+        public int FailureIndex { get; private set; } = -1;
+
+        /// <summary> Why it failed, or null. </summary>
+        public string FailureReason { get; private set; }
+
+        /// <summary> Each declared ref to the id its creation minted. </summary>
+        public IReadOnlyDictionary<string, ObjectId> Created => _refs;
+
+        /// <summary> Each declared ref of an audio track to the id its creation minted. </summary>
+        public IReadOnlyDictionary<string, AudioId> CreatedAudio => _audioRefs;
+
+        /// <summary> Each declared ref of a pack to the template it made. </summary>
+        public IReadOnlyDictionary<string, PrefabId> CreatedPrefabs => _prefabRefs;
+
+        /// <summary> Clamps and legal oddities worth a sentence; never a failure. </summary>
+        public IReadOnlyList<string> Warnings => _warnings;
+
+        /// <summary> Every object a step wrote to, for the checks that run once the batch has
+        /// landed. </summary>
+        public IReadOnlyCollection<ObjectId> Touched => _touched;
+
+        /// <summary> The <c>AgentHintKey</c>s the batch earned, each once. </summary>
+        public IReadOnlyList<string> Hints => _hints;
+
+        public void Bind(IObjectScope scope, IObjectIdCounter counter, int framerate)
+        {
+            Scope = scope;
+            Counter = counter;
+            Framerate = framerate;
+        }
+
+        public void Fail(int index, string reason)
+        {
+            FailureIndex = index;
+            FailureReason = reason;
+        }
+
+        public void Warn(string message) => _warnings.Add(message);
+
+        public void Touch(ObjectId id) => _touched.Add(id);
+
+        public void Hint(string key)
+        {
+            if (!_hints.Contains(key)) _hints.Add(key);
+        }
+
+        /// <summary> Records what a creation made. False when the name is already taken. </summary>
+        public bool TryDefineRef(string name, ObjectId id) => _refs.TryAdd(name, id);
+
+        /// <summary> Records what an audio track creation made. False when the name is already taken. </summary>
+        public bool TryDefineAudioRef(string name, AudioId id)
+            => !_refs.ContainsKey(name) && _audioRefs.TryAdd(name, id);
+
+        /// <summary> Records the template a pack made, beside the placement ref. </summary>
+        public void DefinePrefab(string name, PrefabId id) => _prefabRefs[name] = id;
+
+        public bool IsRefDefined(string name) => _refs.ContainsKey(name) || _audioRefs.ContainsKey(name);
+
+        /// <summary> An id the level has, or the object a ref named. </summary>
+        public bool TryResolve(AgentObjectRef reference, out ObjectId id, out string error)
+        {
+            error = null;
+            if (!reference.IsRef)
+            {
+                id = new ObjectId(reference.Id);
+                return true;
+            }
+
+            if (_refs.TryGetValue(reference.Ref, out id)) return true;
+
+            if (_audioRefs.ContainsKey(reference.Ref))
+            {
+                error = $"{reference.Ref} names an audio track, not an object.";
+                return false;
+            }
+
+            error = $"{reference.Ref} names no object created earlier in this batch.";
+            return false;
+        }
+
+        /// <summary> Resolves <paramref name="reference"/> and finds the object it names in the
+        /// scope. </summary>
+        public bool TryResolveObject(AgentObjectRef reference, out ObjectId id, out RectObject obj,
+            out string error)
+        {
+            obj = null;
+            if (!TryResolve(reference, out id, out error)) return false;
+
+            // A template's own root is addressable inside it, as ObjectId.PrefabRoot.
+            var isRoot = id == ObjectId.PrefabRoot && Scope is Prefab;
+            if ((id.value < ObjectId.MinLevelValue && !isRoot) || !Scope.TryGetObject(id, out obj) || obj == null)
+            {
+                error = $"object {reference} does not exist.";
+                obj = null;
+                return false;
+            }
+
+            return true;
+        }
+
+        /// <summary> An audio track the AI named: an id, or a ref a <c>audiotrack</c> created earlier. </summary>
+        public bool TryResolveAudio(AgentObjectRef reference, Level level, out AudioId id, out LevelTrack track,
+            out string error)
+        {
+            track = null;
+            error = null;
+            id = AudioId.Null;
+            if (reference.IsRef)
+            {
+                if (!_audioRefs.TryGetValue(reference.Ref, out id))
+                {
+                    error = _refs.ContainsKey(reference.Ref)
+                        ? $"{reference.Ref} names an object, not an audio track."
+                        : $"{reference.Ref} names no audio track created earlier in this batch.";
+                    return false;
+                }
+            }
+            else id = new AudioId(reference.Id);
+
+            if (!level.Audio.Tracks.TryGetValue(id, out track) || track == null)
+            {
+                error = $"audio track {reference} does not exist.";
+                return false;
+            }
+
+            return true;
+        }
+
+        /// <summary> A global frame as the keyframe frame local to the object's own span. </summary>
+        public static int ToLocalFrame(RectObject owner, int globalFrame)
+            => owner.Span.ToLocalFrame(globalFrame);
+
+        /// <summary> A local keyframe frame as the global frame the AI reads. </summary>
+        public static int ToGlobalFrame(RectObject owner, int localFrame)
+            => owner.Span.ToGlobalFrame(localFrame);
+    }
+}

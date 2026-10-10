@@ -26,6 +26,7 @@ using Cysharp.Threading.Tasks;
 using BH.Services.Root.Services.Bots;
 using BH.Services.Root.Services.ProfileTransfer;
 using BH.Services.Shared;
+using BH.Services.Shared.Agent;
 using BH.Services.Shared.Audio;
 using BH.Services.Shared.Avatars;
 using BH.Services.Shared.Build;
@@ -261,6 +262,12 @@ namespace BH.Services.Root
             // imports a whole profile; EditorScope resolves this same instance from its parent.
             builder.Register<FileSystemService>(Lifetime.Singleton).AsSelf();
             builder.Register<LocalSettingsService>(Lifetime.Singleton).AsSelf();
+
+            // The MCP bridge: one registry of method handlers, the listener that feeds it, and the handlers
+            // every screen answers. The editor scope adds its own on top (Docs/Plans/LEVEL_MCP_PLAN.md).
+            builder.Register<AgentHandlerRegistry>(Lifetime.Singleton).AsSelf();
+            builder.Register<AgentBridgeService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+            builder.Register<RootAgentHandlers>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<ProfileTransferService>(Lifetime.Singleton).AsSelf();
 
             builder.Register<ThemeLibraryService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
@@ -488,6 +495,9 @@ namespace BH.Services.Root
             // The Other tab's storage rows, adopted by SettingsView exactly as the two above are.
             builder.RegisterViewUnmanaged<CacheCleanupView>(root, "cache-cleanup-panel");
             builder.RegisterViewUnmanaged<ProfileTransferView>(root, "profile-transfer-panel");
+
+            // The Game Editor tab's MCP foldout, adopted by SettingsView the same way.
+            builder.RegisterViewUnmanaged<McpSettingsView>(root, "mcp-settings-panel");
 
             // The second half of explicit permission on Android (StorageConsentView explains the ask first).
             // App-wide: Settings is shared by all three screens.

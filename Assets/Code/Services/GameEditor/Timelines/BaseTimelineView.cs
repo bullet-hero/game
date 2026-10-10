@@ -174,6 +174,8 @@ namespace BH.Services.GameEditor.Timelines
             _viewHorizontal.SubscribeCallback<PointerDownEvent>(ViewHorizontal_OnDownEvent).AddTo(Disposables);
             _viewHorizontal.SubscribeCallback<PointerMoveEvent>(ViewHorizontal_OnMoveEvent).AddTo(Disposables);
             _viewHorizontal.SubscribeCallback<PointerUpEvent>(ViewHorizontal_OnUpEvent).AddTo(Disposables);
+            _viewHorizontal.SubscribeCallback<PointerCaptureOutEvent>(e => EndHorizontalScrub(e.pointerId))
+                .AddTo(Disposables);
 
             _viewVertical.SubscribeCallback<PointerDownEvent>(ViewVertical_OnDownEvent).AddTo(Disposables);
             _viewVertical.SubscribeCallback<PointerMoveEvent>(ViewVertical_OnMoveEvent).AddTo(Disposables);
@@ -214,6 +216,7 @@ namespace BH.Services.GameEditor.Timelines
 
             _onClicked.AddTo(Disposables);
             _horizontalAreaScrubbed.AddTo(Disposables);
+            _horizontalAreaScrubEnded.AddTo(Disposables);
 
             InitializeContextMenu();
             StartVisibilityPoll();
@@ -380,7 +383,10 @@ namespace BH.Services.GameEditor.Timelines
             ((VisualElement)e.currentTarget).CapturePointer(e.pointerId);
 
             if (area == TimelineArea.Horizontal)
+            {
+                _horizontalScrubPointerId = e.pointerId;
                 RaiseHorizontalScrub(_startPosition);
+            }
         }
 
         private void OnMove(PointerMoveEvent e, TimelineArea area)
@@ -421,6 +427,8 @@ namespace BH.Services.GameEditor.Timelines
             var target = (VisualElement)e.currentTarget;
             if (target.HasPointerCapture(e.pointerId))
                 target.ReleasePointer(e.pointerId);
+
+            if (area == TimelineArea.Horizontal) EndHorizontalScrub(e.pointerId);
 
             if (_activeArea != area || e.pointerId != _activePointerId) return;
             _activeArea = TimelineArea.None;
@@ -816,6 +824,19 @@ namespace BH.Services.GameEditor.Timelines
 
         public IObservable<TimelineClickEvent> OnClicked => _onClicked;
         public IObservable<float> HorizontalAreaScrubbed => _horizontalAreaScrubbed;
+
+        private readonly Subject<Unit> _horizontalAreaScrubEnded = new();
+        private int _horizontalScrubPointerId = -1;
+
+        /// <summary> A ruler scrub gesture ended: the pointer went up or its capture was lost. </summary>
+        public IObservable<Unit> HorizontalAreaScrubEnded => _horizontalAreaScrubEnded;
+
+        private void EndHorizontalScrub(int pointerId)
+        {
+            if (_horizontalScrubPointerId < 0 || pointerId != _horizontalScrubPointerId) return;
+            _horizontalScrubPointerId = -1;
+            _horizontalAreaScrubEnded.OnNext(Unit.Default);
+        }
 
         private void RaiseHorizontalScrub(float2 localPosition)
         {

@@ -144,6 +144,7 @@ namespace BH.GameEditor.Services
                 Parent = Current,
                 Operation = operation,
                 NameKey = operation?.OperationNameKey,
+                Caption = operation?.OperationCaption,
                 Time = DateTime.Now,
                 Lane = forking ? ++_laneCounter : Current.Lane,
                 Depth = Current.Depth + 1,
@@ -179,7 +180,9 @@ namespace BH.GameEditor.Services
             parent.Children.Remove(node);
             parent.PreferredChild = parent.Children.Contains(_lastAddedPreviousPreferred)
                 ? _lastAddedPreviousPreferred
-                : parent.Children.Count > 0 ? parent.Children[^1] : null;
+                : parent.Children.Count > 0
+                    ? parent.Children[^1]
+                    : null;
             if (_lastAddedForked && _laneCounter == node.Lane) _laneCounter--;
 
             Current = parent;
@@ -432,6 +435,7 @@ namespace BH.GameEditor.Services
             }
 
             next.NameKey = null;
+            next.Caption = null;
 
             Root = next;
             oldRoot.Reset();

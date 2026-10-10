@@ -17,6 +17,7 @@ that folder.
 
 | Folder | File |
 |---|---|
+| `Agent/` | `Agent/CLAUDE.md` |
 | `Base/` | `Base/CLAUDE.md` |
 | `Composites/` | `Composites/CLAUDE.md` |
 | `Operations/` | `Operations/CLAUDE.md` |

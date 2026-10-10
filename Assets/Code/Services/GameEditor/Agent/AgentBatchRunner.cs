@@ -1,0 +1,155 @@
+using System;
+using System.Collections.Generic;
+using BH.GameEditor;
+using BH.GameEditor.Agent;
+using BH.GameEditor.Services;
+using BH.SDK.Agent;
+using BH.SDK.Agent.Messages;
+using BH.SDK.Rules;
+using BH.Services.GameEditor.Agent.Read;
+using BH.Services.GameEditor.Utils;
+using BH.Services.Shared;
+using BH.Services.Shared.Agent;
+using BH.Shared.Logging;
+using Newtonsoft.Json;
+
+namespace BH.Services.GameEditor.Agent
+{
+    /// <summary> Runs one <c>edit.batch</c>: the checks in their fixed order, the parse into steps, one
+    /// <see cref="OpAgentBatch"/> through <see cref="LevelEditor.Execute"/>, and the answer. </summary>
+    public sealed class AgentBatchRunner
+    {
+        /// <summary> What the History tab shows for a batch that came without a caption. </summary>
+        public const string DefaultCaption = "AI edit";
+
+        private readonly LevelEditor _editor;
+        private readonly OperationPool _pool;
+        private readonly GameData _gameData;
+        private readonly EditorAgentSession _session;
+        private readonly IAgentWriteGate _gate;
+
+        public AgentBatchRunner(LevelEditor editor, OperationPool pool, GameData gameData,
+            EditorAgentSession session, IAgentWriteGate gate)
+        {
+            _editor = editor;
+            _pool = pool;
+            _gameData = gameData;
+            _session = session;
+            _gate = gate;
+        }
+
+        /// <summary> <see cref="Run(EditBatchRequest)"/> for a request given as JSON text. </summary>
+        public EditBatchResult RunJson(string requestJson)
+            => Run(JsonConvert.DeserializeObject<EditBatchRequest>(requestJson));
+
+        /// <exception cref="AgentException"> The batch was not applied; the code says why. </exception>
+        public EditBatchResult Run(EditBatchRequest request)
+        {
+            if (request == null)
+                throw new AgentException(AgentErrorCode.InvalidParams, "edit.batch needs its params.");
+
+            Check(request);
+
+            var level = _gameData.Level;
+            var parsed = AgentBatchParser.Parse(request, level.Settings.Fps, _gameData.MetaInfo.Meta);
+
+            var context = new AgentStepContext(_pool) { PlannedCreates = parsed.Creates };
+            var caption = string.IsNullOrWhiteSpace(request.Caption) ? DefaultCaption : request.Caption;
+            var batch = _pool.Get<OpAgentBatch>();
+            batch.Init(caption, _pool, context, parsed.Steps);
+
+            bool applied;
+            using (_session.BeginAiWrite())
+            {
+                try
+                {
+                    applied = _editor.Execute(batch, _gameData);
+                }
+                catch (Exception exception)
+                {
+                    BHLogger.LogError<AgentBatchRunner>($"edit.batch failed: {exception}");
+                    throw new AgentException(AgentErrorCode.Internal,
+                        $"{exception.GetType().Name}: {exception.Message}");
+                }
+            }
+
+            if (!applied) throw Refusal(context, parsed);
+
+            AgentBatchWarnings.Collect(context);
+            if (_gameData.ActivePrefabId != null) context.Hint(AgentHintKey.PrefabMode);
+            return Answer(context, parsed);
+        }
+
+        // The order is the contract: a client told "locked" does not also hear about a stale revision.
+        private void Check(EditBatchRequest request)
+        {
+            if (!_gameData.ValidLevel || _gameData.MetaInfo.Meta == null)
+                throw new AgentException(AgentErrorCode.NoLevel, "The editor has no level open.");
+
+            if (_editor.IsLocked)
+                throw new AgentException(AgentErrorCode.Locked, "The editor is read-only right now.");
+
+            if (_gate.IsWriteBlocked)
+                throw new AgentException(AgentErrorCode.UserBusy,
+                    "The author is dragging or scrubbing; retry in a moment.");
+
+            if (request.ExpectedRevision != _session.Revision)
+                throw new AgentException(AgentErrorCode.Stale,
+                    $"The level is at revision {_session.Revision}, not {request.ExpectedRevision}. " +
+                    AgentHintTexts.Of(AgentHintKey.StaleRead),
+                    new AgentErrorData { Revision = _session.Revision });
+
+            if (request.Ops == null || request.Ops.Count == 0)
+                throw new AgentException(AgentErrorCode.InvalidParams, "ops must hold at least one operation.");
+
+            if (request.Ops.Count > AgentRules.MaxBatchOps)
+                throw new AgentException(AgentErrorCode.InvalidParams,
+                    $"ops holds {request.Ops.Count} operations; at most {AgentRules.MaxBatchOps} per batch.");
+        }
+
+        private static AgentException Refusal(AgentStepContext context, ParsedBatch parsed)
+        {
+            if (context.FailureIndex < 0)
+                return new AgentException(AgentErrorCode.Locked, "The editor is read-only right now.");
+
+            var index = parsed.OpIndexOfStep[context.FailureIndex];
+            return new AgentException(AgentErrorCode.Refused,
+                $"ops[{index}] was refused: {context.FailureReason} Nothing was changed.",
+                new AgentErrorData { Index = index, Reason = context.FailureReason });
+        }
+
+        private EditBatchResult Answer(AgentStepContext context, ParsedBatch parsed)
+        {
+            var warnings = new List<string>(parsed.Warnings);
+            warnings.AddRange(context.Warnings);
+
+            var created = new Dictionary<string, int>();
+            foreach (var pair in context.Created) created[pair.Key] = pair.Value.value;
+
+            var result = new EditBatchResult
+            {
+                Revision = _session.Revision,
+                SessionId = _session.SessionId,
+                Scope = AgentScope.Of(_gameData),
+                Created = created,
+                Warnings = warnings,
+            };
+
+            if (context.CreatedAudio.Count > 0)
+            {
+                result.CreatedAudio = new Dictionary<string, int>();
+                foreach (var pair in context.CreatedAudio) result.CreatedAudio[pair.Key] = pair.Value.value;
+            }
+
+            if (context.CreatedPrefabs.Count > 0)
+            {
+                result.CreatedPrefabs = new Dictionary<string, string>();
+                foreach (var pair in context.CreatedPrefabs)
+                    result.CreatedPrefabs[pair.Key] = pair.Value.value.ToString();
+            }
+
+            if (context.Hints.Count > 0) result.Hints = AgentHintTexts.Build(context.Hints);
+            return result;
+        }
+    }
+}

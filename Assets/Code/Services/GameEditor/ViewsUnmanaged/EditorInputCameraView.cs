@@ -17,7 +17,6 @@ using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Pool;
 using UnityEngine.UIElements;
-
 using PointerIdStatic = UnityEngine.UIElements.PointerId;
 using PointerTypeStatic = UnityEngine.UIElements.PointerType;
 using BH.Services.Shared.UI;
@@ -83,6 +82,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly ObjectPool<Entry> _pool;
         private readonly Dictionary<int, Entry> _entries;
 
+        /// <summary> True while any pointer is held on the viewport. </summary>
+        public bool AnyPointerDown => _entries.Count > 0;
+
         // Raw pointer stream for world-space drag consumers (GizmosInputService); this view knows nothing of
         // gizmos or selection.
         private readonly Subject<PointerWorldEvent> _onPointerDown = new();
@@ -94,6 +96,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         public IObservable<PointerWorldEvent> OnPointerDown => _onPointerDown;
         public IObservable<PointerWorldEvent> OnPointerMove => _onPointerMove;
         public IObservable<PointerWorldEvent> OnPointerUp => _onPointerUp;
+
         /// <summary> Fires on pointer-up when the gesture was a plain click (not a drag, and not
         /// claimed by ClaimPointer - see OnPointerUp). SelectionService subscribes this instead of
         /// being called into directly. </summary>
@@ -130,7 +133,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             // The secondary button never becomes an Entry (no role): every mouse button shares one pointerId,
             // so an entry for it would block the next real press.
-            _secondaryPress = new SecondaryPressGesture(Root, _gameData.Settings.GameEditor.Selection.LongPressMoveThreshold,
+            _secondaryPress = new SecondaryPressGesture(Root,
+                _gameData.Settings.GameEditor.Selection.LongPressMoveThreshold,
                 OnSecondaryPress);
 
             _camera.transform.position = _settings.DefaultPosition;
@@ -169,9 +173,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _contextMenuRequested.OnNext(new ContextMenuAnchor(panelPosition.ToFloat2(), world));
         }
 
-    // CONTAINED, never fitted by the shorter axis: the game camera letterboxes into the level's aspect, so
-    // its whole rect must be on screen (CalculateContainHeight). Both calls frame into `input-panel`, not the
-    // screen; the camera stays full-screen. Docs/Editor/EDITOR_VIEWS.md "Viewport input and framing".
+        // CONTAINED, never fitted by the shorter axis: the game camera letterboxes into the level's aspect, so
+        // its whole rect must be on screen (CalculateContainHeight). Both calls frame into `input-panel`, not the
+        // screen; the camera stays full-screen. Docs/Editor/EDITOR_VIEWS.md "Viewport input and framing".
 
         /// <summary> Frames the level camera's own rect. </summary>
         public void FocusCamera(RectTransform2D cameraTransform)
@@ -236,10 +240,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             foreach (var remainingEntry in _entries.Values)
                 UpdateStart(remainingEntry);
         }
-        
+
         private float2 _cameraStart;
         private float _cameraSize;
-        
+
         private void HandlePointerDown(PointerDownEvent e)
         {
             if (_entries.Count >= MaxPointers)
@@ -307,6 +311,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _contextMenuRequested.OnNext(new ContextMenuAnchor(entry.ScreenPosition,
                 _cameraStart + entry.LocalPosition));
         }
+
         private void CancelLongPress()
         {
             _longPress?.Pause();
@@ -320,6 +325,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 // BHLogger.LogWarning($"OnPointerMove, PointerId {e.pointerId} not in entries");
                 return;
             }
+
             Update(entry, e.position);
 
             if (_longPress != null && MovedBeyondClick(entry)) CancelLongPress();
@@ -408,6 +414,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                     {
                         FireClick(entry);
                     }
+
                     break;
                 }
                 default:
@@ -462,9 +469,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             {
                 var lastScreenWorldPosition = Root.LocalToWorld(e.mousePosition);
                 var lastWorldPosition = _camera.ScreenToLocal2D(_panelSettings, lastScreenWorldPosition);
-                
+
                 _camera.orthographicSize = newSize;
-                
+
                 var screenWorldPosition = Root.LocalToWorld(e.mousePosition);
                 var worldPosition = _camera.ScreenToLocal2D(_panelSettings, screenWorldPosition);
                 var deltaPos = worldPosition - lastWorldPosition;
@@ -475,7 +482,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 _camera.orthographicSize = newSize;
             }
         }
-        
+
         /// <summary> What this gesture is allowed to do, decided once on pointer-down - see
         /// <see cref="EditorInputRoles.ResolveViewportRoles"/> for the table itself. </summary>
         private void AssignRoles(Entry entry, PointerDownEvent e)
@@ -546,6 +553,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             entry.IsDown = true;
             // Debug.Log($"OnDown, PointerId={entry.PointerId}, Screen={entry.ScreenPosition}, World={entry.LocalPosition}");
         }
+
         private void Update(Entry entry, Vector3 inputPosition)
         {
             entry.IsDragging = true;
@@ -553,6 +561,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             entry.LocalPosition = _camera.ScreenToLocal2D(_panelSettings, entry.ScreenPosition);
             // Debug.Log($"Update, PointerId={entry.PointerId}, Screen={entry.ScreenPosition}, World={entry.LocalPosition}");
         }
+
         private void UpdateStart(Entry entry)
         {
             entry.IsDragging = true;
@@ -563,19 +572,22 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         private static float GetStartDistance(Entry entry1, Entry entry2)
             => Vector2.Distance(entry1.StartScreenPosition, entry2.StartScreenPosition);
+
         private static float GetDistance(Entry entry1, Entry entry2)
             => Vector2.Distance(entry1.ScreenPosition, entry2.ScreenPosition);
-            
+
         private static float2 GetStartScreenPosition(Entry entry1, Entry entry2)
             => (entry1.StartScreenPosition + entry2.StartScreenPosition) * 0.5f;
+
         private static float2 GetScreenPosition(Entry entry1, Entry entry2)
             => (entry1.ScreenPosition + entry2.ScreenPosition) * 0.5f;
-            
+
         private static float2 GetStartLocalPosition(Entry entry1, Entry entry2)
             => (entry1.StartLocalPosition + entry2.StartLocalPosition) * 0.5f;
+
         private static float2 GetLocalPosition(Entry entry1, Entry entry2)
             => (entry1.LocalPosition + entry2.LocalPosition) * 0.5f;
-        
+
         private class Entry
         {
             public int PointerId = PointerIdStatic.invalidPointerId;
@@ -583,7 +595,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             public float2 ScreenPosition = float2.zero;
             public float2 StartLocalPosition = float2.zero;
             public float2 LocalPosition = float2.zero;
-            
+
             public bool IsDown = false;
             public bool IsDragging = false;
             public bool Claimed = false;
@@ -593,8 +605,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             /// <summary>May move the camera - a left or middle mouse button, or any touch/pen.</summary>
             public bool Pans = false;
+
             /// <summary>May hit-test and drag gizmos - a left mouse button, or any touch/pen.</summary>
             public bool Interacts = false;
+
             /// <summary>May select on release - a left mouse button, or any touch/pen.</summary>
             public bool Selects = false;
 
@@ -613,6 +627,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 StartScreenPosition = ScreenPosition;
                 StartLocalPosition = LocalPosition;
             }
+
             public void Reset()
             {
                 // var prevPointerId = PointerId;
@@ -633,13 +648,14 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 // Debug.Log($"Reset, PointerId={prevPointerId}");
             }
         }
-        
+
         private Entry GetEntries1()
         {
             using var enumerator = _entries.Values.GetEnumerator();
             enumerator.MoveNext();
             return enumerator.Current;
         }
+
         private (Entry entry1, Entry entry2) GetEntries2()
         {
             using var enumerator = _entries.Values.GetEnumerator();
@@ -649,6 +665,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             var entry2 = enumerator.Current;
             return (entry1, entry2);
         }
+
         private (Entry entry1, Entry entry2, Entry entry3) GetEntries3()
         {
             using var enumerator = _entries.Values.GetEnumerator();
@@ -660,6 +677,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             var entry3 = enumerator.Current;
             return (entry1, entry2, entry3);
         }
+
         private (Entry entry1, Entry entry2, Entry entry3, Entry entry4) GetEntries4()
         {
             using var enumerator = _entries.Values.GetEnumerator();

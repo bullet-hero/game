@@ -44,6 +44,10 @@ namespace BH.GameEditor.Base
 
         public abstract string OperationNameKey { get; }
 
+        /// <summary> Free text the History tab shows after the name; copied onto the node like the
+        /// name. Null for every operation but an AI batch. </summary>
+        public virtual string OperationCaption => null;
+
         // The name says WHAT KIND of edit, this says WHICH. Called ONCE after the first Redo and copied onto
         // the OperationNode (a pooled operation is Reset on eviction); after Redo because a creation has no
         // id before it. Null means the name says everything.

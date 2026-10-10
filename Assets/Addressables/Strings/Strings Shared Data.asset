@@ -14395,6 +14395,46 @@ MonoBehaviour:
     m_Key: enum_color4-x4-key-type_vertical
     m_Metadata:
       m_Items: []
+  - m_Id: 41752129679908864
+    m_Key: hint_settings_game-editor-mcp-enabled
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41752129717657600
+    m_Key: hint_settings_game-editor-mcp-port
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41752129717657601
+    m_Key: op_group_ai-batch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41752129721851904
+    m_Key: settings_game-editor_mcp-copy-config
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41752129721851905
+    m_Key: settings_game-editor_mcp-enabled
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41752129721851906
+    m_Key: settings_game-editor_mcp-port
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41752129726046208
+    m_Key: settings_game-editor_mcp-state-connected
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41752129738629120
+    m_Key: settings_game-editor_mcp-state-listening
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41752129738629121
+    m_Key: settings_game-editor_mcp-state-off
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41752129738629122
+    m_Key: settings_game-editor_mcp_title
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

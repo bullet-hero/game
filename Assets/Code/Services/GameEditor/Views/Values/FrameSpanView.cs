@@ -270,7 +270,7 @@ namespace BH.Services.GameEditor.Views.Values
         }
 
         // Anchors on the MOVE, not the state: forcing it on the state makes the Start toggle impossible
-        // to untick (root CLAUDE.md, "Frames, spans and the timeline").
+        // to untick (Docs/Architecture/FRAMES_AND_SPANS.md).
 
         /// <summary> Commits a span as this view's new value and publishes it. </summary>
         private void Emit(FrameSpan span)

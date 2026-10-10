@@ -57,7 +57,14 @@ namespace BH.Services.GameEditor.Services
             if (_gameData.ActivePrefabId != null) return false;
 
             var scope = ActiveScope;
-            if (scope == null) return false;
+            return scope != null && CanPack(scope, id);
+        }
+
+        /// <summary> <see cref="CanPack(ObjectId)"/> over any scope, which the AI batch asks too. A template is
+        /// never one. </summary>
+        public static bool CanPack(IObjectScope scope, ObjectId id)
+        {
+            if (scope is Prefab) return false;
             if (!scope.Objects.TryGetValue(id, out var obj)) return false;
             if (obj is PrefabObject) return false;
             return !PrefabMaterializer.TryFindOwningPlacement(scope, id, out _);
@@ -129,8 +136,12 @@ namespace BH.Services.GameEditor.Services
         private bool WouldExceedDepth(IReadOnlyList<ObjectId> ids)
         {
             var scope = ActiveScope;
-            if (scope == null) return false;
+            return scope != null && WouldExceedDepth(scope, ids);
+        }
 
+        /// <summary> Whether packing <paramref name="ids"/> would nest deeper than the format allows. </summary>
+        public static bool WouldExceedDepth(IObjectScope scope, IReadOnlyList<ObjectId> ids)
+        {
             for (var i = 0; i < ids.Count; i++)
             {
                 if (!scope.Objects.TryGetValue(ids[i], out var obj)) continue;
@@ -147,9 +158,11 @@ namespace BH.Services.GameEditor.Services
         // One object names the template after itself, several have no one name to take - and a
         // generated "Prefab 3" would be a number the author has to correct anyway. Renaming lives in
         // Level Settings' Prefabs tab and in the inspector, so the name is never a modal here.
-        private string ResolveName(IReadOnlyList<ObjectId> ids)
+        private string ResolveName(IReadOnlyList<ObjectId> ids) => ResolveName(ActiveScope, ids);
+
+        /// <summary> The name a pack takes when none is given. </summary>
+        public static string ResolveName(IObjectScope scope, IReadOnlyList<ObjectId> ids)
         {
-            var scope = ActiveScope;
             if (ids.Count != 1 || scope == null) return DefaultName;
             if (!scope.Objects.TryGetValue(ids[0], out var obj)) return DefaultName;
             return string.IsNullOrWhiteSpace(obj.Name) ? DefaultName : obj.Name;

@@ -23,6 +23,7 @@ that folder.
 
 | Folder | File |
 |---|---|
+| `Agent/` | `Agent/CLAUDE.md` |
 | `Arena/` | `Arena/CLAUDE.md` |
 | `Audio/` | `Audio/CLAUDE.md` |
 | `Avatars/` | `Avatars/CLAUDE.md` |

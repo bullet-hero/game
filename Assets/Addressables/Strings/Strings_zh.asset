@@ -14619,6 +14619,48 @@ MonoBehaviour:
     m_Localized: "\u5782\u76F4"
     m_Metadata:
       m_Items: []
+  - m_Id: 41752129679908864
+    m_Localized: "\u5141\u8BB8\u652F\u6301 MCP \u7684 AI \u52A9\u624B\u8FDE\u63A5\u5230\u6B64\u7F16\u8F91\u5668\u5E76\u7F16\u8F91\u6253\u5F00\u7684\u5173\u5361\u3002\u53EA\u6709\u672C\u673A\u53EF\u4EE5\u8FDE\u63A5\uFF0CAI \u4E00\u6B21\u6279\u91CF\u5B8C\u6210\u7684\u6240\u6709\u64CD\u4F5C\u5728\u5386\u53F2\u8BB0\u5F55\u4E2D\u53EA\u7B97\u4E00\u6B65"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41752129717657600
+    m_Localized: "\u7F16\u8F91\u5668\u76D1\u542C\u7684\u7AEF\u53E3\u3002<b><color=#D4B483>0</color></b> \u8868\u793A\u6BCF\u6B21\u542F\u52A8\u81EA\u52A8\u9009\u4E00\u4E2A\u7A7A\u95F2\u7AEF\u53E3\uFF0C\u5426\u5219\u586B <b><color=#D4B483>1024-65535</color></b>"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41752129717657601
+    m_Localized: "AI \u6279\u91CF\u64CD\u4F5C"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41752129721851904
+    m_Localized: "\u590D\u5236\u5BA2\u6237\u7AEF\u914D\u7F6E"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41752129721851905
+    m_Localized: "\u5141\u8BB8 AI \u8FDE\u63A5"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41752129721851906
+    m_Localized: "\u7AEF\u53E3"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41752129726046208
+    m_Localized: "\u5DF2\u8FDE\u63A5\uFF0C\u7AEF\u53E3 {0}"
+    m_Metadata:
+      m_Items:
+      - rid: 1107328697668731050
+  - m_Id: 41752129738629120
+    m_Localized: "\u6B63\u5728\u76D1\u542C\u7AEF\u53E3 {0}"
+    m_Metadata:
+      m_Items:
+      - rid: 1107328697668731050
+  - m_Id: 41752129738629121
+    m_Localized: "\u5DF2\u5173\u95ED"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41752129738629122
+    m_Localized: "AI \u4EE3\u7406\uFF08MCP\uFF09"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
@@ -14847,3 +14889,5 @@ MonoBehaviour:
         - id: 38829441680400385
         - id: 38839723622391808
         - id: 38870579229483008
+        - id: 41752129726046208
+        - id: 41752129738629120

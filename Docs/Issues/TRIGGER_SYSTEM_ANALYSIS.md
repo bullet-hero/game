@@ -206,5 +206,5 @@ not start from it.
   is class A by another name.
 - `Docs/Bots/WARM_BOT.md`, `Docs/Bots/REFLEX_BOT.md` - what the two bots actually do with the future,
   in numbers.
-- Root `CLAUDE.md`, "Randomness is addressed, not drawn" - the template for stateless design here.
+- `Docs/Architecture/RANDOMNESS.md` - the template for stateless design here.
 - `Docs/NAMING.md` - before any new key reaches the format.

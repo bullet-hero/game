@@ -1379,6 +1379,35 @@
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-publish-language" class="hint-btn--field"/>
                         </ui:VisualElement>
                     </ui:Foldout>
+                    <!-- The MCP bridge. Bound to local.json through McpSettingsView, never to SettingsValues,
+                         so the tab's Reset leaves it alone. The state label is filled from C#. -->
+                    <ui:Foldout text="AI Agent (MCP)" name="mcp-settings-panel" value="false" class="foldout1 settings-section">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(41752129738629122)"/>
+                        </Bindings>
+                        <ui:VisualElement style="flex-direction: row;">
+                            <ui:Toggle style="flex-grow: 1;" label="Allow AI Connections" name="mcp-enabled" value="false" class="toggle1">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(41752129721851905)"/>
+                                </Bindings>
+                            </ui:Toggle>
+                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-mcp-enabled" class="hint-btn--field"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement style="flex-direction: row;">
+                            <ui:IntegerField style="flex-grow: 1;" label="Port" value="0" name="mcp-port" class="field1">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(41752129721851906)"/>
+                                </Bindings>
+                            </ui:IntegerField>
+                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-mcp-port" class="hint-btn--field"/>
+                        </ui:VisualElement>
+                        <ui:Label text="Off" name="mcp-state" class="text1 runtime-text" style="white-space: normal;"/>
+                        <ui:Button text="Copy Client Config" name="mcp-copy-config" class="btn1">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(41752129721851904)"/>
+                            </Bindings>
+                        </ui:Button>
+                    </ui:Foldout>
                 </ui:ScrollView>
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(81537822879744)"/>

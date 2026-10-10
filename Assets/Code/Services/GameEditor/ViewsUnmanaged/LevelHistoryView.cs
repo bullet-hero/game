@@ -171,6 +171,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 seen |= bit;
                 lanes++;
             }
+
             return Mathf.Max(1, lanes);
         }
 
@@ -248,7 +249,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             if (string.IsNullOrEmpty(row.Node.NameKey)) return _text.Get("editor_history_root");
 
-            return _text.GetOr(row.Node.NameKey, row.Node.NameKey);
+            var name = _text.GetOr(row.Node.NameKey, row.Node.NameKey);
+            return string.IsNullOrEmpty(row.Node.Caption) ? name : name + ": " + row.Node.Caption;
         }
 
         private string FormatAge(TimeSpan age)

@@ -1,0 +1,103 @@
+using System.Collections.Generic;
+using BH.Core;
+using BH.GameEditor.Agent;
+using BH.GameEditor.Base;
+using BH.GameEditor.Operations.Audio;
+using BH.SDK.Models;
+using BH.SDK.Models.Primitives;
+using BH.SDK.Models.Primitives.Resources;
+using BH.SDK.Rules;
+
+namespace BH.Services.GameEditor.Agent.Steps
+{
+    /// <summary> <c>audioset</c>: the fields of an audio track that were given; the rest stay. A span number is
+    /// a global frame count like every other time. </summary>
+    public sealed class AudioSetStep : AgentStep
+    {
+        public AgentObjectRef Target;
+        public string Name;
+        public int? Start;
+        public int? Duration;
+        public int? Layer;
+        public int? Resource;
+        public float? Offset;
+        public float? Speed;
+        public float? Volume;
+
+        public override string Verb => "audioset";
+
+        public override bool TryPrepare(AgentStepContext ctx, Level level, LevelMeta meta, ref LevelState state,
+            List<LevelEditorOperation> children, out string error)
+        {
+            if (RefuseInTemplate(ctx, Verb, out error)) return false;
+            if (!ctx.TryResolveAudio(Target, level, out var id, out var track, out error)) return false;
+
+            if (Name != null)
+            {
+                var name = ctx.Pool.Get<OpLevelAudioTrackName>();
+                name.Init(id, ClampText(ctx, "name", Name, ValueRules.MaxEditorName));
+                children.Add(name);
+            }
+
+            if (Start.HasValue || Duration.HasValue)
+            {
+                var start = Start.HasValue
+                    ? Clamp(ctx, "start", Start.Value, FrameRules.MinFrame, FrameRules.MaxFrame)
+                    : track.Span.StartFrame;
+                var duration = Duration.HasValue
+                    ? Clamp(ctx, "duration", Duration.Value, FrameRules.MinFrameDuration,
+                        FrameRules.MaxFrameDuration)
+                    : track.Span.FrameDuration;
+
+                var span = ctx.Pool.Get<OpLevelAudioTrackSpan>();
+                span.Init(id, new FrameSpan(start, duration));
+                children.Add(span);
+            }
+
+            if (Layer.HasValue)
+            {
+                var layer = ctx.Pool.Get<OpLevelAudioTrackLayer>();
+                layer.Init(id, Clamp(ctx, "layer", Layer.Value, AudioRules.MinAudioLayer, AudioRules.MaxAudioLayer));
+                children.Add(layer);
+            }
+
+            if (Resource.HasValue)
+            {
+                var resource = new AudioResourceId(Resource.Value);
+                if (Resource.Value < 0 && !level.Resources.Audios.ContainsKey(resource))
+                {
+                    error = $"audio resource {Resource.Value} is not in the level; resources_list audios prints them.";
+                    return false;
+                }
+
+                var operation = ctx.Pool.Get<OpLevelAudioTrackResourceId>();
+                operation.Init(id, resource);
+                children.Add(operation);
+            }
+
+            if (Offset.HasValue)
+            {
+                var offset = ctx.Pool.Get<OpLevelAudioTrackOffsetTime>();
+                offset.Init(id, ClampFloat(ctx, "offset", Offset.Value, AudioRules.MinOffsetTime,
+                    AudioRules.MaxOffsetTime));
+                children.Add(offset);
+            }
+
+            if (Speed.HasValue)
+            {
+                var speed = ctx.Pool.Get<OpLevelAudioTrackSpeed>();
+                speed.Init(id, ClampFloat(ctx, "speed", Speed.Value, AudioRules.MinSpeed, AudioRules.MaxSpeed));
+                children.Add(speed);
+            }
+
+            if (Volume.HasValue)
+            {
+                var volume = ctx.Pool.Get<OpLevelAudioTrackVolume>();
+                volume.Init(id, ClampFloat(ctx, "volume", Volume.Value, AudioRules.MinVolume, AudioRules.MaxVolume));
+                children.Add(volume);
+            }
+
+            return true;
+        }
+    }
+}

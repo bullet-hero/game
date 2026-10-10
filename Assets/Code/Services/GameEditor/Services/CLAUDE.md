@@ -355,7 +355,7 @@ DI singletons with editor-domain logic (selection, camera input, resource
   (`UiSoundScale.Editor`) - no click, no hover, no open, no close - because an author meets these
   controls for hours and the same rate of feedback is fatigue. Undo/redo is additionally gated on
   `LevelEditor.IsLocked`, or a history-tree jump (one operation per frame) would be a comb rather
-  than a sound. See root CLAUDE.md, "Interface sound".
+  than a sound. See `Docs/Architecture/INTERFACE_SOUND.md`.
 - **The audio-preview pool is `Services.Shared`'s `AppAudioService` now**, registered in
   `RootScope`. `EditorAudioService` was that pool, owned by this scope; it was promoted whole
   (same `Play`/`Finished` contract, so `LevelAudiosView`/`InspectorAudioView`/`AudioSearchProvider`

@@ -1,0 +1,47 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using BH.GameEditor.Agent;
+using BH.GameEditor.Services;
+
+namespace BH.Services.GameEditor.Agent.Read
+{
+    /// <summary> The history as the AI reads it: the line the author can undo and redo along, newest first,
+    /// AI batches marked. Side branches are not on it. </summary>
+    public static class AgentHistoryLines
+    {
+        public const string Redo = "redo";
+        public const string Current = "current";
+        public const string Done = "done";
+        public const string AiMark = "ai";
+        public const string AuthorMark = "author";
+
+        /// <summary> <c>#41 current ai op_group_ai-batch "Chorus 1" 12s</c>, the furthest redo step first, the
+        /// current node next, then its ancestors down to (not including) the root. </summary>
+        public static List<string> Build(OperationGraph graph, DateTime now)
+        {
+            var forward = new List<OperationNode>();
+            for (var node = graph.Current.PreferredChild; node != null; node = node.PreferredChild) forward.Add(node);
+
+            var lines = new List<string>();
+            for (var i = forward.Count - 1; i >= 0; i--) lines.Add(Line(forward[i], Redo, now));
+
+            for (var node = graph.Current; node != null && !node.IsRoot; node = node.Parent)
+                lines.Add(Line(node, node == graph.Current ? Current : Done, now));
+
+            return lines;
+        }
+
+        private static string Line(OperationNode node, string state, DateTime now)
+        {
+            var source = node.NameKey == OpAgentBatch.NameKey ? AiMark : AuthorMark;
+            var line = $"#{node.Id} {state} {source} {node.NameKey}";
+
+            if (!string.IsNullOrEmpty(node.Caption)) line += $" \"{node.Caption.Replace('"', '\'')}\"";
+            if (!string.IsNullOrEmpty(node.Details)) line += $" ({node.Details.Replace('\n', ' ').Replace('\r', ' ')})";
+
+            var seconds = Math.Max(0, (int)(now - node.Time).TotalSeconds);
+            return line + " " + seconds.ToString(CultureInfo.InvariantCulture) + "s";
+        }
+    }
+}

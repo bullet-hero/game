@@ -25,6 +25,17 @@ Only what the code cannot say by itself:
 Never: a paraphrase of the code, the history of the code, a measurement, or an explanation that some
 doc already holds.
 
+## Placement
+
+Part of the rule, not a style preference:
+
+- **Never split a declaration from its XML doc.** `/// <summary>` sits directly on top of the member,
+  with only its attributes between them. A `//` block wedged between the `<summary>` and the
+  attributes/signature buries the declaration and breaks the doc-comment-then-declaration shape every
+  file here follows.
+- **A `//` note goes *above* the XML doc**, separated by exactly one blank line from everything around
+  it, so it reads as a standalone note rather than as part of the member below.
+
 ## The limits
 
 - **A `//` block is at most 3 lines.** That holds above an XML doc, inside a method, and at the top of

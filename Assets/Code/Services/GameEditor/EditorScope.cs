@@ -1,6 +1,8 @@
 ﻿using BH.Core.Services;
 using BH.GameEditor;
 using BH.GameEditor.Services;
+using BH.Services.GameEditor.Agent;
+using BH.Services.GameEditor.Agent.Read;
 using BH.Services.GameEditor.Inspector;
 using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.InspectorAudio;
@@ -202,6 +204,22 @@ namespace BH.Services.GameEditor
             // does: only the editor writes a level, so only the editor can owe it a backup.
             builder.Register<LevelBackupService>(Lifetime.Singleton).AsSelf();
             builder.Register<AutosaveService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+
+            // The editor's half of the AI bridge (Agent/CLAUDE.md): who is busy, and what has changed.
+            builder.Register<PlayheadScrubTracker>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<UserActivityMonitor>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<EditorAgentSession>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<AgentBatchRunner>(Lifetime.Singleton).AsSelf();
+            builder.Register<AgentLevelReader>(Lifetime.Singleton).AsSelf();
+            builder.Register<AgentLevelHandlers>(Lifetime.Singleton).AsSelf();
+            builder.Register<AgentSessionHandlers>(Lifetime.Singleton).AsSelf();
+            builder.Register<AgentPrefabHandlers>(Lifetime.Singleton).AsSelf();
+            builder.Register<AgentGeneratorHandlers>(Lifetime.Singleton).AsSelf();
+            builder.Register<AgentResourceHandlers>(Lifetime.Singleton).AsSelf();
+            builder.Register<AgentValidateHandlers>(Lifetime.Singleton).AsSelf();
+            builder.Register<AgentRawHandlers>(Lifetime.Singleton).AsSelf();
+            builder.Register<AgentCommandHandlers>(Lifetime.Singleton).AsSelf();
+            builder.Register<EditorAgentHandlers>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
 
             // The authoring half of the statistics. It writes only the editor block of a level file
             // - a preview run launched from here sets no record, since it plays a level that exists

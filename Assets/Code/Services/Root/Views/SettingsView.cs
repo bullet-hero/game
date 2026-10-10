@@ -170,7 +170,8 @@ namespace BH.Services.Root.Views
             ControlsActiveView controlsActive, ControlsCommonView controlsCommon,
             ControlsDeviceView controlsDevice, KeybindingsView keybindingsView,
             ProfileView profileView, CacheCleanupView cacheCleanupView,
-            ProfileTransferView profileTransferView, ProfileTransferService profileTransfer, ILocalizedText loc,
+            ProfileTransferView profileTransferView, ProfileTransferService profileTransfer,
+            McpSettingsView mcpSettingsView, ILocalizedText loc,
             DangerousActionView dangerousAction, FullscreenToggleService fullscreen,
             BuildSpecService buildSpec, GameSavesService saves, GameSavesFlow savesFlow,
             LaunchArgsService launchArgs, QuickSetupView quickSetup, VisualElement root) : base(root)
@@ -257,6 +258,7 @@ namespace BH.Services.Root.Views
             // nothing else runs its InitializeImpl, and without it its four buttons are inert.
             AddChild(cacheCleanupView);
             AddChild(profileTransferView);
+            AddChild(mcpSettingsView);
             _profileTransfer = profileTransfer;
 
             _anyChangedRunner = new AsyncRunner(OnAnyChanged);

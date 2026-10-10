@@ -13,6 +13,7 @@ using BH.SDK.Models.SettingGroups.GameEditor;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using BH.SDK.Utils;
+using BH.Services.GameEditor.Agent;
 using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Models.Search;
 using BH.Services.GameEditor.Services;
@@ -123,7 +124,7 @@ namespace BH.Services.GameEditor.Timelines
             PlayerService playerService, ContextMenuView contextMenu, EditorAvatarService avatar,
             SelectionSummaryService selectionSummary, SelectionRevealService selectionReveal,
             ExpansionService expansions, ExpansionMaskView expansionMask,
-            EditorCommandRegistry commands, VisualElement root)
+            EditorCommandRegistry commands, PlayheadScrubTracker scrubTracker, VisualElement root)
             : base(keybindings, toolMode, contextMenu, avatar, settings.Timeline.Config,
                 settings.Timeline,
                 gameData.Settings.GameEditor.Timeline.SnapThresholdPx,
@@ -162,6 +163,7 @@ namespace BH.Services.GameEditor.Timelines
             _frameTextDrawer = new FrameTextDrawer(settings.Timeline.FrameText, _timeFormat, _barIndex);
             _laneTextDrawer = new LaneTextDrawer(settings.Timeline.LaneText, this);
             _timeArrowDrawer = new TimeArrowDrawer(settings.Timeline.TimeArrow, FrameRules.MinFrame);
+            Disposables.Add(scrubTracker.Bind(this, _timeArrowDrawer));
             _markersDrawer = new MarkersDrawer(settings.Timeline.Markers, this);
 
             _beatGridDrawer = new BeatGridDrawer(settings.Timeline.BeatGrid, _beats);

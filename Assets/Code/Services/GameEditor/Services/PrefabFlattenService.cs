@@ -61,7 +61,14 @@ namespace BH.Services.GameEditor.Services
             if (_gameData.ActivePrefabId != null) return false;
 
             var scope = ActiveScope;
-            if (scope == null) return false;
+            return scope != null && CanFlatten(scope, id);
+        }
+
+        /// <summary> <see cref="CanFlatten(ObjectId)"/> over any scope, which the AI batch asks too. A template is
+        /// never one. </summary>
+        public static bool CanFlatten(IObjectScope scope, ObjectId id)
+        {
+            if (scope is Prefab) return false;
             if (!scope.Objects.TryGetValue(id, out var obj) || obj is not PrefabObject) return false;
             return !PrefabMaterializer.TryFindOwningPlacement(scope, id, out _);
         }

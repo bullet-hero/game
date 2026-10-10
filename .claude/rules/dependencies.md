@@ -81,6 +81,22 @@ and the Android linker cannot see that.
 
 `com.unity.sharp-zip-lib` was removed from `manifest.json` when this landed - it was never referenced.
 
+## NuGet of the MCP server (`Assets/Plugins/BH.SDK/Mcp~/BH.SDK.Mcp.csproj`)
+
+A fifth place packages live, outside every arrangement above: the level-editing bridge's MCP server
+is a **net8 executable in a tilde folder**, so Unity never imports it, and its packages are plain
+`PackageReference`s restored by `dotnet` - never `packages.config`, never `Packages/manifest.json`,
+never in the player. `ModelContextProtocol` 2.2.0 and `Microsoft.Extensions.Hosting` 10.0.12 were
+chosen by the author on 2026-10-10; the test project adds only NUnit, as `BH.SDK.Tests` does.
+
+- **The trim rule.** The shipped binary is published trimmed (`TrimMode=partial`, set in the project and
+  switched on by `-r <rid>`). Tool classes are registered one by one with `WithTools<T>()` and must be
+  non-static: `WithToolsFromAssembly()` finds nothing in a trimmed binary.
+- **Do not pass `-p:PublishTrimmed` on the command line.** A command-line property is global, reaches
+  `BH.SDK` (netstandard2.1) through the `ProjectReference`, and fails with `NETSDK1124`.
+- The protocol and DTOs the server shares with the game are the SDK's `Agent/`; the server adds no
+  second copy of any constant.
+
 ## Not integrations
 
 No FMOD or HotReload `.csproj` is at the repo root; only `Assets/HotReload/Resources/

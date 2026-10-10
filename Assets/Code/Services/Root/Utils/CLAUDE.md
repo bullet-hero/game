@@ -73,5 +73,8 @@ assuming a non-empty slice.
   `QuickSetupPresetsTests` pins all three properties. Lives here rather than in `Services.Shared`
   because the default it must match comes from `GameSavesFlow.ApplyPlatformGraphics`.
 
+- `Utils/McpClientConfig.cs` - pure paths and JSON for the Settings "Copy client config" button (binary per OS,
+  endpoint file); `Services.Root.Tests`' `McpClientConfigTests` pins them.
+
 - `Utils/QuitProcessTerminator.cs` - a disabled workaround for a Unity 6 / Windows process-lingers-after-quit bug;
   why it is off and when it may return: `Docs/Architecture/APP_QUIT.md`.

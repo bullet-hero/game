@@ -61,7 +61,7 @@ directly, except `alignment`, `defaults`, `color`/`color2` and `constants`, whic
   geometry rather than against each other.
 - **`defaults.cs`** - the canonical fallback values (`position`, `size`, `rotation`, `color`, `uv`,
   ...) for when a per-object keyframe collection is empty. **This is still the name to read**, and
-  what root CLAUDE.md's "empty keyframe collections are valid data" note points at - any code reading
+  what `Docs/Architecture/KEYFRAME_FALLBACKS.md` points at - any code reading
   a zero-length keyframe slice directly must fall back to the matching `defaults.xxx` field. Seven
   of its eight TRANSFORM fields delegate to `BH.SDK.TransformDefaults`, which is where the structs
   that need them live; see `Transforms/` below.
@@ -91,9 +91,9 @@ Two things DELEGATE, so there is still one source of truth for each:
 
 - **`defaults`' transform fields** (`position`, `layer`, `rotation`, `scale`, `anchor_min`,
   `anchor_max`, `pivot`) read `BH.SDK.TransformDefaults`. `size` is the eighth and does NOT - it is
-  zero, where `TransformDefaults.Size` is `(1, 1)` (root CLAUDE.md, "Empty per-object keyframe
-  collections"). `defaults` itself, with `alignment` and `color`, is `BH.SDK` too
-  (`UnityExtensions/`), a separate type from `TransformDefaults`.
+  zero, where `TransformDefaults.Size` is `(1, 1)` (`Docs/Architecture/KEYFRAME_FALLBACKS.md`).
+  `defaults` itself, with `alignment` and `color`, is `BH.SDK` too (`UnityExtensions/`), a separate
+  type from `TransformDefaults`.
 - **`BHMath`'s five rotation primitives** (`RotateVector`, `RotateVectorFast`, `GetVector`, `GetVectorFast`,
   `RotateZ`) call `BH.SDK.Math2D`. They keep their extension-method form here; the SDK's are plain
   statics, because a second `RotateVector(this float2, …)` would be ambiguous in every file that has

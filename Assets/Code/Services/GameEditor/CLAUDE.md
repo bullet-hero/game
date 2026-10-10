@@ -55,6 +55,7 @@ pointers.
 | `UI/` | `IValueField<T>` wrappers for the toolbar's drag-to-scrub frame/speed labels | `UI/CLAUDE.md` |
 | `Utils/` | static helpers: `AngleUnits` (radians↔display-unit conversion, only at the UI boundary), | `Utils/CLAUDE.md` |
 | `VideoExport/` | Export Video: ffmpeg probe, P/Invoke process launcher, fixed-step session, readback, offline audio mix | `VideoExport/CLAUDE.md` |
+| `Agent/` | the editor's half of the AI bridge: `PlayheadScrubTracker`, `UserActivityMonitor` (is the author busy), `EditorAgentSession` (revision, session id, change log) | `Agent/CLAUDE.md` |
 | `Tests/` | `Services.GameEditor.Tests.asmdef`, `Shared.Tests`-style EditMode tests for this assembly's | `Tests/CLAUDE.md` |
 
 ## Conventions that bind the whole assembly

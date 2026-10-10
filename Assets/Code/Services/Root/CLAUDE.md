@@ -72,7 +72,7 @@ that folder.
   error, hints, stats).
 - **`RootScope.ConfigureSharedUI`** registers everything that is every screen's and no screen's:
   `KeybindingsService`, the seven `Controls*View` panels, `KeybindingsView`, `ProfileView`,
-  `CacheCleanupView`, `ProfileTransferView`, `StorageAccessView`, `SettingsView`, `QuickSetupView`, `ErrorView`,
+  `CacheCleanupView`, `ProfileTransferView`, `McpSettingsView` (the Game Editor tab's MCP foldout), `StorageAccessView`, `SettingsView`, `QuickSetupView`, `ErrorView`,
   `StatsOverlayView`, `LoadingScreenView`, the shared popups (`DangerousActionView`, `ContextMenuView`,
   `LevelDeleteView`, `ProfileTransferWindowView`, `StorageConsentView`, `TutorialOfferView`, `UpdateRequiredView`), the two hint
   surfaces and `HintRouter`, and `TooltipShortcutRegistry`/`TooltipView`. Much of

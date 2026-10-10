@@ -9,6 +9,7 @@ using BH.SDK.Models.Events;
 using BH.SDK.Rules;
 using BH.Shared.Utils;
 using BH.SDK.Utils;
+using BH.Services.GameEditor.Agent;
 using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
@@ -157,7 +158,7 @@ namespace BH.Services.GameEditor.Timelines
             EditorSettings settings, KeybindingsService keybindings, MultiSelectModeService multiSelectMode,
             TimelineToolModeService toolMode, LevelEditor levelEditor,
             OperationPool operationPool, PlayerService playerService, ContextMenuView contextMenu,
-            EditorAvatarService avatar, ILocalizedText text, VisualElement root)
+            EditorAvatarService avatar, ILocalizedText text, PlayheadScrubTracker scrubTracker, VisualElement root)
             : base(keybindings, toolMode, contextMenu, avatar, settings.Timeline.EventsConfig,
                 settings.Timeline,
                 gameData.Settings.GameEditor.Timeline.SnapThresholdPx,
@@ -194,6 +195,7 @@ namespace BH.Services.GameEditor.Timelines
             _frameTextDrawer = new FrameTextDrawer(settings.Timeline.FrameText, _timeFormat, _barIndex);
             _laneTextDrawer = new LaneTextDrawer(settings.Timeline.EventsLaneText, this);
             _timeArrowDrawer = new TimeArrowDrawer(settings.Timeline.TimeArrow, FrameRules.MinFrame);
+            Disposables.Add(scrubTracker.Bind(this, _timeArrowDrawer));
 
             _beatGridDrawer = new BeatGridDrawer(settings.Timeline.BeatGrid, _beats);
 

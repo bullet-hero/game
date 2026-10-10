@@ -25,6 +25,9 @@ namespace BH.GameEditor.Operations.Audio
 
         private OperationValueCached<LevelTrack> _trackCache;
 
+        /// <summary> The track's id, minted by the first Redo; null before it. </summary>
+        public AudioId CreatedAudioId => _trackCache.Initialized ? _trackCache.Get().AudioId : AudioId.Null;
+
         /// <summary> The layer is a REQUEST, not the final value - see
         /// <see cref="FindFreeAudioLayer"/>, same as CreateObjectOperation's own layer parameter. </summary>
         public void Init(int startFrame, int layer)

@@ -9,6 +9,7 @@ using BH.SDK.Models.Audio;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using BH.Shared.Utils;
+using BH.Services.GameEditor.Agent;
 using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Models.Search;
 using BH.Services.GameEditor.Services;
@@ -83,7 +84,7 @@ namespace BH.Services.GameEditor.Timelines
             TimelineToolModeService toolMode, RegistryManager registryManager,
             LevelEditor levelEditor, OperationPool operationPool, PlayerService playerService,
             ContextMenuView contextMenu, EditorAvatarService avatar, EditorCommandRegistry commands,
-            VisualElement root)
+            PlayheadScrubTracker scrubTracker, VisualElement root)
             : base(keybindings, toolMode, contextMenu, avatar,
                 BuildLaneHeightConfig(settings.Timeline.Config, settings.Timeline.AudioLaneHeight),
                 settings.Timeline,
@@ -113,6 +114,7 @@ namespace BH.Services.GameEditor.Timelines
             _frameTextDrawer = new FrameTextDrawer(settings.Timeline.FrameText, _timeFormat, _barIndex);
             _laneTextDrawer = new LaneTextDrawer(BuildLaneHeightConfig(settings.Timeline.LaneText, settings.Timeline.AudioLaneHeight), this);
             _timeArrowDrawer = new TimeArrowDrawer(settings.Timeline.TimeArrow, FrameRules.MinFrame);
+            Disposables.Add(scrubTracker.Bind(this, _timeArrowDrawer));
             _markersDrawer = new MarkersDrawer(settings.Timeline.Markers, this);
 
             _beatGridDrawer = new BeatGridDrawer(settings.Timeline.BeatGrid, _beats);

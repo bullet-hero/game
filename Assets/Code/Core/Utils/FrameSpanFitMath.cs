@@ -8,7 +8,7 @@ using BH.SDK.Rules;
 
 namespace BH.Core.Utils
 {
-    // Containment half of the frame standard (root CLAUDE.md, "Frames, spans and the timeline"): a child
+    // Containment half of the frame standard (Docs/Architecture/FRAMES_AND_SPANS.md): a child
     // lies inside its PARENT OBJECT's span, a root is not bounded by the level. Nothing is stored back:
     // Frame2Id takes the RESOLVED span, RectInstance.startFrame stays AUTHORED (keyframes are local to it).
 

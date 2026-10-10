@@ -706,7 +706,7 @@ namespace BH.Services.GameEditor.InspectorKey
             if (!_gameData.ActiveObjectScope.TryGetObject(key.AsObjectId, out var boundObject))
                 return UniTask.CompletedTask;
             // A frame is a cell: the last local frame is FrameRules.LastFrameOf(FrameDuration), not the
-            // duration (root CLAUDE.md, "Frames, spans and the timeline").
+            // duration (Docs/Architecture/FRAMES_AND_SPANS.md).
             var duration = boundObject.Span.FrameDuration;
             var newFrame = Mathf.Clamp(_frameField.value, FrameRules.MinFrame, FrameRules.LastFrameOf(duration));
             if (newFrame == key.Frame)

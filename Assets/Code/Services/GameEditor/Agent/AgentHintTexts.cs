@@ -1,0 +1,38 @@
+using System.Collections.Generic;
+using BH.SDK.Agent;
+using BH.SDK.Agent.Messages;
+
+namespace BH.Services.GameEditor.Agent
+{
+    /// <summary> The sentence behind each <see cref="AgentHintKey"/>. The server decides when to repeat one;
+    /// this only words it. </summary>
+    public static class AgentHintTexts
+    {
+        private static readonly Dictionary<string, string> Texts = new()
+        {
+            [AgentHintKey.ZeroSizeGroup] =
+                "An object with no size keyframe has no extent and draws nothing. Add a size key to make it visible.",
+            [AgentHintKey.SpanOutsideParent] =
+                "A child whose span reaches outside its parent's only plays inside the parent's. That is legal.",
+            [AgentHintKey.SameLayerSameStartRandom] =
+                "Objects sharing an effective layer and a start frame roll identical random values. Change one.",
+            [AgentHintKey.LocalKeyframes] =
+                "You give keyframe frames as global frames; the file stores them relative to the object's span.",
+            [AgentHintKey.EffectiveLayer] =
+                "A layer is the effective one: your value is the sum up the parent chain, not the file's number.",
+            [AgentHintKey.StaleRead] =
+                "The level changed since your last read. Read again, then resend the batch with the new revision.",
+            [AgentHintKey.PrefabMode] =
+                "The editor is in Prefab Mode: object ids belong to the template, and level-wide calls need prefab_mode_exit.",
+        };
+
+        public static string Of(string key) => Texts.TryGetValue(key, out var text) ? text : key;
+
+        public static List<AgentHint> Build(IEnumerable<string> keys)
+        {
+            var hints = new List<AgentHint>();
+            foreach (var key in keys) hints.Add(new AgentHint { Key = key, Text = Of(key) });
+            return hints;
+        }
+    }
+}

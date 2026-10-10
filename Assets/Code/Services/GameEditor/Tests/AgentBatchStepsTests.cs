@@ -1,0 +1,312 @@
+using BH.Core;
+using BH.Core.Models.Controls;
+using BH.Core.Services;
+using BH.Core.Utils;
+using BH.GameEditor;
+using BH.GameEditor.Agent;
+using BH.GameEditor.Services;
+using BH.SDK.Models;
+using BH.SDK.Models.Enums;
+using BH.SDK.Models.Enums.Meta;
+using BH.SDK.Models.Objects;
+using BH.SDK.Models.Primitives;
+using BH.SDK.Models.SettingGroups;
+using BH.SDK.Models.Values;
+using BH.SDK.Rules;
+using BH.Services.GameEditor.Agent;
+using BH.Services.GameEditor.Agent.Steps;
+using BH.Services.Shared.Agent;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace BH.Services.GameEditor.Tests
+{
+    // The verbs over a Prefab as the scope: a real LevelState needs the game's registries, and the steps are
+    // scope-agnostic (they read ctx.Scope), so the template stands in for level.Game.
+    public class AgentBatchStepsTests
+    {
+        private sealed class Fixture
+        {
+            public readonly OperationPool Pool;
+            public readonly OperationBuffer Buffer;
+            public readonly LevelEditor Editor;
+            public readonly Level Level = new();
+            public readonly LevelMeta Meta = new();
+            public readonly Prefab Scope;
+            public LevelState State;
+
+            public AgentStepContext Context;
+            public ParsedBatch Parsed;
+
+            public Fixture()
+            {
+                var builder = new LevelStateBuilder(null, null, null, null);
+                Pool = new OperationPool(ScriptableObject.CreateInstance<LevelEditorSettings>(), builder,
+                    new PrefabMaterializer(builder, ScriptableObject.CreateInstance<ResourceSettings>()), new GameEditorSettings());
+                Buffer = new OperationBuffer(Pool, new GameEditorSettings(), PlatformKind.Desktop);
+                Editor = new LevelEditor(Buffer, Pool);
+
+                Level.Settings.Fps = 60;
+                Level.Settings.FrameDuration = 600;
+                Scope = new Prefab
+                {
+                    PrefabId = PrefabId.NewGuid(),
+                    ObjectIdCounter = 1,
+                    Root = { Span = new FrameSpan(FrameRules.MinFrame, 600) },
+                };
+                Level.Resources.Prefabs.Add(Scope.PrefabId, Scope);
+            }
+
+            public bool Run(string ops)
+            {
+                Parsed = AgentBatchParser.ParseJson("{\"expectedRevision\":0,\"ops\":" + ops + "}", 60, Meta);
+                Context = new AgentStepContext(Pool) { PlannedCreates = Parsed.Creates };
+                var batch = Pool.Get<OpAgentBatch>();
+                batch.Init("test", Pool, Context, Parsed.Steps);
+                batch.TargetScope = Scope;
+                batch.TargetCounter = Scope;
+                return Editor.Execute(batch, Level, Meta, ref State);
+            }
+
+            public RectObject Object(string reference) => Scope.Objects[Context.Created[reference]];
+
+            public void Undo() => Editor.Undo(Level, Meta, ref State);
+            public void Redo() => Editor.Redo(Level, Meta, ref State);
+
+            public void Dispose()
+            {
+                Editor.Dispose();
+                Buffer.Dispose();
+                Pool.Dispose();
+            }
+        }
+
+        private const string Position = "{\"kind\":\"Vector2Value\",\"x\":3,\"y\":4}";
+
+        private static string KeyOp(string target, int frame, string value = Position)
+            => "{\"op\":\"key\",\"id\":" + Quote(target) + ",\"track\":\"position\",\"frame\":" + frame +
+               ",\"value\":" + value + "}";
+
+        private static string Create(string reference, string extra = "")
+            => "{\"op\":\"create\",\"type\":\"rect\",\"ref\":\"" + reference + "\",\"start\":10" + extra + "}";
+
+        // A $ref is JSON text, an id a bare number.
+        private static string Quote(string target) => target.StartsWith("$") ? "\"" + target + "\"" : target;
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void CreateKeyAndName_AreOneHistoryNode_OneUndoRemovesAll_OneRedoRestoresSameIds()
+        {
+            var f = new Fixture();
+            Assert.IsTrue(f.Run("[" + Create("$a", ",\"name\":\"ring\"") + "," + KeyOp("$a", 10) + "]"));
+
+            var id = f.Context.Created["$a"];
+            Assert.AreSame(f.Buffer.Graph.Root, f.Buffer.Current.Parent, "one node for the whole batch");
+            Assert.AreEqual("ring", f.Object("$a").Name);
+            Assert.AreEqual(1, f.Object("$a").Positions.Count);
+            Assert.AreEqual(AiGeneration.Yes, f.Meta.LevelAiGenerated);
+
+            f.Undo();
+            Assert.AreEqual(0, f.Scope.Objects.Count);
+            Assert.AreEqual(AiGeneration.NotSpecified, f.Meta.LevelAiGenerated, "the flag undoes with the batch");
+
+            f.Redo();
+            Assert.AreEqual("ring", f.Scope.Objects[id].Name);
+            Assert.AreEqual(1, f.Scope.Objects[id].Positions.Count);
+            f.Dispose();
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void ABatchWhoseThirdStepTargetsAMissingId_ChangesNothingButTheIdCounter()
+        {
+            var f = new Fixture();
+            var before = f.Level.Copy();
+            var counter = f.Scope.ObjectIdCounter;
+
+            var applied = f.Run("[" + Create("$a") + ",{\"op\":\"name\",\"id\":\"$a\",\"value\":\"x\"}," +
+                                "{\"op\":\"name\",\"id\":9999,\"value\":\"y\"}]");
+
+            Assert.IsFalse(applied);
+            Assert.AreEqual(2, f.Context.FailureIndex);
+            Assert.AreEqual(2, f.Parsed.OpIndexOfStep[f.Context.FailureIndex]);
+            Assert.AreSame(f.Buffer.Graph.Root, f.Buffer.Current, "the history is untouched");
+
+            f.Scope.ObjectIdCounter = counter; // ids are never handed back, by design
+            Assert.IsTrue(before.Equals(f.Level), "every other byte of the level is as it was");
+            Assert.AreEqual(AiGeneration.NotSpecified, f.Meta.LevelAiGenerated);
+            f.Dispose();
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Key_OnAnExistingFrameEditsInPlace_OnANewFrameAdds()
+        {
+            var f = new Fixture();
+            f.Run("[" + Create("$a") + "," + KeyOp("$a", 10) + "]");
+            var id = f.Context.Created["$a"];
+
+            f.Run("[" + KeyOp(id.value.ToString(), 10, "{\"kind\":\"Vector2Value\",\"x\":5,\"y\":6}") + "]");
+            var obj = f.Scope.Objects[id];
+            Assert.AreEqual(1, obj.Positions.Count, "the same frame is edited, not duplicated");
+            Assert.AreEqual(5f, ((Vector2Value)obj.Positions[0].Pos).X);
+
+            f.Run("[" + KeyOp(id.value.ToString(), 20) + "]");
+            Assert.AreEqual(2, obj.Positions.Count);
+            Assert.Less(obj.Positions[0].Frame, obj.Positions[1].Frame);
+            f.Dispose();
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Unkey_OnAMissingFrameIsRefused_OnAnExistingOneRemovesIt()
+        {
+            var f = new Fixture();
+            f.Run("[" + Create("$a") + "," + KeyOp("$a", 10) + "]");
+            var id = f.Context.Created["$a"];
+            var unkey = "{\"op\":\"unkey\",\"id\":" + id.value + ",\"track\":\"position\",\"frame\":";
+
+            Assert.IsFalse(f.Run("[" + unkey + "11}]"));
+            Assert.AreEqual(0, f.Context.FailureIndex);
+            StringAssert.Contains("no Position key", f.Context.FailureReason);
+
+            Assert.IsTrue(f.Run("[" + unkey + "10}]"));
+            Assert.AreEqual(0, f.Scope.Objects[id].Positions.Count);
+            f.Dispose();
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Delete_OfAParent_RemovesItsSubtree_AndUndoRestoresIt()
+        {
+            var f = new Fixture();
+            f.Run("[" + Create("$p") + "," + Create("$c", ",\"parent\":\"$p\"") + "]");
+            var parent = f.Context.Created["$p"];
+            var child = f.Context.Created["$c"];
+
+            Assert.IsTrue(f.Run("[{\"op\":\"delete\",\"ids\":[" + parent.value + "]}]"));
+            Assert.AreEqual(0, f.Scope.Objects.Count);
+
+            f.Undo();
+            Assert.IsTrue(f.Scope.Objects.ContainsKey(parent));
+            Assert.IsTrue(f.Scope.Objects.ContainsKey(child));
+            Assert.AreEqual(parent, f.Scope.Objects[child].ParentObjectId);
+            f.Dispose();
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Key_FramesAreGlobalForTheAI_AndStoredLocalToTheSpan()
+        {
+            var f = new Fixture();
+            f.Run("[" + Create("$a") + ",{\"op\":\"span\",\"id\":\"$a\",\"start\":100,\"duration\":50}," +
+                  KeyOp("$a", 110) + "]");
+
+            var obj = f.Object("$a");
+            Assert.AreEqual(100, obj.Span.StartFrame);
+            Assert.AreEqual(FrameAnchor.None, obj.Span.Anchors, "given numbers play as given");
+            Assert.AreEqual(110 - 100 + FrameRules.MinFrame, obj.Positions[0].Frame);
+            f.Dispose();
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Key_BeforeTheObjectStarts_IsRefused()
+        {
+            var f = new Fixture();
+            var applied = f.Run("[" + Create("$a") + ",{\"op\":\"span\",\"id\":\"$a\",\"start\":100}," +
+                                KeyOp("$a", 50) + "]");
+
+            Assert.IsFalse(applied);
+            Assert.AreEqual(2, f.Context.FailureIndex);
+            f.Dispose();
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Layer_IsTheEffectiveOne_UnderAnOffsetParent()
+        {
+            var f = new Fixture();
+            f.Run("[" + Create("$p") + ",{\"op\":\"layer\",\"id\":\"$p\",\"value\":5}," +
+                  Create("$c", ",\"parent\":\"$p\"") + ",{\"op\":\"layer\",\"id\":\"$c\",\"value\":8}]");
+
+            var child = f.Object("$c");
+            Assert.AreEqual(8, LayerMath.GetGlobalLayer(child, f.Scope));
+            Assert.AreEqual(3, child.Layer, "the file stores it relative to the parent");
+            f.Dispose();
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Layer_OutOfRange_IsClampedWithAWarning()
+        {
+            var f = new Fixture();
+            f.Run("[" + Create("$a") + ",{\"op\":\"layer\",\"id\":\"$a\",\"value\":5000}]");
+
+            Assert.AreEqual(ValueRules.MaxLayer, f.Object("$a").Layer);
+            Assert.IsTrue(f.Context.Warnings.Count > 0);
+            f.Dispose();
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void TheAiFlagStep_IsAddedOnce()
+        {
+            var f = new Fixture();
+            f.Run("[" + Create("$a") + "]");
+            Assert.IsInstanceOf<AiGeneratedStep>(f.Parsed.Steps[f.Parsed.Steps.Count - 1]);
+
+            var second = AgentBatchParser.ParseJson("{\"ops\":[" + Create("$b") + "]}", 60, f.Meta);
+            Assert.IsFalse(second.Steps.Exists(s => s is AiGeneratedStep), "the flag already says yes");
+            f.Dispose();
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void Parse_NamesTheOpIndexAndFieldOfAMistake()
+        {
+            var meta = new LevelMeta();
+            var exception = Assert.Throws<AgentException>(() =>
+                AgentBatchParser.ParseJson("{\"ops\":[" + Create("$a") + ",{\"op\":\"name\",\"id\":\"$a\"," +
+                                           "\"value\":\"x\",\"colour\":1}]}", 60, meta));
+
+            StringAssert.Contains("ops[1]", exception.Message);
+            StringAssert.Contains("colour", exception.Message);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void ParentAfterLayer_OnTheSameId_Warns()
+        {
+            var parsed = AgentBatchParser.ParseJson("{\"ops\":[" + Create("$p") + "," + Create("$a") +
+                ",{\"op\":\"layer\",\"id\":\"$a\",\"value\":2}," +
+                "{\"op\":\"parent\",\"id\":\"$a\",\"parent\":\"$p\"}]}", 60, new LevelMeta());
+
+            Assert.IsTrue(parsed.Warnings.Exists(w => w.Contains("layer after parent")));
+        }
+    }
+}
